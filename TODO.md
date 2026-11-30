@@ -37,9 +37,10 @@ work always starts at the top.
 10. After the AdMob suspension and the economy audit: test ads on the owner's
    phones (seven taps on the Settings title), reach for fish only (Mitten,
    Aurora), ten ad doubles a day, Leopard's and Emperor's texts, no catch-up
-   after a stall. **Done 30 Nov 2026 on 1.3.0 (SYSTEMS row 208), ships in 1.3.7;
-   the test-ads switch must be on the owner's phones before the suspension
-   lifts (~25 Dec 2026).**
+   after a stall. **Done 30 Nov 2026 (SYSTEMS row 208); 1.3.7 sent for review
+   30 Nov (Android 30, iOS build 19). Turn the test-ads switch on in the
+   owner's phones once 1.3.7 is installed, before the suspension lifts
+   (~25 Dec 2026).**
 11. Store listings and SEO/ASO in every language (below). The old mode names in
    the texts go too (Liber, Libre, Livre, Freie Fahrt: now Freeride). Also pause the old
    Play closed-testing track "1.0" (the AD_ID error).
