@@ -179,7 +179,7 @@ var FAKE_NATIVE = "(function(){var L={};" +
   " showConsentForm:function(){return Promise.resolve({status:'OBTAINED',canRequestAds:true});}," +
   " showPrivacyOptionsForm:function(){__ads.privacy++;return Promise.resolve();}," +
   " initialize:function(){return Promise.resolve();}," +
-  " prepareRewardVideoAd:function(){__ads.prepared++;return Promise.resolve({adUnitId:'test'});}," +
+  " prepareRewardVideoAd:function(){__ads.prepared++;__ads.testing=!!(arguments[0]&&arguments[0].isTesting);return Promise.resolve({adUnitId:'test'});}," +
   " showRewardVideoAd:function(){__ads.shown++;return new Promise(function(res){setTimeout(function(){" +
   "   if(window.__adSkip){fire('onRewardedVideoAdDismissed');return;}" +
   "   fire('onRewardedVideoAdReward',{type:'',amount:1});res({type:'',amount:1});" +
@@ -591,6 +591,27 @@ async function walk(cdp, sid, P) {
     await click('#screen-settings .set-link:last-of-type');
     await sleep(200);
     ok(await ev("__ads.privacy") === 1, 'which opens Google\'s ad privacy form');
+    /* Test ads on this phone (the owner's, after the AdMob suspension):
+       seven taps on the title turn them on, seven more off, and the ad
+       loaded meanwhile is swapped for one of the new kind. */
+    async function tapTitle(n) {
+      await ev("(function(){var h=document.querySelector('#screen-settings .panel-title-text');" +
+               "for(var i=0;i<" + n + ";i++)h.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));})();1");
+      await sleep(300);
+    }
+    var p0 = await ev("__ads.prepared");
+    ok(await ev("__ads.testing") === false, 'real ads to begin with');
+    await tapTitle(6);
+    ok(await ev("localStorage.getItem('icedash-testads')") === null, 'six taps on the Settings title do nothing');
+    await tapTitle(1);
+    ok(await ev("localStorage.getItem('icedash-testads')") === '1' && await ev("__ads.testing") === true && await ev("__ads.prepared") > p0,
+       'the seventh turns test ads on for this phone, and a test ad is loaded in place of the real one');
+    ok(/Test ads: ON/.test(await ev("document.querySelector('#screen-settings .panel-title-text').textContent")), 'the title says so');
+    await sleep(2200);
+    ok(!/Test ads/.test(await ev("document.querySelector('#screen-settings .panel-title-text').textContent")), 'and is itself again after two seconds');
+    await tapTitle(7);
+    ok(await ev("localStorage.getItem('icedash-testads')") === null && await ev("__ads.testing") === false,
+       'seven more turn them off again, real ads loaded');
     await clickFor('#btn-back', '#screen-title');
 
     /* A phone with its display size turned up is 320 px across (the
@@ -655,6 +676,8 @@ async function walk(cdp, sid, P) {
     ok(new RegExp('\\+' + 2 * won + '\\D').test(await ev("document.getElementById('over-earned').textContent")),
        'and the results say +' + 2 * won);
     ok(!(await visible('#over-double')), 'and the button is gone: once a run');
+    var dbl = (await readSave()).adDbl;
+    ok(dbl && dbl.n === 1 && dbl.key === await ev("dayKey()"), 'one of today\'s ten doubles is counted (' + JSON.stringify(dbl) + ')');
     await shot('a4-doubled');
 
     /* An ad closed before its end pays nothing. */

@@ -248,12 +248,23 @@
   var AD_UNIT = IOS ? AD_UNIT_IOS : AD_UNIT_ANDROID;
   var TEST_UNIT = IOS ? 'ca-app-pub-3940256099942544/1712485313' : 'ca-app-pub-3940256099942544/5224354917';
   var Ad = P.AdMob;
-  var adOk = false, adLoaded = false, adLoading = false, adWait = 0, adOn = false;
+  var adOk = false, adLoaded = false, adLoading = false, adWait = 0, adOn = false, adAgain = false;
+  /* Test ads on this phone only: the owner's own (the AdMob account was
+     suspended for invalid traffic in late Nov 2026, real ads watched on the
+     phones the game is tested on). Seven taps on the Settings title within
+     four seconds turn it on or off; the title says which for two seconds.
+     Kept in this phone's storage: put on again after a reinstall. With it
+     on, isTesting makes the plugin play Google's own test unit, so nothing
+     done on this phone is ever counted. Nothing else changes for anyone. */
+  var TEST_ADS_KEY = 'icedash-testads';
+  function testAds() { try { return localStorage.getItem(TEST_ADS_KEY) === '1'; } catch (e) { return false; } }
   function loadAd() {
     if (!Ad || !adOk || adLoaded || adLoading) return;
-    adLoading = true;
-    Ad.prepareRewardVideoAd({ adId: AD_UNIT || TEST_UNIT, isTesting: !AD_UNIT || !!Cap.DEBUG }).then(function () {
+    adLoading = true; adAgain = false;
+    Ad.prepareRewardVideoAd({ adId: AD_UNIT || TEST_UNIT, isTesting: !AD_UNIT || !!Cap.DEBUG || testAds() }).then(function () {
       adLoading = false; adLoaded = true; adWait = 0;
+      /* switched while it loaded: this one is of the other kind */
+      if (adAgain) { adLoaded = false; loadAd(); }
     }, function () {
       /* No ad to be had (no network, or none to fill it): ask again
          later, half a minute at first and up to five. */
@@ -280,6 +291,26 @@
       return Ad.initialize({}).then(function () { adOk = true; loadAd(); });
     }).then(null, function () {});
   }
+  (function () {
+    var head = setPanel && setPanel.querySelector('.panel-title-text');
+    if (!head || !Ad) return;
+    var taps = [], back = 0;
+    head.addEventListener('pointerup', function () {
+      var now = Date.now();
+      taps = taps.filter(function (x) { return now - x < 4000; });
+      taps.push(now);
+      if (taps.length < 7) return;
+      taps = [];
+      var on = !testAds();
+      try { if (on) localStorage.setItem(TEST_ADS_KEY, '1'); else localStorage.removeItem(TEST_ADS_KEY); } catch (e) {}
+      /* the ad already loaded is of the old kind */
+      if (adLoading) adAgain = true;
+      else if (adLoaded && !adOn) { adLoaded = false; loadAd(); }
+      head.textContent = on ? 'Test ads: ON' : 'Test ads: OFF';
+      clearTimeout(back);
+      back = setTimeout(function () { head.textContent = typeof t === 'function' ? t('set.title') : 'Settings'; }, 2000);
+    });
+  })();
   PLAT.adReady = function () { return adLoaded && !adOn; };
   /* done(true) only for an ad watched through to its reward. */
   PLAT.showAd = function (done) {

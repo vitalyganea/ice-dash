@@ -147,7 +147,7 @@ var SKINS = [
        the pale cat on pale ice would have been the fox all over again. */
     id: 'leopard', name: 'Snow Leopard', price: 3750, currency: 'fish',
     blurb: 'Lives on the edge of things, and likes it there.',
-    perkText: 'Close calls pay double, and count from further away.',
+    perkText: 'Close calls score double points, and count from further away.',
     perk: { closeBonus: 2, closeWide: 3 },
     shape: 'leopard', cat: true,
     body: ['#c4c8cf', '#8f969f', '#5f6670'],
@@ -237,7 +237,7 @@ var SKINS = [
        Gold-priced, like the orca: something for the golden fish to buy. */
     id: 'emperor', name: 'Emperor Penguin', price: 12, currency: 'gold',
     blurb: 'Starts every run as if he had already been at it a while.',
-    perkText: 'Every run starts with the combo already at x2.',
+    perkText: 'Every run starts with the points combo already at x2.',
     perk: { comboStart: 10 },
     body: ['#3c4558', '#1e2430', '#0d1017'],
     flipper: ['#465065', '#242b38', '#11151d'],

@@ -9,6 +9,7 @@ var Game = (function () {
   'use strict';
 
   var STEP_MS = 1000 / 60, STEP_EARLY = 1.5;
+  var STALL_MS = 250;                   // a frame longer than this is a stall, not caught up (loop)
   /* The world region that must always be on screen. Everything is scaled so
      this fits, and then the viewport simply IS the screen — both dimensions
      run past the safe region rather than leaving a bar anywhere. */
@@ -1406,7 +1407,14 @@ var Game = (function () {
           o.d += cdd / cl * pull * 0.9;
         }
       }
-      var grab = (o.r + PR) * (perk().reach || 1);
+      /* The reach is for fish, as both perks say (Mitten, Aurora). It used
+         to take everything else too: with Mitten a casual rider came home
+         with four times Snowcap's golden fish and more than twice the
+         frozen finds, two and a half times what Seal, the golden-fish
+         creature, brings in (the economy audit, 25 Nov 2026; the owner,
+         30 Nov: fish only). Golden fish, finds and the power-ups are taken
+         at the plain grab, the same for every creature. */
+      var grab = (o.t === 'fish' || o.t === 'koi') ? (o.r + PR) * (perk().reach || 1) : o.r + PR;
       if ((o.t === 'fish' || o.t === 'gold' || o.t === 'bubble' || o.t === 'find' ||
            o.t === 'rush' || o.t === 'chill' || o.t === 'twin' || o.t === 'call' ||
            o.t === 'clock' || o.t === 'gift' || o.t === 'koi') && !o.got &&
@@ -12987,7 +12995,7 @@ var Game = (function () {
     rafId = requestAnimationFrame(loop);
     if (!W) return;
     if (!lastT) lastT = t;
-    var dt = Math.min(120, t - lastT); lastT = t;
+    var gap = t - lastT, dt = Math.min(120, gap); lastT = t;
     watchPace(dt);
     if (paused) {
       /* Nothing moves, so nothing needs repainting. The canvas keeps the
@@ -12997,7 +13005,13 @@ var Game = (function () {
       accT = 0;
       return;
     }
-    accT += dt;
+    /* A stall is not caught up (1.3.7). The iPhone stops for 0.4-0.5 s
+       now and then, inside Safari and out of the game's reach (SYSTEMS
+       207); the frame after it then ran five steps at once and the hill
+       leapt ahead under a player who had seen none of it. Past a quarter
+       of a second it is one step, as if the stall had not happened. A
+       slow phone's frames (up to ~120 ms) are made up as before. */
+    accT += gap > STALL_MS ? STEP_MS : dt;
     var n = 0;
     /* A hook called from inside step() may end the run there and then —
        the tutorial's finish goes straight to its own card and stops the

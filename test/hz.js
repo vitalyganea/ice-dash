@@ -46,5 +46,21 @@ SCREENS.forEach(function (S) {
   var o = sim(S[1], 1200);
   ok(o.dev < 0.06 && o.fps > 55, S[0] + ': the hill moves evenly, ±' + (o.dev * 100).toFixed(1) + '% from picture to picture, ' + o.fps.toFixed(0) + ' pictures a second');
 });
+
+/* A stall is not caught up (1.3.7): the iPhone's 0.4 s stops used to be
+   followed by five steps in one frame, the hill leaping ahead unseen. A
+   slow phone's long frames (100 ms) are still made up in full. */
+(function () {
+  function stepsAfter(ms) {
+    H.setSeed(4); G.start(0, {}, 'snowcap', null, 0);
+    for (var i = 0; i < 90; i++) { H.tick(1000 / 60); G.debug().invuln = 1e9; }
+    var t0 = G.debug().t;
+    H.tick(ms);
+    var n = G.debug().t - t0; G.stop(); return n;
+  }
+  var stall = stepsAfter(450), slow = stepsAfter(100);
+  ok(stall <= 2, 'after a 450 ms stall the hill takes ' + stall + ' step(s), not five at once');
+  ok(slow >= 5, 'a slow phone\'s 100 ms frame is still made up (' + slow + ' steps)');
+})();
 console.log('\n' + (fail ? fail + ' FAILURE(S)' : 'smooth on every screen'));
 process.exit(fail ? 1 : 0);

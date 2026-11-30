@@ -13,6 +13,7 @@
   /* -------------------------- saving ------------------------- */
   /* Declared above adopt(), which clamps a loaded save against the cap. */
   var LIFE_PRICE = 250, LIFE_CAP = 5;
+  var AD_DOUBLES = 10;                 // a day's runs whose fish an ad can double (doublesLeft)
   /* the timed pickups the Market upgrades (1.3.4), their seconds at level 0,
      and what each next level costs in golden fish */
   var UPGRADES = [{ id: 'rush', base: 6 }, { id: 'chill', base: 3 }, { id: 'twin', base: 8 },
@@ -88,7 +89,9 @@
              ev: {},
              /* when the free gift beside the Market was last opened (ms; 0
                 never): it comes back GIFT_EVERY later (1.3.3) */
-             gift: 0 };
+             gift: 0,
+             /* the run's fish doubled for an ad, today: { key: dayKey, n } */
+             adDbl: { key: '', n: 0 } };
   }
   /* Switches a platform's adapter may set before the game loads (only
      crazygames.js does). Unset, everything behaves as it always has. */
@@ -162,6 +165,9 @@
       save.finds = Math.max(0, Math.min(99, parseInt(o.finds, 10) || 0));
       /* a time ahead of the clock (the clock put back) counts from now */
       save.gift = Math.min(Date.now(), Math.max(0, parseInt(o.gift, 10) || 0));
+      save.adDbl = (o.adDbl && typeof o.adDbl.key === 'string')
+                 ? { key: o.adDbl.key, n: Math.max(0, Math.min(AD_DOUBLES, parseInt(o.adDbl.n, 10) || 0)) }
+                 : { key: '', n: 0 };
       save.courses = {};
       if (o.courses && typeof o.courses === 'object')
         for (var cid in o.courses)
@@ -612,6 +618,15 @@
      are missing and none of this is ever shown. */
   var adLifeUsed = false, adWaiting = false;
   function adReady() { return !adWaiting && !!(PLAT.adReady && PLAT.adReady()); }
+  /* A day's doubles have an end (the economy audit, 25 Nov 2026: with an
+     ad after every run the Market was bought in ten days instead of
+     sixteen; the owner, 30 Nov: ten a day). Counted by the phone's own
+     day, as the gift and the dragon's egg are; the button is simply not
+     offered once they are used, and comes back the next day. */
+  function doublesLeft() {
+    return save.adDbl.key === dayKey() ? Math.max(0, AD_DOUBLES - save.adDbl.n) : AD_DOUBLES;
+  }
+  function canDouble() { return doublesLeft() > 0 && adReady(); }
   function playAd(done) {
     adWaiting = true;
     PLAT.showAd(function (earned) { adWaiting = false; done(!!earned); });
@@ -756,10 +771,13 @@
      the button goes for good the moment it pays. */
   function adDouble() {
     var n = paid.coins, row = $('over-double');
-    if (!n || paid.doubled || !adReady()) return;
+    if (!n || paid.doubled || !canDouble()) return;
     row.classList.add('hidden');
     playAd(function (earned) {
-      if (!earned) { row.classList.toggle('hidden', !adReady()); return; }
+      if (!earned) { row.classList.toggle('hidden', !canDouble()); return; }
+      var k = dayKey();
+      if (save.adDbl.key !== k) save.adDbl = { key: k, n: 0 };
+      save.adDbl.n++;
       save.fish += n;
       paid.coins += n;
       paid.doubled = true;
@@ -1155,7 +1173,7 @@
     paid = { coins: res.coins || 0, starPay: starPay, gold: res.gold || 0, doubled: false, findFish: 0, findGold: 0 };
     overBits = null;                   // this run's detail line is written below
     showEarned();
-    $('over-double').classList.toggle('hidden', !(paid.coins > 0 && adReady()));
+    $('over-double').classList.toggle('hidden', !(paid.coins > 0 && canDouble()));
     $('over-board').classList.toggle('hidden', !(boardReady() && !cd && !mRun));
     $('new-best').classList.toggle('hidden', !beat);
     /* What you are carrying into the next one. Spare lives were invisible

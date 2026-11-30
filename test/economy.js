@@ -138,6 +138,18 @@ ok(table['casual'].walrus.coins > table['casual'].snowcap.coins,
 ok(table['casual'].seal.gold >= table['casual'].snowcap.gold,
    'the gold perk finds more golden fish (' + table['casual'].seal.gold.toFixed(2) +
    ' vs ' + table['casual'].snowcap.gold.toFixed(2) + ')');
+/* Golden fish are Seal's perk and nobody else's (30 Nov 2026). Mitten's
+   reach took them too: a casual rider brought home four times Snowcap's
+   gold, ~4.6x for every kilometre ridden, more than Seal, and the upgrades
+   meant to take weeks took days. Counted per kilometre: a creature that
+   starts in a bubble rides further and so meets more of them, which is
+   fair (bubbles, orca, aurora: ~1.3x here, on 12 runs). */
+function goldKm(id) { var r = table['casual'][id]; return r.gold / Math.max(1, r.dist); }
+var goldOver = SKINS.filter(function (sk) {
+  return !(sk.perk && sk.perk.goldRate) && goldKm(sk.id) > goldKm('snowcap') * 1.6;
+}).map(function (sk) { return sk.id + ' ' + (goldKm(sk.id) / goldKm('snowcap')).toFixed(2) + 'x'; });
+ok(!goldOver.length, 'no creature but Seal finds many more golden fish per kilometre than Snowcap (' +
+   (goldKm('snowcap') * 1000).toFixed(2) + ' a km' + (goldOver.length ? '; ' + goldOver.join(', ') : '') + ')');
 ok(table['first-timer'].bubbles.dist > table['first-timer'].snowcap.dist,
    'the shield perk actually keeps a weak player alive longer (' +
    table['first-timer'].bubbles.dist + 'm vs ' + table['first-timer'].snowcap.dist + 'm)');

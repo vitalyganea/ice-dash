@@ -66,6 +66,18 @@ function grab(id, far) {
 }
 ok(grab('mitten', 1.7) === 1 && grab('snowcap', 1.7) === 0, 'a fish 1.7x out of reach: his, not Snowcap\'s');
 ok(grab('mitten', 2.3) === 0, 'and his reach still has an end (2.3x is too far)');
+/* Fish only (30 Nov 2026): the reach took golden fish and finds as well,
+   and Mitten earned four times Snowcap's gold (test/economy.js). */
+function grabAny(id, type, far) {
+  var W = clean(id);
+  W.objects.push({ t: type, x: W.px + (15 + PR) * far, d: W.dist + 12, r: 15, got: false, ph: 0 });
+  hold(20);
+  var D = G.debug(), n = type === 'gold' ? D.gold : D.finds; G.stop(); return n;
+}
+ok(grabAny('mitten', 'gold', 1.7) === 0 && grabAny('mitten', 'gold', 0.5) === 1,
+   'a golden fish 1.7x out is not his: the reach is for fish only (one close by still is)');
+ok(grabAny('mitten', 'find', 1.7) === 0 && grabAny('aurora', 'find', 1.6) === 0,
+   'nor a frozen find, for him or for Aurora');
 
 skin('puffin', 'shrugs off one missed fish without losing the run of catches');
 function missOne(id) {
@@ -128,7 +140,7 @@ var climb = (ph - start) / (ps - start);
 ok(climb > 0.6 && climb < 0.8, '2.5 km down the hill has sped him up ' + Math.round(climb * 100) +
    '% as much as Snowcap (' + ph.toFixed(2) + ' against ' + ps.toFixed(2) + ' units a frame)');
 
-skin('leopard', 'close calls pay double, and count from further away');
+skin('leopard', 'close calls score double points, and count from further away');
 function closeCall(id, gap) {
   var W = clean(id); W.combo = 0;
   var r = 30, hit = r * 0.82 + PR * 0.78;

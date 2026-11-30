@@ -34,13 +34,19 @@ work always starts at the top.
 8. A better performance test, on many devices.
 9. Economy: upgrades cost more, fewer golden fish (below). **Done 23 Nov 2026
    (SYSTEMS row 197), ships in 1.3.5.**
-10. Store listings and SEO/ASO in every language (below). The old mode names in
+10. After the AdMob suspension and the economy audit: test ads on the owner's
+   phones (seven taps on the Settings title), reach for fish only (Mitten,
+   Aurora), ten ad doubles a day, Leopard's and Emperor's texts, no catch-up
+   after a stall. **Done 30 Nov 2026 on 1.3.0 (SYSTEMS row 208), ships in 1.3.7;
+   the test-ads switch must be on the owner's phones before the suspension
+   lifts (~25 Dec 2026).**
+11. Store listings and SEO/ASO in every language (below). The old mode names in
    the texts go too (Liber, Libre, Livre, Freie Fahrt: now Freeride). Also pause the old
    Play closed-testing track "1.0" (the AD_ID error).
-11. The rest of the brand book (the written book, store art style).
-12. Play Games / Game Center achievements.
-13. The transfer code.
-14. Avatars, second pass.
+12. The rest of the brand book (the written book, store art style).
+13. Play Games / Game Center achievements.
+14. The transfer code.
+15. Avatars, second pass.
 
 ## The ×2/×3 that seems to come from nowhere
 
