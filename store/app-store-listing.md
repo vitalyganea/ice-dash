@@ -32,6 +32,66 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.7 (30 Nov 2026)
+
+Faster drawing on slow phones (SYSTEMS 207), no leap after a stall, the
+reach for fish only, ten ad doubles a day, the Leopard's and the Emperor's
+perk texts (SYSTEMS 208). Under 500 characters each (Google Play's limit).
+
+en:
+```
+• Smoother on slower phones: the hill is drawn faster
+• After a short stutter the hill no longer leaps ahead
+• Mitten's and Aurora's long reach now pulls in fish only
+• An ad can double a run's fish up to 10 times a day
+• The Snow Leopard and the Emperor Penguin now say plainly that their bonus is points
+```
+
+ro:
+```
+• Mai fluid pe telefoanele mai slabe: pârtia se desenează mai repede
+• După o scurtă sacadare, pârtia nu mai sare înainte
+• Raza lungă a Mănușii și a Aurorei atrage acum doar pești
+• O reclamă poate dubla peștii unei curse de cel mult 10 ori pe zi
+• Leopardul zăpezilor și Pinguinul imperial spun acum clar că bonusul lor e în puncte
+```
+
+ru:
+```
+• Плавнее на слабых телефонах: склон рисуется быстрее
+• После короткого подтормаживания склон больше не прыгает вперёд
+• Длинная хватка Варежки и Авроры теперь притягивает только рыбу
+• Реклама может удвоить рыбу за заезд до 10 раз в день
+• Снежный барс и Императорский пингвин теперь прямо говорят, что их бонус — очки
+```
+
+es (Spain and Mexico):
+```
+• Más fluido en móviles más lentos: la pista se dibuja más rápido
+• Tras un breve tirón, la pista ya no da un salto adelante
+• El largo alcance de Manopla y de Aurora ahora atrae solo peces
+• Un anuncio puede duplicar los peces de una bajada hasta 10 veces al día
+• El Leopardo de las nieves y el Pingüino emperador ahora dicen claramente que su bonus son puntos
+```
+
+pt-BR:
+```
+• Mais fluido em celulares mais lentos: a pista é desenhada mais rápido
+• Depois de uma breve travada, a pista não dá mais um salto à frente
+• O longo alcance da Luva e da Aurora agora atrai só peixes
+• Um anúncio pode dobrar os peixes de uma descida até 10 vezes por dia
+• O Leopardo-das-neves e o Pinguim-imperador agora dizem claramente que o bônus deles é em pontos
+```
+
+de:
+```
+• Flüssiger auf langsameren Handys: die Piste wird schneller gezeichnet
+• Nach einem kurzen Ruckler springt die Piste nicht mehr nach vorn
+• Die lange Reichweite von Fäustling und Aurora zieht jetzt nur noch Fische an
+• Eine Werbung kann die Fische einer Abfahrt bis zu 10-mal am Tag verdoppeln
+• Schneeleopard und Kaiserpinguin sagen jetzt klar, dass ihr Bonus Punkte sind
+```
+
 ## What's New in 1.3.6 (23 Nov 2026)
 
 One board for Android and iPhone, spans of ice over crevasses, Avalanche in
