@@ -8956,12 +8956,16 @@ var Game = (function () {
     /* the surge: stretched out a little as the push ends */
     var surge = o.still ? 0 : (push ? Math.sin(t * Math.PI) * 0.05 : 0);
     var ys = function (y) { return y * (1 + surge); };
-    var hy = push ? -22 + 32 * ease : 10 - 32 * ease;          // the hands, forward to the hips and back
-    var hx = push ? 14.6 - 1.2 * ease : 12.6 + 2 * ease;       // pressed out wide, brought back close
     var lifted = !push && !o.still;
+    /* how high the arm is off the ice as it comes back over: straight up at
+       us halfway, so seen from above it shortens toward the shoulder and its
+       hand comes nearer and looks bigger, its shadow falling further off */
+    var h = lifted ? Math.sin(t * Math.PI) : 0, hs = 1 + 0.32 * h;
+    var hy = push ? -22 + 32 * ease : 10 - 32 * ease;          // the hands, forward to the hips and back over
+    var hx = push ? 14.6 - 1.2 * ease : 12.6 + 2 * ease - 5 * h;
     var ARMS = [], LEGS = [];
     [-1, 1].forEach(function (k) {
-      ARMS.push(runLegSpec(k, k * 8.6, ys(-10), k * hx, ys(hy), 4.4, 3.2, 0, hy < -10));
+      ARMS.push(runLegSpec(k, k * 8.6, ys(-10), k * hx, ys(hy), 4.4 * (1 + 0.18 * h), 3.2 * (1 + 0.18 * h), 0, hy < -10));
       var kick = o.still ? 0 : Math.max(0, Math.sin((o.gait || 0) * 1.1 + (k > 0 ? 1.7 : 0))) * 2.4;
       LEGS.push(runLegSpec(k, k * 6.6, ys(13), k * 8.2, ys(25.5 + kick), 6, 4.2, 0, false));
     });
@@ -8973,15 +8977,39 @@ var Game = (function () {
       }
       smoothClosed(cc, pts);
     }
-    /* the arms are traced into the body's own outline (leg(), as every
-       runner's legs are), so wherever the stroke has them they grow out of
-       the shoulder in one line; drawn as pieces of their own, laid over the
-       body or under it, the joint showed as a seam down her side */
+    /* Pushing, the arms lie on the ice at her sides and are traced into the
+       body's own outline (leg(), as every runner's legs are), so they grow
+       out of the shoulder in one line. Coming back over they are above her:
+       drawn last, over her chest, with their shadow under them, and their
+       outline fading out toward the shoulder, where an arm rising off the
+       body has no edge (the owner, 1 Dec 2026: see them turn over, with
+       no seam where they join). */
     function build(cc) {
       shag(cc, 0, ys(3), 11.4, 14.4, 34, 0.9);       // the body, belly up
       lump(cc, 0, ys(-9.5), 11.2, 7, 0);             // shoulders
       shag(cc, 0, ys(-19.4), 10.2, 9.8, 26, 0.8);    // the head in its ruff
-      ARMS.forEach(function (L) { leg(cc, L); });
+      if (!lifted) ARMS.forEach(function (L) { leg(cc, L); });
+    }
+    function liftedArm(L) {
+      var q = legPts(L);
+      c.save(); c.translate(2 + 4 * h, 3 + 6 * h);   // the shadow, on her and on the ice
+      c.fillStyle = 'rgba(30,40,60,' + (0.24 - 0.08 * h).toFixed(3) + ')';
+      c.beginPath(); leg(c, L); c.fill();
+      c.beginPath(); c.ellipse(q.tx, q.ty, 3.6 * hs, 2.8 * hs, 0, 0, 6.2832); c.fill();
+      c.restore();
+      var og = c.createLinearGradient(L.sx, L.sy, q.tx, q.ty);
+      og.addColorStop(0, 'rgba(0,0,0,0)'); og.addColorStop(0.5, S.outline || 'rgba(0,0,0,.6)'); og.addColorStop(1, S.outline || 'rgba(0,0,0,.6)');
+      c.beginPath(); leg(c, L); c.strokeStyle = og; c.lineWidth = 2.4; c.lineJoin = 'round'; c.stroke();
+      var ag = c.createLinearGradient(L.sx, L.sy, q.tx, q.ty);
+      ag.addColorStop(0, S.body[1]); ag.addColorStop(1, shade(S.body[1], 0.1 * h));      // nearer the light as it rises
+      c.fillStyle = ag; c.beginPath(); leg(c, L); c.fill();
+      c.save(); c.beginPath(); leg(c, L); c.clip();
+      c.strokeStyle = 'rgba(255,250,240,.22)'; c.lineWidth = L.wk * 0.7; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(L.sx - L.k, L.sy); c.lineTo(q.kx - L.k, q.ky); c.lineTo(q.tx - L.k * 0.6, q.ty); c.stroke();
+      c.restore();
+      c.save(); c.translate(q.tx, q.ty); c.scale(hs, hs); c.translate(-q.tx, -q.ty);
+      pawTop(c, L, S, 5, 3.3, S.paw, true);
+      c.restore();
     }
     /* the legs first, bent at the bottom, the soles of the feet up */
     LEGS.forEach(function (L) { runLeg(c, S, L, S.body[1]); });
@@ -8997,15 +9025,10 @@ var Game = (function () {
     softPatch(c, 0, ys(-9), 7, 4, 'rgba(232,222,208,.5)');
     /* the arms' own shading inside the outline: a soft well at the
        shoulder and light along the top, none of it a line */
-    ARMS.forEach(function (L) { legShade(c, L, 'rgba(40,30,22,.2)'); });
+    if (!lifted) ARMS.forEach(function (L) { legShade(c, L, 'rgba(40,30,22,.2)'); });
     furStrokes(c, null, -17, 17, -30, 18, 'rgba(255,250,240,.2)', 'rgba(40,30,22,.14)');
     c.restore();
-    /* her hands, dark, on the ends of her arms; lifted, a little shadow
-       under them on the ice */
-    ARMS.forEach(function (L) {
-      if (lifted) { var q = legPts(L); c.fillStyle = 'rgba(60,90,120,.18)'; c.beginPath(); c.ellipse(q.tx + 2, q.ty + 3, 3.4, 2.4, 0, 0, 6.2832); c.fill(); }
-      pawTop(c, L, S, 5, 3.3, S.paw, true);
-    });
+    if (!lifted) ARMS.forEach(function (L) { pawTop(c, L, S, 5, 3.3, S.paw, true); });     // her hands, pressed to the ice
     /* the ears, small and bare, at the sides of the head */
     [-1, 1].forEach(function (k) {
       c.fillStyle = shade(S.face, 0.15);
@@ -9062,6 +9085,7 @@ var Game = (function () {
     [-1, 1].forEach(function (k) {                    // the corners turned up
       c.beginPath(); c.moveTo(k * 2.3, fy + 3.4); c.quadraticCurveTo(k * 2.9, fy + 3.1, k * 3.1, fy + 2.5); c.stroke();
     });
+    if (lifted) ARMS.forEach(liftedArm);
   }
 
   /* The raven, flying. From above: long fingered wings, glossy black with
