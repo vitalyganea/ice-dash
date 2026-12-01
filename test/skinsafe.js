@@ -29,7 +29,13 @@ var ALLOWED = { reach: 'up', shoal: 'up', startShield: 'flag',
                 /* shrinks his hitbox, so smaller is the generous way */
                 slim: 'down',
                 /* the dragon's flight: over everything, and down in grace */
-                soar: 'flag' };
+                soar: 'flag',
+                /* 1.3.8: the polar bear's wider span, the snow monkey's
+                   geysers (longer up, wider catch), the wolverine's finds
+                   and the raven's glide over a crevasse all only add; the
+                   husky's avalanche is SLOWER, so smaller is the generous way */
+                spanWide: 'up', geyserLong: 'up', geyserWide: 'up', findRate: 'up', glide: 'flag',
+                avSlow: 'down' };
 
 console.log('A. every perk is declared and points the generous way');
 SKINS.forEach(function (sk) {

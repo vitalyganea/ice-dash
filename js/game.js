@@ -805,7 +805,9 @@ var Game = (function () {
          opening, so it is aimed at like any other gap. Which one is decided
          off the row's own hash, not the dice, so a seed lays the same hill. */
       if (hh(Math.round(d), 31) < 0.5) {
-        crv.bx = place(gap, d); crv.bw = Math.max(64, gapW * 0.7);
+        /* the polar bear's perk (1.3.8): he crosses ice that would not hold
+           anyone else, spreading his weight, so for him the span runs wider */
+        crv.bx = place(gap, d); crv.bw = Math.max(64, gapW * 0.7) * (perk().spanWide || 1);
       } else {
         W.objects.push({ t: 'ramp', x: place(gap, d - RAMP_LEAD), d: d - RAMP_LEAD,
                          w: gapW * (perk().rampWide || 1), used: false });
@@ -996,7 +998,10 @@ var Game = (function () {
        roughly one every eighty rows, so a long run turns up one or two and
        a short one usually turns up none. It sits off the racing line, like
        the golden fish, so finding one costs you something. */
-    if (Math.random() < 0.012 && at > 1200) {
+    /* the wolverine's perk (1.3.8): her nose finds food buried deep under
+       the snow, so for her there are far more of them (only the chance:
+       where each is laid is as for anyone) */
+    if (Math.random() < 0.012 * (perk().findRate || 1) && at > 1200) {
       var nd = d + 60;
       W.objects.push({ t: 'find',
                        x: place(clamp(gap + (Math.random() < 0.5 ? -1 : 1) * rnd(70, 140),
@@ -1491,6 +1496,18 @@ var Game = (function () {
           Sfx.jump();
           continue;
         }
+        /* the raven's perk (1.3.8): a bird cannot fall into a hole. At the
+           lip he gives two beats of his wings and glides over it, landing
+           with a touchdown's moment of safety as from any jump. Not counted
+           as a jump (the tasks and trophies stay what they were). */
+        if (perk().glide && !airborne()) {
+          W.airSpan = AIR_DIST; W.airTo = W.dist + W.airSpan;
+          W.glides = (W.glides || 0) + 1;
+          Sfx.jump();
+          for (var rq = 0; rq < 10; rq++)
+            W.puffs.push({ x: W.px + frnd(-22, 22), d: W.dist + frnd(-6, 10), life: 22, max: 22, s: frnd(4, 9) });
+          continue;
+        }
         if (!airborne()) {
           /* The bubble is told to take one crash, and a fall down a
              crevasse is a crash. It used to be the one hit it silently did
@@ -1561,9 +1578,10 @@ var Game = (function () {
       }
       /* A geyser, while it is up, throws him over what lies ahead. */
       if (o.t === 'geyser') {
+        var gw = perk().geyserWide || 1;
         if (geyserUp(o) && !rushing() && !airborne() &&
-            Math.abs(o.x - W.px) < o.r * 0.62 + PR * 0.7 &&
-            Math.abs(o.d - W.dist) < o.r * 0.62 + PR * 0.7) {
+            Math.abs(o.x - W.px) < o.r * 0.62 * gw + PR * 0.7 &&
+            Math.abs(o.d - W.dist) < o.r * 0.62 * gw + PR * 0.7) {
           W.airSpan = AIR_DIST * (perk().rampBoost || 1);
           W.airTo = W.dist + W.airSpan;
           W.geyserThrows = (W.geyserThrows || 0) + 1;
@@ -1940,6 +1958,10 @@ var Game = (function () {
        — who clips the deep snow and crashes now and then — was caught in a
        few hundred metres, and the mode played as a punishment. */
     var k = AV_K0 + (AV_K - AV_K0) * Math.min(1, W.dist / AV_EASE);
+    /* the husky's perk (1.3.8): a sled dog runs for hours in a blizzard,
+       so the part of the avalanche's pace that is faster than his own
+       start is cut back: it still comes, but gains on him far more slowly */
+    if (perk().avSlow) k = AV_K0 + (k - AV_K0) * perk().avSlow;
     W.avGap = Math.min(AV_CAP, W.avGap + mySpeed - clean * k);      // slower than him at first: the ceiling holds for that too
     /* It is heard before it is seen close: a roll of thunder that comes
        oftener and louder from 40 m in, and the hill shaking under him in
@@ -1984,7 +2006,7 @@ var Game = (function () {
   function runResult() {
     return { score: Math.floor(W.score), dist: Math.floor(W.dist / 8), secs: Math.round(W.t / 6) / 10,   // the run's length (1.3.5: the shared board checks it)
                      fish: W.fish, gold: W.gold, gates: W.gates, saved: W.saved, gifts: W.gifts, kois: W.kois,
-                     coins: W.coins, jumps: W.jumps, spans: W.spans || 0,
+                     coins: W.coins, jumps: W.jumps, spans: W.spans || 0, geysers: W.geyserThrows || 0, glides: W.glides || 0,
                      finished: W.state === 'finish',
                      mode: W.mode, clocks: W.clocks, perfects: W.perfects, perfChain: W.perfChainBest, caught: W.state === 'caught', closes: W.closes, comboBest: W.comboBest,
                      course: W.course ? W.course.id : null,
@@ -2015,7 +2037,10 @@ var Game = (function () {
   function geyserPhase(o) {
     return ((W.dist * 0.18 + o.d * 0.7) % GEYSER_PERIOD) / GEYSER_PERIOD;
   }
-  function geyserUp(o) { return geyserPhase(o) < GEYSER_UP / GEYSER_PERIOD; }
+  /* how much of its period a geyser is up: for the snow monkey (1.3.8,
+     at home in the hot springs) twice as long, never more than 4/5 */
+  function geyserUpF() { return Math.min(0.8, GEYSER_UP * (perk().geyserLong || 1) / GEYSER_PERIOD); }
+  function geyserUp(o) { return geyserPhase(o) < geyserUpF(); }
   /* Where a geyser stands, measured out from the centre of the opening.
      Its inner edge is held a clear player's width off that centre, so the
      line straight through the gap is never the thing it threatens: on a
@@ -3462,7 +3487,7 @@ var Game = (function () {
     ctx.strokeStyle = 'rgba(40,30,20,.35)'; ctx.lineWidth = 1; ctx.stroke();
   }
   function drawGeyser(x, y, o, B) {
-    var ph = geyserPhase(o), up = geyserUp(o), r = o.r, k, upF = GEYSER_UP / GEYSER_PERIOD;
+    var ph = geyserPhase(o), up = geyserUp(o), r = o.r, k, upF = geyserUpF();
     var t = up ? ph / upF : 0, h = up ? Math.sin(Math.PI * t) : 0;
     var w8 = up ? 1 : (ph - upF) / (1 - upF);       // build-up, 0 just after, 1 just before
     var kind = geyserKind(o), T = geyserTop(kind, r);

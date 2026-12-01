@@ -2552,6 +2552,555 @@ COMICS.dragon = [
   ]
 ];
 
+/* ---- 1.3.8: the husky, the wolverine, the snow monkey, the raven and the
+   polar bear (the owner, 1 Dec 2026: their powers and their pages as true
+   to life as can be). Each story is the real animal first — a sled dog in a
+   blizzard, a wolverine digging a cache out of deep snow, the snow monkeys
+   of the hot springs, ravens that play on snowy slopes, a polar bear on thin
+   sea ice — and then what that becomes on the hill. ---- */
+
+/* a crevasse across the panel at y, `h` deep in the picture, with a span of
+   ice over it at x, `w` wide (0: no span) */
+function cmCrevasseSpan(c, y, h, x, w, tt) {
+  cmCrack(c, y, h);
+  if (!w) return;
+  c.save();
+  var top = y - h / 2 - 3, bot = y + h / 2 + 3;
+  var g = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  g.addColorStop(0, '#9fd2ee'); g.addColorStop(0.3, '#d8f0fb'); g.addColorStop(0.7, '#c4e6f7'); g.addColorStop(1, '#8cc6e6');
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(x - w / 2, top); c.quadraticCurveTo(x - w / 2 - 4, y, x - w / 2, bot);
+  c.lineTo(x + w / 2, bot); c.quadraticCurveTo(x + w / 2 + 4, y, x + w / 2, top); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(30,80,120,.45)'; c.lineWidth = 1.4; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1;                   // its grain, along it
+  for (var i = 1; i < 4; i++) { var gx = x - w / 2 + w * i / 4; c.beginPath(); c.moveTo(gx, top + 2); c.lineTo(gx + 2, bot - 2); c.stroke(); }
+  c.restore();
+}
+/* a geyser at (x, y): the hole, and as `up` goes 0..1 the column of hot
+   water and steam standing out of it, spray falling round */
+function cmGeyserBurst(c, x, y, up, tt) {
+  c.save();
+  c.fillStyle = '#0d2438';
+  c.beginPath(); c.ellipse(x, y, 16, 7, 0, 0, 6.2832); c.fill();
+  c.strokeStyle = 'rgba(206,234,252,.85)'; c.lineWidth = 2.4; c.stroke();
+  if (up > 0.02) {
+    var h = 70 * up, wob = Math.sin(tt * 0.5) * 3;
+    var g = c.createLinearGradient(0, y - h, 0, y);
+    g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.4, 'rgba(240,250,255,.92)'); g.addColorStop(1, '#cdebfa');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - 7, y);
+    c.bezierCurveTo(x - 12 + wob, y - h * 0.4, x - 8 - wob, y - h * 0.8, x + wob, y - h);
+    c.bezierCurveTo(x + 8 - wob, y - h * 0.8, x + 12 + wob, y - h * 0.4, x + 7, y); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    for (var i = 0; i < 12; i++) {
+      var a = i / 12 * 6.2832 + tt * 0.07, r = (18 + (i % 4) * 7) * up;
+      c.beginPath(); c.arc(x + Math.cos(a) * r * 1.3, y - h * 0.15 + Math.sin(a) * r * 0.5, 2 + (i % 3), 0, 6.2832); c.fill();
+    }
+    cmSteam(c, x, y - h, 26 * up + 6, tt);
+  }
+  c.restore();
+}
+/* steam rising off hot water: soft white wisps drifting up and away */
+function cmSteam(c, x, y, w, tt) {
+  c.save();
+  for (var i = 0; i < 6; i++) {
+    var u = ((tt * 0.012 + i / 6) % 1), px = x + Math.sin(i * 2.1 + tt * 0.03) * w * 0.6, py = y - u * 46;
+    var r = w * (0.25 + u * 0.55), g = c.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(255,255,255,' + (0.45 * (1 - u)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(px, py, r, 0, 6.2832); c.fill();
+  }
+  c.restore();
+}
+/* a hot spring among snowy rocks: a pool of milky blue water, its edge of
+   dark wet stone, steam lying over it */
+var CM_POOL = [[40, 70], [90, 48], [170, 44], [250, 56], [292, 96], [270, 150], [190, 172], [100, 170], [42, 136]];
+function cmPoolPath(c, k) { smoothPts(c, CM_POOL.map(function (p) { return [160 + (p[0] - 160) * k, 108 + (p[1] - 108) * k]; })); }
+/* the water over animals bathing in the pool: everything but their heads */
+function cmPoolWater(c, heads, full) {
+  c.save();
+  c.beginPath(); c.rect(0, 0, COMIC_W, COMIC_H);
+  heads.forEach(function (h) { c.moveTo(h[0] + h[2], h[1]); c.arc(h[0], h[1], h[2], 0, 6.2832, true); });
+  c.clip();
+  c.fillStyle = 'rgba(95,191,204,.72)';
+  c.beginPath(); if (full) c.rect(0, 0, COMIC_W, COMIC_H); else cmPoolPath(c, 1); c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.3;
+  heads.forEach(function (h) { c.beginPath(); c.ellipse(h[0], h[1] + h[2] * 0.15, h[2] * 1.06, h[2] * 0.8, 0, 0, 6.2832); c.stroke(); });
+}
+function cmSpring(c, tt) {
+  cmSnow(c);
+  c.save();
+  var P = CM_POOL;
+  function pool(cc, k) { cc.beginPath(); cmPoolPath(cc, k); }
+  c.fillStyle = '#4c4f55'; pool(c, 1.08); c.fill();                       // the wet rock round it
+  for (var i = 0; i < P.length; i++) cmThing(c, 'rock', 160 + (P[i][0] - 160) * 1.12, 108 + (P[i][1] - 108) * 1.12, 30 + (i % 3) * 6);
+  var w = c.createRadialGradient(140, 96, 10, 160, 110, 150);
+  w.addColorStop(0, '#9ee3e6'); w.addColorStop(0.6, '#5fbfcc'); w.addColorStop(1, '#2f8ea4');
+  c.fillStyle = w; pool(c, 1); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2;              // the surface stirring
+  for (var r = 0; r < 4; r++) { c.beginPath(); c.ellipse(160, 108, 40 + r * 22 + (tt * 0.4 % 22), 18 + r * 10, 0, 0, 6.2832); c.stroke(); }
+  c.restore();
+}
+function smoothPts(c, pts) {
+  var n = pts.length;
+  c.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+  for (var i = 0; i < n; i++) { var p = pts[i], q = pts[(i + 1) % n]; c.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+  c.closePath();
+}
+/* an animal lying in water: drawn whole, then the water laid over all of it
+   but the part above the surface (a disc round the head at hx, hy) */
+function cmSoak(c, x, y, size, opts, hx, hy, hr) {
+  cmCreature(c, x, y, size, opts);
+  c.save();
+  c.beginPath(); c.rect(0, 0, COMIC_W, COMIC_H); c.arc(hx, hy, hr, 0, 6.2832, true); c.clip();
+  c.fillStyle = 'rgba(80,190,205,.62)';
+  c.beginPath(); c.ellipse(x, y + size * 0.04, size * 0.42, size * 0.5, 0, 0, 6.2832); c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.4;              // the ring where she meets the water
+  c.beginPath(); c.ellipse(hx, hy + hr * 0.2, hr * 1.05, hr * 0.75, 0, 0, 6.2832); c.stroke();
+}
+/* a snowball, rolled: a ball of packed snow with the track it left */
+function cmSnowball(c, x, y, r, track) {
+  c.save();
+  if (track) { c.strokeStyle = 'rgba(150,190,220,.6)'; c.lineWidth = r * 1.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + track[0], y + track[1]); c.lineTo(x, y); c.stroke(); }
+  c.fillStyle = 'rgba(20,50,90,.22)'; c.beginPath(); c.ellipse(x + 2, y + r * 0.7, r, r * 0.45, 0, 0, 6.2832); c.fill();
+  var g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c9dcec');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
+  c.strokeStyle = 'rgba(140,170,200,.5)'; c.lineWidth = 0.8;
+  c.beginPath(); c.arc(x, y, r * 0.6, 0.6, 2.2); c.stroke();
+  c.restore();
+}
+/* a dark forest's edge on deep snow: pines, their shadows long and blue */
+function cmForest(c, tt) {
+  cmSnow(c);
+  var T = [[30, 30], [80, 18], [250, 24], [300, 46], [20, 120], [300, 140], [60, 180], [270, 190], [130, 10]];
+  T.forEach(function (p, i) { cmThing(c, 'tree', p[0], p[1], 52 + (i % 3) * 10); });
+}
+/* scent: wavy lines rising off a spot in the snow and drifting toward a nose */
+function cmScent(c, x0, y0, x1, y1, tt) {
+  c.save(); c.strokeStyle = 'rgba(255,214,120,.75)'; c.lineWidth = 1.6; c.lineCap = 'round';
+  for (var k = 0; k < 3; k++) {
+    c.beginPath();
+    for (var u = 0; u <= 1.001; u += 0.05) {
+      var x = x0 + (x1 - x0) * u + Math.sin(u * 12 + tt * 0.25 + k * 2) * 5, y = y0 + (y1 - y0) * u + k * 5 - 5;
+      if (u === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.globalAlpha = 0.4 + 0.3 * Math.sin(tt * 0.1 + k);
+    c.stroke();
+  }
+  c.restore();
+}
+/* something buried under the snow, glowing faintly through it */
+function cmBuried(c, x, y, tt) {
+  var a = 0.35 + 0.2 * Math.sin(tt * 0.12);
+  cmGlow(c, x, y, 40, a);
+  c.save(); c.globalAlpha = 0.35; cmThing(c, 'find', x, y, 40, tt); c.restore();
+}
+/* a hole being dug in deep snow, snow flying out behind the digger */
+function cmDig(c, x, y, r, tt) {
+  c.save();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(x, y + 3, r + 10, r * 0.7 + 7, 0, 0, 6.2832); c.fill();
+  var g = c.createRadialGradient(x, y, 2, x, y, r);
+  g.addColorStop(0, '#6f97bd'); g.addColorStop(1, '#bcd6ec');
+  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, 0, 6.2832); c.fill();
+  c.restore();
+  for (var i = 0; i < 3; i++) {
+    var u = ((tt * 0.04 + i / 3) % 1);
+    cmPuff(c, x + (i - 1) * 26 * u, y + 30 + 60 * u, 8 + 6 * u, 6);
+  }
+}
+/* a sled from above: two runners, the basket of slats, and the gangline
+   running forward from it to the dogs (x, y the front of the sled) */
+function cmSled(c, x, y, ang) {
+  c.save(); c.translate(x, y); c.rotate(ang || 0);
+  c.fillStyle = 'rgba(20,50,90,.2)'; c.fillRect(-14, 4, 30, 54);
+  c.fillStyle = '#6b4a2e'; c.fillRect(-15, 0, 4, 56); c.fillRect(11, 0, 4, 56);   // the runners
+  c.fillStyle = '#a7774a';
+  for (var s = 0; s < 6; s++) c.fillRect(-12, 6 + s * 8, 24, 5);              // the slats
+  c.strokeStyle = '#4a3220'; c.lineWidth = 1.6; c.strokeRect(-12, 6, 24, 45);
+  c.fillStyle = '#c0392b'; c.fillRect(-10, 14, 20, 20);                        // the load, under a red cover
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.strokeRect(-10, 14, 20, 20);
+  c.restore();
+}
+function cmLine(c, pts) {
+  c.save(); c.strokeStyle = '#2a2a2a'; c.lineWidth = 1.4; c.beginPath();
+  pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
+  c.stroke(); c.restore();
+}
+/* the front of an avalanche along the panel at y: billows of snow, rolling */
+function cmSlide(c, y, tt) {
+  c.save();
+  var g = c.createLinearGradient(0, y - 20, 0, COMIC_H);
+  g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, '#dfeaf4');
+  c.fillStyle = g;
+  c.beginPath(); c.moveTo(0, COMIC_H);
+  for (var x = 0; x <= COMIC_W; x += 16) c.lineTo(x, y + Math.sin(x * 0.05 + tt * 0.2) * 7 - Math.abs(Math.sin(x * 0.11)) * 9);
+  c.lineTo(COMIC_W, COMIC_H); c.closePath(); c.fill();
+  for (var i = 0; i < 12; i++) cmPuff(c, (i * 31 + tt * 2) % (COMIC_W + 30) - 15, y - 4 + (i % 3) * 5, 12 + (i % 4) * 3, 6);
+  c.fillStyle = 'rgba(140,170,200,.25)';
+  for (i = 0; i < 8; i++) { c.beginPath(); c.ellipse((i * 47 + tt) % COMIC_W, y + 24 + (i % 2) * 12, 22, 6, 0, 0, 6.2832); c.fill(); }
+  c.restore();
+}
+/* a blizzard over everything: the light gone grey, snow driven sideways */
+function cmBlizzard(c, tt, k) {
+  c.save(); c.fillStyle = 'rgba(70,84,110,' + (0.32 * (k || 1)).toFixed(3) + ')'; c.fillRect(0, 0, COMIC_W, COMIC_H);
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineCap = 'round';
+  for (var i = 0; i < 90; i++) {
+    var h1 = Math.sin(i * 12.9898) * 43758.5453, h2 = Math.sin(i * 78.233) * 12543.123;
+    h1 -= Math.floor(h1); h2 -= Math.floor(h2);
+    var sp = 0.7 + h2 * 0.8, x = (h1 * 400 + tt * 5 * sp) % (COMIC_W + 40) - 20, y = (h2 * 260 + tt * 2.2 * sp) % (COMIC_H + 30) - 15, r = 0.8 + h2 * 1.8;
+    c.lineWidth = r; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 6 * sp, y - 2.6 * sp); c.stroke();      // driven sideways
+  }
+  c.restore();
+}
+/* thin sea ice: the dark water showing through it, cracks running out from
+   a weight at (x, y) */
+function cmThinIce(c, x, y, tt) {
+  var g = c.createLinearGradient(0, 0, 0, COMIC_H);
+  g.addColorStop(0, '#5f88a8'); g.addColorStop(1, '#3d6585');
+  c.fillStyle = g; c.fillRect(0, 0, COMIC_W, COMIC_H);
+  for (var i = 0; i < 14; i++) {                    // the ice's own thickness, thicker in patches
+    var mx = (i * 97) % COMIC_W, my = (i * 53) % COMIC_H, mg = c.createRadialGradient(mx, my, 2, mx, my, 46);
+    mg.addColorStop(0, 'rgba(220,240,252,.22)'); mg.addColorStop(1, 'rgba(220,240,252,0)');
+    c.fillStyle = mg; c.fillRect(mx - 46, my - 46, 92, 92);
+  }
+  c.save(); c.strokeStyle = 'rgba(235,248,255,.85)'; c.lineWidth = 1.3;
+  for (var k = 0; k < 9; k++) {
+    var a = k / 9 * 6.2832 + 0.3, len = 50 + (k % 3) * 22;
+    c.beginPath(); c.moveTo(x, y);
+    for (var s = 1; s <= 4; s++) c.lineTo(x + Math.cos(a + Math.sin(s * 3 + k) * 0.25) * len * s / 4, y + Math.sin(a + Math.sin(s * 3 + k) * 0.25) * len * s / 4 * 0.8);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/* ---- Husky: the sled dog who runs ahead of the snow ---- */
+COMICS.husky = [
+  [
+    cmDeep({ cap: 'comic.husky.1.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 90, 12); },
+      mid: function (c, tt) {
+        var y0 = 34 - (tt * 0.6) % 20, sx = cmChuteX(160, 12, y0 + 130);
+        var dogs = [[-15, 0], [15, 0], [-15, 42], [15, 42]];
+        cmLine(c, [[sx, y0 + 128], [sx, y0 - 6]]);
+        dogs.forEach(function (d) { cmLine(c, [[sx, y0 + d[1] + 18], [sx + d[0], y0 + d[1] + 10]]); });
+        cmSled(c, sx, y0 + 126, 0);
+        dogs.forEach(function (d, i) { cmCreature(c, sx + d[0], y0 + d[1], 40, { skin: 'husky', gait: tt * 0.5 + i * 1.3 }); });
+      },
+      near: function (c, tt) { cmNearFlakes(c, tt, 6, 0.6); } }),
+    cmDeep({ cap: 'comic.husky.1.2',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) { cmCreature(c, 160, 196, 320, { skin: 'husky', eye: { shut: 1, wide: 1, lx: 0, ly: 0 } }); } }),
+    cmDeep({ cap: 'comic.husky.1.3',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 70, 50); },
+      mid: function (c, tt) {
+        c.save(); c.strokeStyle = '#c0392b'; c.lineWidth = 3; c.lineJoin = 'round';     // the harness he slipped, on the snow
+        c.beginPath(); c.ellipse(62, 164, 13, 8, 0.5, 0, 6.2832); c.stroke();
+        c.beginPath(); c.moveTo(72, 158); c.lineTo(84, 150); c.moveTo(52, 172); c.quadraticCurveTo(40, 186, 30, 196); c.stroke();
+        c.restore();
+        cmCreature(c, cmChuteX(160, 50, 110), 110, 60, { skin: 'husky', gait: tt * 0.6 });
+      } })
+  ],
+  [
+    cmDeep({ cap: 'comic.husky.2.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 80, 30); },
+      mid: function (c, tt) { cmCreature(c, cmChuteX(160, 30, 120), 120, 58, { skin: 'husky', gait: tt * 0.5 }); },
+      near: function (c, tt) { cmBlizzard(c, tt, 1); } }),
+    cmDeep({ cap: 'comic.husky.2.2',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 80, 20); },
+      mid: function (c, tt) {
+        cmCreature(c, cmChuteX(160, 20, 80), 80, 58, { skin: 'husky', gait: tt * 0.6 });
+        cmSlide(c, 168 - Math.min(20, tt * 0.3), tt);
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.rumble'), 230, 150, 24, -0.1); cmBlizzard(c, tt, 0.6); } }),
+    cmDeep({ cap: 'comic.husky.2.3',
+      back: function (c, tt) { cmIce(c); cmSpeed(c, 12, 0.6); },
+      mid: function (c, tt) {
+        cmCreature(c, 160, 96, 70, { skin: 'husky', gait: tt * 0.6 });
+        cmSlide(c, 186, tt);
+      } })
+  ],
+  [
+    cmDeep({ cap: 'comic.husky.3.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 60, 50); },
+      mid: function (c, tt) {
+        cmCreature(c, cmChuteX(160, 50, 60), 60, 40, { skin: 'husky', gait: tt * 0.6 });
+        cmSlide(c, 194 + Math.min(10, tt * 0.1), tt);
+      } }),
+    cmDeep({ cap: 'comic.husky.3.2',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 80, 10); },
+      mid: function (c, tt) {
+        cmCreature(c, cmChuteX(160, 10, 40), 40, 44, { skin: 'husky', gait: tt * 0.6 });
+        cmCreature(c, cmChuteX(160, 10, 140), 140, 50, { skin: 'snowcap', eye: { shut: 0.6, wide: 1.3, lx: 0, ly: 1 } });
+        cmSlide(c, 168, tt);
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.oops'), 240, 120, 24, 0.15); } }),
+    cmDeep({ cap: 'comic.husky.3.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) { cmCreature(c, 160, 196, 320, { skin: 'husky', eye: { shut: 0.15, wide: 1, lx: 0, ly: 0 } }); },
+      near: function (c, tt) { cmNearFlakes(c, tt, 8, 0.5); } })
+  ]
+];
+
+/* ---- Wolverine: the nose that finds what is buried ---- */
+COMICS.wolverine = [
+  [
+    cmDeep({ cap: 'comic.wolverine.1.1',
+      back: function (c, tt) { cmForest(c, tt); },
+      mid: function (c, tt) { cmCreature(c, 150 + Math.sin(tt * 0.02) * 10, 110 - (tt * 0.3) % 30, 58, { skin: 'wolverine', gait: tt * 0.5 }); } }),
+    cmDeep({ cap: 'comic.wolverine.1.2',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) { cmCreature(c, 160, 176, 320, { skin: 'wolverine', eye: { shut: 1, wide: 1, lx: 0, ly: 0 } }); } }),
+    cmDeep({ cap: 'comic.wolverine.1.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        cmScent(c, 160, 30, 160, 110, tt);
+        cmCreature(c, 160, 150, 70, { skin: 'wolverine', still: true, eye: { shut: 0.5, wide: 1, lx: 0, ly: -1 } });
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.sniff'), 250, 60, 22, 0.1); } })
+  ],
+  [
+    cmDeep({ cap: 'comic.wolverine.2.1',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        cmBuried(c, 160, 70, tt);
+        cmScent(c, 160, 70, 160, 120, tt);
+        cmCreature(c, 160, 160, 64, { skin: 'wolverine', still: true, eye: { shut: 1, wide: 1.2, lx: 0, ly: -1 } });
+      } }),
+    cmDeep({ cap: 'comic.wolverine.2.2',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        cmDig(c, 160, 80, 30, tt);
+        cmCreature(c, 160, 104, 70, { skin: 'wolverine', gait: tt * 1.2 });
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.dig'), 70, 50, 24, -0.15); } }),
+    cmDeep({ cap: 'comic.wolverine.2.3',
+      back: function (c, tt) { cmSnow(c); cmDig(c, 160, 70, 30, 0); },
+      mid: function (c, tt) {
+        var lift = Math.min(1, tt / 40);
+        cmGlow(c, 160, 70 - lift * 20, 46, 0.4);
+        cmThing(c, 'find', 160, 70 - lift * 20, 56, tt);
+        cmCreature(c, 160, 150, 64, { skin: 'wolverine', still: true, eye: { shut: 1, wide: 1.4, lx: 0, ly: -1 } });
+      },
+      near: function (c, tt) { cmSpark(c, 120, 40, 10, 1); cmSpark(c, 205, 52, 8, 0.8); } })
+  ],
+  [
+    cmDeep({ cap: 'comic.wolverine.3.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 110, 30); },
+      mid: function (c, tt) {
+        [[95, 40], [228, 90], [100, 150]].forEach(function (p, i) { cmGlow(c, p[0], p[1], 26, 0.25); cmThing(c, 'find', p[0], p[1], 34, tt + i * 10); });
+        cmScent(c, 228, 90, 172, 140, tt);
+        cmCreature(c, cmChuteX(160, 30, 150), 150, 50, { skin: 'wolverine', gait: tt * 0.5 });
+      } }),
+    cmDeep({ cap: 'comic.wolverine.3.2',
+      back: function (c, tt) { cmIce(c); },
+      mid: function (c, tt) {
+        cmThing(c, 'find', 240, 90, 40, tt);
+        cmCreature(c, 140, 110, 60, { skin: 'snowcap', gait: tt * 0.5, eye: { shut: 1, wide: 1, lx: 0, ly: -1 } });
+      } }),
+    cmDeep({ cap: 'comic.wolverine.3.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        cmCreature(c, 160, 176, 320, { skin: 'wolverine', eye: { shut: 0.15, wide: 1, lx: 0, ly: 0 } });
+        cmGlow(c, 250, 60, 30, 0.4); cmThing(c, 'find', 250, 60, 44, tt);
+      } })
+  ]
+];
+
+/* ---- Snow monkey: from the hot springs to the geysers ---- */
+COMICS.monkey = [
+  [
+    cmDeep({ cap: 'comic.monkey.1.1',
+      back: function (c, tt) { cmSpring(c, tt); },
+      mid: function (c, tt) {
+        cmCreature(c, 110, 110, 54, { skin: 'monkey', eye: { shut: 0.2, wide: 1, lx: 0, ly: 0 } });
+        cmCreature(c, 205, 96, 46, { skin: 'monkey', eye: { shut: 0.2, wide: 1, lx: 0, ly: 0 }, ang: 0.6 });
+        cmCreature(c, 170, 140, 40, { skin: 'monkey', eye: { shut: 1, wide: 1, lx: 0, ly: 0 }, ang: -0.4 });
+        cmPoolWater(c, [[110, 101, 9.5], [200, 89, 8], [173, 134, 7]]);
+      },
+      near: function (c, tt) { cmSteam(c, 120, 120, 40, tt); cmSteam(c, 210, 110, 34, tt + 40); cmNearFlakes(c, tt, 5, 0.3); } }),
+    cmDeep({ cap: 'comic.monkey.1.2',
+      back: function (c, tt) { cmSpring(c, tt); },
+      mid: function (c, tt) {
+        cmCreature(c, 160, 160, 300, { skin: 'monkey', eye: { shut: 0.6, wide: 1, lx: 0, ly: 0 } });
+        cmPoolWater(c, [[160, 104, 31]], true);
+        c.save(); c.fillStyle = '#ffffff';                                      // snow settled on her head
+        c.beginPath(); c.ellipse(160, 80, 20, 7, 0, 0, 6.2832); c.fill();
+        c.fillStyle = 'rgba(180,205,225,.6)'; c.beginPath(); c.ellipse(161, 83, 18, 3, 0, 0, 3.1416); c.fill(); c.restore();
+      },
+      near: function (c, tt) { cmSteam(c, 80, 170, 60, tt); cmSteam(c, 250, 180, 60, tt + 30); cmNearFlakes(c, tt, 8, 0.3); } }),
+    cmDeep({ cap: 'comic.monkey.1.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        var r = 10 + Math.min(12, tt * 0.12);
+        cmSnowball(c, 120, 70, 16, null); cmSnowball(c, 200, 60, r, [26, 30]);
+        cmCreature(c, 170, 130, 70, { skin: 'monkey', gait: tt * 0.4 });
+      } })
+  ],
+  [
+    cmDeep({ cap: 'comic.monkey.2.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 100, 20); },
+      mid: function (c, tt) {
+        cmGeyserBurst(c, 190, 70, 0.6 + 0.3 * Math.sin(tt * 0.1), tt);
+        cmCreature(c, cmChuteX(160, 20, 150), 150, 54, { skin: 'monkey', gait: tt * 0.5 });
+      } }),
+    cmDeep({ cap: 'comic.monkey.2.2',
+      back: function (c, tt) { cmIce(c); },
+      mid: function (c, tt) {
+        cmGeyserBurst(c, 160, 70, 0.9, tt);
+        cmCreature(c, 70, 130, 50, { skin: 'snowcap', ang: -0.5, eye: { shut: 1, wide: 1.4, lx: 0.6, ly: -1 } });
+        cmCreature(c, 160, 150, 56, { skin: 'monkey', gait: tt * 0.6 });
+      } }),
+    cmDeep({ cap: 'comic.monkey.2.3',
+      back: function (c, tt) { cmIce(c); cmThing(c, 'rock', 120, 150, 40); cmThing(c, 'rock', 210, 160, 44); cmGeyserBurst(c, 160, 180, 1, tt); },
+      mid: function (c, tt) {
+        var h = Math.min(1, tt / 30);
+        cmShadow(c, 172, 150, 22);
+        cmCreature(c, 160, 110 - h * 40, 70 + h * 20, { skin: 'monkey', gait: tt * 0.8 });
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.whoosh'), 250, 50, 26, 0.12); } })
+  ],
+  [
+    cmDeep({ cap: 'comic.monkey.3.1',
+      back: function (c, tt) { cmIce(c); },
+      mid: function (c, tt) {
+        cmGeyserBurst(c, 160, 80, Math.max(0, 0.8 - tt * 0.02), tt);
+        cmCreature(c, 160, 140, 54, { skin: 'snowcap', eye: { shut: 1, wide: 1, lx: 0, ly: -1 } });
+      } }),
+    cmDeep({ cap: 'comic.monkey.3.2',
+      back: function (c, tt) { cmIce(c); },
+      mid: function (c, tt) {
+        cmGeyserBurst(c, 160, 110, 0.95 + 0.05 * Math.sin(tt * 0.2), tt);
+        cmCreature(c, 160, 70 - Math.min(20, tt * 0.3), 70, { skin: 'monkey', gait: tt * 0.8 });
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.splosh'), 70, 60, 24, -0.12); } }),
+    cmDeep({ cap: 'comic.monkey.3.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) { cmCreature(c, 160, 160, 320, { skin: 'monkey', eye: { shut: 0.6, wide: 1, lx: 0, ly: 0 } }); },
+      near: function (c, tt) { cmSteam(c, 60, 190, 50, tt); cmSteam(c, 270, 190, 50, tt + 25); } })
+  ]
+];
+
+/* ---- Raven: no hole in the ice can hold a bird ---- */
+COMICS.raven = [
+  [
+    cmDeep({ cap: 'comic.raven.1.1',
+      back: function (c, tt) {
+        cmSnow(c);
+        [[50, 60, 40], [110, 150, 50], [230, 50, 46], [280, 140, 40], [170, 100, 36]].forEach(function (r) { cmThing(c, 'rock', r[0], r[1], r[2]); });
+      },
+      mid: function (c, tt) {
+        for (var i = 0; i < 3; i++) {
+          var a = tt * 0.02 + i * 2.1, x = 160 + Math.cos(a) * 90, y = 100 + Math.sin(a) * 50;
+          cmShadow(c, x + 18, y + 26, 14);
+          cmCreature(c, x, y, 44, { skin: 'raven', ang: a + 1.57 + 1.57, gait: tt * 0.3 + i * 2 });
+        }
+      } }),
+    cmDeep({ cap: 'comic.raven.1.2',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) { cmCreature(c, 160, 150, 300, { skin: 'raven', eye: { shut: 1, wide: 1, lx: 0, ly: 0 } }); } }),
+    cmDeep({ cap: 'comic.raven.1.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        var y = 40 + (tt * 0.8) % 120;
+        c.save(); c.strokeStyle = 'rgba(150,190,220,.6)'; c.lineWidth = 10; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(150, 0); c.lineTo(160, y); c.stroke(); c.restore();
+        cmPuff(c, 160, y + 18, 10, 6);
+        cmCreature(c, 160, y, 50, { skin: 'raven', ang: Math.PI, still: true });
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.whee'), 250, 60, 24, 0.12); } })
+  ],
+  [
+    cmDeep({ cap: 'comic.raven.2.1',
+      back: function (c, tt) { cmIce(c); cmCrevasseSpan(c, 80, 46, 0, 0, tt); },
+      mid: function (c, tt) { cmCreature(c, 160, 150, 60, { skin: 'snowcap', eye: { shut: 1, wide: 1.5, lx: 0, ly: -1 } }); },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.oops'), 250, 150, 24, 0.12); } }),
+    cmDeep({ cap: 'comic.raven.2.2',
+      back: function (c, tt) { cmIce(c); cmCrevasseSpan(c, 80, 46, 0, 0, tt); },
+      mid: function (c, tt) { cmCreature(c, 160, 140, 74, { skin: 'raven', gait: tt * 0.9 }); },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.flap'), 70, 150, 22, -0.12); } }),
+    cmDeep({ cap: 'comic.raven.2.3',
+      back: function (c, tt) { cmIce(c); cmCrevasseSpan(c, 100, 50, 0, 0, tt); },
+      mid: function (c, tt) {
+        var y = 120 - Math.min(40, tt * 0.5);
+        cmShadow(c, 176, y + 30, 20);
+        cmCreature(c, 160, y, 78, { skin: 'raven', still: true });
+      } })
+  ],
+  [
+    cmDeep({ cap: 'comic.raven.3.1',
+      back: function (c, tt) { cmIce(c); cmCrevasseSpan(c, 50, 30, 0, 0, tt); cmCrevasseSpan(c, 150, 30, 0, 0, tt); },
+      mid: function (c, tt) {
+        var y = 180 - (tt * 1.2) % 200;
+        cmShadow(c, 176, y + 24, 14);
+        cmCreature(c, 160, y, 56, { skin: 'raven', gait: tt * 0.3 });
+      } }),
+    cmDeep({ cap: 'comic.raven.3.2',
+      back: function (c, tt) { cmIce(c); cmCrevasseSpan(c, 170, 40, 0, 0, tt); },
+      mid: function (c, tt) {
+        cmPuff(c, 160, 110, 16, 8);
+        cmCreature(c, 160, 90, 66, { skin: 'raven', gait: tt * 0.2 });
+      } }),
+    cmDeep({ cap: 'comic.raven.3.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) { cmCreature(c, 160, 150, 300, { skin: 'raven', eye: { shut: 0.15, wide: 1, lx: 0, ly: 0 } }); } })
+  ]
+];
+
+/* ---- Polar bear: the ice that holds him ---- */
+COMICS.bear = [
+  [
+    cmDeep({ cap: 'comic.bear.1.1',
+      back: function (c, tt) { cmSea(c, tt); },
+      mid: function (c, tt) {
+        cmFloe(c, [[60, 92], [110, 66], [190, 60], [256, 72], [282, 100], [250, 128], [170, 136], [96, 130], [58, 114]]);
+        cmCreature(c, 130 + Math.min(60, tt * 0.25), 100, 70, { skin: 'bear', ang: 1.57, gait: tt * 0.4 });
+      } }),
+    cmDeep({ cap: 'comic.bear.1.2',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) { cmCreature(c, 160, 200, 320, { skin: 'bear', eye: { shut: 1, wide: 1, lx: 0, ly: 0 } }); } }),
+    cmDeep({ cap: 'comic.bear.1.3',
+      back: function (c, tt) { cmThinIce(c, 160, 110, tt); },
+      mid: function (c, tt) { cmCreature(c, 160, 110, 80, { skin: 'bear', still: true, eye: { shut: 1, wide: 1, lx: 0, ly: 0 } }); },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.creak'), 250, 40, 22, 0.1); } })
+  ],
+  [
+    cmDeep({ cap: 'comic.bear.2.1',
+      back: function (c, tt) { cmIce(c); cmCrevasseSpan(c, 80, 50, 160, 34, tt); },
+      mid: function (c, tt) { cmCreature(c, 160, 160, 56, { skin: 'snowcap', eye: { shut: 1, wide: 1.4, lx: 0, ly: -1 } }); } }),
+    cmDeep({ cap: 'comic.bear.2.2',
+      back: function (c, tt) { cmIce(c); cmCrevasseSpan(c, 90, 50, 160, 70, tt); },
+      mid: function (c, tt) { cmCreature(c, 160, 150 - Math.min(40, tt * 0.3), 70, { skin: 'bear', gait: tt * 0.3 }); } }),
+    cmDeep({ cap: 'comic.bear.2.3',
+      back: function (c, tt) {
+        cmIce(c); cmCrevasseSpan(c, 100, 60, 160, 78, tt);
+        c.save(); c.strokeStyle = 'rgba(30,80,120,.6)'; c.lineWidth = 1;
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) { c.beginPath(); c.moveTo(160, 100); c.lineTo(160 + d[0] * 26, 100 + d[1] * 18); c.lineTo(160 + d[0] * 34, 100 + d[1] * 30); c.stroke(); });
+        c.restore();
+      },
+      mid: function (c, tt) { cmCreature(c, 160, 100, 76, { skin: 'bear', gait: tt * 0.25 }); },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.creak'), 64, 40, 22, -0.1); } })
+  ],
+  [
+    cmDeep({ cap: 'comic.bear.3.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 120, 0); cmCrevasseSpan(c, 100, 50, 160, 110, tt); },
+      mid: function (c, tt) { cmCreature(c, 160, 170 - (tt * 0.5) % 150, 56, { skin: 'bear', gait: tt * 0.35 }); } }),
+    cmDeep({ cap: 'comic.bear.3.2',
+      back: function (c, tt) { cmIce(c); cmCrevasseSpan(c, 100, 50, 0, 0, tt); cmRamp(c, 230, 130, 60); },
+      mid: function (c, tt) {
+        var y = 150 - Math.min(90, tt * 1.2);
+        cmShadow(c, 240, y + 40, 18);
+        cmCreature(c, 230, y, 56, { skin: 'snowcap', eye: { shut: 1, wide: 1.5, lx: 0, ly: 1 } });
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.whee'), 80, 50, 24, -0.12); } }),
+    cmDeep({ cap: 'comic.bear.3.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) { cmCreature(c, 160, 200, 320, { skin: 'bear', eye: { shut: 0.15, wide: 1, lx: 0, ly: 0 } }); } })
+  ]
+];
+
 function comicFor(id) { return COMICS[id] || null; }
 
 /* every comic is deep (cmDeep, cmPaint) */

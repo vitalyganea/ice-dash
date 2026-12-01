@@ -33,7 +33,13 @@ var ALBUM_FEAT = {
   emperor:  { stat: 'combo',   n: 60 },
   orca:     { stat: 'jumps',   n: 10 },
   aurora:   { stat: 'dist',    n: 5000 },
-  dragon:   { stat: 'dist',    n: 10000 }   // ten flights, one a kilometre
+  dragon:   { stat: 'dist',    n: 10000 },  // ten flights, one a kilometre
+  /* 1.3.8: each the thing its perk is about */
+  husky:    { stat: 'avDist',  n: 3000 },   // metres run ahead of the avalanche
+  wolverine:{ stat: 'finds',   n: 8 },
+  monkey:   { stat: 'geysers', n: 15 },
+  raven:    { stat: 'glides',  n: 10 },
+  bear:     { stat: 'spans',   n: 12 }
 };
 
 function albumGoals(id) {
@@ -45,7 +51,10 @@ function albumOf(save, id) {
   if (!save.album) save.album = {};
   var a = save.album[id];
   if (!a) a = save.album[id] = { runs: 0, dist: 0, fish: 0, gold: 0, gates: 0, jumps: 0, saved: 0,
-                                 clocks: 0, closes: 0, daily: 0, lines: 0, bestRun: 0, combo: 0, got: 0 };
+                                 clocks: 0, closes: 0, daily: 0, lines: 0, bestRun: 0, combo: 0, got: 0,
+                                 finds: 0, spans: 0, geysers: 0, glides: 0, avDist: 0 };
+  /* a creature's totals from a save before 1.3.8 lack the newer ones */
+  ['finds', 'spans', 'geysers', 'glides', 'avDist'].forEach(function (k) { if (typeof a[k] !== 'number') a[k] = 0; });
   return a;
 }
 
@@ -63,6 +72,11 @@ function albumAdd(save, id, res) {
   a.saved += res.saved || 0;
   a.clocks += res.clocks || 0;
   a.closes += res.closes || 0;
+  a.finds += res.finds || 0;
+  a.spans += res.spans || 0;
+  a.geysers += res.geysers || 0;
+  a.glides += res.glides || 0;
+  if (res.mode === 'avalanche') a.avDist += res.dist || 0;
   if (res.finished && res.course === 'daily') a.daily++;
   else if (res.finished && res.course) a.lines++;
   a.bestRun = Math.max(a.bestRun, res.dist || 0);

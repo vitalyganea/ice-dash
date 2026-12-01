@@ -234,6 +234,61 @@ var sd = soarAt('dragon'), ss = soarAt('snowcap');
 ok(sd.up && sd.soarT > 150 && !ss.up, 'at 1000 m he takes off for three seconds; Snowcap stays on the ice');
 ok(sd.alive && !ss.alive, 'and flies over a boulder that stops Snowcap');
 
+/* ---- the five of 1.3.8 ---- */
+skin('husky', 'in Avalanche the snow gains on him far more slowly');
+function avLoss(id) {
+  var W = clean(id, { mode: 'avalanche' }); W.dist = 20000;   // the avalanche at its full pace
+  W.avGap = 900; var g0 = W.avGap; hold(120);
+  var lost = g0 - G.debug().avGap; G.stop(); return lost;
+}
+var ah = avLoss('husky'), as = avLoss('snowcap');
+ok(as > 0 && ah > 0 && ah < as * 0.5, 'two seconds at full pace: the snow gains ' + Math.round(ah / 8) + ' m on him, ' + Math.round(as / 8) + ' m on Snowcap');
+
+skin('wolverine', 'her nose finds far more ice cubes with something frozen inside');
+var fw = count('wolverine', 'find', 40000, 91), fs = count('snowcap', 'find', 40000, 91);
+ok(fs > 0 && fw > fs * 1.5, 'on the same long hill: ' + fw + ' finds for her, ' + fs + ' for Snowcap');
+
+skin('monkey', 'geysers stay up twice as long for her, and catch her from further away');
+function geyserThrow(id, off) {
+  var W = clean(id), D = W.dist;
+  /* a geyser whose spout, as she reaches it, is in the part of its turn
+     that is down for anyone else and still up for her */
+  var d = 0;
+  for (var c = D + 80; c < D + 400 && !d; c++) {
+    var lo = ((((c - 45) * 0.18 + c * 0.7) % 170) + 170) % 170 / 170, hi = (((c + 45) * 0.18 + c * 0.7) % 170) / 170;
+    if (lo > 0.36 && hi < 0.6 && hi > lo) d = c;
+  }
+  W.objects.push({ t: 'geyser', x: W.px + (off || 0), d: d, r: 42, ph: 0 });
+  hold(Math.round((d - D) / Math.max(1, W.speed)) + 30);
+  var n = G.debug().geyserThrows || 0; G.stop(); return n;
+}
+ok(geyserThrow('monkey') === 1 && geyserThrow('snowcap') === 0, 'a geyser just past its burst still throws her; Snowcap rides over it');
+function geyserCatch(id) {
+  var W = clean(id), d = 0;
+  for (var c = W.dist + 80; c < W.dist + 400 && !d; c++) if ((((c - 45) * 0.18 + c * 0.7) % 170) / 170 < 0.04) d = c;
+  W.objects.push({ t: 'geyser', x: W.px + 48, d: d, r: 42, ph: 0 });   // outside Snowcap's catch (42.8), inside hers (53.3)
+  hold(Math.round((d - W.dist) / Math.max(1, W.speed)) + 30);
+  var n = G.debug().geyserThrows || 0; G.stop(); return n;
+}
+ok(geyserCatch('monkey') === 1 && geyserCatch('snowcap') === 0, 'one a little off her line catches her and not Snowcap');
+
+skin('raven', 'never falls into a crevasse: he glides over it');
+function crevasse(id) {
+  var W = clean(id);
+  W.objects.push({ t: 'crevasse', x: 0, d: W.dist + 40, span: 150, passed: false });
+  hold(140);
+  var w = G.debug(), r = { alive: w.state === 'run', glides: w.glides || 0 }; G.stop(); return r;
+}
+var cr = crevasse('raven'), cs2 = crevasse('snowcap');
+ok(cr.alive && cr.glides === 1 && !cs2.alive, 'a crevasse with no ramp and no span: he glides over, Snowcap falls in');
+
+skin('bear', 'bridges of ice over a crevasse run much wider for him');
+function spanWidth(id) {
+  var w = 0; hill(id, 40000, function (o) { if (o.t === 'crevasse' && o.bw && !w) w = o.bw; }); return w;
+}
+var sb = spanWidth('bear'), ss2 = spanWidth('snowcap');
+ok(ss2 > 0 && Math.abs(sb / ss2 - 1.7) < 0.02, 'the same span: ' + sb.toFixed(1) + ' wide for him, ' + ss2.toFixed(1) + ' for Snowcap');
+
 /* ---- the rule for new creatures ----
    Every creature brings something of its own. A new one must carry at
    least one perk key no other creature has — a new mechanic, not a reused

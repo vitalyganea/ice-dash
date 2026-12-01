@@ -295,9 +295,10 @@ var SKINS = [
      price anyway): fish-priced, past the reindeer. */
   {
     id: 'husky', name: 'Husky', price: 10500, currency: 'fish',
-    blurb: 'Born to run in harness, and glad to run alone.',
-    perkText: 'Bridges of ice over a crevasse run much wider for him.',
-    perk: { spanWide: 1.6 },
+    /* A sled dog: bred to run for hours in a blizzard. */
+    blurb: 'Born to run in harness all day, through any storm.',
+    perkText: 'In Avalanche the snow gains on him far more slowly.',
+    perk: { avSlow: 0.65 },
     shape: 'husky',
     body: ['#7d8794', '#4a525d', '#262b33'],
     legs: '#d9e0e7', paw: '#eef2f6',
@@ -308,9 +309,10 @@ var SKINS = [
   },
   {
     id: 'wolverine', name: 'Wolverine', price: 11250, currency: 'fish',
-    blurb: 'Small, stubborn, and not in the habit of giving up.',
-    perkText: 'A bubble takes two knocks for him instead of one.',
-    perk: { shieldHits: 2 },
+    /* The wolverine smells food under metres of snow and digs it out. */
+    blurb: 'Can smell a meal under six feet of snow, and dig it out.',
+    perkText: 'Her nose finds far more ice cubes with something frozen inside.',
+    perk: { findRate: 2 },
     shape: 'wolverine',
     body: ['#5e4738', '#3b2b21', '#1d1410'],
     flipper: ['#3b2b21', '#2a1e17', '#17100c'],
@@ -321,7 +323,8 @@ var SKINS = [
   },
   {
     id: 'monkey', name: 'Snow Monkey', price: 12000, currency: 'fish',
-    blurb: 'Came down from the hot springs to see what the fuss was about.',
+    /* Japan's snow monkeys sit out the winter in the hot springs. */
+    blurb: 'Spends the winter in the hot springs, and loves warm water.',
     perkText: 'Geysers stay up twice as long for her, and catch her from further away.',
     perk: { geyserLong: 2, geyserWide: 1.4 },
     shape: 'monkey',
@@ -334,9 +337,10 @@ var SKINS = [
   },
   {
     id: 'raven', name: 'Raven', price: 13000, currency: 'fish',
-    blurb: 'Notices everything shiny, and remembers where it was.',
-    perkText: 'Spots far more ice cubes with something frozen inside.',
-    perk: { findRate: 2 },
+    /* A bird: there is no hole in the ice he can fall into. */
+    blurb: 'A crack in the ice is nothing to a bird.',
+    perkText: 'Never falls into a crevasse: he glides over it.',
+    perk: { glide: 1 },
     shape: 'raven',
     body: ['#3d4352', '#1c2029', '#0a0c11'],
     flipper: ['#2a2f3a', '#161a21', '#07080b'],
@@ -347,9 +351,10 @@ var SKINS = [
   },
   {
     id: 'bear', name: 'Polar Bear', price: 14000, currency: 'fish',
-    blurb: 'The ice is his. He lets the rest of us use it.',
-    perkText: 'In Avalanche the snow gains on him far more slowly.',
-    perk: { avSlow: 0.7 },
+    /* On thin sea ice a polar bear spreads his weight and walks on. */
+    blurb: 'Walks on ice that would not hold anyone else.',
+    perkText: 'Bridges of ice over a crevasse run much wider for him.',
+    perk: { spanWide: 1.7 },
     shape: 'bear', heavyLine: true,
     body: ['#fffaf0', '#ebe2cd', '#c3b69b'],
     legs: '#e6dcc6', paw: '#f6f0e2',
