@@ -40,7 +40,8 @@ work always starts at the top.
    after a stall. **Done 30 Nov 2026 (SYSTEMS row 208); 1.3.7 sent for review:
    Android 30 on 30 Nov, iOS build 19 on 1 Dec (1.3.6 live on both). Turn the test-ads switch on in the
    owner's phones once 1.3.7 is installed, before the suspension lifts
-   (~25 Dec 2026).**
+   (24 Dec 2026: the AdSense email of 25 Nov says 29 days, one-time,
+   non-appealable, pub-6104904420104536).**
 11. Store listings and SEO/ASO in every language (below). The old mode names in
    the texts go too (Liber, Libre, Livre, Freie Fahrt: now Freeride). Also pause the old
    Play closed-testing track "1.0" (the AD_ID error).
