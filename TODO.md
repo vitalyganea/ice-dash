@@ -37,8 +37,8 @@ work always starts at the top.
 10. After the AdMob suspension and the economy audit: test ads on the owner's
    phones (seven taps on the Settings title), reach for fish only (Mitten,
    Aurora), ten ad doubles a day, Leopard's and Emperor's texts, no catch-up
-   after a stall. **Done 30 Nov 2026 (SYSTEMS row 208); 1.3.7 sent for review
-   30 Nov (Android 30, iOS build 19). Turn the test-ads switch on in the
+   after a stall. **Done 30 Nov 2026 (SYSTEMS row 208); 1.3.7 sent for review:
+   Android 30 on 30 Nov, iOS build 19 on 1 Dec (1.3.6 live on both). Turn the test-ads switch on in the
    owner's phones once 1.3.7 is installed, before the suspension lifts
    (~25 Dec 2026).**
 11. Store listings and SEO/ASO in every language (below). The old mode names in
