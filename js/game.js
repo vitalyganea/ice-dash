@@ -8973,21 +8973,19 @@ var Game = (function () {
       }
       smoothClosed(cc, pts);
     }
+    /* the arms are traced into the body's own outline (leg(), as every
+       runner's legs are), so wherever the stroke has them they grow out of
+       the shoulder in one line; drawn as pieces of their own, laid over the
+       body or under it, the joint showed as a seam down her side */
     function build(cc) {
       shag(cc, 0, ys(3), 11.4, 14.4, 34, 0.9);       // the body, belly up
       lump(cc, 0, ys(-9.5), 11.2, 7, 0);             // shoulders
       shag(cc, 0, ys(-19.4), 10.2, 9.8, 26, 0.8);    // the head in its ruff
+      ARMS.forEach(function (L) { leg(cc, L); });
     }
     /* the legs first, bent at the bottom, the soles of the feet up */
     LEGS.forEach(function (L) { runLeg(c, S, L, S.body[1]); });
     LEGS.forEach(function (L) { pawTop(c, L, S, 6.2, 3.4, S.paw, true); });
-    /* a lifted arm, coming forward, is drawn over the body (it is above
-       her); a pushing one, pressed into the ice, under it */
-    function arms() {
-      ARMS.forEach(function (L) { runLeg(c, S, L, S.body[1]); });
-      ARMS.forEach(function (L) { pawTop(c, L, S, 5, 3.3, S.paw, true); });
-    }
-    if (!lifted) arms();
     var bg = c.createLinearGradient(-10, -28, 12, 20);
     bg.addColorStop(0, S.body[0]); bg.addColorStop(0.55, S.body[1]); bg.addColorStop(1, S.body[2]);
     oneSilhouette(c, S, build, bg);
@@ -8997,8 +8995,17 @@ var Game = (function () {
     sphere(c, 0, ys(3), 11, 14, 0, 0.4);
     softPatch(c, 0, ys(3), 8, 12, 'rgba(232,222,208,.72)');            // the paler chest and belly
     softPatch(c, 0, ys(-9), 7, 4, 'rgba(232,222,208,.5)');
-    furStrokes(c, null, -12, 12, -28, 18, 'rgba(255,250,240,.2)', 'rgba(40,30,22,.14)');
+    /* the arms' own shading inside the outline: a soft well at the
+       shoulder and light along the top, none of it a line */
+    ARMS.forEach(function (L) { legShade(c, L, 'rgba(40,30,22,.2)'); });
+    furStrokes(c, null, -17, 17, -30, 18, 'rgba(255,250,240,.2)', 'rgba(40,30,22,.14)');
     c.restore();
+    /* her hands, dark, on the ends of her arms; lifted, a little shadow
+       under them on the ice */
+    ARMS.forEach(function (L) {
+      if (lifted) { var q = legPts(L); c.fillStyle = 'rgba(60,90,120,.18)'; c.beginPath(); c.ellipse(q.tx + 2, q.ty + 3, 3.4, 2.4, 0, 0, 6.2832); c.fill(); }
+      pawTop(c, L, S, 5, 3.3, S.paw, true);
+    });
     /* the ears, small and bare, at the sides of the head */
     [-1, 1].forEach(function (k) {
       c.fillStyle = shade(S.face, 0.15);
@@ -9019,8 +9026,9 @@ var Game = (function () {
     c.closePath(); c.fill();
     c.strokeStyle = 'rgba(90,40,36,.45)'; c.lineWidth = 0.7; c.stroke();
     var E = eyeState();
-    c.fillStyle = shade(S.face, -0.28);              // the brows, a soft ridge
-    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * 2.6, fy - 2.6, 2.2, 0.8, k * 0.16, 0, 6.2832); c.fill(); });
+    c.strokeStyle = shade(S.face, -0.3); c.lineWidth = 0.9; c.lineCap = 'round';   // the brows, lifted and arched
+    [-1, 1].forEach(function (k) { c.beginPath(); c.moveTo(k * 1.1, fy - 2.9); c.quadraticCurveTo(k * 2.6, fy - 4.3, k * 4.1, fy - 3.1); c.stroke(); });
+    [-1, 1].forEach(function (k) { softPatch(c, k * 3.9, fy + 1.4, 1.9, 1.3, 'rgba(255,150,150,.55)'); });     // a blush
     [-1, 1].forEach(function (k) {
       var ex = k * 2.5, ey = fy - 0.9;
       if (E.shut < 0.3) {
@@ -9034,12 +9042,26 @@ var Game = (function () {
       c.beginPath(); c.arc(ex + E.lx * 0.4, ey + E.ly * 0.4, 0.65, 0, 6.2832); c.fill();
       c.fillStyle = 'rgba(255,255,255,.85)';
       c.beginPath(); c.arc(ex - 0.4, ey - 0.45, 0.3, 0, 6.2832); c.fill();
+      /* the cheek pushed up under the eye, as it is in a real smile */
+      c.fillStyle = fg;
+      c.beginPath(); c.moveTo(ex - 1.7, ey + 1.6); c.quadraticCurveTo(ex, ey - 0.1, ex + 1.7, ey + 1.6);
+      c.quadraticCurveTo(ex, ey + 1.1, ex - 1.7, ey + 1.6); c.closePath(); c.fill();
+      c.strokeStyle = shade(S.face, -0.32); c.lineWidth = 0.45;
+      c.beginPath(); c.moveTo(ex - 1.5, ey + 1.35); c.quadraticCurveTo(ex, ey + 0.2, ex + 1.5, ey + 1.35); c.stroke();
     });
     c.fillStyle = shade(S.face, -0.35);              // the nose and a small mouth
     [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * 0.65, fy + 2.2, 0.5, 0.35, 0, 0, 6.2832); c.fill(); });
     c.strokeStyle = shade(S.face, -0.4); c.lineWidth = 0.6; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(-1.3, fy + 3.9); c.quadraticCurveTo(0, fy + 4.4, 1.3, fy + 3.9); c.stroke();
-    if (lifted) arms();
+    /* a smile (the owner, 1 Dec 2026): open a little, the corners up */
+    c.fillStyle = '#7c2b2b';
+    c.beginPath(); c.moveTo(-2.4, fy + 3.3); c.quadraticCurveTo(0, fy + 4.1, 2.4, fy + 3.3);
+    c.quadraticCurveTo(0, fy + 6.3, -2.4, fy + 3.3); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,170,160,.7)';            // the tongue's tip, just showing
+    c.beginPath(); c.ellipse(0, fy + 4.9, 1.1, 0.55, 0, 0, 6.2832); c.fill();
+    c.strokeStyle = shade(S.face, -0.4); c.lineWidth = 0.55; c.lineCap = 'round';
+    [-1, 1].forEach(function (k) {                    // the corners turned up
+      c.beginPath(); c.moveTo(k * 2.3, fy + 3.4); c.quadraticCurveTo(k * 2.9, fy + 3.1, k * 3.1, fy + 2.5); c.stroke();
+    });
   }
 
   /* The raven, flying. From above: long fingered wings, glossy black with
