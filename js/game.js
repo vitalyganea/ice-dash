@@ -8386,8 +8386,9 @@ var Game = (function () {
     var e = gallopE(o, 0);
     var str = leopardStretch(o), ys = function (y) { return y * str; };
     /* the tail first, under everything: out from the rump, swinging */
-    var tsw = (o.still ? 0.3 : swing(o, 0.6, 0.3)) - ang * 0.6;
-    var t0 = [0, ys(24)], t1 = [10 * Math.sin(tsw) + 3, ys(24) + 22], t2 = [22 * Math.sin(tsw + 0.5), ys(24) + 46];
+    var side = tailSide(o);
+    var tsw = 0.3 * side + (o.still ? 0 : swing(o, 0.6, 0.22)) - ang * 0.3;
+    var t0 = [0, ys(24)], t1 = [10 * Math.sin(tsw) + 3 * side, ys(24) + 22], t2 = [22 * Math.sin(tsw + 0.5 * side), ys(24) + 46];
     function tailPath(w) {
       c.lineWidth = w;
       c.beginPath(); c.moveTo(t0[0], t0[1]); c.quadraticCurveTo(t1[0], t1[1], t2[0], t2[1]); c.stroke();
@@ -8669,6 +8670,456 @@ var Game = (function () {
 
 
 
+  /* ---- five more (1.3.8, the owner, 1 Dec 2026) ----------------------
+     A husky, a raven, a snow monkey, a wolverine and a polar bear. All but
+     the bear are dark or strongly marked, which is what reads on pale ice;
+     the bear is the one white animal asked for knowing the arctic fox and
+     the first polar bear were taken out for it, so he is cream rather than
+     white (a polar bear's coat is), carries the heavy line, and is shaded
+     slate-blue along every side the sun is not on. */
+
+  /* A leg's paw with claws showing past its front edge, from above. */
+  function clawsAt(c, L, n, len, spread, col) {
+    var q = legPts(L), a = L.face === undefined ? L.a2 : L.face;
+    c.save();
+    c.translate(q.tx, q.ty); c.rotate(a + Math.PI / 2);
+    c.fillStyle = col;
+    c.beginPath();
+    for (var i = 0; i < n; i++) {
+      var x = (i - (n - 1) / 2) * spread, y = -len * 0.5 + Math.abs(x) * 0.18;
+      c.moveTo(x + spread * 0.3, y); c.ellipse(x, y, spread * 0.3, len * 0.08, 0, 0, 6.2832);
+    }
+    c.fill();
+    c.restore();
+  }
+  /* a walk rather than a gallop: the legs in diagonal pairs, each swinging
+     through its stride (forward is negative), never all four off together */
+  function walkLeg(o, k, fore, amp) {
+    if (o.still) return 0;
+    var g = (o.gait || 0) * 0.8 + (fore ? 0 : Math.PI) + (k > 0 ? Math.PI : 0);
+    return Math.cos(g) * amp;
+  }
+
+  /* The husky, galloping, a sled dog. From above: a grey-black saddle over
+     the back and the crown, the husky's mask (a white muzzle, white brows
+     over the eyes, the dark cap coming down to a point between them), two
+     ears standing up, white legs and the plume of a tail curled up over the
+     rump with its white underside showing. */
+  function huskyStretch(o) { return 1 + 0.08 * gallopE(o, 0); }
+  function bodyHusky(c, S, ang, wag, o) {
+    var g = o.gait || 0, lift = o.lift || 0;
+    var str = huskyStretch(o), ys = function (y) { return y * str; };
+    var LEGS = [];
+    [-1, 1].forEach(function (k) {
+      var ef = o.still ? 0 : lift > 0.05 ? 1 : Math.cos(g + (k > 0 ? 0.4 : 0));
+      var eh = o.still ? 0 : lift > 0.05 ? 1 : Math.cos(g + (k > 0 ? 0.55 : 0.15));
+      LEGS.push(runLegSpec(k, k * 7.5, ys(-13), k * 9, -21 - 15 * ef, 5, 3.3, 0, true));
+      LEGS.push(runLegSpec(k, k * 7.6, ys(16), k * 8.8, 25 + 15 * eh, 6, 3.5, 0, false));
+    });
+    function build(cc) {
+      lump(cc, 0, ys(17), 10, 10, 0);                // hips
+      lump(cc, 0, ys(5), 9.6, 12, 0);                // waist
+      lump(cc, 0, ys(-6), 11.5, 12, 0);              // ribs, the deep chest
+      lump(cc, 0, ys(-15), 11.6, 8.6, 0);            // shoulders
+      lump(cc, 0, ys(-22), 8, 6, 0);                 // the neck in its ruff
+      lump(cc, 0, ys(-29), 8, 7.4, 0);               // skull
+      lump(cc, 0, ys(-36.5), 4.4, 5.2, 0);           // muzzle, a wolf's length
+    }
+    LEGS.forEach(function (L) { runLeg(c, S, L, S.legs); });
+    LEGS.forEach(function (L) { pawTop(c, L, S, 6.6, 3.6, S.paw, true); });
+    var bg = c.createLinearGradient(-10, -36, 12, 28);
+    bg.addColorStop(0, S.body[0]); bg.addColorStop(0.55, S.body[1]); bg.addColorStop(1, S.body[2]);
+    oneSilhouette(c, S, build, bg);
+    c.save();
+    c.beginPath(); build(c); c.clip();
+    /* the white of his flanks and chest, just showing past the saddle */
+    [-1, 1].forEach(function (k) {
+      softPatch(c, k * 11.5, ys(-8), 4.6, 11, 'rgba(238,242,246,.75)');
+      softPatch(c, k * 10.5, ys(14), 3.6, 7, 'rgba(238,242,246,.55)');
+      softPatch(c, k * 7.6, ys(-22), 3.2, 4.2, 'rgba(238,242,246,.7)');   // the ruff
+    });
+    sphere(c, 0, ys(-15), 11, 9, 0, 0.55);
+    sphere(c, 0, ys(17), 10, 10, 0, 0.55);
+    sphere(c, 0, ys(-29), 8, 7.4, 0, 0.7);
+    /* the mask: a white muzzle, and white brows over the eyes with the dark
+       cap running down to a point between them */
+    softPatch(c, 0, ys(-37.5), 5.4, 5.6, 'rgba(244,247,250,.96)');
+    [-1, 1].forEach(function (k) {
+      softPatch(c, k * 3.9, ys(-32.6), 3, 2.4, 'rgba(244,247,250,.92)');
+      softPatch(c, k * 5.6, ys(-34.4), 2.6, 2.6, 'rgba(244,247,250,.8)');
+    });
+    c.fillStyle = S.body[2];                         // the widow's peak
+    c.beginPath(); c.moveTo(-2.2, ys(-28)); c.quadraticCurveTo(0, ys(-31), 0, ys(-34.2));
+    c.quadraticCurveTo(0, ys(-31), 2.2, ys(-28)); c.closePath(); c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1;
+    furStrokes(c, null, -12, 12, -24, 24, 'rgba(255,255,255,.16)', 'rgba(16,20,26,.14)');
+    c.restore();
+    /* the ears, standing up: from above two narrow wedges at the back of
+       the crown, dark, with the pale fur inside them */
+    [-1, 1].forEach(function (k) {
+      c.save(); c.translate(k * 6.4, ys(-26.4)); c.rotate(k * 0.9);
+      c.fillStyle = S.body[2];
+      c.beginPath(); c.moveTo(-3, 1.8); c.quadraticCurveTo(-1.4, -3.4, 0, -6.6); c.quadraticCurveTo(1.4, -3.4, 3, 1.8); c.closePath(); c.fill();
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 1; c.stroke(); }
+      c.fillStyle = 'rgba(200,196,198,.75)';
+      c.beginPath(); c.moveTo(-1.2, 1.2); c.quadraticCurveTo(-0.5, -1.6, 0, -3.2); c.quadraticCurveTo(0.5, -1.6, 1.2, 1.2); c.closePath(); c.fill();
+      c.restore();
+    });
+    /* the tail, curled up over his back: a plume from the root, round to
+       one side and back over the hips, the white of its underside along
+       the inside of the curl */
+    var tsw = o.still ? 0 : swing(o, 0.4, 0.12), sd = tailSide(o);
+    var T0 = [0, ys(25)], T1 = [12 * sd + tsw * 8, ys(31)], T2 = [10 * sd + tsw * 6, ys(14)], T3 = [3 * sd + tsw * 4, ys(11)];
+    function tailPath(w) {
+      c.lineWidth = w;
+      c.beginPath(); c.moveTo(T0[0], T0[1]); c.bezierCurveTo(T1[0], T1[1], T2[0], T2[1], T3[0], T3[1]); c.stroke();
+    }
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    if (S.outline) { c.strokeStyle = S.outline; tailPath(10.5); }
+    c.strokeStyle = S.body[1]; tailPath(8.6);
+    c.strokeStyle = S.body[0]; c.globalAlpha = 0.6; tailPath(4.4); c.globalAlpha = 1;
+    c.strokeStyle = 'rgba(240,244,248,.55)'; c.lineWidth = 3.4;      // the underside, along the inside of the curl
+    c.beginPath(); c.moveTo(T1[0] - 3.4 * sd, T1[1] - 4); c.bezierCurveTo(T2[0] - 1.6 * sd, T2[1] + 4, T2[0] - 3 * sd, T2[1] + 1, T3[0] + 1.4 * sd, T3[1] + 1.6); c.stroke();
+    softPatch(c, T3[0], T3[1], 3.6, 3.4, 'rgba(242,246,250,.95)');      // a white tip
+    c.restore();
+    if (DETAIL) {                                    // close up: a husky's ice-blue eyes
+      [-1, 1].forEach(function (k) {
+        c.fillStyle = '#9fd3f2';
+        c.beginPath(); c.ellipse(k * 3.7, ys(-33.2), 1.8, 1.6, 0, 0, 6.2832); c.fill();
+      });
+    }
+    eyes(c, ys(-31.6), 3.7, 1.6, 1.35, '#161a20');
+    c.fillStyle = S.nose;
+    c.beginPath(); c.ellipse(0, ys(-41.2), 1.9, 1.4, 0, 0, 6.2832); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.4)';
+    c.beginPath(); c.ellipse(-0.6, ys(-41.6), 0.7, 0.4, 0, 0, 6.2832); c.fill();
+  }
+
+  /* The polar bear, walking: the long neck and the narrow head that a
+     polar bear has, a deep body heaved along on big flat paws, the dark
+     claws past them, small round ears and a black nose. Cream, heavy-lined,
+     with the slate shade down his sides doing what the owl's barring does. */
+  function bodyBear(c, S, ang, wag, o) {
+    var LEGS = [];
+    [-1, 1].forEach(function (k) {
+      var ef = walkLeg(o, k, true, 1), eh = walkLeg(o, k, false, 1);
+      LEGS.push(runLegSpec(k, k * 10, -12, k * 14, -21 - 6 * ef, 6.4, 5, 0, true));
+      LEGS.push(runLegSpec(k, k * 10, 17, k * 13.2, 27 + 6 * eh, 7.2, 5.2, 0, false));
+    });
+    function build(cc) {
+      lump(cc, 0, 18, 13.6, 12, 0);                  // haunches, the highest point
+      lump(cc, 0, 5, 13.4, 13.4, 0);                 // belly
+      lump(cc, 0, -6, 14, 12.4, 0);                  // chest
+      lump(cc, 0, -14, 13, 8.8, 0);                  // shoulders
+      lump(cc, 0, -23, 7.4, 8, 0);                   // the long neck
+      lump(cc, 0, -31.5, 6.8, 6.8, 0);               // skull, small for the size of him
+      lump(cc, 0, -38.5, 4.2, 5.4, 0);               // muzzle
+    }
+    LEGS.forEach(function (L) { runLeg(c, S, L, S.legs); });
+    LEGS.forEach(function (L) { pawTop(c, L, S, 9.4, 5.2, S.paw, true); if (L.sy < 0) clawsAt(c, L, 4, 9.4, 1.6, S.claw); });
+    var bg = c.createLinearGradient(-12, -36, 14, 30);
+    bg.addColorStop(0, S.body[0]); bg.addColorStop(0.5, S.body[1]); bg.addColorStop(1, S.body[2]);
+    oneSilhouette(c, S, build, bg);
+    c.save();
+    c.beginPath(); build(c); c.clip();
+    sphere(c, 0, -14, 12, 9, 0, 0.5);
+    sphere(c, 0, 18, 12.4, 11.6, 0, 0.5);
+    sphere(c, 0, -31.5, 6.8, 6.8, 0, 0.6);
+    /* the shade along the side away from the sun, and down both flanks:
+       the slate that holds his shape on white ice */
+    innerShade(c, build, 'rgba(84,100,128,.9)', 5);
+    [-1, 1].forEach(function (k) {
+      softPatch(c, k * 12.5, 2, 4.6, 17, 'rgba(110,124,150,.32)');
+      softPatch(c, k * 7.4, -24, 2.6, 6, 'rgba(110,124,150,.26)');
+    });
+    softPatch(c, 0, -2, 7, 12, 'rgba(255,255,250,.5)');                  // light down the spine
+    furStrokes(c, null, -13, 13, -26, 28, 'rgba(255,255,255,.35)', 'rgba(120,106,84,.2)');
+    c.restore();
+    /* the tail, a small round stub */
+    c.fillStyle = S.body[1];
+    c.beginPath(); c.ellipse(0, 30.4, 3, 2.6, 0, 0, 6.2832); c.fill();
+    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 1.1; c.stroke(); }
+    /* the ears, small and round, set low on the sides of the skull */
+    [-1, 1].forEach(function (k) {
+      c.fillStyle = S.body[1];
+      c.beginPath(); c.ellipse(k * 6.2, -29.8, 2.1, 1.7, k * 0.6, 0, 6.2832); c.fill();
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.9; c.stroke(); }
+    });
+    eyes(c, -35.6, 3.1, 0.4, 1.3, '#14161a');
+    c.fillStyle = S.nose;                            // the black nose, wide
+    c.beginPath(); c.ellipse(0, -43.3, 2.5, 1.7, 0, 0, 6.2832); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.45)';
+    c.beginPath(); c.ellipse(-0.8, -43.8, 0.9, 0.45, 0, 0, 6.2832); c.fill();
+  }
+
+  /* The wolverine, loping: low and broad, a small bear in the shape of a
+     weasel. Dark brown, with the pale band that runs from each shoulder
+     down the flank and meets its twin over the root of the tail, a pale
+     brow across the face, small round ears, a bushy tail, and big dark paws
+     with pale claws. The lope bunches him up and stretches him out. */
+  function wolverineStretch(o) { return 1 + 0.07 * gallopE(o, 0); }
+  function bodyWolverine(c, S, ang, wag, o) {
+    var g = o.gait || 0, lift = o.lift || 0;
+    var str = wolverineStretch(o), ys = function (y) { return y * str; };
+    /* the bushy tail first, under the rump, swinging */
+    var side = tailSide(o);
+    var tsw = 0.2 * side + (o.still ? 0 : swing(o, 0.5, 0.18)) - ang * 0.3;
+    var t0 = [0, ys(20)], t1 = [5 * Math.sin(tsw), ys(20) + 9], t2 = [10 * Math.sin(tsw + 0.3 * side), ys(20) + 17];
+    c.save();
+    c.lineCap = 'round';
+    /* bushy: three soft lumps along its line, fattest in the middle */
+    function tailBuild(cc) {
+      lump(cc, t0[0], t0[1] + 2, 4.6, 5, 0);
+      lump(cc, t1[0], t1[1], 6, 6.6, Math.atan2(t2[0] - t0[0], t2[1] - t0[1]) * -1);
+      lump(cc, (t1[0] + t2[0]) / 2, (t1[1] + t2[1]) / 2 + 2, 4.6, 5.6, 0);
+    }
+    oneSilhouette(c, S, tailBuild, S.body[2]);
+    c.save(); c.beginPath(); tailBuild(c); c.clip();
+    softPatch(c, t1[0] - 1, t1[1] - 1, 4, 5, 'rgba(120,96,74,.5)');
+    c.restore();
+    c.restore();
+    var LEGS = [];
+    [-1, 1].forEach(function (k) {
+      var ef = o.still ? 0 : lift > 0.05 ? 1 : Math.cos(g + (k > 0 ? 0.3 : 0));
+      var eh = o.still ? 0 : lift > 0.05 ? 1 : Math.cos(g + (k > 0 ? 0.45 : 0.1));
+      LEGS.push(runLegSpec(k, k * 8.4, ys(-11), k * 11, -19 - 9 * ef, 5.6, 4.2, 0, true));
+      LEGS.push(runLegSpec(k, k * 8.4, ys(12), k * 10.5, 20 + 9 * eh, 6.2, 4.4, 0, false));
+    });
+    function build(cc) {
+      lump(cc, 0, ys(13), 11.2, 10, 0);              // haunches
+      lump(cc, 0, ys(3), 10.8, 10.4, 0);             // back
+      lump(cc, 0, ys(-6), 11.6, 10, 0);              // chest
+      lump(cc, 0, ys(-13), 11.4, 7.6, 0);            // shoulders
+      lump(cc, 0, ys(-19), 8.4, 5.2, 0);             // neck
+      lump(cc, 0, ys(-24.6), 8.6, 6.8, 0);           // head, broad
+      lump(cc, 0, ys(-30.4), 5, 4.2, 0);             // muzzle, short
+    }
+    LEGS.forEach(function (L) { runLeg(c, S, L); });
+    LEGS.forEach(function (L) { pawTop(c, L, S, 7.4, 4.6, S.paw, true); clawsAt(c, L, 5, 7.4, 1.5, S.claw); });
+    var bg = c.createLinearGradient(-10, -32, 12, 24);
+    bg.addColorStop(0, S.body[0]); bg.addColorStop(0.55, S.body[1]); bg.addColorStop(1, S.body[2]);
+    oneSilhouette(c, S, build, bg);
+    c.save();
+    c.beginPath(); build(c); c.clip();
+    sphere(c, 0, ys(-13), 11, 8, 0, 0.45);
+    sphere(c, 0, ys(13), 11, 10, 0, 0.45);
+    /* the band, each side: from the shoulder down the flank and in over
+       the rump to the tail, soft-edged, the colour of dry grass */
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    [[6, 0.3], [3.2, 0.75]].forEach(function (p) {
+      c.strokeStyle = S.mark; c.globalAlpha = p[1]; c.lineWidth = p[0];
+      c.beginPath();
+      [-1, 1].forEach(function (k) {
+        c.moveTo(k * 5.8, ys(-10));
+        c.bezierCurveTo(k * 9.4, ys(-3), k * 9.2, ys(9), k * 3.6, ys(17));
+        c.lineTo(0, ys(18.4));
+      });
+      c.stroke();
+    });
+    c.globalAlpha = 1;
+    softPatch(c, 0, ys(-26.4), 7.6, 2.8, S.brow);    // the pale brow
+    softPatch(c, 0, ys(-30.6), 3.8, 3.2, 'rgba(24,16,12,.6)');           // the dark mask below it
+    furStrokes(c, null, -12, 12, -20, 22, 'rgba(255,236,210,.14)', 'rgba(10,6,4,.16)');
+    c.restore();
+    [-1, 1].forEach(function (k) {                   // small round ears, pale-rimmed
+      c.fillStyle = S.body[2];
+      c.beginPath(); c.ellipse(k * 7.8, ys(-22.2), 2.2, 1.8, k * 0.6, 0, 6.2832); c.fill();
+      c.strokeStyle = 'rgba(200,180,150,.45)'; c.lineWidth = 0.6; c.stroke();
+    });
+    eyes(c, ys(-28.2), 3.5, 0.4, 1.2, '#0c0806');
+    c.fillStyle = S.nose;
+    c.beginPath(); c.ellipse(0, ys(-34.2), 2, 1.4, 0, 0, 6.2832); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.35)';
+    c.beginPath(); c.ellipse(-0.6, ys(-34.6), 0.7, 0.4, 0, 0, 6.2832); c.fill();
+  }
+
+  /* The snow monkey (a Japanese macaque), walking on all fours. Drawn
+     first with thin limbs splayed to the corners of a small body she read
+     as a spider (the owner, 1 Dec 2026). A macaque in its winter coat is a
+     ball of fur: the limbs are thick with it and kept in under the body,
+     only the dark hands showing ahead of the shoulders and the feet behind;
+     the head is big and round, a ruff of fur all round the red face, which
+     looks ahead from the front of it; a short tail. */
+  function bodyMonkey(c, S, ang, wag, o) {
+    var LEGS = [];
+    [-1, 1].forEach(function (k) {
+      var ef = walkLeg(o, k, true, 1), eh = walkLeg(o, k, false, 1);
+      LEGS.push(runLegSpec(k, k * 7.5, -8, k * 12.4, -20.5 - 4.5 * ef, 6, 4.4, 0, true));
+      LEGS.push(runLegSpec(k, k * 7.5, 11, k * 10.8, 19 + 4.5 * eh, 7, 5, 0, false));
+    });
+    /* the coat's edge: soft locks all round */
+    function shag(cc, cx, cy, rx, ry, n, lock) {
+      var pts = [];
+      for (var i = 0; i < n; i++) {
+        var a = i / n * 6.2832, l = (i % 2 ? lock : -lock * 0.5);
+        pts.push([cx + Math.sin(a) * (rx + l), cy - Math.cos(a) * (ry + l * 0.7)]);
+      }
+      smoothClosed(cc, pts);
+    }
+    function build(cc) {
+      shag(cc, 0, 3, 12.4, 14.6, 36, 1);             // the body, a ball of winter fur
+      lump(cc, 0, -9.5, 12, 7.5, 0);                 // shoulders
+      shag(cc, 0, -18.6, 10.2, 9.6, 26, 0.8);        // the head in its ruff
+    }
+    LEGS.forEach(function (L) { runLeg(c, S, L, S.body[1]); });
+    LEGS.forEach(function (L) {
+      var fore = L.sy < 0;
+      pawTop(c, L, S, fore ? 5 : 6.4, fore ? 3.3 : 3.5, S.paw, true);
+    });
+    var bg = c.createLinearGradient(-10, -28, 12, 20);
+    bg.addColorStop(0, S.body[0]); bg.addColorStop(0.55, S.body[1]); bg.addColorStop(1, S.body[2]);
+    oneSilhouette(c, S, build, bg);
+    c.save();
+    c.beginPath(); build(c); c.clip();
+    sphere(c, 0, -18.6, 10, 9.4, 0, 0.55);
+    sphere(c, 0, -9.5, 11.5, 7.5, 0, 0.4);
+    sphere(c, 0, 5, 12, 13, 0, 0.45);
+    softPatch(c, 0, -17, 7, 5.6, 'rgba(232,222,210,.45)');              // the paler crown
+    furStrokes(c, null, -13, 13, -27, 18, 'rgba(255,250,240,.22)', 'rgba(40,30,22,.16)');
+    /* the red face, at the front of the head, looking ahead: heart-shaped,
+       bare, with the brows over deep-set eyes and a small flat nose */
+    var fy = -23.6;
+    var fg = c.createRadialGradient(-1.2, fy - 1.2, 0.4, 0, fy, 6);
+    fg.addColorStop(0, '#f2928c'); fg.addColorStop(0.65, S.face); fg.addColorStop(1, shade(S.face, -0.25));
+    c.fillStyle = fg;
+    c.beginPath();
+    c.moveTo(0, fy - 2.6);
+    c.bezierCurveTo(-2.4, fy - 5, -6.4, fy - 3.4, -5.6, fy + 0.4);
+    c.bezierCurveTo(-5, fy + 3, -2.4, fy + 4.6, 0, fy + 5);
+    c.bezierCurveTo(2.4, fy + 4.6, 5, fy + 3, 5.6, fy + 0.4);
+    c.bezierCurveTo(6.4, fy - 3.4, 2.4, fy - 5, 0, fy - 2.6);
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(90,40,36,.45)'; c.lineWidth = 0.7; c.stroke();
+    c.restore();
+    var E = eyeState();
+    c.fillStyle = shade(S.face, -0.3);                // the brows
+    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * 2.3, fy - 1.2, 1.9, 0.75, k * 0.16, 0, 6.2832); c.fill(); });
+    [-1, 1].forEach(function (k) {
+      var ex = k * 2.2, ey = fy + 0.4;
+      if (E.shut < 0.3) {
+        c.strokeStyle = '#3a1a14'; c.lineWidth = 0.7;
+        c.beginPath(); c.moveTo(ex - 1.1, ey); c.lineTo(ex + 1.1, ey); c.stroke();
+        return;
+      }
+      c.fillStyle = '#5a3a1c';                       // amber-brown eyes
+      c.beginPath(); c.ellipse(ex, ey, 1.1 * E.wide, 1 * E.shut * E.wide, 0, 0, 6.2832); c.fill();
+      c.fillStyle = '#140c08';
+      c.beginPath(); c.arc(ex + E.lx * 0.3, ey + E.ly * 0.3, 0.55, 0, 6.2832); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.8)';
+      c.beginPath(); c.arc(ex - 0.35, ey - 0.4, 0.28, 0, 6.2832); c.fill();
+    });
+    c.fillStyle = shade(S.face, -0.35);              // the nose, two small nostrils
+    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * 0.6, fy + 3, 0.45, 0.3, 0, 0, 6.2832); c.fill(); });
+    /* the tail, a short stub */
+    c.fillStyle = S.body[2];
+    c.beginPath(); c.ellipse(0, 18.4, 2.4, 3, 0, 0, 6.2832); c.fill();
+    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.9; c.stroke(); }
+  }
+
+  /* The raven, flying. From above: long fingered wings, glossy black with
+     a blue-violet sheen where the light lies on them, a wedge of a tail,
+     and the heavy beak a raven has, well out past the head. Quicker beats
+     than the owl's, and longer glides between them. */
+  function ravenWing(c, S, k, span, sweep) {
+    var W0 = [[5, -7], [13, -10.5], [22, -12], [30, -12.4]];
+    var HAND = [[38, -11.4], [46, -9], [53, -6.4], [59, -3.6], [55.5, -1.6], [57.6, 1.4], [53.6, 2.6], [55, 5.2],
+                [50.6, 5.6], [51.4, 8.4], [46.6, 8.4], [46.4, 11], [41.6, 10.8], [39, 12.6]];
+    var W1 = [[30, 13.6], [21, 13.8], [12, 12.4], [6, 8.6]];
+    function hand(p) {
+      var dx = (p[0] - 30) * span, dy = p[1] + 12.4;
+      var cs = Math.cos(sweep), sn = Math.sin(sweep);
+      return [30 + dx * cs - dy * sn * 0.25, -12.4 + dx * sn + dy * cs];
+    }
+    var pts = W0.concat(HAND.map(hand), W1);
+    c.save();
+    c.scale(k, 1);
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) {
+      var q = pts[i], pm = pts[i - 1];
+      c.quadraticCurveTo(pm[0], pm[1], (pm[0] + q[0]) / 2, (pm[1] + q[1]) / 2);
+    }
+    c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+    c.closePath();
+    var wg = c.createLinearGradient(6, -12, 34, 14);
+    wg.addColorStop(0, S.body[0]); wg.addColorStop(0.55, S.body[1]); wg.addColorStop(1, S.body[2]);
+    c.fillStyle = wg;
+    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke(); }
+    c.fill();
+    c.save(); c.clip();
+    /* the sheen, along the coverts where the light falls */
+    var sh = c.createLinearGradient(8, -12, 30, 6);
+    sh.addColorStop(0, 'rgba(120,140,220,0)'); sh.addColorStop(0.45, S.sheen); sh.addColorStop(1, 'rgba(120,140,220,0)');
+    c.fillStyle = sh;
+    c.beginPath(); c.ellipse(20, -4, 16, 6, -0.08, 0, 6.2832); c.fill();
+    /* the feathers: the secondaries' tips along the trailing edge, then a
+       faint line out to each finger of the hand */
+    c.strokeStyle = 'rgba(150,160,190,.3)'; c.lineWidth = 0.7;
+    for (var f = 0; f < 8; f++) {
+      var fx = 7 + f * 3.2;
+      c.beginPath(); c.arc(fx + 1.6, 12.6, 1.8, 0.35, Math.PI - 0.35); c.stroke();
+    }
+    var FING = [[59, -3.6], [57.6, 1.4], [55, 5.2], [51.4, 8.4], [46.4, 11]];
+    for (f = 0; f < 5; f++) {
+      var a0 = hand([32 + f * 1.4, -7 + f * 3.4]), a1 = hand([FING[f][0] - 2, FING[f][1] - 0.4]);
+      c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.stroke();
+    }
+    c.strokeStyle = 'rgba(190,200,235,.4)'; c.lineWidth = 1.2;           // light on the leading edge
+    c.beginPath(); c.moveTo(7, -8); c.quadraticCurveTo(18, -11.6, 30, -11.6);
+    var h1 = hand([46, -8.4]); c.quadraticCurveTo(38, -11, h1[0], h1[1]); c.stroke();
+    c.restore();
+    c.restore();
+  }
+  function bodyRaven(c, S, ang, wag, o) {
+    var g = o.gait || 0, turn = o.turn || 0;
+    c.save();
+    c.scale(0.8, 0.8);
+    var f = o.still ? -1 : Math.sin(g * 0.85) * Math.max(0, Math.sin(g * 0.17) * 0.8 + 0.4);
+    var up = Math.max(0, f);
+    [-1, 1].forEach(function (k) {
+      var bank = 1 - 0.08 * Math.abs(turn) - 0.05 * turn * k;
+      ravenWing(c, S, k, (1 - 0.24 * up) * bank, 0.38 * up);
+    });
+    /* the tail: a raven's wedge, longest in the middle */
+    c.beginPath();
+    c.moveTo(-4.4, 12); c.lineTo(-8.6, 27); c.quadraticCurveTo(-4, 32.5, 0, 34.5);
+    c.quadraticCurveTo(4, 32.5, 8.6, 27); c.lineTo(4.4, 12); c.closePath();
+    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 1.4; c.lineJoin = 'round'; c.stroke(); }
+    c.fillStyle = S.body[1]; c.fill();
+    c.save(); c.clip();
+    c.strokeStyle = 'rgba(150,160,190,.28)'; c.lineWidth = 0.6;
+    [-4, -1.4, 1.4, 4].forEach(function (x) {
+      c.beginPath(); c.moveTo(x * 0.6, 14); c.lineTo(x * 1.6, 31); c.stroke();
+    });
+    c.restore();
+    function build(cc) {
+      lump(cc, 0, 3, 8, 13.5, 0);                    // the body
+      lump(cc, 0, -9, 8, 7.4, 0);                    // chest and shoulders
+      lump(cc, 0, -17.6, 6.2, 6.6, 0);               // the head
+    }
+    var bg = c.createRadialGradient(-3, -14, 2, 0, 0, 24);
+    bg.addColorStop(0, S.body[0]); bg.addColorStop(0.6, S.body[1]); bg.addColorStop(1, S.body[2]);
+    oneSilhouette(c, S, build, bg);
+    c.save();
+    c.beginPath(); build(c); c.clip();
+    sphere(c, 0, -17.6, 6.2, 6.6, 0, 0.35);
+    softPatch(c, -2, -6, 4.6, 9, S.sheen);           // the gloss along the back
+    c.restore();
+    /* the beak: heavy, a little hooked, well past the head */
+    c.beginPath();
+    c.moveTo(-2.8, -22.2); c.quadraticCurveTo(-2.2, -28, 0, -31.6);
+    c.quadraticCurveTo(2.2, -28, 2.8, -22.2); c.closePath();
+    c.fillStyle = S.nose; c.fill();
+    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.9; c.stroke(); }
+    c.strokeStyle = 'rgba(200,210,230,.45)'; c.lineWidth = 0.7;          // the ridge of it
+    c.beginPath(); c.moveTo(-0.2, -23); c.quadraticCurveTo(-0.3, -28, 0, -30.8); c.stroke();
+    /* the bristles over its root, and the eyes on the sides of the head */
+    c.fillStyle = S.body[1];
+    c.beginPath(); c.ellipse(0, -22.4, 3, 1.6, 0, 0, 6.2832); c.fill();
+    sideEyes(c, 4.4, -19.4, 1.05, 'rgba(60,64,80,.8)');
+    c.restore();
+  }
+
   /* ---- the dragon (1.3.4) -------------------------------------------
      A dragon, seen from above, and meant to look like one: a deep chest
      and a strong neck, a long head shaped like a wedge with bone horns
@@ -8825,7 +9276,8 @@ var Game = (function () {
   }
   var BODIES = { penguin: bodyPenguin, walrus: bodyWalrus, seal: bodySeal,
                  reindeer: bodyReindeer, orca: bodyOrca, dragon: bodyDragon,
-                 hare: bodyHare, lemming: bodyLemming, leopard: bodyLeopard, owl: bodyOwl };
+                 hare: bodyHare, lemming: bodyLemming, leopard: bodyLeopard, owl: bodyOwl,
+                 husky: bodyHusky, bear: bodyBear, wolverine: bodyWolverine, monkey: bodyMonkey, raven: bodyRaven };
 
   /* The dispatch behind drawHint. Everything is drawn at the size it has
      on the hill and then scaled to the box, so the proportions between one
@@ -8982,6 +9434,16 @@ var Game = (function () {
   function swing(o, phase, amp) {
     return Math.sin((o.gait || 0) + phase) * (amp === undefined ? 0.18 : amp);
   }
+  /* Which side a long tail is carried to: away from the way he is
+     heading, as a tail trails out of a turn, so each tap swings it over
+     to the other side (the owner, 1 Dec 2026). o.turn is the drift
+     itself (W.vx against its top), so the swing over takes as long as
+     the turn does. Standing for a picture, or on a comic's page (no
+     turn given), it lies to the right as it always did. */
+  function tailSide(o) {
+    if (o.still || o.turn === undefined) return 1;
+    return clamp(-o.turn * 1.6, -1, 1);
+  }
 
   /* ---- the creature, in the same light as the hill ----
      The animals were lit from inside themselves: each body has its own
@@ -9085,7 +9547,8 @@ var Game = (function () {
     c.drawImage(P.cv, x - P.half, y - P.half, P.half * 2, P.half * 2);
     return true;
   }
-  var SHADOW_K = { penguin: [1, 1], lemming: [0.55, 0.62], hare: [0.62, 0.95], leopard: [0.62, 1.0] };
+  var SHADOW_K = { penguin: [1, 1], lemming: [0.55, 0.62], hare: [0.62, 0.95], leopard: [0.62, 1.0],
+                   husky: [0.6, 1.0], bear: [0.82, 1.12], wolverine: [0.68, 0.82], monkey: [0.66, 0.78] };
   /* ================== a creature's own skin (1.3.0) ==================
      Each creature has one skin of its own, a whole new character, not a
      hat that every animal shares (the owner, 17 Nov 2026: "zombie penguin
@@ -9108,7 +9571,12 @@ var Game = (function () {
     owl:     { hy: -13, hr: 9,  ey: -16,   es: 4.2 },
     walrus:  { hy: -26, hr: 12, ey: -26,   es: 11 },
     orca:    { hy: -33, hr: 12, ey: -35,   es: 8.2 },
-    dragon:  { hy: -42, hr: 8,  ey: -40,   es: 5.2 }
+    dragon:  { hy: -42, hr: 8,  ey: -40,   es: 5.2 },
+    husky:   { hy: -29, hr: 8,  ey: -31.6, es: 3.7 },
+    bear:    { hy: -31.5, hr: 7, ey: -36,  es: 3.1 },
+    wolverine:{ hy: -24.6, hr: 8.6, ey: -28.6, es: 3.5 },
+    monkey:  { hy: -18.5, hr: 9, ey: -26.6, es: 1.9 },
+    raven:   { hy: -14, hr: 5,  ey: -15.5, es: 3.5 }
   };
   function wearAt(S) { return (S.shape === 'reindeer' && S.horns) ? WEAR_AT.ox : (WEAR_AT[S.shape] || WEAR_AT.penguin); }
   function shade(col, t) { return t >= 0 ? mixHex(col, '#ffffff', t) : mixHex(col, '#000000', -t); }
@@ -11544,7 +12012,7 @@ var Game = (function () {
       return [dx * cs - dy * sn, dx * sn + dy * cs];
     }
     if (o.noShadow) { /* none */ }
-    else if (S.shape === 'owl') {
+    else if (S.shape === 'owl' || S.shape === 'raven') {
       /* the owl is always flying: its shadow lies well off to the side,
          soft, a bird's shape with the wings out */
       var oh = Math.max(lift, 0.55), ob = sunward(7 + oh * 14, 10 + oh * 34), ow = sunward(7 + oh * 14, 6 + oh * 34);
@@ -12066,7 +12534,28 @@ var Game = (function () {
       { on: Math.PI - 0.15, x: -9, y: 9, k: 'pad', r: 3.2 }, { on: Math.PI - 0.55, x: 9, y: 9, k: 'pad', r: 3.2 }
     ],
     /* the owl flies: it leaves nothing on the ice */
-    owl: []
+    owl: [],
+    raven: [],
+    /* a dog's: oval pads with four toes, the gallop of the leopard */
+    husky: [
+      { on: 0, x: -9, y: -37, k: 'pad', r: 2.8 }, { on: -0.4, x: 9, y: -37, k: 'pad', r: 2.8 },
+      { on: Math.PI - 0.15, x: -8.8, y: 9, k: 'pad', r: 3 }, { on: Math.PI - 0.55, x: 8.8, y: 9, k: 'pad', r: 3 }
+    ],
+    /* the bear's walk (walkLeg: gait * 0.8, diagonal pairs): broad prints
+       where each paw comes down at the front of its stride */
+    bear: [
+      { on: 0, mul: 0.8, x: -12.5, y: -32, k: 'pad', r: 4.2 }, { on: Math.PI, mul: 0.8, x: 12.5, y: -32, k: 'pad', r: 4.2 },
+      { on: Math.PI, mul: 0.8, x: -12, y: 20, k: 'pad', r: 4.4 }, { on: 0, mul: 0.8, x: 12, y: 20, k: 'pad', r: 4.4 }
+    ],
+    wolverine: [
+      { on: 0, x: -11, y: -28, k: 'pad', r: 3 }, { on: -0.3, x: 11, y: -28, k: 'pad', r: 3 },
+      { on: Math.PI - 0.1, x: -10.5, y: 11, k: 'pad', r: 3.2 }, { on: Math.PI - 0.45, x: 10.5, y: 11, k: 'pad', r: 3.2 }
+    ],
+    /* the monkey's hands and long feet, the same walk as the bear's */
+    monkey: [
+      { on: 0, mul: 0.8, x: -13, y: -28, k: 'round', r: 2 }, { on: Math.PI, mul: 0.8, x: 13, y: -28, k: 'round', r: 2 },
+      { on: Math.PI, mul: 0.8, x: -11.5, y: 15, k: 'long', r: 3 }, { on: 0, mul: 0.8, x: 11.5, y: 15, k: 'long', r: 3 }
+    ]
   };
   /* bodyPenguin's kick (sin(gait), the left foot half a turn behind) and
      row (sin(gait * 0.55), both together) */

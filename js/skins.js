@@ -289,6 +289,74 @@ var SKINS = [
     mark: '#e0b070', nose: '#5a1a10', outline: 'rgba(30,4,2,.85)',
     trim: '#ffcf3a', trimEdge: 'rgba(150,90,10,.5)',
     accent: '#ffcf3a', accessory: 'dragon'
+  },
+  /* ---- five more (1.3.8, the owner, 1 Dec 2026) ----
+     At the END of the list, as profileCode wants (the Market sorts by
+     price anyway): fish-priced, past the reindeer. */
+  {
+    id: 'husky', name: 'Husky', price: 10500, currency: 'fish',
+    blurb: 'Born to run in harness, and glad to run alone.',
+    perkText: 'Bridges of ice over a crevasse run much wider for him.',
+    perk: { spanWide: 1.6 },
+    shape: 'husky',
+    body: ['#7d8794', '#4a525d', '#262b33'],
+    legs: '#d9e0e7', paw: '#eef2f6',
+    flipper: ['#d9e0e7', '#b3bdc8', '#7d8895'],
+    mark: '#f1f4f7', nose: '#14171b', outline: 'rgba(18,22,28,.82)',
+    trim: '#4a525d', trimEdge: 'rgba(20,24,30,.45)',
+    accent: null, accessory: null
+  },
+  {
+    id: 'wolverine', name: 'Wolverine', price: 11250, currency: 'fish',
+    blurb: 'Small, stubborn, and not in the habit of giving up.',
+    perkText: 'A bubble takes two knocks for him instead of one.',
+    perk: { shieldHits: 2 },
+    shape: 'wolverine',
+    body: ['#5e4738', '#3b2b21', '#1d1410'],
+    flipper: ['#3b2b21', '#2a1e17', '#17100c'],
+    mark: '#cfa86c', brow: 'rgba(198,182,160,.85)', nose: '#100a08', outline: 'rgba(18,10,6,.86)',
+    paw: '#241912', claw: '#eadfc8',
+    trim: '#3b2b21', trimEdge: 'rgba(20,12,8,.45)',
+    accent: null, accessory: null
+  },
+  {
+    id: 'monkey', name: 'Snow Monkey', price: 12000, currency: 'fish',
+    blurb: 'Came down from the hot springs to see what the fuss was about.',
+    perkText: 'Geysers stay up twice as long for her, and catch her from further away.',
+    perk: { geyserLong: 2, geyserWide: 1.4 },
+    shape: 'monkey',
+    body: ['#b5a797', '#877767', '#58493d'],
+    flipper: ['#8d7d6d', '#66574a', '#40352c'],
+    face: '#d9575c', paw: '#5c4c42',
+    mark: '#dccfc1', nose: '#6a2e30', outline: 'rgba(48,38,30,.72)',
+    trim: '#877767', trimEdge: 'rgba(48,38,30,.45)',
+    accent: null, accessory: null
+  },
+  {
+    id: 'raven', name: 'Raven', price: 13000, currency: 'fish',
+    blurb: 'Notices everything shiny, and remembers where it was.',
+    perkText: 'Spots far more ice cubes with something frozen inside.',
+    perk: { findRate: 2 },
+    shape: 'raven',
+    body: ['#3d4352', '#1c2029', '#0a0c11'],
+    flipper: ['#2a2f3a', '#161a21', '#07080b'],
+    sheen: 'rgba(120,138,220,.42)',
+    mark: '#5d6fa8', nose: '#16181d', outline: 'rgba(4,6,10,.85)',
+    trim: '#1c2029', trimEdge: 'rgba(4,6,10,.45)',
+    accent: null, accessory: null
+  },
+  {
+    id: 'bear', name: 'Polar Bear', price: 14000, currency: 'fish',
+    blurb: 'The ice is his. He lets the rest of us use it.',
+    perkText: 'In Avalanche the snow gains on him far more slowly.',
+    perk: { avSlow: 0.7 },
+    shape: 'bear', heavyLine: true,
+    body: ['#fffaf0', '#ebe2cd', '#c3b69b'],
+    legs: '#e6dcc6', paw: '#f6f0e2',
+    flipper: ['#f4ecdb', '#ddd2bb', '#b3a68b'],
+    mark: '#fffdf6', nose: '#15171b', claw: '#3b3631', outline: 'rgba(56,62,78,.86)',
+    trim: '#ebe2cd', trimEdge: 'rgba(90,96,110,.4)',
+    accent: null, accessory: null
   }
 ];
 
