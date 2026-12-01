@@ -8933,21 +8933,38 @@ var Game = (function () {
     c.beginPath(); c.ellipse(-0.6, ys(-34.6), 0.7, 0.4, 0, 0, 6.2832); c.fill();
   }
 
-  /* The snow monkey (a Japanese macaque), walking on all fours. Drawn
-     first with thin limbs splayed to the corners of a small body she read
-     as a spider (the owner, 1 Dec 2026). A macaque in its winter coat is a
-     ball of fur: the limbs are thick with it and kept in under the body,
-     only the dark hands showing ahead of the shoulders and the feet behind;
-     the head is big and round, a ruff of fur all round the red face, which
-     looks ahead from the front of it; a short tail. */
+  /* The snow monkey (a Japanese macaque), sliding down on her back, head
+     first, and pushing herself along with both hands. Walking on all fours
+     she showed her face to the sky, which an animal seen from above with
+     its belly down cannot do (the owner, 1 Dec 2026); on her back the red
+     face really is turned up to us, the paler fur of her chest and belly
+     shows, and her arms row: both hands reach forward beside her head,
+     press into the ice and sweep back along her sides to her hips, then
+     lift and come forward again, and she surges a little with each push.
+     Her legs lie bent at the bottom, feet up, kicking now and then. She
+     cuts a groove like a penguin, and her hands leave their marks in it. */
+  function monkeyRow(o) {
+    /* where in the stroke she is: 0 hands forward, 0.55 hands at the hips
+       (pressing all the way), then lifted and brought forward again */
+    if (o.still) return 0.62;
+    var u = ((o.gait || 0) * 0.55) / 6.2832;
+    return u - Math.floor(u);
+  }
   function bodyMonkey(c, S, ang, wag, o) {
-    var LEGS = [];
+    var u = monkeyRow(o), push = u < 0.55, t = push ? u / 0.55 : (u - 0.55) / 0.45;
+    var ease = t * t * (3 - 2 * t);
+    /* the surge: stretched out a little as the push ends */
+    var surge = o.still ? 0 : (push ? Math.sin(t * Math.PI) * 0.05 : 0);
+    var ys = function (y) { return y * (1 + surge); };
+    var hy = push ? -22 + 32 * ease : 10 - 32 * ease;          // the hands, forward to the hips and back
+    var hx = push ? 14.6 - 1.2 * ease : 12.6 + 2 * ease;       // pressed out wide, brought back close
+    var lifted = !push && !o.still;
+    var ARMS = [], LEGS = [];
     [-1, 1].forEach(function (k) {
-      var ef = walkLeg(o, k, true, 1), eh = walkLeg(o, k, false, 1);
-      LEGS.push(runLegSpec(k, k * 7.5, -8, k * 12.4, -20.5 - 4.5 * ef, 6, 4.4, 0, true));
-      LEGS.push(runLegSpec(k, k * 7.5, 11, k * 10.8, 19 + 4.5 * eh, 7, 5, 0, false));
+      ARMS.push(runLegSpec(k, k * 8.6, ys(-10), k * hx, ys(hy), 4.4, 3.2, 0, hy < -10));
+      var kick = o.still ? 0 : Math.max(0, Math.sin((o.gait || 0) * 1.1 + (k > 0 ? 1.7 : 0))) * 2.4;
+      LEGS.push(runLegSpec(k, k * 6.6, ys(13), k * 8.2, ys(25.5 + kick), 6, 4.2, 0, false));
     });
-    /* the coat's edge: soft locks all round */
     function shag(cc, cx, cy, rx, ry, n, lock) {
       var pts = [];
       for (var i = 0; i < n; i++) {
@@ -8957,63 +8974,72 @@ var Game = (function () {
       smoothClosed(cc, pts);
     }
     function build(cc) {
-      shag(cc, 0, 3, 12.4, 14.6, 36, 1);             // the body, a ball of winter fur
-      lump(cc, 0, -9.5, 12, 7.5, 0);                 // shoulders
-      shag(cc, 0, -18.6, 10.2, 9.6, 26, 0.8);        // the head in its ruff
+      shag(cc, 0, ys(3), 11.4, 14.4, 34, 0.9);       // the body, belly up
+      lump(cc, 0, ys(-9.5), 11.2, 7, 0);             // shoulders
+      shag(cc, 0, ys(-19.4), 10.2, 9.8, 26, 0.8);    // the head in its ruff
     }
+    /* the legs first, bent at the bottom, the soles of the feet up */
     LEGS.forEach(function (L) { runLeg(c, S, L, S.body[1]); });
-    LEGS.forEach(function (L) {
-      var fore = L.sy < 0;
-      pawTop(c, L, S, fore ? 5 : 6.4, fore ? 3.3 : 3.5, S.paw, true);
-    });
+    LEGS.forEach(function (L) { pawTop(c, L, S, 6.2, 3.4, S.paw, true); });
+    /* a lifted arm, coming forward, is drawn over the body (it is above
+       her); a pushing one, pressed into the ice, under it */
+    function arms() {
+      ARMS.forEach(function (L) { runLeg(c, S, L, S.body[1]); });
+      ARMS.forEach(function (L) { pawTop(c, L, S, 5, 3.3, S.paw, true); });
+    }
+    if (!lifted) arms();
     var bg = c.createLinearGradient(-10, -28, 12, 20);
     bg.addColorStop(0, S.body[0]); bg.addColorStop(0.55, S.body[1]); bg.addColorStop(1, S.body[2]);
     oneSilhouette(c, S, build, bg);
     c.save();
     c.beginPath(); build(c); c.clip();
-    sphere(c, 0, -18.6, 10, 9.4, 0, 0.55);
-    sphere(c, 0, -9.5, 11.5, 7.5, 0, 0.4);
-    sphere(c, 0, 5, 12, 13, 0, 0.45);
-    softPatch(c, 0, -17, 7, 5.6, 'rgba(232,222,210,.45)');              // the paler crown
-    furStrokes(c, null, -13, 13, -27, 18, 'rgba(255,250,240,.22)', 'rgba(40,30,22,.16)');
-    /* the red face, at the front of the head, looking ahead: heart-shaped,
-       bare, with the brows over deep-set eyes and a small flat nose */
-    var fy = -23.6;
-    var fg = c.createRadialGradient(-1.2, fy - 1.2, 0.4, 0, fy, 6);
-    fg.addColorStop(0, '#f2928c'); fg.addColorStop(0.65, S.face); fg.addColorStop(1, shade(S.face, -0.25));
+    sphere(c, 0, ys(-19.4), 10, 9.6, 0, 0.5);
+    sphere(c, 0, ys(3), 11, 14, 0, 0.4);
+    softPatch(c, 0, ys(3), 8, 12, 'rgba(232,222,208,.72)');            // the paler chest and belly
+    softPatch(c, 0, ys(-9), 7, 4, 'rgba(232,222,208,.5)');
+    furStrokes(c, null, -12, 12, -28, 18, 'rgba(255,250,240,.2)', 'rgba(40,30,22,.14)');
+    c.restore();
+    /* the ears, small and bare, at the sides of the head */
+    [-1, 1].forEach(function (k) {
+      c.fillStyle = shade(S.face, 0.15);
+      c.beginPath(); c.ellipse(k * 9.6, ys(-19.6), 1.7, 2.3, k * 0.3, 0, 6.2832); c.fill();
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.7; c.stroke(); }
+    });
+    /* the face, turned up to us: red, heart-shaped, bare, in its ruff */
+    var fy = ys(-19.2);
+    var fg = c.createRadialGradient(-1.4, fy - 1.6, 0.4, 0, fy, 7.4);
+    fg.addColorStop(0, '#f39a92'); fg.addColorStop(0.65, S.face); fg.addColorStop(1, shade(S.face, -0.25));
     c.fillStyle = fg;
     c.beginPath();
-    c.moveTo(0, fy - 2.6);
-    c.bezierCurveTo(-2.4, fy - 5, -6.4, fy - 3.4, -5.6, fy + 0.4);
-    c.bezierCurveTo(-5, fy + 3, -2.4, fy + 4.6, 0, fy + 5);
-    c.bezierCurveTo(2.4, fy + 4.6, 5, fy + 3, 5.6, fy + 0.4);
-    c.bezierCurveTo(6.4, fy - 3.4, 2.4, fy - 5, 0, fy - 2.6);
+    c.moveTo(0, fy - 4.2);
+    c.bezierCurveTo(-2.8, fy - 7, -7.4, fy - 5, -6.6, fy - 0.2);
+    c.bezierCurveTo(-6, fy + 3.4, -2.8, fy + 5.6, 0, fy + 6.2);
+    c.bezierCurveTo(2.8, fy + 5.6, 6, fy + 3.4, 6.6, fy - 0.2);
+    c.bezierCurveTo(7.4, fy - 5, 2.8, fy - 7, 0, fy - 4.2);
     c.closePath(); c.fill();
     c.strokeStyle = 'rgba(90,40,36,.45)'; c.lineWidth = 0.7; c.stroke();
-    c.restore();
     var E = eyeState();
-    c.fillStyle = shade(S.face, -0.3);                // the brows
-    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * 2.3, fy - 1.2, 1.9, 0.75, k * 0.16, 0, 6.2832); c.fill(); });
+    c.fillStyle = shade(S.face, -0.28);              // the brows, a soft ridge
+    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * 2.6, fy - 2.6, 2.2, 0.8, k * 0.16, 0, 6.2832); c.fill(); });
     [-1, 1].forEach(function (k) {
-      var ex = k * 2.2, ey = fy + 0.4;
+      var ex = k * 2.5, ey = fy - 0.9;
       if (E.shut < 0.3) {
-        c.strokeStyle = '#3a1a14'; c.lineWidth = 0.7;
-        c.beginPath(); c.moveTo(ex - 1.1, ey); c.lineTo(ex + 1.1, ey); c.stroke();
+        c.strokeStyle = '#3a1a14'; c.lineWidth = 0.75; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(ex - 1.2, ey); c.quadraticCurveTo(ex, ey + 0.5, ex + 1.2, ey); c.stroke();
         return;
       }
-      c.fillStyle = '#5a3a1c';                       // amber-brown eyes
-      c.beginPath(); c.ellipse(ex, ey, 1.1 * E.wide, 1 * E.shut * E.wide, 0, 0, 6.2832); c.fill();
+      c.fillStyle = '#6a4420';                       // amber-brown eyes
+      c.beginPath(); c.ellipse(ex, ey, 1.3 * E.wide, 1.2 * E.shut * E.wide, 0, 0, 6.2832); c.fill();
       c.fillStyle = '#140c08';
-      c.beginPath(); c.arc(ex + E.lx * 0.3, ey + E.ly * 0.3, 0.55, 0, 6.2832); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.8)';
-      c.beginPath(); c.arc(ex - 0.35, ey - 0.4, 0.28, 0, 6.2832); c.fill();
+      c.beginPath(); c.arc(ex + E.lx * 0.4, ey + E.ly * 0.4, 0.65, 0, 6.2832); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.85)';
+      c.beginPath(); c.arc(ex - 0.4, ey - 0.45, 0.3, 0, 6.2832); c.fill();
     });
-    c.fillStyle = shade(S.face, -0.35);              // the nose, two small nostrils
-    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * 0.6, fy + 3, 0.45, 0.3, 0, 0, 6.2832); c.fill(); });
-    /* the tail, a short stub */
-    c.fillStyle = S.body[2];
-    c.beginPath(); c.ellipse(0, 18.4, 2.4, 3, 0, 0, 6.2832); c.fill();
-    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.9; c.stroke(); }
+    c.fillStyle = shade(S.face, -0.35);              // the nose and a small mouth
+    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * 0.65, fy + 2.2, 0.5, 0.35, 0, 0, 6.2832); c.fill(); });
+    c.strokeStyle = shade(S.face, -0.4); c.lineWidth = 0.6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-1.3, fy + 3.9); c.quadraticCurveTo(0, fy + 4.4, 1.3, fy + 3.9); c.stroke();
+    if (lifted) arms();
   }
 
   /* The raven, flying. From above: long fingered wings, glossy black with
@@ -9575,7 +9601,7 @@ var Game = (function () {
     husky:   { hy: -29, hr: 8,  ey: -31.6, es: 3.7 },
     bear:    { hy: -31.5, hr: 7, ey: -36,  es: 3.1 },
     wolverine:{ hy: -24.6, hr: 8.6, ey: -28.6, es: 3.5 },
-    monkey:  { hy: -18.5, hr: 9, ey: -26.6, es: 1.9 },
+    monkey:  { hy: -19.4, hr: 9, ey: -20.1, es: 2.5 },
     raven:   { hy: -14, hr: 5,  ey: -15.5, es: 3.5 }
   };
   function wearAt(S) { return (S.shape === 'reindeer' && S.horns) ? WEAR_AT.ox : (WEAR_AT[S.shape] || WEAR_AT.penguin); }
@@ -12495,6 +12521,7 @@ var Game = (function () {
        each foot as it kicks, and the long brush of the flippers when they
        row, either side */
     if (!S.shape || S.shape === 'penguin') drawPrints(tr, PENG_MARKS);
+    else if (S.shape === 'monkey') drawPrints(tr, MONKEY_MARKS);
   }
 
   /* What a running animal leaves on the hill instead of a groove: a print
@@ -12551,14 +12578,16 @@ var Game = (function () {
       { on: 0, x: -11, y: -28, k: 'pad', r: 3 }, { on: -0.3, x: 11, y: -28, k: 'pad', r: 3 },
       { on: Math.PI - 0.1, x: -10.5, y: 11, k: 'pad', r: 3.2 }, { on: Math.PI - 0.45, x: 10.5, y: 11, k: 'pad', r: 3.2 }
     ],
-    /* the monkey's hands and long feet, the same walk as the bear's */
-    monkey: [
-      { on: 0, mul: 0.8, x: -13, y: -28, k: 'round', r: 2 }, { on: Math.PI, mul: 0.8, x: 13, y: -28, k: 'round', r: 2 },
-      { on: Math.PI, mul: 0.8, x: -11.5, y: 15, k: 'long', r: 3 }, { on: 0, mul: 0.8, x: 11.5, y: 15, k: 'long', r: 3 }
-    ]
+    /* (the snow monkey slides on her back: she cuts the groove, with her
+       hands' marks in it, MONKEY_MARKS) */
   };
   /* bodyPenguin's kick (sin(gait), the left foot half a turn behind) and
      row (sin(gait * 0.55), both together) */
+  /* the snow monkey's hands, pressing into the ice halfway through each
+     push (monkeyRow: gait * 0.55, the push the first 0.55 of the turn) */
+  var MONKEY_MARKS = [
+    { on: 6.2832 * 0.26, mul: 0.55, x: 14.2, y: -6, k: 'stroke', r: 2.2 }, { on: 6.2832 * 0.26, mul: 0.55, x: -14.2, y: -6, k: 'stroke', r: 2.2 }
+  ];
   var PENG_MARKS = [
     { on: Math.PI / 2, x: 9, y: 31, k: 'scuff', r: 2 }, { on: Math.PI * 1.5, x: -9, y: 31, k: 'scuff', r: 2 },
     { on: Math.PI / 2, mul: 0.55, x: 23, y: 8, k: 'stroke', r: 2.4 }, { on: Math.PI / 2, mul: 0.55, x: -23, y: 8, k: 'stroke', r: 2.4 }
