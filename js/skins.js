@@ -364,9 +364,10 @@ var SKINS = [
     accent: null, accessory: null
   },
   {
-    id: 'mammoth', name: 'Woolly Mammoth', price: 16000, currency: 'fish',
-    /* The owner, 2 Dec 2026. (Price and currency not settled yet.) Six
-       tonnes of him: a boulder in his way breaks, and never a pine. */
+    id: 'mammoth', name: 'Woolly Mammoth', price: 0, currency: 'event', event: 'thaw2027',
+    /* The owner, 2 Dec 2026. Six tonnes of him: a boulder in his way
+       breaks, and never a pine. Not sold: he is frozen in the ice of the
+       Thaw (events.js, February 2027), and the suns of Freeride free him. */
     blurb: 'Back from the Ice Age, and a boulder will not stop him.',
     perkText: 'Smashes through boulders, and finds fish in every one.',
     perk: { smash: 1 },
@@ -451,7 +452,9 @@ var FRAMES = [
   { id: 'gold',   price: 10,    currency: 'gold' },
   /* won, not bought: the New Year event's last step (events.js). Last in
      the list, as profileCode wants; an older game reads it as Ice */
-  { id: 'wreath', price: 0,    currency: 'event', event: 'ny2027' }
+  { id: 'wreath', price: 0,    currency: 'event', event: 'ny2027' },
+  /* the Thaw's (February 2027): a ring of thawing ice, a sun rising on it */
+  { id: 'thaw',   price: 0,    currency: 'event', event: 'thaw2027' }
 ];
 /* ach: the trophy that wins it ('*' every trophy, null from the start) */
 var TITLES = [

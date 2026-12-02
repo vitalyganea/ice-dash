@@ -12,6 +12,15 @@
    update until 7 January 2027, 2,027 gifts in Freeride (1,000 until 1.3.5) in four steps, the
    last with an exclusive avatar frame, the wreath. Gifts count only here:
    no points, no fish, so the boards and the market are as they were.
+
+   The Thaw (the owner, 2 Dec 2026): the woolly mammoth is frozen in a
+   block of ice; from 1 to 28 February 2027 little suns lie on the
+   Freeride hill instead of gifts, and every one gathered melts the ice a
+   little. Four steps, the frame of thawing ice on the third and on the
+   last the mammoth himself, free, and the player's. He is not sold: like
+   the dragon, he is won.
+   An event may have a first day (`starts`): before it, it is not on and
+   not shown. `pick` is what Freeride lays for it (gifts when not said).
    =========================================================== */
 var EVENTS = [
   /* 2,027 gifts for 2027 and gifts four times rarer (the owner, 23 Nov
@@ -24,12 +33,23 @@ var EVENTS = [
       { n: 1000, fish: 1000 },
       { n: 1500, gold: 20 },
       { n: 2027, fish: 3000, gold: 50, frame: 'wreath' }
+    ] },
+  /* 1,500 suns: some five hours of Freeride over the four weeks, at the
+     gifts' pace (game.js, GIFT_EVERY) */
+  { id: 'thaw2027', name: 'thaw', pick: 'sun', starts: [2027, 1, 1], ends: [2027, 1, 28], goal: 1500,
+    stages: [
+      { n: 300,  fish: 500 },
+      { n: 700,  gold: 20 },
+      { n: 1100, fish: 1000, frame: 'thaw' },
+      { n: 1500, skin: 'mammoth' }
     ] }
 ];
 
 /* the moment it is over: midnight after its last day, local time */
 function eventEnd(ev) { return new Date(ev.ends[0], ev.ends[1], ev.ends[2] + 1).getTime(); }
-function eventOn(ev, now) { return (now === undefined ? Date.now() : now) < eventEnd(ev); }
+/* and the moment it begins: midnight before its first day (none: at once) */
+function eventStart(ev) { return ev.starts ? new Date(ev.starts[0], ev.starts[1], ev.starts[2]).getTime() : 0; }
+function eventOn(ev, now) { now = now === undefined ? Date.now() : now; return now >= eventStart(ev) && now < eventEnd(ev); }
 /* what is left, as whole days and hours (rounded down: never promises an
    hour that is not there) */
 function eventLeft(ev, now) {
@@ -59,12 +79,22 @@ function eventOwed(save, ev) {
   return out;
 }
 /* shown in More modes and events: while it runs, and after it only while
-   a prize reached in time waits to be claimed */
+   a prize reached in time waits to be claimed. One at a time: the one
+   running first (a prize left from an older one waits until it is over),
+   else the oldest with a prize waiting. */
 function eventShown(save, now) {
+  var live = liveEvent(now);
+  if (live) return live;
   for (var i = 0; i < EVENTS.length; i++) {
     var ev = EVENTS[i];
-    if (eventOn(ev, now) || eventOwed(save, ev).length) return ev;
+    if ((now === undefined ? Date.now() : now) >= eventStart(ev) && eventOwed(save, ev).length) return ev;
   }
+  return null;
+}
+/* the event that wins a creature or a frame, if any */
+function eventFor(kind, id) {
+  for (var i = 0; i < EVENTS.length; i++)
+    for (var k = 0; k < EVENTS[i].stages.length; k++) if (EVENTS[i].stages[k][kind] === id) return EVENTS[i];
   return null;
 }
 

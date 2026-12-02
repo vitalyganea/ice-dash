@@ -522,7 +522,7 @@
     if (Game.setLook) Game.setLook(altOf(save.equipped));
     Game.start(lastMode === 'rush' ? save.bestRush : lastMode === 'avalanche' ? save.bestAv : save.best,
                { hud: function () {}, over: onOver, lesson: onLesson, fx: onFx },
-               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: !!rideEv, koi: rideKoi });
+               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEv ? (rideEv.pick || true) : false, koi: rideKoi });
     tutChrome();
   }
 
@@ -1226,7 +1226,7 @@
     if (res.gold)  bits.push(t('unit.golden') + ': ' + res.gold);
     if (res.gates) bits.push(t('unit.gates') + ': ' + res.gates);
     if (res.saved) bits.push(t('unit.saves') + ': ' + res.saved);
-    if (rideEv && !cd && !mRun) bits.push(t('unit.gifts') + ': ' + (res.gifts || 0));
+    if (rideEv && !cd && !mRun) bits.push(t(rideEv.pick ? 'unit.' + rideEv.pick + 's' : 'unit.gifts') + ': ' + (res.gifts || 0));
     if (rideKoi && !mRun) bits.push(t('unit.koi') + ': ' + (res.kois || 0));
     if (koiFed && koiFed.dayDone) bits.push(t('egg.fed', { n: dragonState(save).fed, m: DRAGON.days }));
     if (rushRun) bits[0] = t('unit.clocks') + ': ' + (res.clocks || 0);
@@ -2584,6 +2584,17 @@
       tag.textContent = t('shop.wearing');
     } else if (owns(sk.id)) {
       b.textContent = t('shop.wear'); b.className += ' btn-green';
+    } else if (sk.currency === 'event' && sk.event) {
+      /* won in an event (the mammoth, in the Thaw): its page while it is
+         shown, and before it begins, the day it does */
+      var evW = typeof eventById === 'function' ? eventById(sk.event) : null;
+      if (evW && eventShown(save) === evW) {
+        b.textContent = t('ev.' + evW.name + '.name') + '  ›'; b.className += ' btn-blue'; b.setAttribute('data-go', 'event');
+      } else {
+        b.classList.add('hidden');
+        need.textContent = evW && Date.now() < eventStart(evW) ? t('ev.' + evW.name + '.soon') : t('ev.' + (evW ? evW.name : 'thaw') + '.missed');
+        need.classList.remove('hidden');
+      }
     } else if (sk.currency === 'event') {
       b.textContent = t('egg.name') + '  ›'; b.className += ' btn-blue'; b.setAttribute('data-go', 'dragon');
     } else if (sk.currency === 'trophy') {
@@ -2970,6 +2981,7 @@
     var sk = SKIN_BY_ID[sheetSkin];
     if (!sk || this.disabled) return;
     if (this.getAttribute('data-go') === 'dragon') { closeSheet(); show('dragon'); return; }   // the dragon: from the egg
+    if (this.getAttribute('data-go') === 'event') { closeSheet(); show('event'); return; }     // the mammoth: from the Thaw
     if (this.getAttribute('data-go') === 'trophies') {   // Aurora, still out of reach
       closeSheet(); act('trophies'); return;
     }
@@ -3083,8 +3095,10 @@
     if (eb) {
       eb.classList.toggle('hidden', !evS);
       if (evS) {
+        eb.classList.toggle('btn-wreath', evS.name !== 'thaw');   // dressed as its prize
+        eb.classList.toggle('btn-thaw', evS.name === 'thaw');
         $('event-name').textContent = t('ev.' + evS.name + '.name');
-        $('event-sub').textContent = (evOwed ? t('ev.claim') : t('ev.have', { n: num(eventState(save, evS).g) }) + ' / ' + num(evS.goal)) +
+        $('event-sub').textContent = (evOwed ? t('ev.claim') : t('ev.have' + evPick(evS), { n: num(eventState(save, evS).g) }) + ' / ' + num(evS.goal)) +
                                      ' · ' + evLeftText(evS);
         $('event-badge').classList.toggle('hidden', !evOwed);
         $('event-new').classList.toggle('hidden', !!eventState(save, evS).seen || !eventOn(evS));
@@ -3121,7 +3135,7 @@
      Its page: the picture, what to gather and by when, how many so far,
      and every step with its prize, claimed with its button once reached
      (the owner, 19 Nov 2026). The time left ticks while the page is open. */
-  var evTimer = null;
+  var evTimer = null, evArt = null;
   /* ---- the dragon's egg (1.3.4) ---- */
   var rideKoi = false, eggRaf = null;
   function eggPaint(k, wob) {
@@ -3180,6 +3194,8 @@
     }
     eggRaf = requestAnimationFrame(frame);
   }
+  /* what the event's words count: gifts, or (with `pick`) its own */
+  function evPick(ev) { return ev && ev.pick ? '.' + ev.pick : ''; }
   function evLeftText(ev) {
     if (!eventOn(ev)) return t('ev.over');
     var L = eventLeft(ev);
@@ -3194,6 +3210,13 @@
       it.appendChild(coin(c[0], 16)); it.appendChild(document.createTextNode(num(c[1])));
       box.appendChild(it);
     });
+    if (st.skin) {                                     // a creature: his face and his name
+      var sp = document.createElement('span'); sp.className = 'ev-prize-it ev-prize-skin';
+      var pc = document.createElement('canvas'); pc.className = 'ev-prize-pic'; sp.appendChild(pc);
+      if (typeof drawPortrait === 'function') drawPortrait(pc, 22, st.skin);
+      sp.appendChild(document.createTextNode(t('skin.' + st.skin + '.name')));
+      box.appendChild(sp);
+    }
     if (st.frame) {
       var fr = document.createElement('span'); fr.className = 'ev-prize-it';
       var sw = document.createElement('span'); sw.className = 'pf-swatch pf-mini pf-' + st.frame; fr.appendChild(sw);
@@ -3273,6 +3296,7 @@
       foot.style.left = (fx - ox) + 'px'; foot.style.width = fw + 'px';
       foot.style.top = (Math.max(fy + 100, bottom) + gap - top) + 'px';
     }
+    if (evArt) paintThaw(evArt);
     /* the way to Freeride never under Back (a small phone, upright) */
     var pb = $('ev-play'), bk = $('btn-back');
     if (foot && pb && bk) {
@@ -3291,15 +3315,212 @@
   window.addEventListener('resize', fitEvent);
   window.addEventListener('orientationchange', function () { setTimeout(fitEvent, 250); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', fitEvent);
+  /* ---- the Thaw's scene (the owner, 2 Dec 2026) ----
+     No picture file: the scene is painted for the screen as it is, round
+     the table. Sunrise over the frozen steppe, and on the snow, where the
+     table leaves room (above it upright, beside it on its side), the block
+     of ice the mammoth sleeps in. Every sun gathered melts it a little: it
+     sinks and rounds, it drips and its puddle spreads, and the sun climbs;
+     every step reached cracks it further. The last step claimed, the ice
+     lies in pieces round him, and he is awake and glad. */
+  function thawRnd(seed) { var x = (seed * 2654435761) >>> 0 || 1; return function () { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+  function paintThaw(ev) {
+    var sc = $('screen-event'), cv = $('ev-art'), fr = $('ev-frame');
+    if (!sc || !cv || !cv.getContext || !fr) return;
+    var W = sc.clientWidth, H = sc.clientHeight; if (!W || !H) return;
+    var dp = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (cv.width !== Math.round(W * dp) || cv.height !== Math.round(H * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
+    var c = cv.getContext('2d'); if (!c) return;
+    c.setTransform(dp, 0, 0, dp, 0, 0); c.clearRect(0, 0, W, H);
+    var so = sc.getBoundingClientRect(), fo = fr.getBoundingClientRect();
+    var B = { l: fo.left - so.left, t: fo.top - so.top, r: fo.right - so.left, b: fo.bottom - so.top };
+    var S = eventState(save, ev), last = ev.stages.length - 1, reached = 0;
+    ev.stages.forEach(function (st) { if (S.g >= st.n) reached++; });
+    var p = Math.min(1, S.g / ev.goal), freed = S.got.indexOf(last) >= 0, up = H > W;
+    /* where the block stands, and where the sun comes up */
+    var cx, base, bh0, hz, sunX;
+    if (up) {
+      base = B.t - 12; hz = Math.round(base * 0.62);
+      bh0 = Math.max(40, Math.min(base - 22, W * 0.56));
+      cx = W * 0.46; sunX = W * 0.84;
+    } else {
+      hz = Math.round(H * 0.5); base = Math.min(H * 0.88, H - 76);   // clear of Back, low on the left
+      bh0 = Math.max(40, Math.min(H * 0.6, base - 24, (B.l - 16) / 0.92));
+      cx = B.l / 2; sunX = B.r + (W - B.r) / 2;
+    }
+    /* the sky at sunrise, a few stars still out high up */
+    var sky = c.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, '#152c66'); sky.addColorStop(0.45, '#4c6cbc'); sky.addColorStop(0.8, '#e49c8e'); sky.addColorStop(1, '#ffd59e');
+    c.fillStyle = sky; c.fillRect(0, 0, W, hz + 1);
+    var R = thawRnd(7), i, k;
+    c.fillStyle = '#ffffff';
+    for (i = 0; i < 46; i++) {
+      var stx = R() * W, sty = R() * hz * 0.42, sts = 0.5 + R() * 1;
+      c.globalAlpha = (0.2 + R() * 0.6) * (1 - sty / (hz * 0.42)) * (1 - p * 0.6);
+      c.beginPath(); c.arc(stx, sty, sts, 0, 6.2832); c.fill();
+    }
+    c.globalAlpha = 1;
+    /* the sun, our own little one grown big, climbing as the ice melts */
+    var amp = Math.min(hz * 0.5, Math.max(W, H) * 0.12);
+    var sr = Math.max(20, Math.min(W, H) * 0.075), sunY = hz - amp * 0.35 - p * (amp * 0.6 + sr);
+    var gl = c.createRadialGradient(sunX, sunY, sr * 0.4, sunX, sunY, sr * 6);
+    gl.addColorStop(0, 'rgba(255,238,180,.8)'); gl.addColorStop(0.28, 'rgba(255,196,128,.32)'); gl.addColorStop(1, 'rgba(255,170,120,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, W, hz + 1);
+    var SP = Game.sunPic ? Game.sunPic() : null;
+    if (SP) c.drawImage(SP, sunX - sr * 1.6, sunY - sr * 1.6, sr * 3.2, sr * 3.2);
+    /* the mountains, far and near, lit pink on the side of the sun */
+    function ridge(amp, seed, col, lit) {
+      var r = thawRnd(seed), n = Math.max(4, Math.ceil(W / 70)), xs = [], ys = [];
+      for (var j = 0; j <= n * 2; j++) { xs.push(W * j / (n * 2) + (r() - 0.5) * W / n * 0.4); ys.push(hz - (j % 2 ? amp * (0.45 + r() * 0.55) : amp * (0.1 + r() * 0.25))); }
+      c.fillStyle = col; c.beginPath(); c.moveTo(-4, hz + 2);
+      for (j = 0; j < xs.length; j++) c.lineTo(xs[j], ys[j]);
+      c.lineTo(W + 4, hz + 2); c.closePath(); c.fill();
+      c.fillStyle = lit; c.beginPath();                   // the snow on the peaks, on the sun's side
+      for (j = 1; j < xs.length - 1; j += 2) {
+        var hx = xs[j], hy = ys[j], dx = (xs[j + 1] - hx) * 0.34, dy = (ys[j + 1] - hy) * 0.34, ex = (xs[j - 1] - hx) * 0.3, ey = (ys[j - 1] - hy) * 0.3;
+        c.moveTo(hx, hy); c.lineTo(hx + dx, hy + dy); c.lineTo(hx + dx * 0.4, hy + dy * 0.7 + 2); c.lineTo(hx + ex * 0.5, hy + ey * 0.8 + 1); c.lineTo(hx + ex, hy + ey); c.closePath();
+      }
+      c.fill();
+    }
+    ridge(amp, 11, '#8c9bd0', 'rgba(255,214,206,.85)');
+    ridge(amp * 0.55, 23, '#b6c3ea', 'rgba(255,236,226,.9)');
+    /* the snow, the sunrise warm across it */
+    var gr = c.createLinearGradient(0, hz, 0, H);
+    gr.addColorStop(0, '#e6edfb'); gr.addColorStop(0.35, '#f5f8ff'); gr.addColorStop(1, '#d4e4f5');
+    c.fillStyle = gr; c.fillRect(0, hz, W, H - hz);
+    var sh = c.createRadialGradient(sunX, hz, 0, sunX, hz, Math.max(W, H) * 0.7);
+    sh.addColorStop(0, 'rgba(255,212,168,.5)'); sh.addColorStop(1, 'rgba(255,212,168,0)');
+    c.fillStyle = sh; c.fillRect(0, hz, W, H - hz);
+    c.strokeStyle = 'rgba(140,170,215,.35)'; c.lineWidth = 1.2; c.lineCap = 'round';   // the wind's ridges in the snow
+    R = thawRnd(31);
+    for (i = 0; i < 14; i++) {
+      var dxr = R() * W, dyr = hz + 8 + Math.pow(R(), 0.7) * (H - hz), dlr = 20 + R() * 60;
+      c.beginPath(); c.moveTo(dxr, dyr); c.quadraticCurveTo(dxr + dlr * 0.5, dyr - 3, dxr + dlr, dyr); c.stroke();
+    }
+    /* the block, sinking and rounding as it melts */
+    var bh = bh0 * (1 - 0.12 * p), bw = bh0 * 0.92 * (1 - 0.05 * p), bx = cx - bw / 2, by = base - bh;
+    var rad = Math.min(bw, bh) * (0.07 + 0.2 * p);
+    var pr = bw * (0.46 + 0.5 * p);
+    c.fillStyle = 'rgba(60,96,150,.18)'; c.beginPath(); c.ellipse(cx + bw * 0.08, base + 2, bw * 0.62, bw * 0.08, 0, 0, 6.2832); c.fill();   // its shade on the snow
+    var pd = c.createLinearGradient(0, base - pr * 0.16, 0, base + pr * 0.16);           // the puddle
+    pd.addColorStop(0, 'rgba(120,180,232,.75)'); pd.addColorStop(1, 'rgba(176,214,244,.7)');
+    c.fillStyle = pd; c.beginPath(); c.ellipse(cx + bw * 0.04, base, pr, pr * 0.15, 0, 0, 6.2832); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(cx + bw * 0.04, base, pr * 0.8, pr * 0.1, 0, Math.PI * 1.05, Math.PI * 1.6); c.stroke();
+    var MS = SKIN_BY_ID.mammoth, pk = bw * 0.9 / 100;
+    function block() {
+      var wob = p * bw * 0.03;                        // the top melting into soft lumps
+      c.beginPath(); c.moveTo(bx + rad, by + wob);
+      c.quadraticCurveTo(bx + bw * 0.3, by - wob, bx + bw * 0.5, by + wob * 0.6);
+      c.quadraticCurveTo(bx + bw * 0.72, by + wob * 1.6, bx + bw - rad, by);
+      c.quadraticCurveTo(bx + bw, by, bx + bw, by + rad);
+      c.lineTo(bx + bw * 1.01, base - rad * 0.4); c.quadraticCurveTo(bx + bw, base, bx + bw - rad * 0.4, base);
+      c.lineTo(bx + rad * 0.4, base); c.quadraticCurveTo(bx, base, bx - bw * 0.01, base - rad * 0.4);
+      c.lineTo(bx, by + rad); c.quadraticCurveTo(bx, by + wob, bx + rad, by + wob);
+      c.closePath();
+    }
+    if (!freed) {
+      c.save(); block(); c.clip();
+      var ice = c.createLinearGradient(bx, by, bx + bw * 0.4, base);
+      ice.addColorStop(0, '#d4f0fd'); ice.addColorStop(0.5, '#9fd4f2'); ice.addColorStop(1, '#5d9fd4');
+      c.fillStyle = ice; c.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+      /* he sleeps in it, seen through the ice */
+      if (MS && PORTRAIT.mammoth) {
+        c.save(); c.translate(cx - 50 * pk, by + bh * 0.07); c.scale(pk, pk);
+        c.lineJoin = 'round'; c.lineCap = 'round';
+        PORTRAIT.mammoth(c, MS, { asleep: true });
+        c.restore();
+      }
+      c.fillStyle = 'rgba(170,222,250,' + (0.5 - 0.22 * p) + ')'; c.fillRect(bx - 2, by - 2, bw + 4, bh + 4);   // the ice over him, clearer as it thins
+      c.fillStyle = 'rgba(255,255,255,.32)';             // two bands of light across it
+      c.beginPath(); c.moveTo(bx, by + bh * 0.62); c.lineTo(bx + bw * 0.62, by); c.lineTo(bx + bw * 0.78, by); c.lineTo(bx, by + bh * 0.8); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(bx + bw * 0.2, base); c.lineTo(bx + bw, by + bh * 0.3); c.lineTo(bx + bw, by + bh * 0.36); c.lineTo(bx + bw * 0.28, base); c.closePath(); c.fill();
+      R = thawRnd(5);                                    // bubbles caught in it
+      c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1;
+      for (i = 0; i < 16; i++) { c.beginPath(); c.arc(bx + R() * bw, by + R() * bh, 1 + R() * bw * 0.012, 0, 6.2832); c.stroke(); }
+      /* the cracks: more with every step reached */
+      var sets = Math.min(reached, ev.stages.length);
+      for (var cs = 0; cs < sets; cs++) {
+        R = thawRnd(101 + cs * 17);
+        for (var cr = 0; cr < 2 + cs; cr++) {
+          var side = Math.floor(R() * 4), t0 = 0.15 + R() * 0.7;
+          var x = side === 0 ? bx + bw * t0 : side === 1 ? bx + bw : side === 2 ? bx + bw * t0 : bx;
+          var y = side === 0 ? by : side === 1 ? by + bh * t0 : side === 2 ? base : by + bh * t0;
+          var tx = cx + (R() - 0.5) * bw * 0.3, ty = by + bh * (0.35 + R() * 0.3), steps = 4 + Math.floor(R() * 3), P = [[x, y]];
+          for (k = 1; k <= steps; k++) { var f = k / steps * (0.55 + cs * 0.12); P.push([x + (tx - x) * f + (R() - 0.5) * bw * 0.09, y + (ty - y) * f + (R() - 0.5) * bh * 0.07]); }
+          for (var pass = 0; pass < 2; pass++) {
+            c.strokeStyle = pass ? 'rgba(255,255,255,.95)' : 'rgba(30,80,140,.5)'; c.lineWidth = pass ? 1.4 : 2.4; c.lineJoin = 'miter';
+            c.beginPath(); c.moveTo(P[0][0] + (pass ? 0 : 0.8), P[0][1] + (pass ? 0 : 0.8));
+            for (k = 1; k < P.length; k++) c.lineTo(P[k][0] + (pass ? 0 : 0.8), P[k][1] + (pass ? 0 : 0.8));
+            c.stroke();
+            var mid = P[Math.floor(P.length / 2)];      // and a branch off it
+            c.beginPath(); c.moveTo(mid[0], mid[1]); c.lineTo(mid[0] + (R() - 0.5) * bw * 0.22, mid[1] + (R() - 0.3) * bh * 0.16); c.stroke();
+          }
+        }
+      }
+      c.restore();
+      c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 3; c.lineJoin = 'round'; block(); c.stroke();
+      c.strokeStyle = 'rgba(60,120,180,.55)'; c.lineWidth = 1.2; block(); c.stroke();
+      /* the drips, more as it thaws */
+      R = thawRnd(61);
+      var drops = 2 + Math.round(p * 9);
+      for (i = 0; i < drops; i++) {
+        var onSide = i % 3 === 0, dx = onSide ? (i % 2 ? bx + bw : bx) : bx + rad + R() * (bw - rad * 2), dy = onSide ? by + bh * (0.3 + R() * 0.5) : by + (R() < 0.5 ? 2 : 0);
+        var dl = 4 + R() * bw * 0.05;
+        if (!onSide) { dy = base - 2; dl *= 0.5; }
+        c.fillStyle = 'rgba(160,214,246,.95)'; c.beginPath();
+        c.moveTo(dx - 2.2, dy); c.quadraticCurveTo(dx - 2.6, dy + dl, dx, dy + dl + 2.6); c.quadraticCurveTo(dx + 2.6, dy + dl, dx + 2.2, dy); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(dx - 0.6, dy + dl * 0.7, 0.9, 0, 6.2832); c.fill();
+      }
+    } else {
+      /* free: the ice in pieces round him, and he up out of it, glad */
+      if (MS && PORTRAIT.mammoth) {
+        c.save(); c.beginPath(); c.rect(0, 0, W, base + 2); c.clip();
+        c.translate(cx - 50 * pk, by + bh * 0.07); c.scale(pk, pk);
+        c.lineJoin = 'round'; c.lineCap = 'round';
+        PORTRAIT.mammoth(c, MS, {});
+        c.restore();
+      }
+      var drift = c.createLinearGradient(0, base - bw * 0.1, 0, base + bw * 0.1);   // the snow he stands in
+      drift.addColorStop(0, '#ffffff'); drift.addColorStop(1, '#cfe0f2');
+      c.fillStyle = drift; c.beginPath(); c.ellipse(cx, base + bw * 0.02, bw * 0.62, bw * 0.1, 0, 0, 6.2832); c.fill();
+      R = thawRnd(83);
+      for (i = 0; i < 9; i++) {                          // the pieces of the block
+        var sd = i % 2 ? 1 : -1, px = cx + sd * bw * (0.45 + R() * 0.35), py = base - R() * bw * 0.05, ps = bw * (0.06 + R() * 0.08), pa = R() * 6.28;
+        c.save(); c.translate(px, py); c.rotate(pa);
+        c.beginPath(); c.moveTo(-ps, ps * 0.3); c.lineTo(-ps * 0.2, -ps * 0.8); c.lineTo(ps * 0.9, -ps * 0.2); c.lineTo(ps * 0.4, ps * 0.6); c.closePath();
+        var sg = c.createLinearGradient(-ps, -ps, ps, ps); sg.addColorStop(0, '#e2f6ff'); sg.addColorStop(1, '#78b6e2');
+        c.fillStyle = sg; c.fill(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.4; c.stroke();
+        c.restore();
+      }
+      c.strokeStyle = 'rgba(255,240,180,.95)'; c.lineWidth = 1.6; c.lineCap = 'round';   // sparkles round him
+      for (i = 0; i < 7; i++) {
+        var ka = i / 7 * 6.2832, kx = cx + Math.cos(ka) * bw * 0.62, ky = by + bh * 0.4 + Math.sin(ka) * bh * 0.46, ks = 3 + (i % 3) * 2;
+        c.beginPath(); c.moveTo(kx - ks, ky); c.lineTo(kx + ks, ky); c.moveTo(kx, ky - ks); c.lineTo(kx, ky + ks); c.stroke();
+      }
+    }
+    /* little suns about it: one more for every step reached */
+    if (SP) {
+      var spots = [[-0.62, 0.12], [0.64, 0.3], [-0.5, 0.62], [0.58, 0.72], [0.02, -0.12]];
+      for (i = 0; i < Math.min(spots.length, 1 + reached); i++) {
+        var ss = Math.max(14, bw * (0.16 - i * 0.012));
+        c.drawImage(SP, cx + spots[i][0] * bw - ss / 2, by + spots[i][1] * bh - ss / 2, ss, ss);
+      }
+    }
+  }
   function buildEvent() {
-    var ev = eventShown(save) || EVENTS[0], S = eventState(save, ev);
+    var ev = eventShown(save) || EVENTS[0], S = eventState(save, ev), pk = evPick(ev);
     if (!S.seen) { S.seen = true; store(); }   // NEW goes once the page has been seen
+    /* dressed as its own: the New Year's painting, or the Thaw's scene */
+    var sc = $('screen-event');
+    EVENTS.forEach(function (E) { sc.classList.toggle('ev-' + E.name, E === ev); });
+    evArt = ev.name === 'thaw' ? ev : null;
     fitEvent(); setTimeout(fitEvent, 60);
     $('ev-title').textContent = t('ev.' + ev.name + '.name');
-    $('ev-text').textContent = t('ev.' + ev.name + '.text');
-    $('ev-goal').textContent = t('ev.goal', { n: ev.goal }).replace(String(ev.goal), num(ev.goal));
+    var freedAll = ev.stages[ev.stages.length - 1].skin && S.got.indexOf(ev.stages.length - 1) >= 0;
+    $('ev-text').textContent = t('ev.' + ev.name + (freedAll ? '.done' : '.text'));
+    $('ev-goal').textContent = t('ev.goal' + pk, { n: ev.goal }).replace(String(ev.goal), num(ev.goal));
     $('ev-left').textContent = evLeftText(ev);
-    $('ev-count').textContent = t('ev.have', { n: num(Math.min(S.g, 99999)) }) + ' / ' + num(ev.goal);
+    $('ev-count').textContent = t('ev.have' + pk, { n: num(Math.min(S.g, 99999)) }) + ' / ' + num(ev.goal);
     $('ev-fill').style.width = Math.min(100, S.g / ev.goal * 100) + '%';
     var ticks = $('ev-ticks'); ticks.textContent = '';
     ev.stages.forEach(function (st) {
@@ -3313,7 +3534,7 @@
       row.className = 'ev-stage st-' + (i % 4) + (got ? ' got' : ready ? ' ready' : '');
       var main = document.createElement('div'); main.className = 'ev-st-main';
       var n = document.createElement('span'); n.className = 'ev-st-n';
-      n.textContent = t('ev.stage', { n: st.n }).replace(String(st.n), num(st.n));
+      n.textContent = t('ev.stage' + pk, { n: st.n }).replace(String(st.n), num(st.n));
       main.appendChild(n);
       main.appendChild(prizeOf(st));
       row.appendChild(main);
@@ -3350,12 +3571,22 @@
     if (st.gold) save.gold += st.gold;
     /* the frame is put on at once: it is what the whole event was for */
     if (st.frame && save.prof.own.indexOf(st.frame) < 0) { save.prof.own.push(st.frame); save.prof.frame = st.frame; }
-    Sfx.gold(); buzz(28);
+    /* and the creature too, out of the ice: worn at once, and his story
+       told straight after (it begins with him frozen) */
+    var freed = st.skin && SKIN_BY_ID[st.skin] ? st.skin : null;
+    if (freed) {
+      if (!owns(freed)) save.owned.push(freed);
+      save.equipped = freed; applyLook(); achCheck(save);
+      if (Sfx.boom) Sfx.boom();
+    }
+    Sfx.gold(); buzz(freed ? [60, 40, 120] : 28);
     var r = b.getBoundingClientRect();
     screenBurst(st.gold && !st.fish ? 'gold' : 'best', r.left + r.width / 2, r.top + r.height / 2);
     store();
     buildEvent();
     refreshModes();
+    if (freed && comicFor(freed) && !save.comicSeen[freed])
+      setTimeout(function () { if (currentScreen === 'event') openComic(freed, function () { show('event'); }); }, 1400);
   });
 
   /* The creature the purse is saving towards: the cheapest one not owned

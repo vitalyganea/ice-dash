@@ -324,7 +324,8 @@ var Game = (function () {
     }
     /* An event's gifts: only on the open hill in Freeride, never in the
        demo behind the menu (the owner, 19 Nov 2026) */
-    w.giftsOn = pendingGifts && !w.course && w.mode === 'free';
+    w.giftsOn = !!pendingGifts && !w.course && w.mode === 'free';
+    w.giftKind = pendingGifts === 'sun' ? 'sun' : 'gift';   // the Thaw lays suns (events.js, `pick`)
     /* the dragon's event (1.3.4): the Sakura Garden second, and koi in it */
     w.koiOn = pendingKoi && w.mode === 'free' && !!w.course && !!w.course.koi;   // the Sakura line only
     w.nextGiftD = GIFT_FROM;
@@ -893,7 +894,7 @@ var Game = (function () {
       W.objects.push({ t: 'gift', x: place(gap + gside * Math.min(gapW / 2 - 22, 26 + gh * 46), gfd), d: gfd,
                        r: 18, got: false, ph: hh(d, 7) * 6.28, v: Math.floor(hh(d, 9) * 3),
                        flip: hh(d, 13) < 0.5,       // some face the other way (the owner, 20 Nov 2026)
-                       k: Math.floor(hh(d, 15) * 3) });  // and three kinds: a box, a round box, a cracker (1.3.3)
+                       k: W.giftKind === 'sun' ? 'sun' : Math.floor(hh(d, 15) * 3) });  // and three kinds: a box, a round box, a cracker (1.3.3); or the Thaw's sun
       W.nextGiftD = d + GIFT_EVERY * (0.8 + hh(d, 11) * 0.4);
     }
     var goldRoll = Math.random(), goldSide = Math.random() < 0.5 ? -1 : 1;
@@ -1445,7 +1446,7 @@ var Game = (function () {
         }
         else if (o.t === 'find') { W.finds++; W.score += 60; Sfx.gold(); tone = '#fff0b0'; W.tapFlash = 16; fx('find'); }
         else if (o.t === 'koi') { W.kois++; W.score += 25 * comboMult(); Sfx.gold(); tone = '#ff9a5a'; W.tapFlash = 8; }
-        else if (o.t === 'gift') { W.gifts++; if (Sfx.gift) Sfx.gift(); else Sfx.berry(); tone = '#ffb3b3'; W.tapFlash = 8; fx('gift'); }   // the event's only: no points, no fish
+        else if (o.t === 'gift') { W.gifts++; var sunny = o.k === 'sun'; if (sunny && Sfx.sun) Sfx.sun(); else if (Sfx.gift) Sfx.gift(); else Sfx.berry(); tone = sunny ? '#ffd86a' : '#ffb3b3'; W.tapFlash = 8; fx('gift'); }   // the event's only: no points, no fish
         else if (o.t === 'clock') {
           W.timeT += clockGain(); W.clocks++; Sfx.gold(); tone = '#d8ffb0'; W.tapFlash = 10; fx('clock');
         }
@@ -2600,7 +2601,7 @@ var Game = (function () {
       else if (o.t === 'gold')   { if (!o.got) drawFish(x, y, o, true); }
       else if (o.t === 'bubble') { if (!o.got) drawBubble(x, y, o); }
       else if (o.t === 'find')   { if (!o.got) drawFind(x, y, o); }
-      else if (o.t === 'gift')   { if (!o.got) drawGift(x, y, o); }
+      else if (o.t === 'gift')   { if (!o.got) (o.k === 'sun' ? drawSun : drawGift)(x, y, o); }
       else if (o.t === 'koi')    { if (!o.got) drawKoi(ctx, x, y, o.r, (W ? W.t : 0) * 0.08 + o.ph, o.v); }
       else if (o.t === 'clock')  { if (!o.got) drawClock(x, y, o); }
       else if (o.t === 'rush')   { if (!o.got) drawRushBall(x, y, o); }
@@ -4606,6 +4607,67 @@ var Game = (function () {
       if (g && g.ellipse) { cv.width = cv.height = 192; paintGift(g, 96, 100, 60, v, flip, shape); P = cv; }
     }
     return (GIFT_PICS[key] = P);
+  }
+  /* ---- the Thaw's sun (events.js, February 2027) ----
+     A little sun lying on the hill: a round face, its eyes shut in a smile
+     and its cheeks pink, in a ring of wavy rays like flames, warm against
+     the ice and nothing like a fish. Painted once and kept, the rays apart
+     from the face, so they can turn slowly while the face stays upright. */
+  var SUN_PICS = {};
+  function sunPic(part) {                              // 'rays', 'face' or 'all'
+    if (SUN_PICS[part] !== undefined) return SUN_PICS[part];
+    var P = null;
+    if (typeof document !== 'undefined' && document.createElement) {
+      var cv = document.createElement('canvas'), g = cv && cv.getContext ? cv.getContext('2d') : null;
+      if (g && g.ellipse) {
+        cv.width = cv.height = 192; g.translate(96, 96);
+        if (part !== 'face') paintSunRays(g, 60);
+        if (part !== 'rays') paintSunFace(g, 60);
+        P = cv;
+      }
+    }
+    return (SUN_PICS[part] = P);
+  }
+  function paintSunRays(c, s) {
+    var n = 12, r0 = s * 0.56;
+    var path = function () {
+      c.beginPath(); c.moveTo(r0, 0);
+      for (var i = 0; i < n; i++) {
+        var a = i / n * 6.2832, a1 = (i + 0.55) / n * 6.2832, a2 = (i + 1) / n * 6.2832, L = s * (i % 2 ? 0.84 : 1);
+        c.quadraticCurveTo(Math.cos(a + 0.2) * L * 0.84, Math.sin(a + 0.2) * L * 0.84, Math.cos(a1) * L, Math.sin(a1) * L);
+        c.quadraticCurveTo(Math.cos(a2 - 0.12) * L * 0.66, Math.sin(a2 - 0.12) * L * 0.66, Math.cos(a2) * r0, Math.sin(a2) * r0);
+      }
+      c.closePath();
+    };
+    var g = c.createRadialGradient(0, 0, s * 0.5, 0, 0, s);
+    g.addColorStop(0, '#ffd23a'); g.addColorStop(0.65, '#ffa424'); g.addColorStop(1, '#ff7a1c');
+    c.fillStyle = g; path(); c.fill();
+    c.strokeStyle = 'rgba(150,62,0,.85)'; c.lineWidth = s * 0.05; c.lineJoin = 'round'; path(); c.stroke();
+  }
+  function paintSunFace(c, s) {
+    var r = s * 0.62;
+    c.fillStyle = 'rgba(130,52,0,.28)'; c.beginPath(); c.arc(s * 0.03, s * 0.06, r, 0, 6.2832); c.fill();   // its shade
+    var g = c.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    g.addColorStop(0, '#fffbe2'); g.addColorStop(0.45, '#ffe04c'); g.addColorStop(1, '#ffb222');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.fill();
+    c.strokeStyle = 'rgba(150,62,0,.9)'; c.lineWidth = s * 0.05; c.stroke();
+    c.fillStyle = 'rgba(255,118,96,.5)';                // the cheeks
+    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * r * 0.52, r * 0.24, r * 0.17, r * 0.11, 0, 0, 6.2832); c.fill(); });
+    c.strokeStyle = '#7a3200'; c.lineWidth = s * 0.065; c.lineCap = 'round';
+    [-1, 1].forEach(function (k) { c.beginPath(); c.arc(k * r * 0.34, r * 0.02, r * 0.15, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); });   // eyes shut, glad
+    c.beginPath(); c.arc(0, r * 0.14, r * 0.3, Math.PI * 0.2, Math.PI * 0.8); c.stroke();   // the smile
+    c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.ellipse(-r * 0.44, -r * 0.5, r * 0.17, r * 0.09, -0.6, 0, 6.2832); c.fill();
+  }
+  function drawSun(x, y, o) {
+    var t = W ? W.t : 0, bob = Math.sin(t * 0.08 + (o.ph || 0)) * 2.2, s = o.r * 1.1, k = s / 60;
+    glowAt(ctx, x, y + bob, o.r * 2.4, [[0, '255,206,110', 0.55], [1, '255,206,110', 0]], 1);
+    var R = sunPic('rays'), F = sunPic('face');
+    if (R && F && ctx.drawImage) {
+      ctx.save(); ctx.translate(x, y + bob); ctx.rotate(t * 0.012 + (o.ph || 0));
+      ctx.drawImage(R, -96 * k, -96 * k, 192 * k, 192 * k);
+      ctx.restore();
+      ctx.drawImage(F, x - 96 * k, y + bob - 96 * k, 192 * k, 192 * k);
+    } else { ctx.save(); ctx.translate(x, y + bob); paintSunRays(ctx, s); paintSunFace(ctx, s); ctx.restore(); }
   }
   /* A koi in a hole in the ice (1.3.4): dark water in a rim of broken ice,
      rings spreading on it, and in it the fish, seen from above: a long
@@ -13443,8 +13505,9 @@ var Game = (function () {
     if (W.giftsOn) {
       var gTxt = String(W.gifts), wG = ic * 1.08 + measureAt(tab(gTxt), fM), gx = x0 + w + u * 0.35;
       pill(gx, py, wG + pp * 2, ph);
-      var gp = giftPic(0), gcx = gx + pp + ic * 0.48, gcy = py + ph / 2;
-      if (gp && ctx.drawImage) { var gk = (ph * 0.95) / 192; ctx.drawImage(gp, gcx - 96 * gk, gcy - 104 * gk, 192 * gk, 192 * gk); }
+      var sunny = W.giftKind === 'sun', gp = sunny ? sunPic('all') : giftPic(0), gcx = gx + pp + ic * 0.48, gcy = py + ph / 2;
+      if (gp && ctx.drawImage) { var gk = (ph * (sunny ? 1.1 : 0.95)) / 192; ctx.drawImage(gp, gcx - 96 * gk, gcy - (sunny ? 96 : 104) * gk, 192 * gk, 192 * gk); }
+      else if (sunny) { ctx.save(); ctx.translate(gcx, gcy); paintSunRays(ctx, ph * 0.34); paintSunFace(ctx, ph * 0.34); ctx.restore(); }
       else paintGift(ctx, gcx, gcy, ph * 0.3, 0);
       ctx.font = '800 ' + fM + FONT;
       ctx.fillStyle = '#ffffff';
@@ -13922,7 +13985,7 @@ var Game = (function () {
       hooks.hud = cbs.hud; hooks.over = cbs.over; hooks.lesson = cbs.lesson || null;
       hooks.fx = cbs.fx || null;
       pendingMode = (opts && opts.mode) || null;
-      pendingGifts = !!(opts && opts.gifts);
+      pendingGifts = (opts && opts.gifts) || false;   // true for gifts, or what the event lays ('sun')
       pendingKoi = !!(opts && opts.koi);
       newRun();
       if (W.hold) lesson({ key: 'tut.start', wait: true });
@@ -14480,6 +14543,16 @@ var Game = (function () {
                                     DRIFT: DRIFT, TURN: TURN,
                                     reach: reachBetweenRows() }; },
     _wallAt: function (d, side) { return wallAt(d, side); },
+    /* the Thaw's sun on a canvas of its own (the event page) */
+    drawSun: function (canvas, size) {
+      var dpr = Math.min(3, window.devicePixelRatio || 1);
+      canvas.width = Math.round(size * dpr); canvas.height = Math.round(size * dpr);
+      canvas.style.width = size + 'px'; canvas.style.height = size + 'px';
+      var g = canvas.getContext('2d'); if (!g) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size);
+      g.translate(size / 2, size / 2); paintSunRays(g, size * 0.46); paintSunFace(g, size * 0.46);
+    },
+    sunPic: function () { return sunPic('all'); },
     /* an event's gift on a canvas of its own (the event page, the HUD's) */
     drawGift: function (canvas, size, v, flip, shape) {
       var dpr = Math.min(3, window.devicePixelRatio || 1);

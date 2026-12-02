@@ -53,6 +53,18 @@ SIZES.filter(function (s, i) { return QUICK || i % 3 === 0; }).forEach(function 
   CASES.push({ s: s, name: 'ru-new', save: save({ lang: 'ru', best: 0, runs: 1, courses: {}, ev: {} }) });
   CASES.push({ s: s, name: 'ro-all', save: save({ lang: 'ro', ev: { ny2027: { g: 1000, got: [0, 1, 2, 3], seen: true } } }) });
 });
+/* The Thaw (February 2027): its scene painted round the table instead of
+   the painting, the clock set to 10 February. German, a step to claim;
+   Romanian with the mammoth freed; Russian, a new player. */
+var FEB = "(function(){var T=new Date(2027,1,10,12,0).getTime(),D=Date,off=T-D.now();function F(){var a=[].slice.call(arguments);" +
+  "if(!(this instanceof F))return new D(D.now()+off).toString();return a.length?new (Function.prototype.bind.apply(D,[null].concat(a)))():new D(D.now()+off);}" +
+  "F.now=function(){return D.now()+off};F.prototype=D.prototype;F.UTC=D.UTC;F.parse=D.parse;window.Date=F;})();";
+SIZES.forEach(function (s) { CASES.push({ s: s, name: 'thaw-de', pre: FEB, save: save({ lang: 'de', ev: { thaw2027: { g: 760, got: [0], seen: true } } }) }); });
+SIZES.filter(function (s, i) { return QUICK || i % 3 === 1; }).forEach(function (s) {
+  CASES.push({ s: s, name: 'thaw-ro-free', pre: FEB, save: save({ lang: 'ro', owned: ['snowcap', 'mammoth'], equipped: 'mammoth', comicSeen: { snowcap: true, mammoth: true },
+                                                                   ev: { thaw2027: { g: 1520, got: [0, 1, 2, 3], seen: true } } }) });
+  CASES.push({ s: s, name: 'thaw-ru-new', pre: FEB, save: save({ lang: 'ru', best: 0, runs: 1, courses: {}, ev: {} }) });
+});
 /* a phone's own letters at 130% (Android's font size), on the phones */
 SIZES.filter(function (s) { return s[0] <= 932 && s[1] <= 932; }).forEach(function (s) {
   CASES.push({ s: s, name: 'de-130%', zoom: 1.3, save: save({ lang: 'de', ev: { ny2027: { g: 620, got: [0], seen: true } } }) });
@@ -70,7 +82,10 @@ function probe(zoom) {
   /* past any phone's shape (taller than 2.4:1, a 9:32 sliver) the painting is
      drawn so the board is whole, the night carrying on above it */
   "var sliver=H/W>2.4;" +
-  "if(scene.l>0.5||scene.r<W-0.5||scene.b<H-0.5||(!sliver&&scene.t>0.5))bad.push('the painting does not cover the screen');" +
+  "var art=document.getElementById('ev-art'),thaw=document.getElementById('screen-event').classList.contains('ev-thaw');" +
+  "if(thaw){var ar=R(art);if(ar.l>0.5||ar.t>0.5||ar.r<W-0.5||ar.b<H-0.5||!art.width)bad.push('the Thaw scene does not cover the screen');" +
+  "  var px=art.getContext('2d').getImageData(Math.floor(art.width/2),2,1,1).data;if(px[3]<250)bad.push('the Thaw scene is not painted')}" +
+  "else if(scene.l>0.5||scene.r<W-0.5||scene.b<H-0.5||(!sliver&&scene.t>0.5))bad.push('the painting does not cover the screen');" +
   "if(board.l<-0.5||board.t<-0.5||board.r>W+0.5||board.b>H+0.5)bad.push('the board is cut by the screen');" +
   "if(board.h<100||board.w<200)bad.push('the board is too small ('+Math.round(board.w)+'x'+Math.round(board.h)+')');" +
   /* the frame's snow stands 15 px over it and its icicles 14 px under it */
@@ -117,7 +132,7 @@ function probe(zoom) {
   try {
     for (var i = 0; i < CASES.length; i++) {
       var C = CASES[i], s = C.s, label = s[0] + 'x' + s[1] + ' ' + C.name;
-      var tab = await B.open({ width: s[0], height: s[1], deviceScaleFactor: s[2], mobile: s[0] < 1000 || s[1] < 600 }, C.save);
+      var tab = await B.open({ width: s[0], height: s[1], deviceScaleFactor: s[2], mobile: s[0] < 1000 || s[1] < 600 }, C.save, C.pre);
       await tab.ev(probe(C.zoom));
       var got = null;
       for (var w = 0; w < 80 && !got; w++) { await M.sleep(100); var rv = (await tab.ev('window.__probe')).result; got = rv && rv.value; }

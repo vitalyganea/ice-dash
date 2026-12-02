@@ -401,6 +401,8 @@
 </section>
 
 <section id="screen-event" class="screen ev-screen hidden">
+  <!-- The Thaw has no painting: its scene is painted here (ui.js, paintThaw) -->
+  <canvas id="ev-art" class="ev-art" aria-hidden="true"></canvas>
   <!-- The event's painting over the whole screen, one upright and one on its
        side (the owner's, made with Gemini, 19 Nov 2026). The table is in a
        frame of snow of its own, bigger and higher than the painting's board

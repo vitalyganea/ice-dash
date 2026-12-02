@@ -2258,8 +2258,14 @@ PORTRAIT.mammoth = function (c, S, o) {
   ptGlow(c, 35.6, 52.4, 5.4, 3.4, '240,110,110', 0.55);
   ptGlow(c, 64.4, 52.4, 5.4, 3.4, '240,110,110', 0.55);
 
-  /* the mouth, open in a wide smile under the root of the trunk */
+  /* the mouth, open in a wide smile under the root of the trunk (asleep,
+     in the ice of the Thaw: shut, and smiling still) */
+  if (o.asleep) {
+    c.strokeStyle = INK; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath();
+    c.moveTo(42, 61); c.quadraticCurveTo(50, 66.4, 58, 61); c.stroke();
+  }
   var mouth = function () { c.beginPath(); c.moveTo(40, 59.4); c.quadraticCurveTo(50, 62.4, 60, 59.4); c.bezierCurveTo(59.4, 68.4, 54.6, 73, 50, 73); c.bezierCurveTo(45.4, 73, 40.6, 68.4, 40, 59.4); c.closePath(); };
+  if (!o.asleep) {
   inked(mouth, '#5c1e1c', 1.1);
   c.save(); mouth(); c.clip();
   c.fillStyle = '#ec8a8e'; c.beginPath(); c.ellipse(50, 72.4, 8.4, 5, 0, 0, 6.2832); c.fill();   // the tongue
@@ -2269,6 +2275,7 @@ PORTRAIT.mammoth = function (c, S, o) {
   c.moveTo(39, 58.2); c.quadraticCurveTo(38.6, 60.2, 40.2, 61.2);
   c.moveTo(61, 58.2); c.quadraticCurveTo(61.4, 60.2, 59.8, 61.2);
   c.stroke();
+  }
 
   /* the tusks: short, and turned up and out like the smile */
   [-1, 1].forEach(function (s) {
@@ -2319,6 +2326,14 @@ PORTRAIT.mammoth = function (c, S, o) {
   /* the eyes: big and round, looking out, smiling from below */
   [-1, 1].forEach(function (s) {
     var x = 50 + s * 10.6, y = 39.6, ix = x - s * 0.7, iy = y + 0.9;
+    if (o.asleep) {                                    // shut, sleeping: a curve and its lashes
+      c.strokeStyle = INK; c.lineWidth = 1.4; c.lineCap = 'round'; c.beginPath();
+      c.moveTo(x - 5.4, y + 0.4); c.quadraticCurveTo(x, y + 5, x + 5.4, y + 0.4); c.stroke();
+      c.lineWidth = 0.9; c.beginPath();
+      [-0.6, 0, 0.6].forEach(function (f) { var lx = x + f * 4.6 + s * 0.4, ly = y + 2.8 - Math.abs(f) * 1.4; c.moveTo(lx, ly + 0.6); c.lineTo(lx + f * 1.4 + s * 0.3, ly + 2.6); });
+      c.stroke();
+      return;
+    }
     inked(function () { c.beginPath(); c.ellipse(x, y, 6.2, 7, 0, 0, 6.2832); }, '#ffffff', 1.1);
     var ig = c.createRadialGradient(ix - 0.8, iy - 1, 0.4, ix, iy, 4.4);
     ig.addColorStop(0, o.iris ? ptLit(o.iris, 0.25) : '#8a5a30'); ig.addColorStop(1, o.iris || '#4a2a14');

@@ -193,7 +193,7 @@
     Game.quality({ res: 1, fx: 3 });                   // fixed, not auto: nothing learnt about the phone here
     if (Game._skip) Game._skip(NODRAW);                // and nothing drawn: only the hill's laying is wanted
     hold = { cb: null };
-    var gifts = typeof liveEvent === 'function' && !!liveEvent();
+    var gifts = typeof liveEvent === 'function' && liveEvent() ? (liveEvent().pick || true) : false;
     Game.start(0, { hud: function () {}, over: function () {} }, 'snowcap', null, 0, { gifts: gifts });
     var ex = {}, kinds = {}, counts = {}, fakeT = 1000, t0 = performance.now();
     function collect(W) {
@@ -732,7 +732,7 @@
       try { Game.stop(); } catch (e) {}
       survey(function () {
         seedHill();
-        var gifts = typeof liveEvent === 'function' && !!liveEvent();
+        var gifts = typeof liveEvent === 'function' && liveEvent() ? (liveEvent().pick || true) : false;
         Game.start(0, { hud: function () {}, over: function () {} }, 'snowcap', null, 9, { gifts: gifts });
         K = Game._consts();
         setPhase(1);

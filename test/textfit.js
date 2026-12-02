@@ -76,7 +76,11 @@ var SCREENS = [
   ['trophies', 'trophies'], ['settings', 'settings'], ['lang-sheet', 'settings', '#lang-open'],
   ['profile-avatar', 'profile', '[data-ptab="av"]'], ['profile-frames', 'profile', '[data-ptab="fr"]'],
   ['profile-titles', 'profile', '[data-ptab="ti"]'], ['profile-medals', 'profile', '[data-ptab="me"]'],
-  ['dragon', 'dragon'], ['event', 'event'], ['pause', 'PAUSE'],
+  ['dragon', 'dragon'], ['event', 'event'],
+  /* the Thaw (February 2027): its page, with the clock set to 10 February,
+     and the mammoth in the Market before it, waiting in his ice */
+  ['event-thaw', 'FEB:event'], ['skin-sheet-mammoth', 'shop', '#shop-grid [data-pick="mammoth"]'],
+  ['pause', 'PAUSE'],
   ['comic', 'shop', ['#shop-grid [data-pick="mitten"]', '#sheet-skin-comic']],
   /* a run left to crash on its own: the revive (the save has lives), then the results */
   ['revive', 'CRASH'], ['over', 'CRASH', '[data-action="no-life"]']
@@ -262,6 +266,7 @@ async function main() {
         await ev("(function(){document.querySelectorAll('[data-textfit]').forEach(function(e){e.removeAttribute('data-textfit')});" +
           "var b=document.querySelector('.sheet:not(.hidden) [data-action=close-sheet]'); if(b) b.click();" +
           "if (window.Game && Game.isRunning && Game.isRunning()) { Game.stop && Game.stop(); }" +
+          "if (window.__realNow) { Date.now = window.__realNow; window.__realNow = null; }" +
           "var x=document.createElement('button'); x.setAttribute('data-action','back-title'); document.body.appendChild(x); x.click(); x.remove(); return 1})()");
         await sleep(250);
         if (S[1] === 'CRASH') {
@@ -278,7 +283,12 @@ async function main() {
           await ev("(function(){var c=document.querySelector('.sheet:not(.hidden) [data-action=close-sheet]'); if(c) c.click(); var m=document.getElementById('btn-menu'); if(m) m.click(); return 1})()");
           await sleep(500);
         } else if (S[1]) {
-          await ev("(function(){var x=document.createElement('button');x.setAttribute('data-action','" + S[1] + "');document.body.appendChild(x);x.click();x.remove();return 1})()");
+          var act = S[1];
+          if (act.indexOf('FEB:') === 0) {
+            act = act.slice(4);
+            await ev("(function(){var D=Date,real=D.now,off=new D(2027,1,10,12,0).getTime()-real.call(D);window.__realNow=real;D.now=function(){return real.call(D)+off};return 1})()");
+          }
+          await ev("(function(){var x=document.createElement('button');x.setAttribute('data-action','" + act + "');document.body.appendChild(x);x.click();x.remove();return 1})()");
           await sleep(500);
         }
         var clicks = S[2] ? [].concat(S[2]) : [], got = 1;

@@ -72,6 +72,10 @@ var Sfx = (function () {
     gift:   function(){ [1568,2093].forEach(function(f,i){
                           tone({ freq:f, dur:0.16, type:'sine', vol:0.2, delay:i*0.07 });
                           tone({ freq:f*2.01, dur:0.09, type:'triangle', vol:0.07, delay:i*0.07 }); }); },
+    /* the Thaw's sun: a warm chord rising, soft as a glow */
+    sun:    function(){ [659,880,1109,1319].forEach(function(f,i){
+                          tone({ freq:f, dur:0.26, type:'sine', vol:0.15, delay:i*0.045 }); });
+                        tone({ freq:1760, dur:0.3, type:'triangle', vol:0.05, delay:0.18 }); },
     gold:   function(){ [784,1046,1318,1760].forEach(function(f,i){
                           tone({ freq:f, dur:0.2, type:'triangle', vol:0.24, delay:i*0.055 }); }); },
     bubble: function(){ tone({ freq:300, to:900, dur:0.3, type:'sine', vol:0.22 });
