@@ -1605,19 +1605,7 @@ var Game = (function () {
         for (var sm = 0; sm < 10; sm++)
           W.puffs.push({ x: o.x + frnd(-o.r, o.r), d: o.d + frnd(-o.r, o.r),
                          life: 26, max: 26, s: frnd(5, 13) });
-        /* the effects' own numbers (frand), never the hill's: the hill must
-           not depend on which rocks happened to throw fish */
-        if (!W.course && frand() < SMASH_FISH) {
-          var nf = 1 + Math.floor(frand() * 3);
-          for (var fk = 0; fk < nf; fk++) {
-            /* landing ahead of where he will be when it comes down: rushing,
-               he would pass it in the air and it would land behind him */
-            var fg = frand() < SMASH_GOLD, ld = W.dist + W.speed * (SMASH_LEAP + fk * 7) + frnd(40, 120);
-            var lx = clamp(o.x + frnd(-60, 60), chuteAt(ld) - CHUTE + 30, chuteAt(ld) + CHUTE - 30);
-            W.objects.push({ t: fg ? 'gold' : 'fish', x: lx, d: ld, r: fg ? 19 : 15, got: false, ph: frnd(0, 6.28), bonus: true,
-                             leap: { x0: o.x, d0: o.d, t: -fk * 3, dur: SMASH_LEAP + fk * 4 } });
-          }
-        }
+        smashFish(o, perk().smash && o.t === 'rock');
         freeAll(o); W.objects.splice(i, 1);
         continue;
       }
@@ -1675,6 +1663,30 @@ var Game = (function () {
       }
       if (solid(o) && W.invuln <= 0 && !rushing() && !airborne() &&
           dx * dx + dy * dy < hitR(o) * hitR(o)) {
+        /* the woolly mammoth's perk (1.3.8): six tonnes of him, and a
+           boulder in his way is not a crash but a heap of stones, with fish
+           in every one. Only boulders: a pine still stops him. Before the
+           bubble, so the bubble is kept for what he cannot break. Not the
+           rush's smash (it scores nothing, and the trophies stay theirs). */
+        if (o.t === 'rock' && perk().smash) {
+          W.tramples = (W.tramples || 0) + 1;
+          W.shake = Math.max(W.shake, 10);
+          Sfx.crash();
+          for (var tp = 0; tp < 14; tp++)
+            W.puffs.push({ x: o.x + frnd(-o.r, o.r), d: o.d + frnd(-o.r, o.r),
+                           life: 28, max: 28, s: frnd(5, 14), tint: tp % 3 ? null : '#b9ada0' });
+          /* and the stones of it, thrown out round him */
+          if (!W.chips) W.chips = [];
+          for (var tc = 0; tc < 14; tc++) {
+            var ca = frnd(0, 6.2832), cv = frnd(3, 8.4);
+            W.chips.push({ x: o.x + Math.cos(ca) * o.r * 0.4, d: o.d + Math.sin(ca) * o.r * 0.4,
+                           vx: Math.cos(ca) * cv, vd: Math.sin(ca) * cv * 0.8 + W.speed * 0.5,
+                           a: frnd(0, 6.28), va: frnd(-0.3, 0.3), s: frnd(5, 11), life: 36, max: 36, dark: tc % 3 === 0 });
+          }
+          smashFish(o, true);
+          freeAll(o); W.objects.splice(i, 1);
+          continue;
+        }
         if (W.shield > 0) {
           W.shield = 0; W.saved++; W.invuln = 80; W.shake = 16; W.tapFlash = 12;
           Sfx.pop(); fx('save');
@@ -2006,7 +2018,7 @@ var Game = (function () {
   function runResult() {
     return { score: Math.floor(W.score), dist: Math.floor(W.dist / 8), secs: Math.round(W.t / 6) / 10,   // the run's length (1.3.5: the shared board checks it)
                      fish: W.fish, gold: W.gold, gates: W.gates, saved: W.saved, gifts: W.gifts, kois: W.kois,
-                     coins: W.coins, jumps: W.jumps, spans: W.spans || 0, geysers: W.geyserThrows || 0, glides: W.glides || 0,
+                     coins: W.coins, jumps: W.jumps, spans: W.spans || 0, geysers: W.geyserThrows || 0, glides: W.glides || 0, boulders: W.tramples || 0,
                      finished: W.state === 'finish',
                      mode: W.mode, clocks: W.clocks, perfects: W.perfects, perfChain: W.perfChainBest, caught: W.state === 'caught', closes: W.closes, comboBest: W.comboBest,
                      course: W.course ? W.course.id : null,
@@ -2023,6 +2035,23 @@ var Game = (function () {
   }
   function airborne() { return W.airTo > W.dist; }
   function rushing() { return W.rushT > 0; }
+  /* Fish out of a smashed rock: a share of them throw one to three, the
+     mammoth's (`every`) all of them. The effects' own numbers (frand), never
+     the hill's: the hill must not depend on which rocks happened to throw
+     fish. Free runs only, as above. */
+  function smashFish(o, every) {
+    if (W.course) return;
+    if (frand() >= SMASH_FISH && !every) return;
+    var nf = 1 + Math.floor(frand() * 3);
+    for (var fk = 0; fk < nf; fk++) {
+      /* landing ahead of where he will be when it comes down: he would
+         pass it while it is in the air and it would land behind him */
+      var fg = frand() < SMASH_GOLD, ld = W.dist + W.speed * (SMASH_LEAP + fk * 7) + frnd(40, 120);
+      var lx = clamp(o.x + frnd(-60, 60), chuteAt(ld) - CHUTE + 30, chuteAt(ld) + CHUTE - 30);
+      W.objects.push({ t: fg ? 'gold' : 'fish', x: lx, d: ld, r: fg ? 19 : 15, got: false, ph: frnd(0, 6.28), bonus: true,
+                       leap: { x0: o.x, d0: o.d, t: -fk * 3, dur: SMASH_LEAP + fk * 4 } });
+    }
+  }
   /* Slower is always safe: every row was proved against the hill's own
      pace, and moving under it only ever buys more time to turn. */
   function slowmo() { return W.chillT > 0 ? CHILL_FACTOR : 1; }
@@ -2167,6 +2196,12 @@ var Game = (function () {
       var p = W.puffs[i];
       p.s *= 1.035; p.life--;
       if (p.life <= 0) W.puffs.splice(i, 1);
+    }
+    /* the mammoth's broken boulders: stones flying out, slowing, gone */
+    if (W.chips) for (i = W.chips.length - 1; i >= 0; i--) {
+      var h = W.chips[i];
+      h.x += h.vx; h.d += h.vd; h.vx *= 0.88; h.vd *= 0.88; h.a += h.va; h.life--;
+      if (h.life <= 0) W.chips.splice(i, 1);
     }
     for (i = W.spray.length - 1; i >= 0; i--) {
       var q = W.spray[i];
@@ -2582,6 +2617,26 @@ var Game = (function () {
       ctx.globalAlpha = Math.max(0, p.life / p.max) * 0.75;
       ctx.fillStyle = p.tint || B.snowA;     // pure white glares on the night run
       ctx.beginPath(); ctx.arc(scrX(p.x), scrY(p.d), p.s, 0, 6.2832); ctx.fill();
+    }
+    /* the stones of a boulder the mammoth broke: two paths, the lit ones
+       and the dark, each stone four corners turning as it flies */
+    if (W.chips && W.chips.length) {
+      ctx.globalAlpha = 1; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(30,26,22,.5)';
+      for (var cz = 0; cz < 2; cz++) {
+        ctx.beginPath();
+        for (i = 0; i < W.chips.length; i++) {
+          var hc = W.chips[i];
+          if ((hc.dark ? 1 : 0) !== cz) continue;
+          var hx = scrX(hc.x), hy = scrY(hc.d), hr = hc.s * Math.min(1, hc.life / 12);
+          ctx.moveTo(hx + Math.cos(hc.a) * hr, hy + Math.sin(hc.a) * hr);
+          for (var ck = 1; ck < 4; ck++) {
+            var cr2 = hr * (ck % 2 ? 0.66 : 0.9);
+            ctx.lineTo(hx + Math.cos(hc.a + ck * 1.62) * cr2, hy + Math.sin(hc.a + ck * 1.62) * cr2);
+          }
+          ctx.closePath();
+        }
+        ctx.fillStyle = cz ? B.rockDark : B.rock; ctx.fill(); ctx.stroke();
+      }
     }
     /* The fan of snow off his edge, seventy-odd flecks: in five steps of
        fading and two sizes, each a rim (so it shows on pale ice) and then

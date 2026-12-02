@@ -1053,7 +1053,26 @@ var STRINGS = {
   'album.g.spans': { en: '{n} bridges of ice crossed together', ru: { one: '{n} ледяной мостик вместе', few: '{n} ледяных мостика вместе', many: '{n} ледяных мостиков вместе' } },
   'album.g.geysers': { en: '{n} geysers ridden together', ru: { one: '{n} гейзер вместе', few: '{n} гейзера вместе', many: '{n} гейзеров вместе' } },
   'album.g.glides': { en: '{n} crevasses glided over together', ru: { one: '{n} трещина перелетела вместе', few: '{n} трещины перелетели вместе', many: '{n} трещин перелетели вместе' } },
-  'album.g.avDist': { en: '{n} m ahead of the avalanche together', ru: '{n} м впереди лавины вместе' }
+  'album.g.avDist': { en: '{n} m ahead of the avalanche together', ru: '{n} м впереди лавины вместе' },
+  /* ---- 1.3.8: the woolly mammoth ---- */
+  'skin.mammoth.name': { en: 'Woolly Mammoth', ru: 'Шерстистый мамонт' },
+  'skin.mammoth.perk': { en: 'Smashes through boulders, and finds fish in every one.', ru: 'Разбивает валуны и в каждом находит рыбу.' },
+  'comic.mammoth.1.1': { en: 'Long ago, in the Ice Age, woolly mammoths roamed the frozen steppe.', ru: 'Давным-давно, в ледниковый период, по замёрзшей степи бродили мамонты.' },
+  'comic.mammoth.1.2': { en: 'Long hair over thick wool, a hump of fat, and small ears against the cold.', ru: 'Длинная шерсть поверх густого подшёрстка, жировой горб и маленькие уши.' },
+  'comic.mammoth.1.3': { en: 'With his tusks he swept the snow aside, to get at the grass beneath.', ru: 'Бивнями он разгребал снег, чтобы добраться до травы под ним.' },
+  'comic.mammoth.2.1': { en: 'Thousands of years later, the ice that held him cracks open.', ru: 'Тысячи лет спустя лёд, хранивший его, раскалывается.' },
+  'comic.mammoth.2.2': { en: 'Ahead of him, a hill full of boulders. Everyone else steers around them.', ru: 'Перед ним склон, полный валунов. Все остальные их объезжают.' },
+  'comic.mammoth.2.3': { en: 'He does not steer.', ru: 'А он не сворачивает.' },
+  'comic.mammoth.3.1': { en: 'And out of every boulder he breaks: fish!', ru: 'И из каждого разбитого валуна — рыба!' },
+  'comic.mammoth.3.2': { en: 'Pines he goes around. He is big, not foolish.', ru: 'Сосны он обходит. Он большой, но не глупый.' },
+  'comic.mammoth.3.3': { en: 'To a mammoth, a boulder is only a heap of stones.', ru: 'Для мамонта валун — всего лишь груда камней.' },
+  'comic.sfx.crunch': { en: 'CRUNCH!', ru: 'ХРЯСЬ!' },
+  'comic.sfx.crack': { en: 'CRACK!', ru: 'ТРЕСК!' },
+  'comic.sfx.swish': { en: 'SWISH!', ru: 'ВЖУХ!' },
+  'story.mammoth.1': { en: 'The first run. Every boulder on the hill heard him coming.', ru: 'Первый заезд. Каждый валун на склоне слышал, как он идёт.' },
+  'story.mammoth.2': { en: 'Two kilometres, and the hill a little flatter behind him.', ru: 'Два километра — и склон за ним стал чуть ровнее.' },
+  'story.mammoth.3': { en: 'Forty boulders broken, and fish out of every one.', ru: 'Сорок разбитых валунов, и в каждом была рыба.' },
+  'album.g.boulders': { en: '{n} boulders smashed together', ru: { one: '{n} валун разбит вместе', few: '{n} валуна разбиты вместе', many: '{n} валунов разбито вместе' } }
 };
 
 /* ---- Română ----
@@ -1887,7 +1906,25 @@ var RO = {
   'album.g.spans': { one: '{n} pod de gheață trecut împreună', few: '{n} poduri de gheață trecute împreună', other: '{n} de poduri de gheață trecute împreună' },
   'album.g.geysers': { one: '{n} gheizer împreună', few: '{n} gheizere împreună', other: '{n} de gheizere împreună' },
   'album.g.glides': { one: '{n} crevasă planată împreună', few: '{n} crevase planate împreună', other: '{n} de crevase planate împreună' },
-  'album.g.avDist': '{n} m înaintea avalanșei împreună'
+  'album.g.avDist': '{n} m înaintea avalanșei împreună',
+  'skin.mammoth.name': 'Mamut lânos',
+  'skin.mammoth.perk': 'Sparge bolovanii și găsește pești în fiecare.',
+  'comic.mammoth.1.1': 'Demult, în Era Glaciară, mamuții lânoși cutreierau stepa înghețată.',
+  'comic.mammoth.1.2': 'Păr lung peste lâna deasă, o cocoașă de grăsime și urechi mici, împotriva frigului.',
+  'comic.mammoth.1.3': 'Cu colții dădea zăpada la o parte, ca să ajungă la iarba de dedesubt.',
+  'comic.mammoth.2.1': 'Mii de ani mai târziu, gheața care l-a ținut se crapă.',
+  'comic.mammoth.2.2': 'În fața lui, o pârtie plină de bolovani. Toți ceilalți îi ocolesc.',
+  'comic.mammoth.2.3': 'El nu ocolește.',
+  'comic.mammoth.3.1': 'Și din fiecare bolovan spart: pești!',
+  'comic.mammoth.3.2': 'Pe brazi îi ocolește. E mare, nu nesăbuit.',
+  'comic.mammoth.3.3': 'Pentru un mamut, un bolovan e doar o grămadă de pietre.',
+  'comic.sfx.crunch': 'TRANC!',
+  'comic.sfx.crack': 'CRAC!',
+  'comic.sfx.swish': 'FÂȘ!',
+  'story.mammoth.1': 'Prima cursă. Fiecare bolovan de pe pârtie l-a auzit venind.',
+  'story.mammoth.2': 'Doi kilometri, iar pârtia din urma lui e ceva mai netedă.',
+  'story.mammoth.3': 'Patruzeci de bolovani sparți și pești din fiecare.',
+  'album.g.boulders': { one: '{n} bolovan spart împreună', few: '{n} bolovani sparți împreună', other: '{n} de bolovani sparți împreună' }
 };
 for (var roKey in RO) if (STRINGS[roKey]) STRINGS[roKey].ro = RO[roKey];
 
@@ -2717,7 +2754,25 @@ var ES = {
   'album.g.spans': '{n} puentes de hielo cruzados juntos',
   'album.g.geysers': '{n} géiseres juntos',
   'album.g.glides': '{n} grietas cruzadas planeando juntos',
-  'album.g.avDist': '{n} m por delante de la avalancha juntos'
+  'album.g.avDist': '{n} m por delante de la avalancha juntos',
+  'skin.mammoth.name': 'Mamut lanudo',
+  'skin.mammoth.perk': 'Rompe las rocas y encuentra peces en cada una.',
+  'comic.mammoth.1.1': 'Hace mucho, en la Edad de Hielo, los mamuts lanudos recorrían la estepa helada.',
+  'comic.mammoth.1.2': 'Pelo largo sobre lana espesa, una joroba de grasa y orejas pequeñas contra el frío.',
+  'comic.mammoth.1.3': 'Con los colmillos apartaba la nieve para llegar a la hierba de debajo.',
+  'comic.mammoth.2.1': 'Miles de años después, el hielo que lo guardaba se resquebraja.',
+  'comic.mammoth.2.2': 'Ante él, una ladera llena de rocas. Todos los demás las esquivan.',
+  'comic.mammoth.2.3': 'Él no esquiva.',
+  'comic.mammoth.3.1': 'Y de cada roca que rompe: ¡peces!',
+  'comic.mammoth.3.2': 'A los pinos los rodea. Es grande, no tonto.',
+  'comic.mammoth.3.3': 'Para un mamut, una roca no es más que un montón de piedras.',
+  'comic.sfx.crunch': '¡CRAC!',
+  'comic.sfx.crack': '¡CRIC!',
+  'comic.sfx.swish': '¡FSSS!',
+  'story.mammoth.1': 'La primera bajada. Cada roca de la ladera lo oyó llegar.',
+  'story.mammoth.2': 'Dos kilómetros, y la ladera un poco más llana tras él.',
+  'story.mammoth.3': 'Cuarenta rocas rotas, y peces de cada una.',
+  'album.g.boulders': '{n} rocas rotas juntos'
 };
 for (var esKey in ES) if (STRINGS[esKey]) STRINGS[esKey].es = ES[esKey];
 
@@ -3547,7 +3602,25 @@ var PT = {
   'album.g.spans': '{n} pontes de gelo atravessadas juntos',
   'album.g.geysers': '{n} gêiseres juntos',
   'album.g.glides': '{n} fendas atravessadas planando juntos',
-  'album.g.avDist': '{n} m à frente da avalanche juntos'
+  'album.g.avDist': '{n} m à frente da avalanche juntos',
+  'skin.mammoth.name': 'Mamute-lanoso',
+  'skin.mammoth.perk': 'Despedaça pedregulhos e encontra peixes em cada um.',
+  'comic.mammoth.1.1': 'Há muito tempo, na Era do Gelo, os mamutes-lanosos percorriam a estepe gelada.',
+  'comic.mammoth.1.2': 'Pelo longo sobre lã grossa, uma corcova de gordura e orelhas pequenas contra o frio.',
+  'comic.mammoth.1.3': 'Com as presas ele afastava a neve para chegar à grama embaixo.',
+  'comic.mammoth.2.1': 'Milhares de anos depois, o gelo que o guardava se racha.',
+  'comic.mammoth.2.2': 'À frente dele, uma encosta cheia de pedregulhos. Todos os outros desviam deles.',
+  'comic.mammoth.2.3': 'Ele não desvia.',
+  'comic.mammoth.3.1': 'E de cada pedregulho que ele quebra: peixes!',
+  'comic.mammoth.3.2': 'Os pinheiros ele contorna. É grande, não bobo.',
+  'comic.mammoth.3.3': 'Para um mamute, um pedregulho é só um monte de pedras.',
+  'comic.sfx.crunch': 'CRAC!',
+  'comic.sfx.crack': 'CRIC!',
+  'comic.sfx.swish': 'FSSS!',
+  'story.mammoth.1': 'A primeira descida. Cada pedregulho da encosta ouviu ele chegando.',
+  'story.mammoth.2': 'Dois quilômetros, e a encosta um pouco mais plana atrás dele.',
+  'story.mammoth.3': 'Quarenta pedregulhos quebrados, e peixes em cada um.',
+  'album.g.boulders': '{n} pedregulhos quebrados juntos'
 };
 for (var ptKey in PT) if (STRINGS[ptKey]) STRINGS[ptKey].pt = PT[ptKey];
 
@@ -4377,7 +4450,25 @@ var DE = {
   'album.g.spans': '{n} Eisbrücken überquert zusammen',
   'album.g.geysers': '{n} Geysire zusammen',
   'album.g.glides': '{n} Spalten überflogen zusammen',
-  'album.g.avDist': '{n} m vor der Lawine zusammen'
+  'album.g.avDist': '{n} m vor der Lawine zusammen',
+  'skin.mammoth.name': 'Wollhaarmammut',
+  'skin.mammoth.perk': 'Zertrümmert Felsbrocken und findet in jedem Fische.',
+  'comic.mammoth.1.1': 'In der Eiszeit zogen Wollhaarmammuts durch die gefrorene Steppe.',
+  'comic.mammoth.1.2': 'Langes Haar über dicker Wolle, ein Fetthöcker und kleine Ohren gegen die Kälte.',
+  'comic.mammoth.1.3': 'Mit den Stoßzähnen schob er den Schnee weg, um ans Gras darunter zu kommen.',
+  'comic.mammoth.2.1': 'Tausende Jahre später bricht das Eis auf, das ihn festhielt.',
+  'comic.mammoth.2.2': 'Vor ihm ein Hang voller Felsbrocken. Alle anderen fahren um sie herum.',
+  'comic.mammoth.2.3': 'Er fährt nicht drum herum.',
+  'comic.mammoth.3.1': 'Und aus jedem Felsbrocken, den er zertrümmert: Fische!',
+  'comic.mammoth.3.2': 'Um Kiefern macht er einen Bogen. Er ist groß, nicht dumm.',
+  'comic.mammoth.3.3': 'Für ein Mammut ist ein Felsbrocken nur ein Haufen Steine.',
+  'comic.sfx.crunch': 'KRACH!',
+  'comic.sfx.crack': 'KNACK!',
+  'comic.sfx.swish': 'WUSCH!',
+  'story.mammoth.1': 'Die erste Fahrt. Jeder Felsbrocken am Hang hörte ihn kommen.',
+  'story.mammoth.2': 'Zwei Kilometer, und hinter ihm ist der Hang ein bisschen flacher.',
+  'story.mammoth.3': 'Vierzig Felsbrocken zertrümmert, und aus jedem kamen Fische.',
+  'album.g.boulders': '{n} Felsbrocken zertrümmert zusammen'
 };
 for (var deKey in DE) if (STRINGS[deKey]) STRINGS[deKey].de = DE[deKey];
 

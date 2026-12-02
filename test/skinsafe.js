@@ -35,7 +35,10 @@ var ALLOWED = { reach: 'up', shoal: 'up', startShield: 'flag',
                    and the raven's glide over a crevasse all only add; the
                    husky's avalanche is SLOWER, so smaller is the generous way */
                 spanWide: 'up', geyserLong: 'up', geyserWide: 'up', findRate: 'up', glide: 'flag',
-                avSlow: 'down' };
+                avSlow: 'down',
+                /* the woolly mammoth breaks a boulder instead of crashing on
+                   it: only ever one crash fewer */
+                smash: 'flag' };
 
 console.log('A. every perk is declared and points the generous way');
 SKINS.forEach(function (sk) {

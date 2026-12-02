@@ -289,6 +289,24 @@ function spanWidth(id) {
 var sb = spanWidth('bear'), ss2 = spanWidth('snowcap');
 ok(ss2 > 0 && Math.abs(sb / ss2 - 1.7) < 0.02, 'the same span: ' + sb.toFixed(1) + ' wide for him, ' + ss2.toFixed(1) + ' for Snowcap');
 
+skin('mammoth', 'smashes through boulders, and finds fish in every one');
+function boulder(id, kind, seed) {
+  var W = clean(id, undefined, seed);
+  W.invuln = 0; W.grace = 0;
+  W.objects.push({ t: kind || 'rock', x: W.px, d: W.dist + 20, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+  hold(12);
+  var w = G.debug(), thrown = w.objects.filter(function (o) { return (o.t === 'fish' || o.t === 'gold') && o.bonus; }).length;
+  var r = { alive: w.state === 'run', tramples: w.tramples || 0, thrown: thrown, score: w.score };
+  G.stop(); return r;
+}
+var mb = boulder('mammoth'), sb3 = boulder('snowcap'), mt = boulder('mammoth', 'tree');
+ok(mb.alive && mb.tramples === 1 && !sb3.alive, 'a boulder in his way breaks; the same one stops Snowcap');
+ok(mb.thrown >= 1 && mb.thrown <= 3, 'and it throws out fish: ' + mb.thrown);
+var many = 0, runs = 8;
+for (var mr = 0; mr < runs; mr++) if (boulder('mammoth', 'rock', 300 + mr).thrown > 0) many++;
+ok(many === runs, 'every boulder he breaks has fish in it (' + many + ' of ' + runs + ')');
+ok(!mt.alive, 'but a pine still stops him');
+
 /* ---- the rule for new creatures ----
    Every creature brings something of its own. A new one must carry at
    least one perk key no other creature has — a new mechanic, not a reused

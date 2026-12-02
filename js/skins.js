@@ -365,10 +365,11 @@ var SKINS = [
   },
   {
     id: 'mammoth', name: 'Woolly Mammoth', price: 16000, currency: 'fish',
-    /* The owner, 2 Dec 2026. (Price and currency not settled yet.) */
-    blurb: 'Back from the Ice Age, and nothing on the hill stops him.',
+    /* The owner, 2 Dec 2026. (Price and currency not settled yet.) Six
+       tonnes of him: a boulder in his way breaks, and never a pine. */
+    blurb: 'Back from the Ice Age, and a boulder will not stop him.',
     perkText: 'Smashes through boulders, and finds fish in every one.',
-    perk: {},
+    perk: { smash: 1 },
     shape: 'mammoth',
     body: ['#a8744a', '#70462a', '#3c2414'],
     legs: '#4e3220', paw: '#3a281c',
