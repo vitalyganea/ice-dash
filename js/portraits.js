@@ -1503,6 +1503,16 @@ PORTRAIT.husky = function (c, S, o) {
 
   ptAlmond(c, 39.6, 43.4, 5.2, 3.2, 0.22, -1, { iris: o.iris || '#8ed0f4', ring: '#24597c', white: '#2e3a44' });
   ptAlmond(c, 60.4, 43.4, 5.2, 3.2, 0.22, 1, { iris: o.iris || '#8ed0f4', ring: '#24597c', white: '#2e3a44' });
+  /* glad (the owner, 2 Dec 2026): the cheeks pushed up under the eyes,
+     the lower lids rising, so the eyes smile */
+  [-1, 1].forEach(function (s) {
+    c.save(); c.translate(50 + s * 10.4, 43.4); c.scale(s, 1); c.rotate(-0.22);
+    var lid = function () { c.beginPath(); c.moveTo(-6.2, 2.9); c.quadraticCurveTo(0, 0.2, 6.2, 1.5); c.quadraticCurveTo(0, 5.6, -6.2, 2.9); c.closePath(); };
+    c.fillStyle = W; lid(); c.fill();
+    c.strokeStyle = '#0b0907'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-5.4, 2.5); c.quadraticCurveTo(0, 0.5, 5.6, 1.3); c.stroke();
+    c.strokeStyle = 'rgba(60,74,100,.35)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(-3.6, 3.9); c.quadraticCurveTo(0, 2.6, 3.8, 3.1); c.stroke();
+    c.restore();
+  });
 
   /* the whisker pads: rows of dark pits, and a few long whiskers */
   c.fillStyle = 'rgba(40,46,56,.55)';
@@ -1513,14 +1523,35 @@ PORTRAIT.husky = function (c, S, o) {
   [-1, 1].forEach(function (s) { [0, 1, 2].forEach(function (k) { var y0 = 60 + k * 1.3; c.moveTo(50 + s * (5 + k), y0); c.quadraticCurveTo(50 + s * (14 + k * 2), y0 - 1 + k, 50 + s * (22 + k * 2), y0 + 1 + k * 2.4); }); });
   c.stroke();
   ptLeatherNose(c, 50, 56.6, 4.9, N);
-  /* the mouth: black lips from under the nose, a dog's line, the chin */
+  /* a husky's smile: the mouth open, the black lips drawn back to the
+     corners, the tongue hanging out over the lower lip */
   c.strokeStyle = '#121418'; c.lineCap = 'round'; c.lineWidth = 0.7; c.beginPath();
-  c.moveTo(50, 60.2); c.lineTo(50, 62.6);
-  c.moveTo(50, 62.6); c.bezierCurveTo(48.8, 64, 46, 64.4, 43.6, 64); c.quadraticCurveTo(42.4, 63.8, 41.8, 63.4);
-  c.moveTo(50, 62.6); c.bezierCurveTo(51.2, 64, 54, 64.4, 56.4, 64); c.quadraticCurveTo(57.6, 63.8, 58.2, 63.4);
+  c.moveTo(50, 60.2); c.lineTo(50, 62.4); c.stroke();
+  var mouth = function () {
+    c.beginPath(); c.moveTo(41, 61.6);
+    c.bezierCurveTo(44, 64.2, 47.6, 64, 50, 62.4); c.bezierCurveTo(52.4, 64, 56, 64.2, 59, 61.6);
+    c.bezierCurveTo(57.8, 69.8, 42.2, 69.8, 41, 61.6); c.closePath();
+  };
+  c.fillStyle = '#2a1014'; mouth(); c.fill();
+  c.save(); mouth(); c.clip(); ptGlow(c, 50, 63.6, 9, 2.4, '0,0,0', 0.6); c.restore();
+  c.strokeStyle = '#121418'; c.lineWidth = 0.8; mouth(); c.stroke();
+  c.lineWidth = 0.5; c.beginPath();                  // the corners, drawn back into the cheeks
+  c.moveTo(41, 61.6); c.quadraticCurveTo(40, 61, 39.8, 59.8);
+  c.moveTo(59, 61.6); c.quadraticCurveTo(60, 61, 60.2, 59.8);
   c.stroke();
-  c.fillStyle = 'rgba(18,20,24,.75)'; c.beginPath(); c.moveTo(46, 65.6); c.quadraticCurveTo(50, 67.6, 54, 65.6); c.quadraticCurveTo(50, 66.6, 46, 65.6); c.fill();
-  ptGlow(c, 50, 69, 6, 2.4, '60,74,100', 0.25);
+  var tongue = function () {
+    c.beginPath(); c.moveTo(45, 64.8);
+    c.bezierCurveTo(44.4, 69.6, 45.8, 74.4, 50, 74.6); c.bezierCurveTo(54.2, 74.4, 55.6, 69.6, 55, 64.8);
+    c.quadraticCurveTo(50, 63.4, 45, 64.8); c.closePath();
+  };
+  c.fillStyle = 'rgba(10,16,34,.25)'; c.save(); c.translate(0.6, 0.8); tongue(); c.fill(); c.restore();
+  var tg = c.createLinearGradient(45, 64, 55, 75);
+  tg.addColorStop(0, '#f4a2ae'); tg.addColorStop(0.55, '#e0707e'); tg.addColorStop(1, '#b84a5a');
+  c.fillStyle = tg; tongue(); c.fill();
+  c.strokeStyle = 'rgba(120,30,44,.55)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(50, 66); c.quadraticCurveTo(49.8, 70, 50, 73.4); c.stroke();
+  c.strokeStyle = 'rgba(120,30,44,.45)'; c.lineWidth = 0.4; tongue(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.45)'; ptEll(c, 47.4, 67.6, 1, 2.2, 0.15); c.fill();
+  ptGlow(c, 50, 65.2, 5, 1.2, '60,10,20', 0.35);       // where it comes over the lower lip
 };
 
 /* The wolverine, as Gulo gulo is: a broad, flat head like a small bear's,
@@ -1633,12 +1664,37 @@ PORTRAIT.wolverine = function (c, S, o) {
   ptCoat(c, 50, 59, 12, 8, 50, 56, '#7a6250', 120, 1.6, 0.3, 0.6, 117, 0);
   c.restore();
   ptEyes(c, 50, 47.2, 9.8, 3.8, { iris: '#2a160a', small: true });
+  /* glad (the owner): the cheeks up under the eyes, so they smile */
+  [-1, 1].forEach(function (s) {
+    var x = 50 + s * 9.8, y = 47.2;
+    var lid = function () { c.beginPath(); c.moveTo(x - 4, y + 2.2); c.quadraticCurveTo(x, y + 0.2, x + 4, y + 2.2); c.quadraticCurveTo(x, y + 4.4, x - 4, y + 2.2); c.closePath(); };
+    c.fillStyle = ptMix(b[1], '#0e0805', 0.5); lid(); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x - 3.2, y + 1.7); c.quadraticCurveTo(x, y + 0.4, x + 3.2, y + 1.7); c.stroke();
+    c.strokeStyle = 'rgba(190,160,130,.45)'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(x - 2.8, y + 3); c.quadraticCurveTo(x, y + 1.9, x + 2.8, y + 3); c.stroke();
+  });
   ptLeatherNose(c, 50, 55.8, 4.7, N);
   /* the mouth: the upper lip split under the nose, the line of the jaw */
   c.strokeStyle = 'rgba(8,4,2,.85)'; c.lineWidth = 0.7; c.lineCap = 'round'; c.beginPath();
-  c.moveTo(50, 59.6); c.lineTo(50, 62);
-  c.moveTo(50, 62); c.bezierCurveTo(48.6, 63.2, 45.6, 63.8, 43, 64.4);
-  c.moveTo(50, 62); c.bezierCurveTo(51.4, 63.2, 54.4, 63.8, 57, 64.4);
+  c.moveTo(50, 59.6); c.lineTo(50, 61.8);
+  c.stroke();
+  /* a smile, the mouth a little open, the corners up, the tongue */
+  var mouth = function () {
+    c.beginPath(); c.moveTo(42.6, 60.8);
+    c.quadraticCurveTo(46.4, 63.4, 50, 61.8); c.quadraticCurveTo(53.6, 63.4, 57.4, 60.8);
+    c.bezierCurveTo(56.4, 67.4, 43.6, 67.4, 42.6, 60.8); c.closePath();
+  };
+  c.fillStyle = '#240c0e'; mouth(); c.fill();
+  c.save(); mouth(); c.clip();
+  var tg = c.createRadialGradient(48.8, 65, 0.4, 50, 66, 4.4);
+  tg.addColorStop(0, '#ee98a0'); tg.addColorStop(0.7, '#cc6070'); tg.addColorStop(1, '#963a48');
+  c.fillStyle = tg; ptEll(c, 50, 66.6, 4.8, 2.6); c.fill();
+  c.strokeStyle = 'rgba(110,26,38,.5)'; c.lineWidth = 0.3; c.beginPath(); c.moveTo(50, 64.6); c.lineTo(50, 67); c.stroke();
+  ptGlow(c, 50, 62.6, 7, 1.8, '0,0,0', 0.6);
+  c.restore();
+  c.strokeStyle = 'rgba(8,4,2,.9)'; c.lineWidth = 0.7; mouth(); c.stroke();
+  c.lineWidth = 0.45; c.beginPath();
+  c.moveTo(42.6, 60.8); c.quadraticCurveTo(41.8, 60.2, 41.8, 59.2);
+  c.moveTo(57.4, 60.8); c.quadraticCurveTo(58.2, 60.2, 58.2, 59.2);
   c.stroke();
   c.strokeStyle = 'rgba(214,204,186,.55)'; c.lineWidth = 0.25; c.beginPath();     // short pale whiskers
   [-1, 1].forEach(function (s) { [0, 1, 2, 3].forEach(function (k) { var y0 = 58.6 + k * 1.1; c.moveTo(50 + s * (5 + k * 0.6), y0); c.quadraticCurveTo(50 + s * (11 + k), y0 - 0.6 + k * 0.4, 50 + s * (16 + k * 1.4), y0 + 0.6 + k * 1.4); }); });
@@ -1770,6 +1826,12 @@ PORTRAIT.monkey = function (c, S, o) {
   /* the eyes: the pale lids over them, the amber of the iris */
   [-1, 1].forEach(function (s) { ptGlow(c, 50 + s * 5.4, 42.8, 3.2, 1.5, '250,222,212', 0.85); });
   ptEyes(c, 50, 44.8, 5.4, 3, { iris: o.iris || '#a8742e', small: true });
+  [-1, 1].forEach(function (s) {                    // her cheeks up under the eyes: they smile
+    var x = 50 + s * 5.4, y = 44.8;
+    var lid = function () { c.beginPath(); c.moveTo(x - 3.2, y + 1.8); c.quadraticCurveTo(x, y + 0.1, x + 3.2, y + 1.8); c.quadraticCurveTo(x, y + 3.6, x - 3.2, y + 1.8); c.closePath(); };
+    c.fillStyle = ptLit(F, -0.14); lid(); c.fill();
+    c.strokeStyle = ptLit(F, -0.6); c.lineWidth = 0.45; c.beginPath(); c.moveTo(x - 2.6, y + 1.4); c.quadraticCurveTo(x, y + 0.3, x + 2.6, y + 1.4); c.stroke();
+  });
   c.strokeStyle = 'rgba(90,18,24,.55)'; c.lineWidth = 0.5; c.beginPath();
   [-1, 1].forEach(function (s) { c.moveTo(50 + s * 2.8, 43.3); c.quadraticCurveTo(50 + s * 5.4, 41.6, 50 + s * 8, 43.4); });
   c.stroke();
@@ -1778,17 +1840,29 @@ PORTRAIT.monkey = function (c, S, o) {
   c.fillStyle = ptLit(F, -0.5);
   [-1, 1].forEach(function (s) { c.beginPath(); c.ellipse(50 + s * 1.45, 53, 1.05, 0.62, s * 0.45, 0, 6.2832); c.fill(); });
   ptGlow(c, 50, 51.6, 3, 1.2, '255,236,230', 0.35);
-  /* the mouth, closed, the corners turned up; the lower lip, the chin */
-  c.strokeStyle = ptLit(F, -0.55); c.lineWidth = 0.6; c.lineCap = 'round'; c.beginPath();
-  c.moveTo(44.4, 59.2); c.bezierCurveTo(46.6, 61.4, 53.4, 61.4, 55.6, 59.2); c.stroke();
+  /* the mouth open in a smile, the corners turned up, the tongue; the
+     lower lip, the chin */
+  var mouth = function () {
+    c.beginPath(); c.moveTo(43.6, 58.4);
+    c.quadraticCurveTo(47, 60.2, 50, 59.6); c.quadraticCurveTo(53, 60.2, 56.4, 58.4);
+    c.bezierCurveTo(55.4, 64.4, 44.6, 64.4, 43.6, 58.4); c.closePath();
+  };
+  c.fillStyle = '#4a1418'; mouth(); c.fill();
+  c.save(); mouth(); c.clip();
+  var tg = c.createRadialGradient(49, 62, 0.3, 50, 63, 4);
+  tg.addColorStop(0, '#f6a6ac'); tg.addColorStop(0.7, '#de7480'); tg.addColorStop(1, '#a84452');
+  c.fillStyle = tg; ptEll(c, 50, 63.2, 4.2, 2.2); c.fill();
+  ptGlow(c, 50, 60, 6, 1.4, '0,0,0', 0.5);
+  c.restore();
+  c.strokeStyle = ptLit(F, -0.55); c.lineWidth = 0.6; c.lineCap = 'round'; mouth(); c.stroke();
   c.strokeStyle = 'rgba(110,24,30,.4)'; c.lineWidth = 0.35; c.beginPath();
   c.moveTo(43.8, 58.4); c.quadraticCurveTo(43.8, 59.6, 44.6, 60);
   c.moveTo(56.2, 58.4); c.quadraticCurveTo(56.2, 59.6, 55.4, 60);
   c.moveTo(50, 53.8); c.lineTo(50, 56.4);
   c.stroke();
-  ptGlow(c, 50, 62.4, 3.6, 1.1, '255,220,214', 0.35);
+  ptGlow(c, 50, 64.8, 3.6, 1, '255,220,214', 0.35);
   c.strokeStyle = 'rgba(220,210,196,.6)'; c.lineWidth = 0.3; c.beginPath();      // a few pale hairs on the chin
-  for (i = 0; i < 9; i++) { var hx2 = 46.6 + i * 0.85; c.moveTo(hx2, 64.6); c.quadraticCurveTo(hx2 + 0.2, 66.4, hx2 + (hx2 - 50) * 0.15, 68); }
+  for (i = 0; i < 9; i++) { var hx2 = 46.6 + i * 0.85; c.moveTo(hx2, 65.4); c.quadraticCurveTo(hx2 + 0.2, 66.8, hx2 + (hx2 - 50) * 0.15, 68.2); }
   c.stroke();
 
   /* the snow: a lump of it settled on her head, the fur showing through
@@ -1988,6 +2062,18 @@ PORTRAIT.raven = function (c, S, o) {
   c.fillStyle = '#ffffff'; ptEll(c, 52, 37.1, 0.75, 0.6); c.fill();
   c.fillStyle = 'rgba(255,255,255,.35)'; ptEll(c, 53.8, 39.2, 0.45, 0.3); c.fill();
   c.strokeStyle = 'rgba(150,165,220,.35)'; c.lineWidth = 0.3; c.beginPath(); c.arc(52.8, 38, 3.3, 0, 6.2832); c.stroke();
+  /* glad (the owner, 2 Dec 2026): a bird has no lips to smile with, so
+     the feathers under his eye rise, and the corner of his bill turns up */
+  var lid = function () { c.beginPath(); c.moveTo(49, 39.2); c.quadraticCurveTo(52.8, 35.8, 56.6, 39.2); c.quadraticCurveTo(52.8, 42.8, 49, 39.2); c.closePath(); };
+  c.fillStyle = b[1]; lid(); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(49.6, 38.9); c.quadraticCurveTo(52.8, 36.3, 56, 38.9); c.stroke();
+  c.strokeStyle = 'rgba(170,186,250,.6)'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(50, 40.2); c.quadraticCurveTo(52.8, 38.2, 55.6, 40.2); c.stroke();
+  ptGlow(c, 45.4, 43, 4, 2.4, '170,186,250', 0.45);     // the cheek, pushed up
+  c.strokeStyle = 'rgba(0,0,0,.95)'; c.lineWidth = 1; c.beginPath();
+  c.moveTo(24, 47.8); c.bezierCurveTo(32, 47.4, 39.6, 47.4, 44.2, 43.2); c.stroke();
+  c.strokeStyle = 'rgba(205,215,240,.7)'; c.lineWidth = 0.55; c.beginPath();
+  c.moveTo(24.4, 48.9); c.bezierCurveTo(32, 48.5, 40.2, 48.5, 44.9, 44); c.stroke();
+  c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(44.2, 43.2); c.quadraticCurveTo(44.8, 42.4, 44.6, 41.6); c.stroke();
 };
 
 /* The polar bear, as Ursus maritimus is: the head long and narrow for a
