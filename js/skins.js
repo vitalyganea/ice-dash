@@ -371,11 +371,12 @@ var SKINS = [
     perkText: 'Smashes through boulders, and finds fish in every one.',
     perk: { smash: 1 },
     shape: 'mammoth',
-    body: ['#a8744a', '#70462a', '#3c2414'],
-    legs: '#4e3220', paw: '#3a281c',
-    flipper: ['#70462a', '#523220', '#2e1c10'],
-    mark: '#d2a676', nose: '#2e1c12', claw: '#e4d8be', tusk: '#f0e6cc', outline: 'rgba(30,16,8,.86)',
-    trim: '#70462a', trimEdge: 'rgba(30,16,8,.45)',
+    /* ginger, and drawn as a cartoon of our own (the owner, 2 Dec 2026) */
+    body: ['#cf9056', '#9a6236', '#5a341a'],
+    legs: '#6e4426', paw: '#4c3220',
+    flipper: ['#9a6236', '#744624', '#442610'],
+    mark: '#ecc28e', nose: '#2e1c12', claw: '#efe4cc', tusk: '#f6eedc', outline: 'rgba(44,20,6,.9)',
+    trim: '#9a6236', trimEdge: 'rgba(44,20,6,.45)',
     accent: null, accessory: null
   }
 ];

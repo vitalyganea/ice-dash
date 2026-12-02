@@ -3274,7 +3274,8 @@ COMICS.mammoth = [
       back: function (c, tt) { cmIce(c); },
       mid: function (c, tt) {
         var k = Math.max(0, Math.min(1, (tt - 10) / 50));
-        cmCreature(c, 160, 106, 112, { skin: 'mammoth', still: true, eye: { shut: k > 0.85 ? 1 : 0.04, wide: 1, lx: 0, ly: 0 } });
+        /* woken, and cross about it: the lids heavy (he cheers up at his first boulder) */
+        cmCreature(c, 160, 106, 112, { skin: 'mammoth', still: true, eye: { shut: k > 0.85 ? 0.5 : 0.04, wide: 1, lx: 0, ly: 0 } });
         cmFrozen(c, 160, 100, 150, 168, k, tt);
       },
       near: function (c, tt) { if (tt > 30) cmSfx(c, cmWord('comic.sfx.crack'), 270, 40, 24, 0.14); } }),
@@ -3284,6 +3285,7 @@ COMICS.mammoth = [
         [[106, 34], [214, 74], [118, 116], [222, 158], [96, 186]].forEach(function (p, i) { cmThing(c, 'rock', p[0], p[1], 36 + (i % 2) * 6); });
         var y = 196 - (tt * 1.1) % 230, x = 168 + Math.sin(y * 0.034 + 0.6) * 26;
         cmCreature(c, x, y, 48, { skin: 'snowcap', ang: Math.cos(y * 0.034 + 0.6) * -0.6, gait: tt * 0.4 });
+        cmCreature(c, 52, 196, 128, { skin: 'mammoth', ang: 0.42, still: true, eye: { shut: 0.5, wide: 1, lx: 0.4, ly: -0.5 } });   // still cross, watching
       } }),
     cmDeep({ cap: 'comic.mammoth.2.3',
       back: function (c, tt) { cmSnow(c); cmChute(c, 160, 170, 0); },
