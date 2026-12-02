@@ -1824,32 +1824,82 @@ PORTRAIT.raven = function (c, S, o) {
   o = o || {};
   var b = S.body, SH = S.sheen, BL = S.nose, M = S.mark;
   var hiF = ptLit(b[0], 0.25);
-  ptBust(c, b, { w: 40, skin: true, chest: function (cc) {
-    cc.save(); cc.beginPath(); cc.ellipse(50, 101, 40, 32, 0, 0, 6.2832); cc.clip();
-    /* the feathers in rows, the lower drawn first, each upper row lying
-       over the roots of the one under it; bigger out on the wings */
-    for (var r = 6; r >= 0; r--) {
-      var y = 72 + r * 4.4;
-      for (var x = 8 + (r % 2) * 2.6; x < 94; x += 5.2) {
-        var side = Math.abs(x - 50) / 40, fw = 3.2 + side * 1.2, fh = 4.8 + side * 3;
-        var fx = x, fy = y + side * side * 6;
-        var fg = cc.createLinearGradient(fx - fw, fy - fh, fx + fw, fy + fh * 0.4);
-        fg.addColorStop(0, ptLit(b[1], 0.06)); fg.addColorStop(1, ptLit(b[2], -0.1));
-        cc.fillStyle = fg; cc.beginPath();
-        cc.moveTo(fx - fw, fy - fh); cc.lineTo(fx - fw, fy - fh * 0.2);
-        cc.quadraticCurveTo(fx - fw * 0.9, fy + fh * 0.55, fx, fy + fh * 0.6); cc.quadraticCurveTo(fx + fw * 0.9, fy + fh * 0.55, fx + fw, fy - fh * 0.2);
-        cc.lineTo(fx + fw, fy - fh); cc.closePath(); cc.fill();
-        cc.strokeStyle = SH; cc.lineWidth = 0.35; cc.globalAlpha = 0.25 + side * 0.6; cc.beginPath();
-        cc.moveTo(fx - fw * 0.95, fy - fh * 0.1); cc.quadraticCurveTo(fx - fw * 0.8, fy + fh * 0.5, fx, fy + fh * 0.58); cc.stroke(); cc.globalAlpha = 1;
-        cc.strokeStyle = 'rgba(0,0,0,.35)'; cc.lineWidth = 0.3; cc.beginPath(); cc.moveTo(fx, fy - fh * 0.6); cc.lineTo(fx, fy + fh * 0.5); cc.stroke();
+  /* the body as a bird's sits (the owner: not just one circle): the
+     wings folded down his sides, each bending out at the shoulder, small
+     feathers in rows over the top of it and the long flight feathers
+     below; between them, in front, the rounded breast */
+  c.save(); ptClip(c);
+  ptShade(c, 52, 104, 40, 14, 0.25);
+  [-1, 1].forEach(function (s) {
+    var X = function (d) { return 50 + s * d; };
+    var Wg = [[X(12), 68], [X(21), 64.4], [X(28.8), 67], [X(33.4), 73.6], [X(36), 83.4], [X(36), 95], [X(33), 106], [X(22), 109], [X(19.4), 98], [X(19.6), 86], [X(16.6), 76]];
+    var wing = function () { ptCurve(c, Wg); };
+    c.fillStyle = ptRound(c, X(24), 82, 16, 24, [ptLit(b[1], s < 0 ? 0.12 : 0.02), b[2], ptLit(b[2], -0.3)], 0.4, 0.5); wing(); c.fill();
+    c.save(); wing(); c.clip();
+    /* the long flight feathers, from under the coverts down past the
+       edge of the picture, the outer ones lying over the inner */
+    for (var k = 0; k < 6; k++) {
+      var fx = X(20.4 + k * 2.9), fy = 79 + k * 0.8, fl = 28, fw = 2.3;
+      var fg = c.createLinearGradient(fx, fy, fx + s * fw, fy + fl);
+      fg.addColorStop(0, ptLit(b[1], 0.04)); fg.addColorStop(1, ptLit(b[2], -0.2));
+      c.fillStyle = fg; c.beginPath(); c.moveTo(fx - fw, fy);
+      c.quadraticCurveTo(fx - fw * 1.1 + s * 0.6, fy + fl * 0.6, fx + s * 1.6, fy + fl); c.quadraticCurveTo(fx + fw * 1.1 + s * 1.4, fy + fl * 0.6, fx + fw, fy); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.3; c.stroke();
+      c.strokeStyle = SH; c.globalAlpha = 0.45 + k * 0.06; c.lineWidth = 0.35; c.beginPath();
+      c.moveTo(fx + s * fw * 0.8, fy + 1); c.quadraticCurveTo(fx + s * (fw + 0.6), fy + fl * 0.5, fx + s * 2.4, fy + fl); c.stroke(); c.globalAlpha = 1;
+      c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 0.25; c.beginPath(); c.moveTo(fx, fy + 1); c.quadraticCurveTo(fx + s * 0.4, fy + fl * 0.5, fx + s * 1.4, fy + fl); c.stroke();
+    }
+    /* the coverts: small rounded feathers in rows over the shoulder, the
+       upper rows lying over the lower */
+    for (var r = 2; r >= 0; r--) {
+      var ry = 68 + r * 4.4, n = 4;
+      for (var i = 0; i < n; i++) {
+        var cx = X(19 + i * 4.2 + (r % 2) * 1.8 + r * 0.8), cy = ry + i * 0.5;
+        var cw = 2.5 + r * 0.4, ch = 3.4 + r * 0.8;
+        var cg = c.createLinearGradient(cx - cw, cy - ch, cx + cw, cy + ch);
+        cg.addColorStop(0, ptLit(b[1], 0.1)); cg.addColorStop(1, ptLit(b[2], -0.12));
+        c.fillStyle = cg; c.beginPath(); c.moveTo(cx - cw, cy - ch);
+        c.lineTo(cx - cw, cy); c.quadraticCurveTo(cx - cw * 0.9, cy + ch * 0.9, cx, cy + ch); c.quadraticCurveTo(cx + cw * 0.9, cy + ch * 0.9, cx + cw, cy);
+        c.lineTo(cx + cw, cy - ch); c.closePath(); c.fill();
+        c.strokeStyle = SH; c.globalAlpha = 0.55; c.lineWidth = 0.3; c.beginPath();
+        c.moveTo(cx - cw * 0.95, cy + 0.2); c.quadraticCurveTo(cx - cw * 0.8, cy + ch * 0.85, cx, cy + ch * 0.95); c.stroke(); c.globalAlpha = 1;
       }
     }
-    var gl = cc.createLinearGradient(14, 70, 60, 104);
-    gl.addColorStop(0, SH); gl.addColorStop(0.5, 'rgba(0,0,0,0)');
-    cc.fillStyle = gl; cc.fillRect(10, 68, 80, 36);
-    cc.restore();
-    if (o.chest) o.chest(cc);
-  } });
+    ptGlow(c, X(26), 70, 9, 4, '170,186,250', s < 0 ? 0.25 : 0.12);   // the light on the bend of the wing
+    c.restore();
+    ptFinish(c, wing, X(24), 84, 16, 22, ptOutlineCol(b[2]), { ao: 0.25, rim: 0.001, lw: 0.55 });
+    if (s < 0) {                                     // the sky's light along the outer edge only
+      c.save(); wing(); c.clip();
+      c.strokeStyle = 'rgba(225,245,255,.28)'; c.lineWidth = 1.4; c.beginPath();
+      c.moveTo(X(21), 65.6); c.quadraticCurveTo(X(31), 66.6, X(34.4), 76); c.quadraticCurveTo(X(36.4), 86, X(35.4), 98); c.stroke();
+      c.restore();
+    }
+  });
+  /* the breast, rounded, standing in front of the folded wings */
+  var BR = [[50, 68.4], [58.2, 69.6], [64.6, 74], [68.8, 81], [70.4, 89.4], [69, 98.4], [63.4, 106], [36.6, 106], [31, 98.4], [29.6, 89.4], [31.2, 81], [35.4, 74], [41.8, 69.6]];
+  var breast = function () { ptCurve(c, BR); };
+  c.fillStyle = ptRound(c, 48, 86, 19, 20, [ptLit(b[0], 0.08), b[1], b[2]], 0.35, 0.5); breast(); c.fill();
+  c.save(); breast(); c.clip();
+  for (var r2 = 0; r2 < 7; r2++) {                 // soft breast feathers, their tips just showing
+    var y2 = 76 + r2 * 4.2;
+    for (var x2 = 34 + (r2 % 2) * 2.4; x2 < 67; x2 += 4.8) {
+      if (ptH(x2 * 1.3 + r2) < 0.3) continue;
+      c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.35; c.beginPath();
+      c.moveTo(x2 - 2.2, y2); c.quadraticCurveTo(x2, y2 + 2.6, x2 + 2.2, y2); c.stroke();
+      c.strokeStyle = SH; c.globalAlpha = 0.35; c.lineWidth = 0.3; c.beginPath();
+      c.moveTo(x2 - 2, y2 - 0.5); c.quadraticCurveTo(x2 - 0.6, y2 + 1.6, x2 + 0.8, y2 + 1.4); c.stroke(); c.globalAlpha = 1;
+    }
+  }
+  ptCoat(c, 50, 88, 18, 20, 50, 60, hiF, 160, 1.8, 0.3, 0.35, 311, 0.6);
+  var gl = c.createLinearGradient(32, 72, 56, 100);
+  gl.addColorStop(0, SH); gl.addColorStop(0.55, 'rgba(0,0,0,0)');
+  c.fillStyle = gl; c.fillRect(30, 66, 40, 42);
+  ptGlow(c, 63, 92, 8, 14, '0,0,0', 0.35);
+  ptGlow(c, 42, 80, 9, 7, '170,186,250', 0.12);
+  if (o.chest) o.chest(c);
+  c.restore();
+  ptFinish(c, breast, 50, 86, 18, 22, 'rgba(4,6,10,.55)', { ao: 0.22, rim: 0.001, lw: 0.4 });
+  c.restore();
 
   /* the head and the neck, turned toward the left */
   var H = [[40.4, 35.6], [42.8, 31.4], [47.4, 27.8], [53.4, 26.2], [60.4, 26.6], [66.4, 29.4], [70.6, 34.4], [72.6, 41], [72.6, 48.4], [74.4, 56], [76.6, 63.4], [74, 70.6], [64, 75], [50, 75.6], [40, 72], [35.4, 64], [35.8, 56.6], [38.4, 50]];
@@ -1976,7 +2026,7 @@ PORTRAIT.bear = function (c, S, o) {
   });
 
   /* the head: broad over the brow, long and narrowing down the muzzle */
-  var H = ptSym([[50, 25.2], [56, 25.6], [62, 27.6], [67, 31.4], [70.6, 37], [72.4, 43.4], [71.8, 49.6], [68.6, 55.2], [64, 59.6], [60.8, 64.6], [59.4, 70.6], [56, 75.4], [50, 76.8]]);
+  var H = ptSym([[50, 24.4], [57, 24.8], [63.8, 27], [69, 31], [72.4, 36.6], [74.2, 43], [73.8, 49.6], [71.4, 55.6], [67.4, 60.6], [63.4, 64.8], [60.6, 69.6], [56.6, 74.2], [50, 75.8]]);
   var head = function () { ptCurve(c, H); };
   c.fillStyle = ptRound(c, 50, 46, 26, 28, [tipL, b[0], b[1]], 0.4, 0.55); head(); c.fill();
   c.save(); head(); c.clip();
