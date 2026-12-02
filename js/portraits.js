@@ -2076,116 +2076,172 @@ PORTRAIT.raven = function (c, S, o) {
   c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(44.2, 43.2); c.quadraticCurveTo(44.8, 42.4, 44.6, 41.6); c.stroke();
 };
 
-/* The polar bear, as Ursus maritimus is: the head long and narrow for a
-   bear's, the brow broad, the muzzle long down to a big black nose; the
-   ears small, round, set at the sides of the crown; the eyes small and
-   dark in rims of black skin; black lips; the fur not white but cream,
-   yellower round the muzzle, blue-grey wherever it is in shade; the neck
-   long and thick, its fur hanging in heavy strands. */
+/* The polar bear, drawn as a cartoon (the owner, 2 Dec 2026, from a
+   picture he liked; our own drawing in that manner, not a copy): a big
+   round white head with a fluffy edge, round ears dark inside, big blue
+   eyes in soft grey hollows under thick grey brows, a broad white muzzle
+   running up between the eyes to the brow, a big soft grey nose, and a
+   small open smile. Inked in soft slate, shaded in the blue-grey of snow
+   in shadow. */
 PORTRAIT.bear = function (c, S, o) {
   o = o || {};
-  var b = S.body, N = S.nose;
-  var shade = '96,112,140', warm = ptMix(b[1], '#d8c48e', 0.45), tipL = '#fffdf8', deep = ptLit(b[2], -0.12);
-  ptBust(c, b, { w: 39, fur: true, chest: function (cc) {
-    cc.save(); cc.beginPath(); cc.ellipse(50, 101, 39, 32, 0, 0, 6.2832); cc.clip();
-    ptCoat(cc, 50, 96, 39, 28, 50, 62, tipL, 300, 4.6, 0.5, 0.6, 401, 1.4);
-    ptCoat(cc, 50, 96, 39, 28, 50, 62, deep, 280, 4.4, 0.55, 0.5, 403, 1.4);
-    ptGlow(cc, 72, 92, 18, 16, shade, 0.35);
-    ptGlow(cc, 50, 78, 16, 6, shade, 0.35);
-    cc.restore();
-    if (o.chest) o.chest(cc);
-  } });
+  var b = S.body, INK = '#4b5262', SH = '150,166,194', DK = '#5d606c';
+  function inked(path, fill, lw, col) {
+    c.fillStyle = fill; path(); c.fill();
+    c.strokeStyle = col || INK; c.lineWidth = lw || 1.1; c.lineJoin = 'round'; path(); c.stroke();
+  }
+  /* fur sticking out of an edge in little points: P along the edge, n its
+     outward normal, each point a short inked spike */
+  /* soft tufts of fur on an edge: at each point (x, y) along its outward
+     normal (nx, ny), a wide-based lock with a rounded point swept down */
+  function tuftPath(pts, len) {
+    pts.forEach(function (q) {
+      var x = q[0], y = q[1], nx = q[2], ny = q[3], tx = -ny, ty = nx, L = len * (q[4] || 1), w = 3.4;
+      c.moveTo(x + tx * w - nx * 2, y + ty * w - ny * 2);
+      c.quadraticCurveTo(x + nx * L * 0.7 + tx * w * 0.5, y + ny * L * 0.7 + ty * w * 0.5, x + nx * L, y + ny * L + 0.6);
+      c.quadraticCurveTo(x + nx * L * 0.35 - tx * w * 0.5, y + ny * L * 0.35 - ty * w * 0.5, x - tx * w - nx * 2, y - ty * w - ny * 2);
+      c.closePath();
+    });
+  }
+  /* a shape and its tufts filled as one, inked only round the outside of
+     them all (the ink laid twice as wide first, then the fill over it) */
+  function fluffy(shape, pts, len, fill, lw) {
+    var all = function () { c.beginPath(); shape(); tuftPath(pts, len); };
+    c.strokeStyle = INK; c.lineWidth = lw * 2; c.lineJoin = 'round'; all(); c.stroke();
+    c.fillStyle = fill;                                       // apart, or their windings cancel where they meet
+    c.beginPath(); tuftPath(pts, len); c.fill();
+    c.beginPath(); shape(); c.fill();
+  }
+  /* the neck and shoulders: white fur, fluffy along its edge */
+  c.save(); ptClip(c);
+  var NP = [];
+  for (var nk = 0; nk < 11; nk++) { var na = Math.PI + 0.3 + nk / 10 * (Math.PI - 0.6); NP.push([50 + Math.cos(na) * 40, 101 + Math.sin(na) * 31, Math.cos(na - 0.25), Math.sin(na - 0.25) * 0.9, 0.9]); }
+  fluffy(function () { c.ellipse(50, 101, 40, 31, 0, 0, 6.2832); }, NP, 4.4, ptRound(c, 46, 86, 40, 26, ['#ffffff', b[0], b[1]], 0.38, 0.5), 1.1);
+  c.beginPath(); c.ellipse(50, 101, 40, 31, 0, 0, 6.2832); c.clip();
+  ptGlow(c, 50, 74, 22, 8, SH, 0.55);                       // the shade under the head
+  ptGlow(c, 76, 94, 14, 16, SH, 0.4);
+  c.strokeStyle = 'rgba(120,134,160,.45)'; c.lineWidth = 0.7; c.lineCap = 'round'; c.beginPath();   // a few strokes of its fur
+  [[30, 84, -1], [37, 88, -1], [63, 88, 1], [70, 84, 1], [24, 92, -1], [76, 92, 1]].forEach(function (q) { c.moveTo(q[0], q[1]); c.quadraticCurveTo(q[0] + q[2] * 0.8, q[1] + 2.4, q[0] + q[2] * 0.3, q[1] + 4.8); });
+  c.stroke();
+  if (o.chest) o.chest(c);
+  c.restore();
 
-  /* the ears: small and round, furred, the dark skin deep inside */
+  /* the ears: round, fluffy, grey inside */
   [-1, 1].forEach(function (s) {
-    var ex = 50 + s * 19.2, ey = 30;
-    var E = ptSym([[0, -4.6], [3.4, -4.1], [5, -1.1], [4.5, 2.6], [0, 3.6]], 0).map(function (q) { return [ex + q[0], ey + q[1]]; });
-    c.fillStyle = ptRound(c, ex, ey, 5.6, 5, [tipL, b[1], b[2]], 0.4, 0.4); ptCurve(c, E); c.fill();
-    var ig = c.createRadialGradient(ex + s * 0.5, ey + 1, 0.3, ex + s * 0.5, ey + 0.6, 3.4);
-    ig.addColorStop(0, '#3e3c40'); ig.addColorStop(0.6, '#8a8278'); ig.addColorStop(1, 'rgba(195,182,155,0)');
-    c.fillStyle = ig; ptEll(c, ex + s * 0.5, ey + 0.8, 3.2, 3); c.fill();
-    c.save(); ptCurve(c, E); c.clip();
-    ptCoat(c, ex + s * 0.5, ey + 1.2, 3, 2.6, ex + s * 0.5, ey + 4, tipL, 24, 2.2, 0.3, 0.8, 411 + s, -0.4);
-    c.restore();
-    ptTufts(c, ptWalk(E, 0.6), b[0], 1.6, 0.45, 0.9, 413 + s, function (x, y) { return y < ey + 2; }, 0.1);
-    c.strokeStyle = ptOutlineCol(b[2]); c.globalAlpha = 0.6; c.lineWidth = 0.5; ptCurve(c, E); c.stroke(); c.globalAlpha = 1;
+    var ex = 50 + s * 22.6, ey = 20.4;
+    inked(function () { c.beginPath(); c.arc(ex, ey, 9.4, 0, 6.2832); }, ptRound(c, ex, ey, 9.4, 9.4, ['#ffffff', b[0], b[1]], 0.4, 0.4), 1.1);
+    var ig = c.createRadialGradient(ex + s * 0.6, ey + 1.2, 0.5, ex + s * 0.8, ey + 1.4, 6);
+    ig.addColorStop(0, '#6d717e'); ig.addColorStop(1, '#4c4f5a');
+    c.fillStyle = ig; c.beginPath(); c.ellipse(ex + s * 0.9, ey + 1.4, 5.6, 5.4, 0, 0, 6.2832); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.7; c.lineCap = 'round'; c.beginPath();   // the white hairs over its rim
+    for (var k = 0; k < 5; k++) { var a = -2.6 + k * 0.32 * s + (s < 0 ? 0 : 1.9), hx = ex + Math.cos(a) * 5.4, hy = ey + Math.sin(a) * 5.4; c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * 1.8, hy + Math.sin(a) * 1.8); }
+    c.stroke();
   });
 
-  /* the head: broad over the brow, long and narrowing down the muzzle */
-  var H = ptSym([[50, 24.4], [57, 24.8], [63.8, 27], [69, 31], [72.4, 36.6], [74.2, 43], [73.8, 49.6], [71.4, 55.6], [67.4, 60.6], [63.4, 64.8], [61, 70.4], [57.8, 76.4], [50, 79.4]]);
+  /* the head: round and broad across the cheeks, its fur sticking out
+     at the cheeks and a tuft on top */
+  var H = ptSym([[50, 13], [58.4, 13.6], [65.8, 16.4], [71.6, 21], [75.4, 27.2], [77.4, 34.4], [78, 42], [77.4, 49.4], [75.6, 55.8], [72.4, 61.4], [67.6, 66.2], [61.6, 70], [55.6, 72.2], [50, 72.8]]);
   var head = function () { ptCurve(c, H); };
-  c.fillStyle = ptRound(c, 50, 46, 26, 28, [tipL, b[0], b[1]], 0.4, 0.55); head(); c.fill();
+  var tufts = [];
+  [-1, 1].forEach(function (s) {
+    [[77.6, 44, 0.9, 0.44, 0.9], [76.6, 51, 0.84, 0.54, 1.1], [74.2, 57.6, 0.72, 0.7, 1], [70.4, 63, 0.6, 0.8, 0.8]].forEach(function (q) {
+      tufts.push([50 + (q[0] - 50) * s, q[1], q[2] * s, q[3], q[4]]);
+    });
+  });
+  tufts.push([50.6, 13.4, 0.2, -1, 0.8], [47.6, 13.8, -0.35, -0.94, 0.55]);   // and a little tuft on top
+  var headFill = ptRound(c, 47, 34, 30, 32, ['#ffffff', b[0], b[1]], 0.36, 0.42);
+  fluffy(function () {                                      // the head's curve, as ptCurve draws it, in the same path
+    var n = H.length; c.moveTo(H[0][0], H[0][1]);
+    for (var i = 0; i < n; i++) { var p0 = H[(i - 1 + n) % n], p1 = H[i], p2 = H[(i + 1) % n], p3 = H[(i + 2) % n];
+      c.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]); }
+    c.closePath();
+  }, tufts, 5, headFill, 1.2);
   c.save(); head(); c.clip();
-  [-1, 1].forEach(function (s) {
-    ptGlow(c, 50 + s * 22, 50, 9, 18, shade, s > 0 ? 0.42 : 0.24);   // the sides of the head, turned from the light
-    ptGlow(c, 50 + s * 8.6, 41.4, 6, 2.4, '255,255,255', 0.5);       // the brow over each eye
-    ptGlow(c, 50 + s * 8.6, 46.4, 5, 3, shade, 0.3);                 // and the hollow under it
-    ptGlow(c, 50 + s * 10.4, 58.6, 3.4, 9.6, shade, s > 0 ? 0.5 : 0.36, -s * 0.25);   // where the cheek turns into the muzzle
-  });
-  ptGlow(c, 50, 54, 4.4, 11, '255,255,255', 0.6);                    // the bridge of the muzzle, in the light
-  ptGlow(c, 50, 68, 10, 7, ptHex(warm), 0.45);                       // the muzzle yellower
-  ptGlow(c, 50, 75, 9, 3, shade, 0.4);
-  ptCoat(c, 50, 46, 26, 28, 50, 64, tipL, 420, 2.6, 0.4, 0.7, 421, 0.15);
-  ptCoat(c, 50, 46, 26, 28, 50, 64, ptLit(b[2], -0.08), 360, 2.4, 0.4, 0.45, 423, 0.15);
+  ptGlow(c, 74, 52, 9, 18, SH, 0.45);                        // the shade down the right side
+  ptGlow(c, 26, 52, 7, 16, SH, 0.22);
+  ptGlow(c, 50, 70, 20, 5, SH, 0.35);                        // and under the jaw
+  [-1, 1].forEach(function (s) { ptGlow(c, 50 + s * 13, 40, 9, 8.6, '206,214,228', 0.75); });   // the soft grey hollows round the eyes
   c.restore();
-  ptFinish(c, head, 50, 50, 26, 26, ptOutlineCol(b[2]), { ao: 0.14, rim: 0.25, lw: 0.5 });
-  /* the fur standing out along the cheeks and under the jaw */
-  var HW = ptWalk(H, 0.6);
-  ptTufts(c, HW, ptLit(b[2], -0.05), 3, 0.8, 0.7, 431, function (x, y) { return y > 36; }, 0.7);
-  ptTufts(c, HW, b[0], 2.6, 0.75, 1, 433, function (x, y) { return y > 34; }, 0.7);
-  ptTufts(c, HW, tipL, 1.8, 0.5, 0.9, 435, function (x, y) { return y > 34 && x < 50; }, 0.7);
-
-  /* the eyes: small, dark, in their rims of black skin */
-  [-1, 1].forEach(function (s) { ptGlow(c, 50 + s * 8.4, 44.8, 3.8, 2.8, '20,20,24', 0.4); });
-  ptAlmond(c, 41.6, 44.6, 3.2, 2.4, 0.08, -1, { iris: o.iris || '#2c1e16', white: '#120d0b', rim: '#09090a', socket: 0.15, pupil: 0.48 });
-  ptAlmond(c, 58.4, 44.6, 3.2, 2.4, 0.08, 1, { iris: o.iris || '#2c1e16', white: '#120d0b', rim: '#09090a', socket: 0.15, pupil: 0.48 });
-  /* glad (the owner, 2 Dec 2026): the cheeks pushed up under the eyes, so
-     the lower lid rises and each eye smiles */
-  [-1, 1].forEach(function (s) {
-    var x = 50 + s * 8.4, y = 44.8;
-    var lid = function () { c.beginPath(); c.moveTo(x - 3.8, y + 2.2); c.quadraticCurveTo(x, y + 0.2, x + 3.8, y + 2.2); c.quadraticCurveTo(x, y + 4, x - 3.8, y + 2.2); c.closePath(); };
-    c.fillStyle = b[0]; lid(); c.fill();
-    c.fillStyle = 'rgba(96,112,140,.16)'; lid(); c.fill();
-    c.strokeStyle = 'rgba(12,12,14,.85)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x - 3.1, y + 1.7); c.quadraticCurveTo(x, y + 0.4, x + 3.1, y + 1.7); c.stroke();
-    c.fillStyle = '#ffffff'; ptEll(c, x - 0.9, y - 1, 0.8, 0.65); c.fill();       // the glint, bright
-    ptGlow(c, 50 + s * 10.4, 63.4, 5, 3.6, '255,255,255', 0.55);     // the cheeks, raised
-    ptGlow(c, 50 + s * 8.8, 69.6, 2, 3.4, '96,112,140', 0.3, -s * 0.5);  // the line from the nose to the smile
-  });
-
-  /* the whisker pads, the big black nose, the black lips */
-  c.fillStyle = 'rgba(60,56,52,.45)';
-  [-1, 1].forEach(function (s) {
-    for (var r = 0; r < 3; r++) for (var k = 0; k < 3; k++) { ptEll(c, 50 + s * (4.4 + k * 1.6 + r * 0.4), 68.2 + r * 1.3 + k * 0.3, 0.32, 0.28); c.fill(); }
-  });
-  ptLeatherNose(c, 50, 65, 6.2, N);
-  c.strokeStyle = '#111215'; c.lineCap = 'round'; c.lineWidth = 0.8; c.beginPath();
-  c.moveTo(50, 68.6); c.lineTo(50, 70.4);
+  /* a few strokes of fur on the forehead */
+  c.strokeStyle = 'rgba(120,134,160,.55)'; c.lineWidth = 0.6; c.lineCap = 'round'; c.beginPath();
+  [[46, 19, -1], [50, 18, 0], [54, 19, 1], [42.6, 22.6, -1], [57.4, 22.6, 1]].forEach(function (q) { c.moveTo(q[0], q[1]); c.quadraticCurveTo(q[0] + q[2] * 0.6, q[1] + 1.6, q[0] + q[2] * 0.2, q[1] + 3.2); });
   c.stroke();
-  /* the mouth open in a smile, the corners drawn up into the cheeks, the
-     pink of the tongue */
-  var mouth = function () {
-    c.beginPath(); c.moveTo(41, 68.8);
-    c.quadraticCurveTo(45.6, 72.6, 50, 70.6); c.quadraticCurveTo(54.4, 72.6, 59, 68.8);
-    c.bezierCurveTo(58, 77, 42, 77, 41, 68.8); c.closePath();
+
+  /* the brows: thick soft grey arcs, lifted */
+  [-1, 1].forEach(function (s) {
+    var x = 50 + s * 13.4, y = 29.4;
+    var brow = function () { c.beginPath(); c.moveTo(x - s * 5.6, y + 1.6); c.quadraticCurveTo(x - s * 0.6, y - 2.4, x + s * 5.4, y + 0.6); };
+    c.lineCap = 'round';
+    c.strokeStyle = '#6d7383'; c.lineWidth = 3.4; brow(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 0.9; c.save(); c.translate(0, -0.7); brow(); c.stroke(); c.restore();
+  });
+
+  /* the eyes: big, round and blue, looking out */
+  [-1, 1].forEach(function (s) {
+    var x = 50 + s * 13, y = 39.6, ix = x - s * 0.4, iy = y + 0.4;
+    inked(function () { c.beginPath(); c.ellipse(x, y, 6.4, 6.8, 0, 0, 6.2832); }, '#ffffff', 1.1);
+    var ig = c.createRadialGradient(ix, iy + 1.6, 0.4, ix, iy, 4.9);
+    ig.addColorStop(0, o.iris ? ptLit(o.iris, 0.4) : '#9fd8ff'); ig.addColorStop(0.55, o.iris || '#3f97e6'); ig.addColorStop(1, o.iris ? ptLit(o.iris, -0.3) : '#1c5aa8');
+    c.fillStyle = ig; c.beginPath(); c.arc(ix, iy, 4.8, 0, 6.2832); c.fill();
+    c.strokeStyle = '#173f72'; c.lineWidth = 0.6; c.stroke();
+    c.fillStyle = '#0d1828'; c.beginPath(); c.arc(ix, iy, 2.4, 0, 6.2832); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ix - 1.7, iy - 1.8, 1.6, 0, 6.2832); c.fill();
+    c.beginPath(); c.arc(ix + 1.6, iy + 1.5, 0.75, 0, 6.2832); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x - 4.6, y + 6.6); c.quadraticCurveTo(x, y + 8.2, x + 4.6, y + 6.6); c.stroke();   // the lid under it
+  });
+
+  /* the muzzle: broad and white, from between the eyes down over the
+     mouth, its sides inked */
+  var muz = function () {
+    c.beginPath(); c.moveTo(44.4, 35.4);
+    c.quadraticCurveTo(50, 33.2, 55.6, 35.4);
+    c.bezierCurveTo(56.6, 42, 62.6, 47, 64.6, 55.4);
+    c.bezierCurveTo(66.4, 63.4, 59.8, 69.6, 50, 69.6);
+    c.bezierCurveTo(40.2, 69.6, 33.6, 63.4, 35.4, 55.4);
+    c.bezierCurveTo(37.4, 47, 43.4, 42, 44.4, 35.4);
+    c.closePath();
   };
-  c.fillStyle = '#2a0e12'; mouth(); c.fill();
-  c.save(); mouth(); c.clip();
-  var tg = c.createRadialGradient(48.6, 73, 0.4, 50, 74.4, 5);
-  tg.addColorStop(0, '#f2a0a6'); tg.addColorStop(0.7, '#d86a76'); tg.addColorStop(1, '#a8404e');
-  c.fillStyle = tg; ptEll(c, 50, 75.6, 5.8, 3); c.fill();
-  c.strokeStyle = 'rgba(120,30,40,.5)'; c.lineWidth = 0.3; c.beginPath(); c.moveTo(50, 73.4); c.lineTo(50, 76.2); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.35)'; ptEll(c, 48.2, 73.4, 1.4, 0.5, -0.2); c.fill();
-  ptGlow(c, 50, 70.6, 8, 2, '0,0,0', 0.6);
+  var mg = c.createLinearGradient(0, 34, 0, 70);
+  mg.addColorStop(0, '#ffffff'); mg.addColorStop(1, ptMix(b[0], '#e6e9f0', 0.5));
+  c.fillStyle = mg; muz(); c.fill();
+  c.save(); muz(); c.clip();
+  ptGlow(c, 60, 60, 7, 9, SH, 0.3);
   c.restore();
-  c.strokeStyle = '#101114'; c.lineWidth = 0.75; mouth(); c.stroke();
-  c.strokeStyle = 'rgba(16,17,20,.7)'; c.lineWidth = 0.45; c.beginPath();     // the corners, tucked up
-  c.moveTo(41, 68.8); c.quadraticCurveTo(40.1, 68.1, 40.2, 66.9);
-  c.moveTo(59, 68.8); c.quadraticCurveTo(59.9, 68.1, 59.8, 66.9);
+  c.strokeStyle = INK; c.lineWidth = 1; c.lineJoin = 'round'; c.globalAlpha = 0.85; muz(); c.stroke(); c.globalAlpha = 1;
+
+  /* the nose: big, soft and grey, shining */
+  var nose = function () {
+    c.beginPath(); c.moveTo(41.6, 51.4);
+    c.bezierCurveTo(41.4, 47.4, 58.6, 47.4, 58.4, 51.4);
+    c.bezierCurveTo(58.2, 55.8, 53.4, 59.6, 50, 59.8);
+    c.bezierCurveTo(46.6, 59.6, 41.8, 55.8, 41.6, 51.4); c.closePath();
+  };
+  var ng = c.createRadialGradient(47.4, 50.6, 0.8, 50, 53, 9.6);
+  ng.addColorStop(0, '#7a7e8a'); ng.addColorStop(0.6, DK); ng.addColorStop(1, '#353842');
+  inked(nose, ng, 1, '#2c2f38');
+  c.fillStyle = '#23252c';
+  c.beginPath(); c.ellipse(46.2, 54.2, 2.2, 1.4, 0.5, 0, 6.2832); c.fill();
+  c.beginPath(); c.ellipse(53.8, 54.2, 2.2, 1.4, -0.5, 0, 6.2832); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(47.6, 49.8, 3, 1.2, -0.1, 0, 6.2832); c.fill();
+
+  /* the mouth: a little open smile under the nose */
+  c.strokeStyle = INK; c.lineWidth = 1; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(50, 59.8); c.lineTo(50, 61.8); c.stroke();
+  var mouth = function () {
+    c.beginPath(); c.moveTo(42.4, 61);
+    c.quadraticCurveTo(46.4, 63.4, 50, 61.8); c.quadraticCurveTo(53.6, 63.4, 57.6, 61);
+    c.bezierCurveTo(56.6, 67.6, 43.4, 67.6, 42.4, 61); c.closePath();
+  };
+  inked(mouth, '#3c1a20', 1);
+  c.save(); mouth(); c.clip();
+  c.fillStyle = '#ef7d86'; c.beginPath(); c.ellipse(50.4, 66.2, 6, 3.4, 0, 0, 6.2832); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(48.6, 64.6, 1.6, 0.6, -0.2, 0, 6.2832); c.fill();
+  c.restore();
+  c.strokeStyle = INK; c.lineWidth = 0.8; c.beginPath();      // the corners tucked up
+  c.moveTo(42.4, 61); c.quadraticCurveTo(41.4, 60.4, 41.4, 59.2);
+  c.moveTo(57.6, 61); c.quadraticCurveTo(58.6, 60.4, 58.6, 59.2);
   c.stroke();
-  ptGlow(c, 50, 78.4, 5, 1.4, '96,112,140', 0.3);
-  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 0.25; c.beginPath();     // a few short whiskers
-  [-1, 1].forEach(function (s) { [0, 1].forEach(function (k) { var y0 = 68.8 + k * 1.4; c.moveTo(50 + s * (6 + k), y0); c.quadraticCurveTo(50 + s * (10 + k), y0 - 0.4, 50 + s * (13.4 + k * 1.4), y0 + 0.8 + k); }); });
-  c.stroke();
+  c.strokeStyle = 'rgba(75,82,98,.5)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(45.6, 71.4); c.quadraticCurveTo(50, 73.2, 54.4, 71.4); c.stroke();   // the chin
 };
 
 /* The woolly mammoth, drawn as a cartoon (the owner, 2 Dec 2026: "aspect
