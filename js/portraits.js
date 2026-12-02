@@ -2167,27 +2167,38 @@ PORTRAIT.bear = function (c, S, o) {
   [[46, 19, -1], [50, 18, 0], [54, 19, 1], [42.6, 22.6, -1], [57.4, 22.6, 1]].forEach(function (q) { c.moveTo(q[0], q[1]); c.quadraticCurveTo(q[0] + q[2] * 0.6, q[1] + 1.6, q[0] + q[2] * 0.2, q[1] + 3.2); });
   c.stroke();
 
-  /* the brows: thick soft grey arcs, lifted */
+  /* the brows: soft grey arcs, easy, not lifted in surprise */
   [-1, 1].forEach(function (s) {
-    var x = 50 + s * 13.4, y = 29.4;
-    var brow = function () { c.beginPath(); c.moveTo(x - s * 5.6, y + 1.6); c.quadraticCurveTo(x - s * 0.6, y - 2.4, x + s * 5.4, y + 0.6); };
+    var x = 50 + s * 13.2, y = 31.4;
+    var brow = function () { c.beginPath(); c.moveTo(x - s * 5, y + 0.6); c.quadraticCurveTo(x - s * 0.2, y - 1.8, x + s * 5, y + 1.2); };
     c.lineCap = 'round';
-    c.strokeStyle = '#6d7383'; c.lineWidth = 3.4; brow(); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 0.9; c.save(); c.translate(0, -0.7); brow(); c.stroke(); c.restore();
+    c.strokeStyle = '#6d7383'; c.lineWidth = 2.9; brow(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 0.8; c.save(); c.translate(0, -0.6); brow(); c.stroke(); c.restore();
   });
 
-  /* the eyes: big, round and blue, looking out */
+  /* the eyes: blue and gentle (the owner, 2 Dec 2026: smaller, kinder):
+     the lids a little down over them, the cheeks lifting under them, so
+     they smile */
   [-1, 1].forEach(function (s) {
-    var x = 50 + s * 13, y = 39.6, ix = x - s * 0.4, iy = y + 0.4;
-    inked(function () { c.beginPath(); c.ellipse(x, y, 6.4, 6.8, 0, 0, 6.2832); }, '#ffffff', 1.1);
-    var ig = c.createRadialGradient(ix, iy + 1.6, 0.4, ix, iy, 4.9);
-    ig.addColorStop(0, o.iris ? ptLit(o.iris, 0.4) : '#9fd8ff'); ig.addColorStop(0.55, o.iris || '#3f97e6'); ig.addColorStop(1, o.iris ? ptLit(o.iris, -0.3) : '#1c5aa8');
-    c.fillStyle = ig; c.beginPath(); c.arc(ix, iy, 4.8, 0, 6.2832); c.fill();
-    c.strokeStyle = '#173f72'; c.lineWidth = 0.6; c.stroke();
+    var x = 50 + s * 13, y = 40, ix = x - s * 0.3, iy = y + 0.5, rx = 5.8, ry = 6.1;
+    var eye = function () { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 6.2832); };
+    c.fillStyle = '#ffffff'; eye(); c.fill();
+    c.save(); eye(); c.clip();
+    var ig = c.createRadialGradient(ix, iy + 1.5, 0.4, ix, iy, 4.6);
+    ig.addColorStop(0, o.iris ? ptLit(o.iris, 0.4) : '#a8dcff'); ig.addColorStop(0.55, o.iris || '#4a9ee6'); ig.addColorStop(1, o.iris ? ptLit(o.iris, -0.3) : '#2a64ac');
+    c.fillStyle = ig; c.beginPath(); c.arc(ix, iy, 4.4, 0, 6.2832); c.fill();
+    c.strokeStyle = '#1d4878'; c.lineWidth = 0.5; c.stroke();
     c.fillStyle = '#0d1828'; c.beginPath(); c.arc(ix, iy, 2.4, 0, 6.2832); c.fill();
-    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ix - 1.7, iy - 1.8, 1.6, 0, 6.2832); c.fill();
-    c.beginPath(); c.arc(ix + 1.6, iy + 1.5, 0.75, 0, 6.2832); c.fill();
-    c.strokeStyle = INK; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x - 4.6, y + 6.6); c.quadraticCurveTo(x, y + 8.2, x + 4.6, y + 6.6); c.stroke();   // the lid under it
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ix - 1.5, iy - 1.2, 1.4, 0, 6.2832); c.fill();
+    c.beginPath(); c.arc(ix + 1.3, iy + 1.3, 0.6, 0, 6.2832); c.fill();
+    c.fillStyle = '#eef1f6';                              // the upper lid, a little down
+    c.beginPath(); c.moveTo(x - rx - 1, y - ry - 1); c.lineTo(x + rx + 1, y - ry - 1); c.lineTo(x + rx + 1, y - ry * 0.62); c.quadraticCurveTo(x, y - ry * 1.04, x - rx - 1, y - ry * 0.62); c.closePath(); c.fill();
+    c.fillStyle = '#f4f2ea';                              // the cheek, lifting under it
+    c.beginPath(); c.ellipse(x, y + ry + 3.6, rx * 1.3, 3.6, 0, 0, 6.2832); c.fill();
+    c.restore();
+    c.strokeStyle = INK; c.lineWidth = 1.05; c.lineCap = 'round'; eye(); c.stroke();
+    c.lineWidth = 0.95; c.beginPath(); c.moveTo(x - rx * 0.92, y - ry * 0.6); c.quadraticCurveTo(x, y - ry * 1.04, x + rx * 0.92, y - ry * 0.6); c.stroke();   // the lid's edge
+    c.lineWidth = 0.8; c.beginPath(); c.moveTo(x - rx * 0.66, y + ry * 0.82); c.quadraticCurveTo(x, y + ry * 0.5, x + rx * 0.66, y + ry * 0.82); c.stroke();   // and the cheek's
   });
 
   /* the muzzle: broad and white, from between the eyes down over the
