@@ -362,6 +362,20 @@ var SKINS = [
     mark: '#fffdf6', nose: '#15171b', claw: '#3b3631', outline: 'rgba(56,62,78,.86)',
     trim: '#ebe2cd', trimEdge: 'rgba(90,96,110,.4)',
     accent: null, accessory: null
+  },
+  {
+    id: 'mammoth', name: 'Woolly Mammoth', price: 16000, currency: 'fish',
+    /* The owner, 2 Dec 2026. (Price and currency not settled yet.) */
+    blurb: 'Back from the Ice Age, and nothing on the hill stops him.',
+    perkText: 'Smashes through boulders, and finds fish in every one.',
+    perk: {},
+    shape: 'mammoth',
+    body: ['#a8744a', '#70462a', '#3c2414'],
+    legs: '#4e3220', paw: '#3a281c',
+    flipper: ['#70462a', '#523220', '#2e1c10'],
+    mark: '#d2a676', nose: '#2e1c12', claw: '#e4d8be', tusk: '#f0e6cc', outline: 'rgba(30,16,8,.86)',
+    trim: '#70462a', trimEdge: 'rgba(30,16,8,.45)',
+    accent: null, accessory: null
   }
 ];
 

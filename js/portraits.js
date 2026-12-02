@@ -2188,6 +2188,133 @@ PORTRAIT.bear = function (c, S, o) {
   c.stroke();
 };
 
+/* The woolly mammoth (the owner, 2 Dec 2026): the high dome of the skull
+   with its tuft of hair, small hairy ears, small eyes, smiling (the owner
+   asked every creature to); the trunk hanging down the middle, creased
+   across, its tip curled up to one side; the great tusks out from beside
+   it, sweeping down, out and up again round the face; red-brown hair,
+   long and shaggy, hanging from the cheeks and over the shoulders. */
+PORTRAIT.mammoth = function (c, S, o) {
+  o = o || {};
+  var b = S.body, TK = S.tusk || '#f0e6cc', P2 = S.mark;
+  var tipL = ptLit(b[0], 0.3), deep = ptLit(b[2], -0.2);
+  ptBust(c, b, { w: 44, fur: true, chest: function (cc) {
+    cc.save(); cc.beginPath(); cc.ellipse(50, 101, 44, 32, 0, 0, 6.2832); cc.clip();
+    ptCoat(cc, 50, 96, 44, 28, 50, 64, tipL, 360, 6, 0.5, 0.5, 501, 2.4);
+    ptCoat(cc, 50, 96, 44, 28, 50, 64, deep, 320, 5.8, 0.6, 0.55, 503, 2.4);
+    cc.restore();
+    if (o.chest) o.chest(cc);
+  } });
+  /* the ears, small and hairy, at the sides of the head */
+  [-1, 1].forEach(function (s) {
+    var ex = 50 + s * 21.6, ey = 41;
+    var E = ptSym([[0, -5.6], [4.6, -4.6], [6.2, 0], [5, 4.6], [0, 6.4]], 0).map(function (q) { return [ex + q[0], ey + q[1]]; });
+    c.fillStyle = ptRound(c, ex, ey, 6, 6, [ptLit(b[1], 0.05), b[2], deep], 0.4, 0.4); ptCurve(c, E); c.fill();
+    ptTufts(c, ptWalk(E, 0.7), b[1], 2.6, 0.6, 0.9, 511 + s, null, 0.8);
+  });
+  /* the head: a high dome, with the long hair hanging from its sides */
+  var H = ptSym([[50, 15.4], [57, 16], [63.6, 19.4], [68.6, 25.6], [71, 33], [71.4, 41], [69.8, 49], [66.2, 56], [60.6, 62], [55, 65.6], [50, 66.6]]);
+  var head = function () { ptCurve(c, H); };
+  c.fillStyle = ptRound(c, 50, 38, 22, 26, [ptLit(b[0], 0.12), b[1], b[2]], 0.4, 0.6); head(); c.fill();
+  c.save(); head(); c.clip();
+  ptGlow(c, 44, 26, 12, 8, '255,230,200', 0.28);
+  ptCoat(c, 50, 40, 22, 26, 50, 56, tipL, 340, 3, 0.4, 0.5, 521, 0.5);
+  ptCoat(c, 50, 40, 22, 26, 50, 56, deep, 300, 2.8, 0.45, 0.5, 523, 0.5);
+  ptGlow(c, 50, 56, 14, 8, '20,10,4', 0.35);
+  c.restore();
+  ptFinish(c, head, 50, 40, 22, 26, ptOutlineCol(b[2]), { ao: 0.18, rim: 0.3, lw: 0.5 });
+  var HW = ptWalk(H, 0.6);
+  ptTufts(c, HW, b[2], 6, 0.9, 0.85, 531, function (x, y) { return y > 36; }, 1.4);   // the long hair hanging from the cheeks
+  ptTufts(c, HW, b[1], 5.4, 0.8, 1, 533, function (x, y) { return y > 34; }, 1.4);
+  ptTufts(c, HW, tipL, 4, 0.5, 0.7, 535, function (x, y) { return y > 34; }, 1.4);
+  ptTufts(c, HW, b[1], 2.4, 0.7, 1, 537, function (x, y) { return y <= 34; }, 0.1);
+  /* the tuft of hair standing up on the crown */
+  c.strokeStyle = b[1]; c.lineCap = 'round'; c.lineWidth = 0.9; c.beginPath();
+  for (var i = 0; i < 9; i++) { var tx = 45.4 + i * 1.1 + ptH(i * 3.3) * 0.6, tl = 3 + ptH(i * 2.3 + 5) * 3.4, lean = 1.6 + ptH(i * 1.7) * 1.4; c.moveTo(tx, 18.2); c.bezierCurveTo(tx - 0.4, 18.2 - tl * 0.5, tx + lean * 0.4, 18.2 - tl * 0.9, tx + lean, 18.2 - tl + 0.4); }
+  c.stroke();
+  c.strokeStyle = tipL; c.lineWidth = 0.4; c.stroke();
+
+  /* the tusks: from beside the trunk, down, out and up round the face */
+  [-1, 1].forEach(function (s) {
+    var P = [[50 + s * 8.4, 61], [50 + s * 11, 88], [50 + s * 40, 90], [50 + s * 36.4, 56]];
+    var at = function (t) { var u = 1 - t, r = []; for (var q = 0; q < 2; q++) r[q] = u * u * u * P[0][q] + 3 * u * u * t * P[1][q] + 3 * u * t * t * P[2][q] + t * t * t * P[3][q]; return r; };
+    c.save(); ptClip(c); c.lineCap = 'round';
+    var N = 16, k, a, bb, w;
+    c.strokeStyle = 'rgba(10,16,34,.22)';             // its shadow on the hair under it
+    for (k = 0; k < N; k++) { a = at(k / N); bb = at((k + 1) / N); w = 5.6 - 4 * (k + 0.5) / N; c.lineWidth = w; c.beginPath(); c.moveTo(a[0] + 1, a[1] + 1.6); c.lineTo(bb[0] + 1, bb[1] + 1.6); c.stroke(); }
+    for (var pass = 0; pass < 2; pass++) {
+      for (k = 0; k < N; k++) {
+        a = at(k / N); bb = at((k + 1) / N); w = 5.6 - 4 * (k + 0.5) / N;
+        c.strokeStyle = pass ? (k < 3 ? ptMix(TK, '#7a5634', 0.45 - k * 0.15) : TK) : 'rgba(60,40,20,.75)';
+        c.lineWidth = pass ? w : w + 1.1;
+        c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(bb[0], bb[1]); c.stroke();
+      }
+    }
+    c.strokeStyle = 'rgba(120,96,64,.35)'; c.lineWidth = 0.7;   // the side away from the light
+    c.beginPath(); a = at(0.06); c.moveTo(a[0] + s * 1.4, a[1] + 0.6);
+    for (var tt = 0.12; tt <= 0.95; tt += 0.06) { a = at(tt); c.lineTo(a[0] + s * (1.6 - tt) * 1.2, a[1] + (1.4 - tt) * 0.9); }
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 0.9;    // the light along it
+    c.beginPath(); a = at(0.1); c.moveTo(a[0] - s * 1, a[1] - 0.4);
+    for (tt = 0.16; tt <= 0.92; tt += 0.06) { a = at(tt); c.lineTo(a[0] - s * (1.3 - tt) * 0.9, a[1] - (1.2 - tt) * 0.9); }
+    c.stroke();
+    c.restore();
+    /* the lip of hair and skin round its root */
+    ptGlow(c, 50 + s * 8.6, 61, 3.6, 2.6, '30,16,8', 0.5);
+  });
+
+  /* the trunk: broad at the root between the eyes, creased across,
+     hanging to its tip, which curls up and out */
+  var TR = [[44.6, 34], [50, 32.6], [55.4, 34], [56.6, 44], [56.4, 52], [55.8, 62], [54.6, 72], [54, 80], [55.2, 86], [58.6, 88.4], [61.4, 86.6], [61.6, 83], [59.4, 81.6], [58, 83.4], [57.4, 85.4], [55.6, 89.6], [51.6, 92], [47.6, 90], [45.6, 82], [45, 72], [43.8, 62], [43.6, 52], [43.4, 44]];
+  var trunk = function () { ptCurve(c, TR); };
+  c.save(); ptClip(c);
+  c.fillStyle = 'rgba(10,16,34,.25)'; c.save(); c.translate(1.2, 1.4); trunk(); c.fill(); c.restore();
+  var tg = c.createLinearGradient(43, 0, 58, 0);
+  tg.addColorStop(0, ptLit(b[1], 0.2)); tg.addColorStop(0.4, b[1]); tg.addColorStop(1, b[2]);
+  c.fillStyle = tg; trunk(); c.fill();
+  c.save(); trunk(); c.clip();
+  ptCoat(c, 50, 54, 7, 12, 50, 40, tipL, 60, 2, 0.35, 0.45, 541, 0.6);
+  c.strokeStyle = 'rgba(30,14,6,.5)'; c.lineWidth = 0.4; c.beginPath();   // the creases across it
+  for (i = 0; i < 16; i++) { var cy = 58 + i * 2, hw = 6.4 - i * 0.12; c.moveTo(50 - hw, cy + 0.6); c.quadraticCurveTo(50, cy - 0.8, 50 + hw, cy + 0.6); }
+  c.stroke();
+  c.strokeStyle = 'rgba(255,230,200,.22)'; c.lineWidth = 0.35; c.beginPath();
+  for (i = 0; i < 16; i++) { var cy2 = 58.7 + i * 2; c.moveTo(45.4, cy2 + 0.4); c.quadraticCurveTo(48, cy2 - 0.4, 50, cy2 - 0.3); }
+  c.stroke();
+  c.restore();
+  c.save(); c.beginPath(); c.rect(0, 50, 100, 50); trunk(); c.clip('evenodd'); c.restore();
+  c.save(); c.beginPath(); c.rect(0, 47, 100, 53); c.clip();
+  c.strokeStyle = ptOutlineCol(b[2]); c.lineWidth = 0.6; trunk(); c.stroke();
+  c.restore();
+  /* its root grows out of the face: the brow's hair lies over it */
+  c.save(); trunk(); c.clip();
+  var rg = c.createLinearGradient(0, 32, 0, 50);
+  rg.addColorStop(0, b[1]); rg.addColorStop(0.55, ptMix(b[1], b[2], 0.3)); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = rg; c.fillRect(40, 30, 20, 20);
+  ptCoat(c, 50, 42, 7, 9, 50, 30, tipL, 70, 2.6, 0.4, 0.5, 543, 0.6);
+  ptCoat(c, 50, 42, 7, 9, 50, 30, deep, 60, 2.4, 0.45, 0.5, 545, 0.6);
+  c.restore();
+  c.fillStyle = '#2a1810'; ptEll(c, 59.4, 85, 1.3, 1, 0.4); c.fill();     // the tip's opening
+  c.restore();
+  /* the mouth, smiling, at each side of the root of the trunk */
+  c.strokeStyle = 'rgba(30,14,6,.85)'; c.lineWidth = 0.7; c.lineCap = 'round'; c.beginPath();
+  c.moveTo(43.6, 63.6); c.quadraticCurveTo(41.6, 64.4, 40.2, 62.4);
+  c.moveTo(56.4, 63.6); c.quadraticCurveTo(58.4, 64.4, 59.8, 62.4);
+  c.stroke();
+  c.fillStyle = '#c87a7a';
+  [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(50 + s * 6.4, 64); c.quadraticCurveTo(50 + s * 8.4, 66.6, 50 + s * 10, 63.6); c.quadraticCurveTo(50 + s * 8.4, 64.8, 50 + s * 6.4, 64); c.fill(); });
+
+  /* the eyes: small, set in the hair, smiling */
+  ptEyes(c, 50, 40.6, 11, 3.4, { iris: o.iris || '#4a2c18', small: true });
+  [-1, 1].forEach(function (s) {
+    var x = 50 + s * 11, y = 40.6;
+    var lid = function () { c.beginPath(); c.moveTo(x - 3.6, y + 2); c.quadraticCurveTo(x, y + 0.1, x + 3.6, y + 2); c.quadraticCurveTo(x, y + 4, x - 3.6, y + 2); c.closePath(); };
+    c.fillStyle = ptLit(b[1], -0.05); lid(); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x - 2.9, y + 1.5); c.quadraticCurveTo(x, y + 0.3, x + 2.9, y + 1.5); c.stroke();
+    c.strokeStyle = 'rgba(255,220,180,.35)'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(x - 2.6, y + 2.8); c.quadraticCurveTo(x, y + 1.8, x + 2.6, y + 2.8); c.stroke();
+    c.strokeStyle = 'rgba(30,14,6,.5)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x - 3, y - 3.4); c.quadraticCurveTo(x, y - 5, x + 3.2, y - 3.6); c.stroke();   // the brow, lifted
+  });
+};
+
 function ptWith(S, pal) { var o = {}, k; for (k in S) o[k] = S[k]; for (k in pal) o[k] = pal[k]; return o; }
 var PORTRAIT_ALT = {};
 

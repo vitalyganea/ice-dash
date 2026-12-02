@@ -9198,6 +9198,147 @@ var Game = (function () {
     c.restore();
   }
 
+  /* The woolly mammoth, walking (the owner, 2 Dec 2026): the biggest thing
+     on the hill. From above: the high dome of the skull and the hump over
+     the shoulders, the back sloping down to the hips; a coat of long
+     red-brown guard hair hanging past the body on both sides in a skirt of
+     locks, the pale underwool showing through along the spine; small ears
+     (a mammoth's were small, to keep the heat in); the two long tusks
+     curving out, forward and in again, ivory going brown at the root; the
+     trunk swinging between them; columns of legs with round feet and pale
+     toenails just showing out of the hair, and a short tail with a tuft. */
+  function mammothSkirt(cc, o) {
+    var pts = [], N = 34, sway = o && !o.still ? (o.gait || 0) * 0.8 : 0;
+    for (var i = 0; i < N; i++) {
+      var a = i / N * 6.2832, sx = Math.sin(a), cy = -Math.cos(a);
+      var rx = 19.6 - Math.max(0, cy) * 2.6, ry = 25;
+      var lock = (i % 2 ? 1.8 : -0.5) + Math.sin(sway + i * 1.3) * 0.6 * Math.abs(sx);
+      var flank = Math.abs(sx) > 0.45 ? 2 : 0;
+      pts.push([sx * (rx + lock + flank), 5 + cy * (ry + lock * 0.5)]);
+    }
+    smoothClosed(cc, pts);
+  }
+  function bodyMammoth(c, S, ang, wag, o) {
+    var g = o.gait || 0;
+    var LEGS = [];
+    [-1, 1].forEach(function (k) {
+      var ef = walkLeg(o, k, true, 1), eh = walkLeg(o, k, false, 1);
+      LEGS.push(runLegSpec(k, k * 11, -9, k * 13.2, -20 - 5.6 * ef, 7.4, 6, 0, true));
+      LEGS.push(runLegSpec(k, k * 10.6, 19, k * 12.4, 28.6 + 5.6 * eh, 7.6, 6, 0, false));
+    });
+    function body(cc) {
+      lump(cc, 0, 19, 14.4, 12, 0);                  // hips, lower than the shoulders
+      lump(cc, 0, 6, 16, 14, 0);                     // barrel
+      lump(cc, 0, -7, 17.2, 13.6, 0);                // the hump over the shoulders
+      lump(cc, 0, -19, 11.6, 8, 0);                  // the short neck
+      lump(cc, 0, -27.6, 10.8, 9.4, 0);              // the high dome of the skull
+      lump(cc, 0, -35.6, 6.6, 5.4, 0);               // the brow, down to the trunk
+    }
+    function build(cc) { body(cc); mammothSkirt(cc, o); }
+    /* the legs first, in the shade under all that hair */
+    LEGS.forEach(function (L) { runLeg(c, S, L, S.legs); });
+    LEGS.forEach(function (L) {
+      pawTop(c, L, S, 8.2, 5.6, S.paw, false);
+      clawsAt(c, L, 4, 7.2, 2.3, S.claw);            // the toenails, round the front of the foot
+    });
+    var bg = c.createLinearGradient(-16, -38, 18, 32);
+    bg.addColorStop(0, S.body[0]); bg.addColorStop(0.5, S.body[1]); bg.addColorStop(1, S.body[2]);
+    oneSilhouette(c, S, build, bg);
+    c.save();
+    c.beginPath(); build(c); c.clip();
+    sphere(c, 0, -8, 16, 13, 0, 0.85);               // the hump, the highest point of him
+    softPatch(c, 0, -18.6, 9, 3, 'rgba(26,12,4,.35)');   // the dip behind the skull
+    sphere(c, 0, 18, 13, 11, 0, 0.45);
+    sphere(c, 0, -27.6, 10.4, 9, 0, 0.95);           // the dome
+    LEGS.forEach(function (L) { pocket(c, L.sx, L.sy, 8, 'rgba(30,16,8,.22)'); });
+    innerShade(c, build, 'rgba(26,12,4,.9)', 5);
+    /* the pale underwool along the spine, and on the crown its tuft */
+    softPatch(c, 0, 2, 7, 18, 'rgba(214,170,120,.42)');
+    softPatch(c, -1, -30, 5, 4.4, 'rgba(226,186,138,.5)');
+    /* the guard hair: long strands parted along the spine, falling out and
+       back over the flanks, in two paths (light and dark) */
+    c.lineCap = 'round';
+    for (var pass = 0; pass < 2; pass++) {
+      c.strokeStyle = pass ? 'rgba(20,9,3,.22)' : 'rgba(236,190,140,.2)';
+      c.lineWidth = pass ? 1.1 : 0.8;
+      c.beginPath();
+      for (var li = 0; li < 46; li++) {
+        var side = li % 2 ? 1 : -1;
+        var j = strandJit(li * 7 + 3 + pass, 5), j2 = strandJit(li * 13 + 1 + pass, 7);
+        var ly = -20 + (li >> 1) * 2 + j2 * 1.2;
+        var x0 = side * (1.2 + j * 2.4), x1 = side * (15 + j2 * 6), y1 = ly + 12 + j * 7;
+        var sw = o.still ? 0 : Math.sin(g * 0.8 + ly * 0.12) * 1.3;
+        c.moveTo(x0 + pass * side * 0.8, ly + pass * 0.6);
+        c.bezierCurveTo(side * (5 + j * 3), ly + 2, side * (11 + j2 * 3), ly + 5 + j * 3, x1 + sw, y1);
+      }
+      c.stroke();
+    }
+    c.restore();
+    /* the tail, short, with its tuft of long hair */
+    var tsw = o.still ? 0 : swing(o, 0.3, 0.3);
+    c.save(); c.translate(0, 29.6); c.rotate(tsw);
+    c.fillStyle = S.body[2];
+    c.beginPath(); c.ellipse(0, 2.2, 1.8, 3.4, 0, 0, 6.2832); c.fill();
+    c.strokeStyle = S.body[2]; c.lineWidth = 0.9; c.beginPath();
+    for (var tq = -2; tq <= 2; tq++) { c.moveTo(tq * 0.5, 4.6); c.lineTo(tq * 1.1, 8.4); }
+    c.stroke();
+    c.restore();
+    /* the ears, small, against the sides of the skull, hairy */
+    [-1, 1].forEach(function (k) {
+      c.fillStyle = S.body[2];
+      c.beginPath(); c.ellipse(k * 10.2, -26, 2.6, 3.6, k * -0.3, 0, 6.2832); c.fill();
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.9; c.stroke(); }
+      c.fillStyle = 'rgba(200,150,100,.35)';
+      c.beginPath(); c.ellipse(k * 10.6, -26.4, 1.2, 2, k * -0.3, 0, 6.2832); c.fill();
+    });
+    /* the trunk, hanging down in front of the face and swinging as he
+       walks, wrinkled across, its tip curled */
+    var tr = o.still ? 0.25 : Math.sin(g * 0.8) * 1;
+    var T0 = [0, -37.4], T1 = [tr * 1.2, -41.8], T2 = [tr * 2.4 + 1, -45.4], T3 = [tr * 3 + 3.6, -45.8];
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    function trunk(w0, w1) {
+      var steps = 6;
+      for (var ti = 0; ti < steps; ti++) {
+        var t0 = ti / steps, t1 = (ti + 1) / steps;
+        var p = function (t) { var u = 1 - t; return [u * u * u * T0[0] + 3 * u * u * t * T1[0] + 3 * u * t * t * T2[0] + t * t * t * T3[0], u * u * u * T0[1] + 3 * u * u * t * T1[1] + 3 * u * t * t * T2[1] + t * t * t * T3[1]]; };
+        var a = p(t0), b = p(t1);
+        c.lineWidth = w0 + (w1 - w0) * (t0 + t1) / 2;
+        c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+      }
+    }
+    if (S.outline) { c.strokeStyle = S.outline; trunk(8, 5); }
+    c.strokeStyle = S.body[2]; trunk(6.4, 3.4);
+    c.strokeStyle = S.body[1]; c.globalAlpha = 0.7; trunk(3, 1.4); c.globalAlpha = 1;
+    c.strokeStyle = 'rgba(30,14,6,.45)'; c.lineWidth = 0.5; c.beginPath();   // the wrinkles across it
+    for (var wq = 0; wq < 3; wq++) { var wy = -39.6 - wq * 1.8, wx = tr * (0.4 + wq * 0.5); c.moveTo(wx - 2.6 + wq * 0.3, wy); c.quadraticCurveTo(wx, wy - 0.8, wx + 2.6 - wq * 0.3, wy); }
+    c.stroke();
+    c.fillStyle = S.nose; c.beginPath(); c.ellipse(T3[0], T3[1], 1.7, 1.3, 0, 0, 6.2832); c.fill();
+    c.restore();
+    /* the tusks: out from beside the trunk, curving wide, forward, and in
+       again at the tips; ivory, brown at the root, lit along the top */
+    [-1, 1].forEach(function (k) {
+      var P0 = [k * 4.6, -35.4], P1 = [k * 15.6, -39], P2 = [k * 19.4, -52], P3 = [k * 5.4, -58.4];
+      var path = function () { c.beginPath(); c.moveTo(P0[0], P0[1]); c.bezierCurveTo(P1[0], P1[1], P2[0], P2[1], P3[0], P3[1]); };
+      c.save(); c.lineCap = 'round';
+      var steps = 8;
+      var at = function (t) { var u = 1 - t; return [u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1]]; };
+      for (var pass2 = 0; pass2 < 2; pass2++) {
+        for (var ti = 0; ti < steps; ti++) {
+          var t0 = ti / steps, t1 = (ti + 1) / steps, a = at(t0), b = at(t1), w = 4.2 - 3.1 * (t0 + t1) / 2;
+          c.strokeStyle = pass2 ? (ti < 2 ? mixHex(S.tusk, '#6a4a2a', 0.5 - ti * 0.2) : S.tusk) : (S.outline || 'rgba(40,24,10,.8)');
+          c.lineWidth = pass2 ? w : w + 1.6;
+          c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+        }
+      }
+      c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 0.8;   // the light along its top
+      c.beginPath(); var q0 = at(0.15); c.moveTo(q0[0] - k * 0.6, q0[1] - 0.6);
+      for (var tt = 0.25; tt <= 0.9; tt += 0.1) { var q = at(tt); c.lineTo(q[0] - k * 0.5, q[1] - 0.5); }
+      c.stroke();
+      c.restore();
+    });
+    eyes(c, -32.4, 7, 0, 1.4, '#1a0e08');
+  }
+
   /* ---- the dragon (1.3.4) -------------------------------------------
      A dragon, seen from above, and meant to look like one: a deep chest
      and a strong neck, a long head shaped like a wedge with bone horns
@@ -9355,7 +9496,8 @@ var Game = (function () {
   var BODIES = { penguin: bodyPenguin, walrus: bodyWalrus, seal: bodySeal,
                  reindeer: bodyReindeer, orca: bodyOrca, dragon: bodyDragon,
                  hare: bodyHare, lemming: bodyLemming, leopard: bodyLeopard, owl: bodyOwl,
-                 husky: bodyHusky, bear: bodyBear, wolverine: bodyWolverine, monkey: bodyMonkey, raven: bodyRaven };
+                 husky: bodyHusky, bear: bodyBear, wolverine: bodyWolverine, monkey: bodyMonkey, raven: bodyRaven,
+                 mammoth: bodyMammoth };
 
   /* The dispatch behind drawHint. Everything is drawn at the size it has
      on the hill and then scaled to the box, so the proportions between one
@@ -9626,7 +9768,8 @@ var Game = (function () {
     return true;
   }
   var SHADOW_K = { penguin: [1, 1], lemming: [0.55, 0.62], hare: [0.62, 0.95], leopard: [0.62, 1.0],
-                   husky: [0.6, 1.0], bear: [0.82, 1.12], wolverine: [0.68, 0.82], monkey: [0.66, 0.78] };
+                   husky: [0.6, 1.0], bear: [0.82, 1.12], wolverine: [0.68, 0.82], monkey: [0.66, 0.78],
+                   mammoth: [1.05, 1.25] };
   /* ================== a creature's own skin (1.3.0) ==================
      Each creature has one skin of its own, a whole new character, not a
      hat that every animal shares (the owner, 17 Nov 2026: "zombie penguin
@@ -9654,7 +9797,8 @@ var Game = (function () {
     bear:    { hy: -31.5, hr: 7, ey: -36,  es: 3.1 },
     wolverine:{ hy: -24.6, hr: 8.6, ey: -28.6, es: 3.5 },
     monkey:  { hy: -19.4, hr: 9, ey: -20.1, es: 2.5 },
-    raven:   { hy: -14, hr: 5,  ey: -15.5, es: 3.5 }
+    raven:   { hy: -14, hr: 5,  ey: -15.5, es: 3.5 },
+    mammoth: { hy: -28, hr: 10, ey: -32.4, es: 7 }
   };
   function wearAt(S) { return (S.shape === 'reindeer' && S.horns) ? WEAR_AT.ox : (WEAR_AT[S.shape] || WEAR_AT.penguin); }
   function shade(col, t) { return t >= 0 ? mixHex(col, '#ffffff', t) : mixHex(col, '#000000', -t); }
@@ -12632,6 +12776,11 @@ var Game = (function () {
     ],
     /* (the snow monkey slides on her back: she cuts the groove, with her
        hands' marks in it, MONKEY_MARKS) */
+    /* the mammoth's walk (the bear's clock): big round prints */
+    mammoth: [
+      { on: 0, mul: 0.8, x: -13.2, y: -28, k: 'round', r: 5.2 }, { on: Math.PI, mul: 0.8, x: 13.2, y: -28, k: 'round', r: 5.2 },
+      { on: Math.PI, mul: 0.8, x: -12.4, y: 36, k: 'round', r: 5.4 }, { on: 0, mul: 0.8, x: 12.4, y: 36, k: 'round', r: 5.4 }
+    ]
   };
   /* bodyPenguin's kick (sin(gait), the left foot half a turn behind) and
      row (sin(gait * 0.55), both together) */
