@@ -2189,8 +2189,9 @@ PORTRAIT.bear = function (c, S, o) {
 };
 
 /* The woolly mammoth, drawn as a cartoon (the owner, 2 Dec 2026: "aspect
-   de desen animat"), a character of our own: a round head with a curly
-   tuft on top, big round eyes, rosy cheeks, a wide open smile, short tusks
+   de desen animat"), a character of our own: a round head under a shock
+   of hair (no longer curls: "a cartoon, and a little more real", the
+   owner, the same day), big round eyes, rosy cheeks, a wide open smile, short tusks
    turned up, the trunk curled at its tip, the shaggy coat in a few big
    locks. Ginger, and gentle. */
 PORTRAIT.mammoth = function (c, S, o) {
@@ -2200,16 +2201,6 @@ PORTRAIT.mammoth = function (c, S, o) {
   function inked(path, fill, lw) {
     c.fillStyle = fill; path(); c.fill();
     c.strokeStyle = INK; c.lineWidth = lw || 1.2; c.lineJoin = 'round'; path(); c.stroke();
-  }
-  /* a lock of the coat: a rounded wedge from (x, y) out along (nx, ny) */
-  function lock(x, y, nx, ny, len, w, fill) {
-    var tx = x + nx * len, ty = y + ny * len + len * 0.25, px = -ny * w, py = nx * w;
-    var path = function () {
-      c.beginPath(); c.moveTo(x + px, y + py);
-      c.quadraticCurveTo(x + px + nx * len * 0.7, y + py + ny * len * 0.7, tx, ty);
-      c.quadraticCurveTo(x - px + nx * len * 0.5, y - py + ny * len * 0.5, x - px, y - py); c.closePath();
-    };
-    inked(path, fill, 0.9);
   }
   ptBust(c, b, { w: 42, fur: true, chest: function (cc) {
     cc.save(); cc.beginPath(); cc.ellipse(50, 101, 42, 32, 0, 0, 6.2832); cc.clip();
@@ -2261,6 +2252,8 @@ PORTRAIT.mammoth = function (c, S, o) {
   c.restore();
   c.strokeStyle = INK; c.lineWidth = 1.3; c.lineJoin = 'round'; head(); c.stroke();
 
+  /* the shade the fringe of his hair (drawn last, over the brows) casts on his brow */
+  ptGlow(c, 50, 31.6, 22, 3.8, '60,24,6', 0.4);                      // the fringe's shade on the brow
   /* the rosy cheeks */
   ptGlow(c, 35.6, 52.4, 5.4, 3.4, '240,110,110', 0.55);
   ptGlow(c, 64.4, 52.4, 5.4, 3.4, '240,110,110', 0.55);
@@ -2343,18 +2336,82 @@ PORTRAIT.mammoth = function (c, S, o) {
     c.strokeStyle = b[1]; c.lineWidth = 1.8; c.stroke();
   });
 
-  /* the curly tuft on top: three locks, the middle one curling forward */
-  var curl = function (x0, y0, dir, h) {
-    c.beginPath(); c.moveTo(x0, y0);
-    c.bezierCurveTo(x0 - dir * 1, y0 - h * 0.6, x0 + dir * 2.6, y0 - h * 1.1, x0 + dir * 4.4, y0 - h * 0.8);
-    c.bezierCurveTo(x0 + dir * 6, y0 - h * 0.5, x0 + dir * 4.4, y0 - h * 0.2, x0 + dir * 3.2, y0 - h * 0.42);
-  };
-  [[44.4, 19.6, -1, 7], [55.6, 19.6, 1, 7], [49.4, 18.4, 1, 9.6]].forEach(function (q) {
-    c.lineCap = 'round';
-    c.strokeStyle = INK; c.lineWidth = 6.4; curl(q[0], q[1], q[2], q[3]); c.stroke();
-    c.strokeStyle = b[1]; c.lineWidth = 4.4; curl(q[0], q[1], q[2], q[3]); c.stroke();
-    c.strokeStyle = light; c.lineWidth = 1.2; curl(q[0] - 0.6, q[1] - 0.4, q[2], q[3]); c.stroke();
+  /* the hair on his crown (the owner, 2 Dec 2026: other than the curls,
+     a cartoon still but a little more real): the high dome of a mammoth's
+     skull under a thick shock of long hair, a shade darker than his face,
+     parted a little off the middle and falling forward over the brow in
+     pointed locks, the longest down the sides of the face; shaggy all round
+     the dome, and an under layer, darker still, between the locks */
+  var PART = [47.4, 6.4];
+  function shock(F, cx, cy, rx, ry, n, grow) {
+    /* the outline: round the dome in tufts from the left to the right,
+       then the fringe F back from the right to the left */
+    var P = [], a0 = Math.PI - 0.3, a1 = 2 * Math.PI + 0.3;
+    for (var i = 0; i <= n * 2; i++) {
+      var a = a0 + (a1 - a0) * i / (n * 2), tipp = i % 2 === 1, r = (tipp ? 1.0 : 0.925) + grow;
+      var x = cx + Math.cos(a) * rx * r, sw = tipp ? (x < PART[0] ? -1.3 : 1.3) : 0;
+      P.push([x + sw, cy + Math.sin(a) * ry * r + (tipp ? 1.2 : 0), tipp]);
+    }
+    F.forEach(function (q, k) { P.push([q[0], q[1], k % 2 === 0]); });
+    return P;
+  }
+  function lockPath(P) {
+    var n = P.length;
+    c.beginPath(); c.moveTo(P[0][0], P[0][1]);
+    for (var i = 0; i < n; i++) {
+      var p = P[i], q = P[(i + 1) % n], tip = p[2] ? p : q, o1 = p[2] ? P[(i - 1 + n) % n] : P[(i + 2) % n];
+      var cx = (p[0] + q[0] + o1[0]) / 3, cy = (p[1] + q[1] + o1[1]) / 3;
+      var mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = mx - cx, dy = my - cy, L = Math.sqrt(dx * dx + dy * dy) || 1;
+      c.quadraticCurveTo(mx + dx / L * 1.4, my + dy / L * 1.4, q[0], q[1]);
+    }
+    c.closePath();
+  }
+  var FB = [[75, 36.4], [70, 31.6], [69.6, 33.6], [62, 30.6], [62, 32.4], [54, 29.6], [54, 32], [45.8, 29.6], [45.4, 32.2], [37.4, 30.4], [37, 33], [29.6, 31.6], [25, 36.4]];
+  var PB = shock(FB, 50, 25.4, 27.6, 23.4, 8, 0.04);
+  var under = function () { lockPath(PB); };
+  c.fillStyle = ptRound(c, 46, 18, 30, 24, [b[2], ptLit(b[2], -0.12), ptLit(b[2], -0.25)], 0.36, 0.5); under(); c.fill();
+  c.strokeStyle = INK; c.lineWidth = 1.2; c.lineJoin = 'round'; under(); c.stroke();
+  var FF = [[73.4, 38.4], [67.8, 27.4], [64.6, 34.2], [60.2, 24.8], [56.6, 31.4], [51.8, 23.4], [47.6, 30.8], [43.8, 23.8], [39.2, 31.8], [35, 25.2], [31, 34.6], [28.4, 28.2], [26.4, 38.4]];
+  var PF = shock(FF, 50, 25.4, 26.4, 22.4, 8, 0);
+  var front = function () { lockPath(PF); };
+  c.fillStyle = ptRound(c, 42, 14, 32, 26, [ptLit(b[0], 0.05), b[1], ptLit(b[1], -0.12)], 0.3, 0.4); front(); c.fill();
+  c.save(); front(); c.clip();
+  /* the hair, combed out from the parting to every tip, in long strands */
+  for (var pass = 0; pass < 2; pass++) {
+    c.strokeStyle = pass ? 'rgba(255,226,186,.42)' : 'rgba(52,20,4,.4)'; c.lineWidth = pass ? 0.6 : 0.8; c.lineCap = 'round';
+    c.beginPath();
+    PF.forEach(function (T) {
+      if (!T[2]) return;
+      for (var k = -1; k <= 1; k++) {
+        var off = k * 1.7 + (pass ? 0.8 : 0);
+        var sx = PART[0] + (T[0] - PART[0]) * 0.12 + off * 0.4, sy = PART[1] + (T[1] - PART[1]) * 0.12;
+        var ex = PART[0] + (T[0] - PART[0]) * (0.86 - Math.abs(k) * 0.06) + off * 0.5, ey = PART[1] + (T[1] - PART[1]) * (0.86 - Math.abs(k) * 0.06);
+        var bx = (sx + ex) / 2 + (T[0] - PART[0]) * 0.14, by = (sy + ey) / 2 - Math.abs(T[0] - PART[0]) * 0.08;
+        c.moveTo(sx, sy); c.quadraticCurveTo(bx, by, ex, ey);
+      }
+    });
+    c.stroke();
+  }
+  ptGlow(c, 38, 12, 10, 6, '255,236,206', 0.5);                     // the light on the dome
+  ptGlow(c, 50, 30, 24, 3, '40,16,4', 0.3);                          // the fringe darker at its ends
+  c.restore();
+  c.strokeStyle = INK; c.lineWidth = 1.3; c.lineJoin = 'round'; front(); c.stroke();
+  /* the locks parted: a line up from each notch of the fringe */
+  c.strokeStyle = INK; c.lineWidth = 0.8; c.lineCap = 'round'; c.beginPath();
+  FF.forEach(function (q, k) {
+    if (k % 2 === 0) return;
+    var ex = q[0] + (PART[0] - q[0]) * 0.3, ey = q[1] + (PART[1] - q[1]) * 0.42;
+    c.moveTo(q[0], q[1]); c.quadraticCurveTo(q[0] + (q[0] - PART[0]) * 0.06, q[1] - 4, ex, ey);
   });
+  c.stroke();
+  /* and a few loose hairs up off the top of the dome */
+  [[46.6, 4.6, -1, 4.6], [49.6, 4.2, 1, 4]].forEach(function (q) {
+    var wisp = function () { c.beginPath(); c.moveTo(q[0], q[1]); c.bezierCurveTo(q[0] + q[2] * 0.4, q[1] - q[3] * 0.6, q[0] + q[2] * 2.6, q[1] - q[3] * 1.05, q[0] + q[2] * 3.4, q[1] - q[3] * 0.7); };
+    c.lineCap = 'round';
+    c.strokeStyle = INK; c.lineWidth = 2.4; wisp(); c.stroke();
+    c.strokeStyle = b[1]; c.lineWidth = 1.1; wisp(); c.stroke();
+  });
+
 };
 
 function ptWith(S, pal) { var o = {}, k; for (k in S) o[k] = S[k]; for (k in pal) o[k] = pal[k]; return o; }

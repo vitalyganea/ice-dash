@@ -9398,7 +9398,46 @@ var Game = (function () {
     c.stroke();
     c.fillStyle = S.nose; c.beginPath(); c.ellipse(C3[0], C3[1], 1.1, 0.9, 0, 0, 6.2832); c.fill();
     c.restore();
+    mammothHair(c, S, o);
     mammothEyes(c, S);
+  }
+  /* The shock of hair on his crown (2 Dec 2026, as on his portrait): seen
+     from above, a shaggy mop darker than his face, its locks pointed and
+     swept forward and out, longest in front, where they fall over his brow
+     to his eyes; the light catches it on the left. Small on the hill, so a
+     cartoon's few lines (strands drawn all over it read as a leaf or a
+     star). The locks sway a little as he goes. */
+  var MAM_TIPS = [1.5, 1.24, 0.98, 0.9, 0.84, 0.8, 0.84, 0.9, 0.98, 1.24];   // round from straight ahead, clockwise
+  function mammothHair(c, S, o) {
+    var g = o.still ? 0 : (o.gait || 0), cx = 0, cy = -25, n = MAM_TIPS.length, P = [];
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + Math.PI * 2 * i / n, r = MAM_TIPS[i] + (o.still ? 0 : Math.sin(g * 0.8 + i) * 0.04);
+      var side = Math.cos(a), fwd = -Math.sin(a), sweep = (side > 0.05 ? 1 : side < -0.05 ? -1 : 0) * (0.5 + Math.max(0, fwd)) * 1.6;
+      P.push([cx + Math.cos(a) * 8.4 * r + sweep, cy + Math.sin(a) * 7 * r]);            // a tip
+      var a2 = a + Math.PI / n;
+      P.push([cx + Math.cos(a2) * 8.4 * 0.8, cy + Math.sin(a2) * 7 * 0.8]);               // the notch after it
+    }
+    var N = P.length;
+    var path = function () {
+      c.beginPath(); c.moveTo(P[N - 1][0], P[N - 1][1]);
+      for (var i = 0; i < N; i += 2) {
+        var t = P[i], n0 = P[(i - 1 + N) % N], n1 = P[i + 1];
+        c.quadraticCurveTo((n0[0] + t[0]) / 2 + (t[0] - cx) * 0.12, (n0[1] + t[1]) / 2 + (t[1] - cy) * 0.12, t[0], t[1]);
+        c.quadraticCurveTo((n1[0] + t[0]) / 2 + (t[0] - cx) * 0.06, (n1[1] + t[1]) / 2 + (t[1] - cy) * 0.06, n1[0], n1[1]);
+      }
+      c.closePath();
+    };
+    c.fillStyle = 'rgba(30,12,2,.3)'; c.save(); c.translate(0.5, 1.3); path(); c.fill(); c.restore();   // its shade on his head
+    var hg = c.createRadialGradient(cx - 2.6, cy - 2.4, 0.6, cx, cy, 10);
+    hg.addColorStop(0, S.body[1]); hg.addColorStop(0.6, mixHex(S.body[1], S.body[2], 0.6)); hg.addColorStop(1, S.body[2]);
+    c.fillStyle = hg; path(); c.fill();
+    c.strokeStyle = 'rgba(255,214,160,.5)'; c.lineWidth = 1.4; c.lineCap = 'round'; c.beginPath();   // the light along its left
+    c.arc(cx + 0.8, cy + 0.4, 5.6, Math.PI * 0.98, Math.PI * 1.46); c.stroke();
+    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.9; c.lineJoin = 'round'; path(); c.stroke(); }
+    c.strokeStyle = 'rgba(30,12,2,.45)'; c.lineWidth = 0.6; c.lineCap = 'round'; c.beginPath();   // the forelock parted
+    c.moveTo(cx - 0.4, cy - 1.4); c.quadraticCurveTo(cx - 1.8, cy - 4.4, cx - 1.2, cy - 7.4);
+    c.moveTo(cx + 0.6, cy - 1); c.quadraticCurveTo(cx + 2.4, cy - 3.8, cx + 2.6, cy - 6.6);
+    c.stroke();
   }
   /* A cartoon's eyes (2 Dec 2026): big and round, their whites showing,
      looking out ahead from the front of his head. Shut, they are a happy
