@@ -32,6 +32,54 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.8 (4 Dec 2026)
+
+Five new creatures (husky, wolverine, snow monkey, raven, polar bear), the
+Thaw event with the woolly mammoth beside the New Year (SYSTEMS 209). Under
+500 characters each (Google Play's limit).
+
+en:
+```
+• Five new creatures in the Fish Market: the Husky, the Wolverine, the Snow Monkey, the Raven and the Polar Bear, each with its own power and its own comic
+• New event, The Thaw, until 28 February: gather little suns in Freeride to melt the ice and free the Woolly Mammoth, who smashes through boulders
+• The Thaw and the New Year Event run side by side: gifts and suns on the same hill
+```
+
+ro:
+```
+• Cinci creaturi noi în Piața de pește: Husky, Glutonul, Maimuța zăpezilor, Corbul și Ursul polar, fiecare cu puterea și benzile lui desenate
+• Eveniment nou, Dezghețul, până pe 28 februarie: strânge sori mici în Freeride ca să topești gheața și să eliberezi Mamutul lânos, care sparge bolovanii
+• Dezghețul și Evenimentul de Anul Nou merg în același timp: cadouri și sori pe aceeași pârtie
+```
+
+ru:
+```
+• Пять новых существ на Рыбном рынке: Хаски, Росомаха, Снежная макака, Ворон и Белый медведь — у каждого своя сила и свой комикс
+• Новое событие «Оттепель» до 28 февраля: собирай солнышки во «Фрирайде», чтобы растопить лёд и освободить Шерстистого мамонта, который разбивает валуны
+• «Оттепель» и Новогоднее событие идут одновременно: подарки и солнышки на одном склоне
+```
+
+es (Spain and Mexico):
+```
+• Cinco criaturas nuevas en el Mercado de peces: el Husky, el Glotón, el Mono de nieve, el Cuervo y el Oso polar, cada una con su propio poder y su propio cómic
+• Nuevo evento, El Deshielo, hasta el 28 de febrero: reúne soles pequeños en Freeride para derretir el hielo y liberar al Mamut lanudo, que rompe las rocas
+• El Deshielo y el Evento de Año Nuevo van a la vez: regalos y soles en la misma pista
+```
+
+pt-BR:
+```
+• Cinco criaturas novas no Mercado de peixes: o Husky, o Carcaju, o Macaco-da-neve, o Corvo e o Urso-polar, cada uma com seu próprio poder e seu próprio quadrinho
+• Novo evento, O Degelo, até 28 de fevereiro: junte solzinhos no Freeride para derreter o gelo e libertar o Mamute-lanoso, que quebra as pedras
+• O Degelo e o Evento de Ano Novo acontecem juntos: presentes e sóis na mesma pista
+```
+
+de:
+```
+• Fünf neue Tiere im Fischmarkt: Husky, Vielfraß, Schneeaffe, Rabe und Eisbär, jedes mit eigener Kraft und eigenem Comic
+• Neues Event, Tauwetter, bis zum 28. Februar: sammle kleine Sonnen in Freeride, um das Eis zu schmelzen und das Wollhaarmammut zu befreien, das Felsbrocken zertrümmert
+• Tauwetter und das Neujahrs-Event laufen gleichzeitig: Geschenke und Sonnen auf derselben Piste
+```
+
 ## What's New in 1.3.7 (30 Nov 2026)
 
 Faster drawing on slow phones (SYSTEMS 207), no leap after a stall, the
