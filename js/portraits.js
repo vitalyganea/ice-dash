@@ -2579,8 +2579,8 @@ function paintMammothSide(c, S, o) {
   /* his shade on the ground */
   ptGlow(c, 56, 86.4, 50, 3.6, SHD, 0.45);
   /* the legs, the far ones in his shade, all under the hanging coat */
-  leg(41, 58, 10, true); leg(81, 56, 10.4, true);
-  leg(29, 60, 11, false); leg(68, 60, 11.4, false);
+  leg(44, 58, 10, true); leg(81, 56, 10.4, true);        // the back pair well under the rump (3 Dec: they stuck out behind)
+  leg(33, 60, 11, false); leg(68, 60, 11.4, false);
   /* the tail, its tuft */
   c.strokeStyle = INK; c.lineWidth = 3.6; c.beginPath(); c.moveTo(20, 40); c.quadraticCurveTo(14.6, 46, 15.6, 54); c.stroke();
   c.strokeStyle = b[1]; c.lineWidth = 2; c.stroke();
@@ -2589,9 +2589,9 @@ function paintMammothSide(c, S, o) {
   c.stroke();
   /* the body with its shaggy skirt, as one shape: the back from the rump up
      over the hump to the neck, the skirt's locks hanging under the belly */
-  var BACK = [[24, 64], [18.4, 52], [19.6, 38], [27, 28.4], [40, 24.4], [52, 20], [62, 16.4], [71, 19.6], [78, 28], [86, 40], [90, 54], [88, 64]];
+  var BACK = [[21.2, 65], [18.2, 52], [19.6, 38], [27, 28.4], [40, 24.4], [52, 20], [62, 16.4], [71, 19.6], [78, 28], [86, 40], [90, 54], [88, 64]];
   var LOCKS = [7.4, 9.6, 6.2, 10.4, 8, 11.2, 7, 9.8, 6.6, 10.6, 8.4, 9.2, 6.8], skirt = [];
-  for (var i = 0; i <= 12; i++) { var x = 88 - i * 5.33; skirt.push([x - 1.4, 63.4 + LOCKS[i]]); skirt.push([x - 4, 63.6 + (i % 3) * 0.8]); }
+  for (var i = 0; i <= 12; i++) { var x = 88 - i * 5.4; skirt.push([x - (i === 12 ? 0.2 : 1.4), 63.4 + LOCKS[i]]); skirt.push([i === 12 ? 21.2 : x - 4, i === 12 ? 66 : 63.6 + (i % 3) * 0.8]); }   // the last lock hangs straight down at the rump
   var body = function () {
     c.beginPath(); curve(BACK, false);
     for (var k = 0; k < skirt.length - 1; k += 2) { var tp = skirt[k], nt = skirt[k + 1]; c.quadraticCurveTo(tp[0] + 2.2, tp[1] - 2, tp[0], tp[1]); c.quadraticCurveTo(tp[0] - 0.6, tp[1] - 3.4, nt[0], nt[1]); }
@@ -2626,7 +2626,7 @@ function paintMammothSide(c, S, o) {
   c.lineWidth = 0.9;
   [[deep, 0.7, 61], [b[1], 0.8, 67], [INK, 0.5, 71]].forEach(function (L) {
     c.strokeStyle = L[0]; c.globalAlpha = L[1]; c.beginPath();
-    for (var q = 0; q < 30; q++) { var fx = 22 + ptH(q * 2.3 + L[2]) * 66, fy = 64 + ptH(q * 4.1 + L[2]) * 4, fl = 4 + ptH(q * 1.7 + L[2]) * 7;
+    for (var q = 0; q < 30; q++) { var fx = 27 + ptH(q * 2.3 + L[2]) * 61, fy = 64 + ptH(q * 4.1 + L[2]) * 4, fl = 4 + ptH(q * 1.7 + L[2]) * 7;
       c.moveTo(fx, fy); c.quadraticCurveTo(fx - 0.6, fy + fl * 0.6, fx - 1.2, fy + fl); }
     c.stroke(); c.globalAlpha = 1;
   });
