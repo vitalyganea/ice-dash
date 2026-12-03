@@ -2497,17 +2497,20 @@ PORTRAIT.mammoth = function (c, S, o) {
 };
 
 /* The woolly mammoth seen from the side, whole (the Thaw's scene, ui.js
-   paintThaw; the owner, 3 Dec 2026: his bust in the ice "arata straniu"):
-   the same cartoon as his portrait, facing right, in a box 120 wide and 90
-   tall, his feet on y = 86. A high dome of a head under its shock of
-   hair, the hump over the shoulders, the back sloping down to the hips,
-   the coat hanging in a shaggy skirt over four thick legs, short tusks
-   turned up, the trunk. Asleep (frozen): the eye shut, the trunk hanging
-   and curled at its tip. Awake: the eye open, glad, the trunk up. */
+   paintThaw; the owner, 3 Dec 2026: his bust in the ice "arata straniu",
+   then "mai detaliat, mai realist, mai multe umbre"): the cartoon of his
+   portrait, facing right, in a box 120 wide and 90 tall, his feet on
+   y = 86, lit from the upper right (the sun of the scene). A high dome of
+   a head under its shock of hair, the hump over the shoulders, the back
+   sloping down to the hips; the coat in long locks of guard hair over the
+   darker wool, hanging in a ragged fringe over four thick legs; the
+   tusks long and curving up; the trunk round, ringed with wrinkles.
+   Asleep (frozen): the eye shut, the trunk hanging and curled at its tip.
+   Awake: the eye open and glad, the trunk up. */
 function paintMammothSide(c, S, o) {
   o = o || {};
-  var b = S.body, INK = ptLit(b[2], -0.35), light = ptLit(b[0], 0.22), TK = S.tusk || '#f0e6cc';
-  var awake = !!o.awake;
+  var b = S.body, INK = ptLit(b[2], -0.35), light = ptLit(b[0], 0.22), deep = ptLit(b[2], -0.18), TK = S.tusk || '#f0e6cc';
+  var awake = !!o.awake, SHD = '40,16,4', SUN = '255,230,190';
   c.lineJoin = 'round'; c.lineCap = 'round';
   function inked(path, fill, lw) { c.fillStyle = fill; path(); c.fill(); c.strokeStyle = INK; c.lineWidth = lw || 1.2; path(); c.stroke(); }
   function curve(P, closed) {                      // ptCurve, inside the current path
@@ -2518,9 +2521,21 @@ function paintMammothSide(c, S, o) {
     }
     if (closed) c.closePath();
   }
-  /* a leg: a thick pillar, a little narrower at the ankle, the foot round
-     and wide, the hair hanging over it in a ragged fringe */
+  /* strands of hair in a box, falling down and a little back: n of them,
+     from (x0..x1, y0..y1), `len` long, as one stroke */
+  function strands(x0, x1, y0, y1, n, len, col, lw, alpha, seed, lean) {
+    c.strokeStyle = col; c.lineWidth = lw; c.globalAlpha = alpha; c.beginPath();
+    for (var i = 0; i < n; i++) {
+      var x = x0 + ptH(i * 3.3 + seed) * (x1 - x0), y = y0 + ptH(i * 7.1 + seed * 1.7) * (y1 - y0), l = len * (0.6 + ptH(i * 1.3 + seed) * 0.8);
+      var bend = (ptH(i * 9.7 + seed) - 0.5) * 2.4, lx = (lean === undefined ? -0.16 : lean) * l;
+      c.moveTo(x, y); c.quadraticCurveTo(x + lx * 0.4 + bend, y + l * 0.55, x + lx, y + l);
+    }
+    c.stroke(); c.globalAlpha = 1;
+  }
+  /* a leg: a thick pillar, narrower at the ankle, the foot round and wide;
+     lit on its right, the hair hanging down it, a ragged fringe at the ankle */
   function leg(x, top, w, far) {
+    var dk = far ? -0.32 : 0;
     var path = function () {
       c.beginPath(); c.moveTo(x - w / 2, top);
       c.quadraticCurveTo(x - w / 2 - 0.6, 72, x - w * 0.42, 79);
@@ -2528,91 +2543,147 @@ function paintMammothSide(c, S, o) {
       c.quadraticCurveTo(x + w / 2 + 0.6, 72, x + w / 2, top); c.closePath();
     };
     var lg = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
-    lg.addColorStop(0, ptLit(b[0], far ? -0.3 : -0.04)); lg.addColorStop(1, ptLit(b[1], far ? -0.3 : -0.04));
+    lg.addColorStop(0, ptLit(b[2], dk)); lg.addColorStop(0.62, ptLit(b[1], dk)); lg.addColorStop(1, ptLit(b[0], dk - 0.04));
     inked(path, lg, 1.1);
     c.save(); path(); c.clip();
-    c.strokeStyle = 'rgba(60,26,8,.35)'; c.lineWidth = 0.7; c.beginPath();
-    for (var k = -2; k <= 2; k++) { c.moveTo(x + k * w * 0.18, top + 2); c.quadraticCurveTo(x + k * w * 0.2 - 0.6, top + 9, x + k * w * 0.16, top + 15); }
-    c.stroke();
-    c.fillStyle = ptLit(b[1], far ? -0.3 : -0.04);       // the fringe of hair round the ankle
-    c.beginPath(); c.moveTo(x - w, 76);
-    for (k = 0; k <= 6; k++) c.lineTo(x - w / 2 + k * w / 6, 78.6 + (k % 2 ? 2.4 : 0));
-    c.lineTo(x + w, 76); c.lineTo(x + w, 70); c.lineTo(x - w, 70); c.closePath(); c.fill();
+    ptGlow(c, x, top + 2, w, 7, SHD, far ? 0.6 : 0.5);     // the shade under the coat
+    strands(x - w / 2, x + w / 2, top, 76, 22, 8, 'rgb(' + SHD + ')', 0.6, 0.35, x, -0.05);
+    strands(x, x + w / 2, top + 4, 76, 10, 7, 'rgb(' + SUN + ')', 0.45, far ? 0.15 : 0.35, x + 3, -0.05);
+    c.fillStyle = ptLit(b[1], dk - 0.06);                 // the fringe of hair round the ankle
+    c.beginPath(); c.moveTo(x - w, 75.6);
+    for (var k = 0; k <= 8; k++) c.lineTo(x - w / 2 + k * w / 8, 78.4 + (k % 2 ? 2.6 + ptH(k + x) * 1.2 : 0));
+    c.lineTo(x + w, 75.6); c.lineTo(x + w, 70); c.lineTo(x - w, 70); c.closePath(); c.fill();
+    ptGlow(c, x - w * 0.2, 85, w * 0.7, 2, SHD, 0.4);      // the foot, darker underneath
     c.restore();
-    c.strokeStyle = INK; c.lineWidth = 0.7; c.beginPath();
-    for (k = 1; k <= 5; k += 2) { var fx = x - w / 2 + k * w / 6; c.moveTo(fx - 1, 78.6); c.lineTo(fx, 81); c.lineTo(fx + 1, 78.6); }
+    c.strokeStyle = INK; c.lineWidth = 0.6; c.beginPath();
+    for (k = 1; k <= 7; k += 2) { var fx = x - w / 2 + k * w / 8; c.moveTo(fx - 0.8, 78.4); c.lineTo(fx, 81); c.lineTo(fx + 0.8, 78.4); }
     c.stroke();
-    c.fillStyle = TK; c.strokeStyle = INK; c.lineWidth = 0.6;   // the toenails
-    [-0.3, 0, 0.3].forEach(function (f) { c.beginPath(); c.ellipse(x + f * w, 85, w * 0.12, 1.4, 0, Math.PI, 0); c.closePath(); c.fill(); c.stroke(); });
+    [-0.3, 0, 0.3].forEach(function (f) {                // the toenails, lit on top
+      var nx = x + f * w, ng = c.createLinearGradient(0, 83.4, 0, 86);
+      ng.addColorStop(0, '#fffaf0'); ng.addColorStop(1, ptMix(TK, '#8a6a46', far ? 0.6 : 0.35));
+      c.fillStyle = ng; c.strokeStyle = INK; c.lineWidth = 0.6;
+      c.beginPath(); c.ellipse(nx, 85.2, w * 0.12, 1.5, 0, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+    });
   }
+  /* his shade on the ground */
+  ptGlow(c, 56, 86.4, 50, 3.6, SHD, 0.45);
   /* the legs, the far ones in his shade, all under the hanging coat */
   leg(41, 58, 10, true); leg(81, 56, 10.4, true);
   leg(29, 60, 11, false); leg(68, 60, 11.4, false);
   /* the tail, its tuft */
-  c.strokeStyle = INK; c.lineWidth = 3.4; c.beginPath(); c.moveTo(20, 40); c.quadraticCurveTo(14.6, 46, 15.6, 54); c.stroke();
-  c.strokeStyle = b[1]; c.lineWidth = 1.8; c.stroke();
-  inked(function () { c.beginPath(); c.ellipse(15.4, 56.4, 2.6, 3.6, 0.2, 0, 6.2832); }, b[2], 0.9);
+  c.strokeStyle = INK; c.lineWidth = 3.6; c.beginPath(); c.moveTo(20, 40); c.quadraticCurveTo(14.6, 46, 15.6, 54); c.stroke();
+  c.strokeStyle = b[1]; c.lineWidth = 2; c.stroke();
+  c.strokeStyle = deep; c.lineWidth = 0.9; c.beginPath();
+  for (var tq = -2; tq <= 2; tq++) { c.moveTo(15.4 + tq * 0.5, 53); c.quadraticCurveTo(15.4 + tq * 1.1, 57, 15 + tq * 1.6, 61); }
+  c.stroke();
   /* the body with its shaggy skirt, as one shape: the back from the rump up
      over the hump to the neck, the skirt's locks hanging under the belly */
   var BACK = [[24, 64], [18.4, 52], [19.6, 38], [27, 28.4], [40, 24.4], [52, 20], [62, 16.4], [71, 19.6], [78, 28], [86, 40], [90, 54], [88, 64]];
-  var skirt = [];
-  var LOCKS = [7.4, 9.6, 6.2, 10.4, 8, 11.2, 7, 9.8, 6.6, 10.6, 8.4, 9.2, 6.8];   // not one like the next
+  var LOCKS = [7.4, 9.6, 6.2, 10.4, 8, 11.2, 7, 9.8, 6.6, 10.6, 8.4, 9.2, 6.8], skirt = [];
   for (var i = 0; i <= 12; i++) { var x = 88 - i * 5.33; skirt.push([x - 1.4, 63.4 + LOCKS[i]]); skirt.push([x - 4, 63.6 + (i % 3) * 0.8]); }
   var body = function () {
     c.beginPath(); curve(BACK, false);
     for (var k = 0; k < skirt.length - 1; k += 2) { var tp = skirt[k], nt = skirt[k + 1]; c.quadraticCurveTo(tp[0] + 2.2, tp[1] - 2, tp[0], tp[1]); c.quadraticCurveTo(tp[0] - 0.6, tp[1] - 3.4, nt[0], nt[1]); }
     c.closePath();
   };
-  var bg = c.createLinearGradient(0, 16, 0, 72);
-  bg.addColorStop(0, light); bg.addColorStop(0.45, b[0]); bg.addColorStop(1, b[1]);
+  var bg = c.createLinearGradient(0, 16, 0, 74);
+  bg.addColorStop(0, light); bg.addColorStop(0.35, b[0]); bg.addColorStop(0.75, b[1]); bg.addColorStop(1, b[2]);
   c.fillStyle = bg; body(); c.fill();
   c.save(); body(); c.clip();
-  ptGlow(c, 54, 66, 34, 8, '60,24,8', 0.35);         // the shade under him
-  ptGlow(c, 44, 26, 18, 6, '255,236,210', 0.4);      // the light along his back
-  c.strokeStyle = 'rgba(60,26,8,.35)'; c.lineWidth = 0.9; c.beginPath();   // the long hair, falling down his side
-  for (var h = 0; h < 15; h++) { var hx = 24 + h * 4.4, hy = 26 + Math.abs(hx - 60) * 0.12 + (h % 2) * 3; c.moveTo(hx, hy + 6); c.quadraticCurveTo(hx - 1.4, hy + 20, hx - 0.4, hy + 36); }
-  c.stroke();
-  c.strokeStyle = 'rgba(255,226,186,.35)'; c.lineWidth = 0.7; c.beginPath();
-  for (h = 0; h < 12; h++) { hx = 27 + h * 5; hy = 24 + Math.abs(hx - 60) * 0.12; c.moveTo(hx, hy + 4); c.quadraticCurveTo(hx - 1, hy + 14, hx - 0.2, hy + 24); }
-  c.stroke();
+  /* the light from the sun on his back and shoulder, the round of his
+     side turning away from it into shade below; the hips in shade, and
+     the head's shadow on the shoulder */
+  ptGlow(c, 66, 22, 30, 12, SUN, 0.5);
+  ptGlow(c, 44, 26, 22, 7, SUN, 0.35);
+  var core = c.createLinearGradient(0, 40, 0, 76);
+  core.addColorStop(0, 'rgba(' + SHD + ',0)'); core.addColorStop(0.55, 'rgba(' + SHD + ',.28)'); core.addColorStop(1, 'rgba(' + SHD + ',.5)');
+  c.fillStyle = core; c.fillRect(14, 40, 80, 40);
+  ptGlow(c, 22, 46, 10, 20, SHD, 0.35);
+  ptGlow(c, 82, 44, 11, 16, SHD, 0.42);
+  /* the coat: the dark wool deep in it, the long guard hair over it in
+     locks, lit where the sun is on it */
+  strands(18, 90, 20, 64, 170, 13, 'rgb(' + SHD + ')', 0.9, 0.32, 11);
+  strands(18, 90, 34, 66, 70, 16, deep, 1.6, 0.35, 23);
+  strands(18, 90, 22, 62, 90, 14, b[1], 1.2, 0.55, 37);
+  strands(30, 88, 18, 44, 110, 11, 'rgb(' + SUN + ')', 0.6, 0.38, 41);
+  strands(20, 90, 44, 70, 60, 12, light, 0.7, 0.18, 53);
+  /* the light along the top of his back */
+  c.strokeStyle = 'rgba(' + SUN + ',.32)'; c.lineWidth = 2; c.save(); c.translate(0.6, 1.6); c.beginPath(); curve(BACK.slice(1, 9), false); c.stroke(); c.restore();
   c.restore();
   c.strokeStyle = INK; c.lineWidth = 1.3; body(); c.stroke();
+  /* the fringe of the coat: long hairs hanging past its edge over the legs */
+  c.lineWidth = 0.9;
+  [[deep, 0.7, 61], [b[1], 0.8, 67], [INK, 0.5, 71]].forEach(function (L) {
+    c.strokeStyle = L[0]; c.globalAlpha = L[1]; c.beginPath();
+    for (var q = 0; q < 30; q++) { var fx = 22 + ptH(q * 2.3 + L[2]) * 66, fy = 64 + ptH(q * 4.1 + L[2]) * 4, fl = 4 + ptH(q * 1.7 + L[2]) * 7;
+      c.moveTo(fx, fy); c.quadraticCurveTo(fx - 0.6, fy + fl * 0.6, fx - 1.2, fy + fl); }
+    c.stroke(); c.globalAlpha = 1;
+  });
   /* the head: a high dome over the brow, the cheek round */
   var HEAD = [[76, 26], [80, 12.6], [88.6, 9.4], [97, 13.4], [101.4, 22], [102.2, 32], [99.6, 42], [92, 47], [82.6, 45], [76.6, 37]];
   var head = function () { c.beginPath(); curve(HEAD, true); };
-  /* the tusks, from under the cheek, short and turned up */
-  var tusk = function (sx, sy, k) {
-    var P = [[sx, sy], [sx + 6 * k, sy + 6], [sx + 13 * k, sy + 4.6], [sx + 15.4 * k, sy - 2.6]];
+  /* a tusk: long, from under the cheek, curving forward and up, shaded
+     round, brown at its root, the lines of its growth across it */
+  var tusk = function (sx, sy, far) {
+    var P = [[sx, sy], [sx + 6, sy + 9.6], [sx + 17, sy + 9.4], [sx + 22, sy - 3.4]];
     var at = function (t) { var u = 1 - t; return [u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0], u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1]]; };
-    for (var pass = 0; pass < 2; pass++) for (var q = 0; q < 10; q++) {
-      var a = at(q / 10), bb = at((q + 1) / 10), w = 4.6 - 2.2 * (q + 0.5) / 10;
-      c.strokeStyle = pass ? TK : INK; c.lineWidth = pass ? w : w + 1.8;
-      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(bb[0], bb[1]); c.stroke();
+    var N = 16, q, a, bb, wq, base = far ? ptMix(TK, '#7a6248', 0.35) : TK;
+    for (var pass = 0; pass < 4; pass++) for (q = 0; q < N; q++) {
+      a = at(q / N); bb = at((q + 1) / N); wq = 5.2 - 3 * (q + 0.5) / N;
+      var col = pass === 0 ? INK : pass === 1 ? ptMix(base, '#9a7a52', 0.45) : pass === 2 ? (q < 2 ? ptMix(base, '#6a4a2a', 0.5 - q * 0.2) : base) : 'rgba(255,255,255,.75)';
+      var lwq = pass === 0 ? wq + 1.8 : pass === 1 ? wq : pass === 2 ? wq * 0.62 : wq * 0.2, oy = pass === 2 ? -wq * 0.16 : pass === 3 ? -wq * 0.3 : 0;
+      if (pass === 3 && (q < 3 || q > N - 3)) continue;
+      c.strokeStyle = col; c.lineWidth = lwq; c.beginPath(); c.moveTo(a[0], a[1] + oy); c.lineTo(bb[0], bb[1] + oy); c.stroke();
     }
-    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.8; c.beginPath(); var a0 = at(0.3); c.moveTo(a0[0], a0[1] - 1);
-    for (var t2 = 0.4; t2 <= 0.85; t2 += 0.09) { a0 = at(t2); c.lineTo(a0[0], a0[1] - 1.1); } c.stroke();
+    c.strokeStyle = 'rgba(120,90,50,.35)'; c.lineWidth = 0.4; c.beginPath();          // the lines of its growth
+    for (q = 2; q < N - 2; q += 2) { a = at(q / N); bb = at((q + 1) / N); var dx = bb[1] - a[1], dy = -(bb[0] - a[0]), L = Math.sqrt(dx * dx + dy * dy) || 1, hw = (5.2 - 3 * q / N) * 0.45;
+      c.moveTo(a[0] - dx / L * hw, a[1] - dy / L * hw); c.lineTo(a[0] + dx / L * hw, a[1] + dy / L * hw); }
+    c.stroke();
   };
-  tusk(92, 44.6, 1);                                    // the far one first, a little higher
-  inked(head, ptRound(c, 86, 22, 18, 20, [light, b[0], b[1]], 0.36, 0.42), 1.3);
-  c.save(); head(); c.clip(); ptGlow(c, 96, 40, 9, 7, '60,24,8', 0.25); c.restore();
-  /* the ear: small and round, pink inside */
-  inked(function () { c.beginPath(); c.ellipse(79.4, 30.4, 5, 6.4, -0.2, 0, 6.2832); }, ptRound(c, 79, 30, 5, 6.4, [b[0], b[1], b[2]], 0.4, 0.4), 1.1);
-  c.fillStyle = ptMix(b[0], '#f4a0a0', 0.6); c.beginPath(); c.ellipse(80, 31, 2.8, 4, -0.2, 0, 6.2832); c.fill();
+  tusk(91, 44, true);                                   // the far one first, a little higher and in shade
+  inked(head, ptRound(c, 92, 18, 18, 22, [light, b[0], b[1]], 0.3, 0.3), 1.3);
+  c.save(); head(); c.clip();
+  ptGlow(c, 94, 14, 9, 6, SUN, 0.5);                    // the dome lit
+  ptGlow(c, 86, 44, 16, 6, SHD, 0.4);                   // the jaw in shade
+  ptGlow(c, 79, 32, 6, 12, SHD, 0.35);                  // the head turning away behind the ear
+  ptGlow(c, 92, 30, 6.4, 4.4, SHD, 0.28);               // the hollow of the eye
+  strands(78, 102, 14, 44, 70, 5, 'rgb(' + SHD + ')', 0.55, 0.3, 61, -0.05);
+  strands(86, 102, 12, 36, 40, 4, 'rgb(' + SUN + ')', 0.45, 0.35, 67, -0.05);
+  c.restore();
+  /* the fur along his jaw, standing out of its edge */
+  c.strokeStyle = b[1]; c.lineWidth = 1; c.beginPath();
+  for (var jf = 0; jf < 9; jf++) { var ja = jf / 8, jx = 80 + ja * 16, jy = 44.6 + Math.sin(ja * 3.1) * 2.2; c.moveTo(jx, jy - 1); c.quadraticCurveTo(jx - 0.8, jy + 2, jx - 1.6, jy + 4 + (jf % 2) * 1.6); }
+  c.stroke();
+  /* the ear: small and round, pink inside, in shade */
+  inked(function () { c.beginPath(); c.ellipse(79.4, 30.4, 5, 6.4, -0.2, 0, 6.2832); }, ptRound(c, 80, 29, 5, 6.4, [b[0], b[1], b[2]], 0.45, 0.35), 1.1);
+  var eg = c.createRadialGradient(80.6, 31.6, 0.4, 80, 31, 4.2);
+  eg.addColorStop(0, ptMix(b[1], '#c86a6a', 0.55)); eg.addColorStop(1, ptMix(b[0], '#f4a0a0', 0.5));
+  c.fillStyle = eg; c.beginPath(); c.ellipse(80, 31, 2.8, 4, -0.2, 0, 6.2832); c.fill();
+  c.strokeStyle = ptLit(b[0], 0.1); c.lineWidth = 0.5; c.beginPath();
+  for (var ef = 0; ef < 6; ef++) { var ea = -1.9 + ef * 0.42, ex = 79.4 + Math.cos(ea) * 5, ey = 30.4 + Math.sin(ea) * 6.4; c.moveTo(ex, ey); c.lineTo(ex + Math.cos(ea) * 1.6, ey + Math.sin(ea) * 1.6); }
+  c.stroke();
   /* the eye: shut and smiling in his sleep, or open and glad */
   if (!awake) {
+    ptGlow(c, 92, 27.4, 5, 2.6, SHD, 0.25);              // the lid, heavy with sleep
     c.strokeStyle = INK; c.lineWidth = 1.3; c.beginPath(); c.moveTo(88.4, 28.4); c.quadraticCurveTo(91.8, 31.6, 95.2, 28.4); c.stroke();
     c.lineWidth = 0.8; c.beginPath(); [89.6, 91.8, 94].forEach(function (lx) { c.moveTo(lx, 30); c.lineTo(lx + 0.4, 31.8); }); c.stroke();
   } else {
     inked(function () { c.beginPath(); c.ellipse(92, 27.6, 3.8, 4.4, 0, 0, 6.2832); }, '#ffffff', 1);
-    c.fillStyle = o.iris || '#5a3418'; c.beginPath(); c.arc(93, 28, 2.6, 0, 6.2832); c.fill();
+    c.save(); c.beginPath(); c.ellipse(92, 27.6, 3.8, 4.4, 0, 0, 6.2832); c.clip();
+    ptGlow(c, 92, 24.4, 4.4, 2.4, '120,90,70', 0.35);    // the lid's shade on the white
+    var ig = c.createRadialGradient(92.6, 28.8, 0.3, 93, 28, 2.8);
+    ig.addColorStop(0, o.iris ? ptLit(o.iris, 0.3) : '#9a6a3a'); ig.addColorStop(1, o.iris || '#4a2a12');
+    c.fillStyle = ig; c.beginPath(); c.arc(93, 28, 2.6, 0, 6.2832); c.fill();
     c.fillStyle = '#140a06'; c.beginPath(); c.arc(93.2, 28.2, 1.4, 0, 6.2832); c.fill();
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(92.2, 27, 0.9, 0, 6.2832); c.fill();
+    c.beginPath(); c.arc(94, 29.2, 0.4, 0, 6.2832); c.fill();
     c.fillStyle = b[0]; c.beginPath(); c.ellipse(92, 33.6, 5, 2.4, 0, 0, 6.2832); c.fill();   // the cheek pushing up: it smiles
+    c.restore();
     c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(88.6, 31.4); c.quadraticCurveTo(92, 30.4, 95.4, 31.4); c.stroke();
   }
-  ptGlow(c, 94, 36, 3.6, 2.2, '240,110,110', 0.5);   // the rosy cheek
-  /* the trunk: hanging from the face and curled at its tip, asleep; awake,
-     lifted up in a glad curl */
+  ptGlow(c, 94, 36, 3.6, 2.2, '240,110,110', 0.45);    // the rosy cheek
+  /* the trunk, round: dark on its under side, lit on its top, ringed with
+     wrinkles; hanging and curled at its tip asleep, lifted in a curl awake */
   var T = awake ? [[99, 36], [105, 34], [109.6, 27], [110.6, 19], [107.6, 14.4], [104.2, 16.4], [105.6, 20]]
                 : [[99, 36], [102.4, 46], [103, 57], [101, 66], [97, 69.6], [94, 67.4], [95.6, 64.2]];
   var pts = [];
@@ -2626,32 +2697,40 @@ function paintMammothSide(c, S, o) {
   }
   pts.push(T[T.length - 1]);
   var tw = function (j) { return 9.6 - 5.4 * j / (pts.length - 1); };
-  for (var pass = 0; pass < 3; pass++) for (i = 0; i < pts.length - 1; i++) {
-    if (pass === 2 && (i < 3 || i > pts.length - 9)) continue;
-    c.strokeStyle = pass === 0 ? INK : pass === 1 ? b[0] : light;
-    c.lineWidth = pass === 0 ? tw(i) + 2 : pass === 1 ? tw(i) : tw(i) * 0.3;
-    var ox = pass === 2 ? -tw(i) * 0.2 : 0;
-    c.beginPath(); c.moveTo(pts[i][0] + ox, pts[i][1]); c.lineTo(pts[i + 1][0] + ox, pts[i + 1][1]); c.stroke();
+  var norm = function (j) { var A = pts[Math.max(0, j - 1)], B = pts[Math.min(pts.length - 1, j + 1)], dx = B[1] - A[1], dy = -(B[0] - A[0]), L = Math.sqrt(dx * dx + dy * dy) || 1; return [dx / L, dy / L]; };
+  for (var pass = 0; pass < 4; pass++) for (i = 0; i < pts.length - 1; i++) {
+    var nn = norm(i), off = pass === 2 ? 0.22 : pass === 3 ? 0.34 : 0, sgn = nn[0] > 0 ? 1 : -1;   // the lit side is toward the sun, up and right
+    var ox = -nn[0] * sgn * tw(i) * off, oy = -nn[1] * sgn * tw(i) * off;
+    if (pass === 3 && (i < 2 || i > pts.length - 8)) continue;
+    c.strokeStyle = pass === 0 ? INK : pass === 1 ? ptLit(b[1], -0.08) : pass === 2 ? b[0] : 'rgba(' + SUN + ',.7)';
+    c.lineWidth = pass === 0 ? tw(i) + 2 : pass === 1 ? tw(i) : pass === 2 ? tw(i) * 0.62 : tw(i) * 0.2;
+    c.beginPath(); c.moveTo(pts[i][0] + ox, pts[i][1] + oy); c.lineTo(pts[i + 1][0] + ox, pts[i + 1][1] + oy); c.stroke();
   }
-  c.strokeStyle = 'rgba(70,30,10,.5)'; c.lineWidth = 0.7; c.beginPath();          // the creases across it
-  for (i = 4; i < Math.min(pts.length - 6, 26); i += 4) { var A = pts[i], B = pts[i + 1], dx = B[1] - A[1], dy = -(B[0] - A[0]), L = Math.sqrt(dx * dx + dy * dy) || 1, hw = tw(i) * 0.42;
-    c.moveTo(A[0] - dx / L * hw, A[1] - dy / L * hw); c.quadraticCurveTo(A[0] + (B[0] - A[0]) * 0.8, A[1] + (B[1] - A[1]) * 0.8, A[0] + dx / L * hw, A[1] + dy / L * hw); }
-  c.stroke();
+  c.lineWidth = 0.6;                                     // the rings of wrinkles, a light line between each
+  for (i = 3; i < pts.length - 5; i += 2) {
+    var A = pts[i], nm = norm(i), hw = tw(i) * 0.46;
+    c.strokeStyle = 'rgba(60,24,6,.5)'; c.beginPath(); c.moveTo(A[0] - nm[0] * hw, A[1] - nm[1] * hw); c.quadraticCurveTo(A[0] + (pts[i + 1][0] - A[0]) * 0.7, A[1] + (pts[i + 1][1] - A[1]) * 0.7, A[0] + nm[0] * hw, A[1] + nm[1] * hw); c.stroke();
+  }
+  var tip = pts[pts.length - 1];                         // the finger at its tip, and its opening
+  c.fillStyle = INK; c.beginPath(); c.ellipse(tip[0], tip[1], 1.1, 0.8, 0.4, 0, 6.2832); c.fill();
   /* the mouth under the trunk's root: a smile */
   c.strokeStyle = INK; c.lineWidth = 1; c.beginPath();
   if (awake) { c.moveTo(91, 41); c.quadraticCurveTo(94.6, 45.4, 98, 41.4); c.stroke(); c.fillStyle = '#ec8a8e'; c.beginPath(); c.ellipse(94.6, 43, 2, 1.1, 0, 0, 6.2832); c.fill(); }
   else { c.moveTo(91.6, 41.6); c.quadraticCurveTo(94.4, 43.6, 97.4, 41.8); c.stroke(); }
   /* the near tusk, over the trunk */
-  tusk(95, 45.6, 1);
-  /* the shock of hair on his crown: locks falling forward over the brow */
+  tusk(94, 45.4, false);
+  /* the shock of hair on his crown: locks falling forward over the brow,
+     lit on top, darker at their ends, a strand line down each */
   var HAIR = [[75.6, 24], [77.4, 12.6], [86, 6.4], [96, 8.6], [101.8, 15.4], [103.4, 22.6], [99.6, 19.6], [98.6, 24.6], [95, 19.4], [92.6, 24.2], [89.4, 18.6], [86.2, 22.8], [83.6, 18.4], [80.4, 23.4], [79, 19.4]];
   var hair = function () { c.beginPath(); c.moveTo(HAIR[0][0], HAIR[0][1]); for (var q = 1; q < HAIR.length; q++) { var pv = HAIR[q - 1], cu = HAIR[q]; c.quadraticCurveTo((pv[0] + cu[0]) / 2 + (q > 4 ? 0.6 : -0.6), (pv[1] + cu[1]) / 2 + (q > 4 ? 0.8 : -1.2), cu[0], cu[1]); } c.closePath(); };
-  inked(hair, ptRound(c, 84, 12, 18, 12, [ptLit(b[0], 0.05), b[1], ptLit(b[1], -0.12)], 0.3, 0.4), 1.2);
+  c.fillStyle = 'rgba(' + SHD + ',.3)'; c.save(); c.translate(0.4, 1.6); hair(); c.fill(); c.restore();   // its shade on the brow
+  inked(hair, ptRound(c, 90, 10, 18, 14, [ptLit(b[0], 0.08), b[1], ptLit(b[1], -0.18)], 0.3, 0.3), 1.2);
   c.save(); hair(); c.clip();
-  c.strokeStyle = 'rgba(52,20,4,.4)'; c.lineWidth = 0.7; c.beginPath();
-  for (var w2 = 0; w2 < 8; w2++) { var wx = 79 + w2 * 3; c.moveTo(wx - 3, 9 + Math.abs(wx - 88) * 0.2); c.quadraticCurveTo(wx + 1, 14, wx + 2.4, 22); }
-  c.stroke();
-  ptGlow(c, 84, 9, 8, 4, '255,236,206', 0.45);
+  ptGlow(c, 92, 8, 10, 4, SUN, 0.55);
+  var hd = c.createLinearGradient(0, 14, 0, 25); hd.addColorStop(0, 'rgba(' + SHD + ',0)'); hd.addColorStop(1, 'rgba(' + SHD + ',.4)');
+  c.fillStyle = hd; c.fillRect(74, 14, 32, 12);
+  strands(77, 103, 6, 16, 50, 9, 'rgb(' + SHD + ')', 0.6, 0.4, 81, 0.3);
+  strands(80, 103, 6, 12, 30, 7, 'rgb(' + SUN + ')', 0.5, 0.45, 87, 0.3);
   c.restore();
   c.strokeStyle = INK; c.lineWidth = 2.2; c.beginPath(); c.moveTo(85, 6.8); c.bezierCurveTo(84.4, 3.4, 87.4, 1.6, 89, 3.2); c.stroke();   // a loose hair up off the top
   c.strokeStyle = b[1]; c.lineWidth = 1; c.stroke();
