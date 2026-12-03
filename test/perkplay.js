@@ -69,17 +69,30 @@ function CDP(url) {
 /* ---------------------------------------------------------- the watcher
    Installed in the page once; reset at the start of every ride. It reads
    the world after each frame and counts only what the game itself did. */
-var WATCH = "(function(){if(window.__pw)return;var S,seen,got,last,old,free=0,PR=Game._consts().PR;" +
+var WATCH = "(function(){if(window.__pw)return;var S,seen,got,last,old,cur,free=0,PR=Game._consts().PR;" +
   "window.__pwReset=function(){S={frames:0,dist:0,start:null,catches:0,far:0,farMax:0,fish:0,gold:0,gates:0,gateCoins:[],gateW:[],rampW:[]," +
-  " air:[],bogF:0,bogRatio:0,closes:0,saved:0,seeing:0,shrugs:0,clockGain:[],spd:[],turns:[],turnT:null,crashes:0,drifts:0};" +
-  " seen=new WeakSet();got=new WeakSet();last=null;old=Game.debug();};window.__pwReset();" +
-  "window.__pwGet=function(){return S;};" +
-  "function tick(){var W=Game.debug();" +
+  " air:[],bogF:0,bogRatio:0,closes:0,saved:0,seeing:0,shrugs:0,clockGain:[],spd:[],turns:[],turnT:null,crashes:0,drifts:0," +
+  /* the 1.3.4 and 1.3.8 perks: the dragon's flights, the avalanche's gain, finds, spans, glides, geysers, boulders */
+  " rows:0,spanK:[],gUpMax:-1,gDownMin:2,soars:0,soarExp:0,soarCrash:0,finds:0,found:0,crevs:0,spanW:[],spansX:0,glides:0,geysers:0,gF:0,gUpF:0,throws:0,tramples:0,trampleFish:[],crashBy:{},av:[]};" +
+  " seen=new WeakSet();got=new WeakSet();last=null;cur=null;old=Game.debug();window.__pwSnap='';};window.__pwReset();" +
+  "window.__pwGet=function(){S.soarExpNow=S.soarExp+(cur?Math.floor(cur.maxD/8000):0);return S;};" +
+  "function snap(k){if(!window.__pwSnap)window.__pwSnap=k;}" +
+  "function tick(){if(window.__pwOff){if(last)last.crashed=1;requestAnimationFrame(tick);return;}var W=Game.debug(),nb=0;" +
+  /* a staged moment holds him on one line (the hill itself is never moved) */
+  " if(W&&window.__pinX!==undefined&&W.state==='run'){W.px=window.__pinX;W.vx=0;}" +
   " if(W&&W!==old&&W.state==='run'&&Game.isRunning()){" +
+  "  if(!cur||cur.W!==W){if(cur)S.soarExp+=Math.floor(cur.maxD/8000);cur={W:W,maxD:0};}cur.maxD=Math.max(cur.maxD,W.dist);" +
   "  if(!S.start)S.start={shield:W.shield,combo:W.combo};S.frames++;if(Game._seeing())S.seeing++;" +
+  "  for(var r=0;r<W.rows.length;r++)if(!seen.has(W.rows[r])){seen.add(W.rows[r]);S.rows++;}" +
   "  for(var i=0;i<W.objects.length;i++){var o=W.objects[i];" +
-  "   if(!seen.has(o)){seen.add(o);if(o.t==='fish')S.fish++;if(o.t==='gold')S.gold++;" +
-  "    if(o.t==='gate')S.gateW.push(o.w);if(o.t==='ramp')S.rampW.push(o.w);if(o.t==='drift')S.drifts++;}" +
+  "   if(!seen.has(o)){seen.add(o);if(o.t==='fish')S.fish++;if(o.t==='gold')S.gold++;if(o.bonus)nb++;" +
+  "    if(o.t==='gate')S.gateW.push(o.w);if(o.t==='ramp')S.rampW.push(o.w);if(o.t==='drift')S.drifts++;" +
+  "    if(o.t==='find')S.finds++;if(o.t==='geyser')S.geysers++;if(o.t==='crevasse'){S.crevs++;if(o.bw){S.spanW.push(o.bw);" +
+  /* the span against what anyone would get over that opening: max(64, 0.7 of it) */
+  "     for(var r2=0;r2<W.rows.length;r2++)if(Math.abs(W.rows[r2].d-o.d)<0.5){S.spanK.push(o.bw/Math.max(64,W.rows[r2].gapW*0.7));break;}}}}" +
+  "   if(o.t==='geyser'&&o.d>W.dist-40&&o.d<W.dist+700){S.gF++;var gp=((W.dist*0.18+o.d*0.7)%170)/170;" +
+  /* how far through its turn a geyser was still seen up, and how early seen down */
+  "    if(Game._geyserUp(o)){S.gUpF++;if(gp>S.gUpMax)S.gUpMax=gp;}else if(gp<S.gDownMin)S.gDownMin=gp;}" +
   "   if((o.t==='fish'||o.t==='gold')&&o.got&&!got.has(o)){got.add(o);S.catches++;" +
   "    var q=Math.max(Math.abs(o.x-W.px),Math.abs(o.d-W.dist))/(o.r+PR);if(q>1.05)S.far++;if(q>S.farMax)S.farMax=q;}}" +
   "  if(last&&last.W===W){var adv=W.dist-last.dist;if(adv>0&&adv<60)S.dist+=adv;" +
@@ -90,11 +103,24 @@ var WATCH = "(function(){if(window.__pw)return;var S,seen,got,last,old,free=0,PR
   "   if(W.saved>last.saved)S.saved+=W.saved-last.saved;" +
   "   if(last.ck>0&&!W.comboKeep&&W.combo>0&&W.combo>=last.combo)S.shrugs++;" +
   "   if(W.clocks>last.clocks)S.clockGain.push(W.timeT-last.timeT+1);" +
+  "   if(W.soars>last.soars){S.soars+=W.soars-last.soars;snap('soar');}" +
+  "   if((W.finds||0)>last.finds){S.found++;snap('find');}" +
+  "   if((W.spans||0)>last.spans){S.spansX++;snap('span');}" +
+  "   if((W.glides||0)>last.glides){S.glides++;snap('glide');}" +
+  "   if((W.geyserThrows||0)>last.gt){S.throws++;snap('geyser');}" +
+  "   if((W.tramples||0)>last.tr){S.tramples++;S.trampleFish.push(nb);snap('smash');}" +
+  /* how much the avalanche gains on him for every unit he rides, once it is near its full pace
+     (past 1125 m; not off the ceiling, not in deep snow, not a ring's push) */
+  "   if(W.mode==='avalanche'&&W.dist>=9000&&!W.bog&&!last.bog&&W.avGap<999&&last.avGap<999&&adv>0&&adv<60){var dl=W.avGap-last.avGap;if(Math.abs(dl)<3)S.av.push(dl/adv);}" +
   /* how many frames from a tap until he is actually sliding the new way */
   "   if(W.dir!==last.dir)S.turnT={dir:W.dir,f:0};else if(S.turnT){S.turnT.f++;if(W.vx*S.turnT.dir>=0.5*0.82*W.speed){S.turns.push(S.turnT.f);S.turnT=null;}else if(S.turnT.f>60)S.turnT=null;}" +
   "   if(S.frames%30===0)S.spd.push([Math.round(W.dist),+W.speed.toFixed(3)]);}" +
-  "  last={W:W,dist:W.dist,gates:W.gates,coins:W.coins,closes:W.closes,jumps:W.jumps,saved:W.saved,ck:W.comboKeep,combo:W.combo,clocks:W.clocks,timeT:W.timeT,dir:W.dir};" +
-  " }else if(W&&last&&last.W===W&&W.state==='crash'&&!last.crashed){S.crashes++;last.crashed=1;}" +
+  "  last={W:W,dist:W.dist,gates:W.gates,coins:W.coins,closes:W.closes,jumps:W.jumps,saved:W.saved,ck:W.comboKeep,combo:W.combo,clocks:W.clocks,timeT:W.timeT,dir:W.dir," +
+  "   soars:W.soars,soarT:W.soarT,finds:W.finds||0,spans:W.spans||0,glides:W.glides||0,gt:W.geyserThrows||0,tr:W.tramples||0,bog:W.bog,avGap:W.avGap};" +
+  " }else if(W&&last&&last.W===W&&W.state==='crash'&&!last.crashed){S.crashes++;last.crashed=1;" +
+  /* what stopped him: a hole has no radius; anything else is found where it stood */
+  "  var ca=W.crashAt,ty='other';if(ca){if(ca.r===undefined)ty='crevasse';else for(var j=0;j<W.objects.length;j++)if(W.objects[j].x===ca.x&&W.objects[j].d===ca.d){ty=W.objects[j].t;break;}}" +
+  "  S.crashBy[ty]=(S.crashBy[ty]||0)+1;if(last.soarT>0)S.soarCrash++;}" +
   " requestAnimationFrame(tick);}window.__pw=1;requestAnimationFrame(tick);})();1";
 
 /* the same prediction playtest.js taps by */
@@ -178,15 +204,40 @@ async function main() {
     if (on !== id) throw new Error('the Market did not put ' + id + ' on (' + on + ')');
     await toTitle();
   }
-  async function steer(ms) {
+  /* each perk's moment (a flight, a glide, a broken boulder...) is
+     photographed the first time it happens in a ride */
+  var snapped = {};
+  async function steer(ms, tag) {
     var t0 = Date.now();
     while (Date.now() - t0 < ms) {
       var want = await ev(WANT_TAP);
       if (want < 0) return false;
       if (want) await tapAt(W_ / 2, Math.round(H_ * 0.35));
+      if (tag) {
+        var k = await ev("(function(){var k=window.__pwSnap;window.__pwSnap='';return k;})()");
+        if (k && !snapped[tag + k]) { snapped[tag + k] = 1; await sleep(140); await shot(tag + '-' + k); }
+      }
       await sleep(30);
     }
     return true;
+  }
+  /* A run left from the pause menu waits on the title to be carried on,
+     and the Market stays shut until it is over; so every ride ends the
+     run as a player's does, in a crash: a pine put straight ahead (the
+     watcher is off for it, so it is not counted against anyone). */
+  async function endRun() {
+    await ev("window.__pwOff=1;1");
+    /* in Time Rush and Avalanche a crash does not end the run: pines are
+       put in his way until the clock or the snow does */
+    for (var k = 0; k < 600; k++) {
+      if (await visible('#screen-over') || await visible('#screen-revive')) break;
+      await ev("(function(){var W=Game.debug();if(!W||!Game.isRunning()||W.state!=='run')return 0;" +
+        "W.objects=W.objects.filter(function(o){return !o.endTree||o.d>W.dist-40;});" +
+        "if(W.dist>W.airTo){W.invuln=0;W.grace=0;W.shield=0;W.rushT=0;" +
+        "if(!W.objects.some(function(o){return o.endTree;}))W.objects.push({t:'tree',x:W.px+W.vx*8,d:W.dist+50,r:30,rot:0,pts:[1,1,1,1,1,1,1,1,1],endTree:1});}return 1;})()");
+      await sleep(150);
+    }
+    await ev("window.__pwOff=0;1");
   }
   /* ride for `ms`, from a button on the title (or More modes), starting
      again whenever the hill ends the run; `setup` runs once a run is up */
@@ -202,12 +253,12 @@ async function main() {
       if (how.setup) await ev(how.setup);
       if (first) { await sleep(700); await shot(tag + '-start'); first = false; }
       var left = ms - (Date.now() - t0);
-      if (shots < 1 && left > 8000) { await steer(8000); await shot(tag + '-ride'); shots++; left -= 8000; }
-      await steer(Math.max(0, left));
+      if (shots < 1 && left > 8000) { await steer(8000, tag); await shot(tag + '-ride'); shots++; left -= 8000; }
+      await steer(Math.max(0, left), tag);
     }
-    await ev("Game.debug()&&Game.debug().state==='run'&&Game.stop&&0;1");
     var S = await ev("__pwGet()");
     S.km = S.dist / 8000;
+    await endRun();
     return S;
   }
 
@@ -230,8 +281,13 @@ async function main() {
   var base = await ride('snowcap', RUN_MS);
   info(head(base) + '; fish ' + f1(per(base, base.fish)) + '/km, gold ' + f1(per(base, base.gold)) + '/km, close calls ' +
        f1(per(base, base.closes)) + '/km, gates ' + base.gateW.length + ', ramps ' + base.rampW.length + ', deep snow ' + base.bogF + ' frames');
+  info('finds ' + base.finds + ', crevasses ' + base.crevs + ' (' + base.spanW.length + ' with a span), geysers ' + base.geysers +
+       ', boulders broken ' + base.tramples + ', stopped by ' + JSON.stringify(base.crashBy));
   ok(base.start && base.start.shield === 0 && base.start.combo === 0 && base.far === 0, 'no bubble, no combo, no catch beyond his reach (' + JSON.stringify(base.start) + ', ' + base.far + ' far, furthest ' + f1(base.farMax) + 'x)');
-  var baseGlacier = null, baseRush = null, baseDaily = null;
+  console.log('\nsnowcap — the same, three times as long, for what is rare on a hill');
+  var baseLong = await ride('snowcap-long', RUN_MS * 3);
+  info(head(baseLong) + '; gold ' + baseLong.gold + ' in ' + baseLong.rows + ' rows, finds ' + baseLong.finds + ', spans ' + baseLong.spanW.length + ', geysers ' + baseLong.geysers);
+  var baseGlacier = null, baseRush = null, baseDaily = null, baseAv = null;
 
   function speedAgainst(S) {                       // his pace over Snowcap's at the same distance
     var r = []; S.spd.forEach(function (p) {
@@ -254,8 +310,10 @@ async function main() {
     await waitFor('#screen-over', 8000); await sleep(500);
     await shot(id + '-daily-results');
     var o = await ev("({fish:JSON.parse(localStorage.getItem('icedash-save-v1')).fish,stars:(JSON.parse(localStorage.getItem('icedash-save-v1')).daily||{}).stars||0," +
-                     "detail:document.getElementById('over-earned').textContent})");
-    o.gain = o.fish - f0;
+                     "detail:document.getElementById('over-earned').textContent," +
+    /* what else the run paid on the same screen (a new story in the album, a task done) */
+                     "others:[].reduce.call(document.querySelectorAll('#over-won .won-row'),function(a,e){var m=e.textContent.match(/\\+\\s*(\\d+)/);return a+(m?+m[1]:0);},0)})");
+    o.gain = o.fish - f0 - o.others;
     return o;
   }
 
@@ -263,8 +321,11 @@ async function main() {
     var id = ids[n], sk = SKIN_BY_ID[id], P = sk.perk;
     console.log('\n' + id + ' — ' + sk.perkText);
     await wear(id);
-    var S = await ride(id, RUN_MS);
-    info(head(S));
+    var S = await ride(id, RUN_MS * (P.findRate || P.goldRate ? 3 : 1));
+    for (var again = 0; P.spanWide && !S.spanK.length && again < 3; again++) {      // half the crevasses have a span: ride on till he meets one
+      var S2 = await ride(id + '-more' + again, RUN_MS); S2.spanK.forEach(function (k) { S.spanK.push(k); }); S2.spanW.forEach(function (k) { S.spanW.push(k); }); S.spansX += S2.spansX;
+    }
+    info(head(S) + ', stopped by ' + JSON.stringify(S.crashBy));
     var any = false;
     if (P.startShield) {
       any = true;
@@ -280,8 +341,9 @@ async function main() {
       ok(S.shrugs > 0, 'missed fish shrugged off without losing the run of catches: ' + S.shrugs + ' time(s)');
     }
     if (P.goldRate) {
-      any = true; var g = per(S, S.gold), gb = per(base, base.gold);
-      ok(g >= gb * 1.4, 'golden fish on the hill: ' + f1(g) + '/km against Snowcap\'s ' + f1(gb) + '/km');
+      any = true; var g = S.gold / Math.max(1, S.rows), gb = baseLong.gold / Math.max(1, baseLong.rows);
+      ok(S.gold > 0 && g >= gb * 1.8, 'golden fish: one in ' + Math.round(1 / Math.max(g, 1e-9)) + ' rows for him, one in ' +
+         Math.round(1 / Math.max(gb, 1e-9)) + ' for Snowcap (' + S.gold + ' in ' + S.rows + ' rows, ' + baseLong.gold + ' in ' + baseLong.rows + ')');
     }
     if (P.shoal) {
       any = true; var fi = per(S, S.fish), fb = per(base, base.fish);
@@ -301,7 +363,8 @@ async function main() {
     if (P.closeBonus) {
       any = true; var c = per(S, S.closes), cb = per(base, base.closes);
       if (!S.closes && !base.closes) info('--  no close calls for either: this rider keeps to the middle of every opening (perks.js proves the perk)');
-      else ok(c >= cb * 1.2 && S.closes > 0, 'close calls: ' + f1(c) + '/km against Snowcap\'s ' + f1(cb) + '/km');
+      else if (!S.closes) info('--  no close call for her in this ride (Snowcap ' + base.closes + '); staged below');
+      else ok(c >= cb * 1.2, 'close calls: ' + f1(c) + '/km against Snowcap\'s ' + f1(cb) + '/km');
     }
     if (P.foresight) {
       any = true;
@@ -335,8 +398,8 @@ async function main() {
     }
     if (P.clockGain) {
       any = true;
-      if (!baseRush) { await wear('snowcap'); baseRush = await ride('snowcap-rush', 25000, { modes: '#btn-rush' }); await wear(id); }
-      var R = await ride(id + '-rush', 25000, { modes: '#btn-rush' });
+      if (!baseRush) { await wear('snowcap'); baseRush = await ride('snowcap-rush', 40000, { modes: '#btn-rush' }); await wear(id); }
+      var R = await ride(id + '-rush', 40000, { modes: '#btn-rush' });
       ok(R.clockGain.length > 0 && mean(R.clockGain) > mean(baseRush.clockGain) + 40,
          'in Time Rush a time bubble gives ' + f1(mean(R.clockGain) / 60) + ' s (Snowcap ' + f1(mean(baseRush.clockGain) / 60) + ' s, ' + R.clockGain.length + ' caught)');
     }
@@ -345,11 +408,147 @@ async function main() {
       if (!baseDaily) baseDaily = await daily('snowcap');
       var D = await daily(id);
       ok(D.gain - baseDaily.gain === 25 * D.stars && D.stars > 0 && D.detail.indexOf(String(25 * D.stars)) >= 0,
-         'the Daily Line\'s ' + D.stars + ' star(s) pay ' + D.gain + ' fish, Snowcap ' + baseDaily.gain + ', and the results say so ("' + D.detail + '")');
+         'the Daily Line\'s ' + D.stars + ' star(s) pay ' + D.gain + ' fish, Snowcap ' + baseDaily.gain + ', and the results say so ("' + D.detail + '")' +
+         (D.others || baseDaily.others ? ' (besides ' + D.others + ' and ' + baseDaily.others + ' for a story or a task on the same screen)' : ''));
+    }
+    if (P.soar) {
+      any = true;
+      ok(S.soars > 0 && S.soars <= S.soarExpNow && S.soars >= Math.ceil(S.soarExpNow * 0.6),
+         'he took off ' + S.soars + ' time(s) in ' + f1(S.km) + ' km, at ' + S.soarExpNow + ' kilometre mark(s) (one in the air already is let pass)');
+      ok(S.soarCrash === 0, 'and nothing caught him in the air (' + S.soarCrash + ')');
+    }
+    if (P.avSlow) {
+      any = true;
+      if (!baseAv) { await wear('snowcap'); baseAv = await ride('snowcap-avalanche', RUN_MS * 2, { modes: '#btn-av' }); await wear(id); }
+      var A = await ride(id + '-avalanche', RUN_MS * 2, { modes: '#btn-av' });
+      var ga = -mean(A.av) * 1000, gab = -mean(baseAv.av) * 1000;
+      info('Avalanche: ' + head(A) + '; Snowcap ' + head(baseAv));
+      ok(A.av.length >= 120 && baseAv.av.length >= 120 && ga > 0 && ga < gab * 0.5,
+         'past 1125 m the snow gains ' + Math.round(ga) + ' m on him for every km he rides, ' + Math.round(gab) + ' m on Snowcap (' +
+         A.av.length + ' and ' + baseAv.av.length + ' frames at full pace)');
+    }
+    if (P.findRate) {
+      any = true;
+      /* one in 80 rows for anyone, one in 40 for her: too rare for three
+         minutes to weigh the two (perks.js does, over a long hill); here a
+         player's ride has to turn them up and let her break them open */
+      ok(S.finds > 0 && S.found > 0, 'ice cubes with something frozen inside: ' + S.finds + ' in ' + S.rows + ' rows for her, ' + S.found +
+         ' broken open (Snowcap ' + baseLong.finds + ' in ' + baseLong.rows + ' rows)');
+    }
+    if (P.geyserLong) {
+      any = true;
+      /* a geyser is up for the first part of its turn: 54 of 170 for anyone,
+         twice that for her. Seen in a ride: how late in its turn it was still up */
+      if (S.gUpMax < 0 || baseLong.gUpMax < 0) info('--  no geyser seen up in this ride (' + S.geysers + ' geysers, Snowcap ' + baseLong.geysers + '); staged below');
+      else ok(S.gUpMax > 0.45 && baseLong.gUpMax < 0.33, 'a geyser stayed up until ' + Math.round(S.gUpMax * 100) + '% of its turn for her, ' +
+         Math.round(baseLong.gUpMax * 100) + '% for Snowcap (' + S.geysers + ' and ' + baseLong.geysers + ' geysers)');
+      info('thrown by a geyser ' + S.throws + ' time(s), Snowcap ' + baseLong.throws + ' (this rider steers round them; the moment is staged below)');
+    }
+    if (P.glide) {
+      any = true;
+      ok(!S.crashBy.crevasse, 'never fell into a crevasse: ' + S.crevs + ' on his hill, ' + S.glides + ' glided over (Snowcap fell into ' +
+         (base.crashBy.crevasse || 0) + ' of ' + base.crevs + ')');
+    }
+    if (P.spanWide) {
+      any = true;
+      var allK = base.spanK.concat(baseLong.spanK);
+      function near(a, k) { return a.length && a.every(function (x) { return Math.abs(x - k) < 0.02; }); }
+      ok(near(S.spanK, 1.7) && near(allK, 1), 'every span of ice he met was 1.7 times what anyone gets over that opening (' +
+         S.spanK.map(function (k) { return k.toFixed(2); }).join(', ') + '; ' + S.spanW.map(function (w) { return Math.round(w); }).join(', ') +
+         ' wide); Snowcap\'s ' + allK.length + ' all 1.00; ' + S.spansX + ' crossed on them');
+    }
+    if (P.smash) {
+      any = true;
+      ok(!S.crashBy.rock, 'no boulder stopped him: ' + S.tramples + ' broken (Snowcap was stopped by ' + (base.crashBy.rock || 0) + ')');
+      if (S.tramples) ok(S.trampleFish.every(function (n) { return n >= 1; }), 'and every one threw out fish: ' + S.trampleFish.join(', '));
     }
     ok(any, 'its perk was looked for');
     seen++;
   }
+
+  /* ---- staged on the real page: the moments this rider seldom meets ----
+     The autopilot aims at every opening, so it hardly ever leaves a span,
+     runs into a boulder or brushes a geyser. Here, in a real Freeride on
+     the real page, the one thing is put on his line and he is held to it
+     (the rest of the hill just ahead is cleared); Snowcap meets the very
+     same moment. */
+  async function stage(id, tag, put) {
+    if (want.length && want.indexOf(id) < 0 && id !== 'snowcap') return null;
+    await wear(id); await toTitle(); await click('#btn-free', '#hud');
+    for (var k = 0; k < 40 && !(await ev("!!(Game.debug()&&Game.debug().state==='run')")); k++) await sleep(100);
+    await sleep(1500);
+    var READ = "(function(){var W=Game.debug();return {state:W.state,glides:W.glides||0,tr:W.tramples||0,gt:W.geyserThrows||0,closes:W.closes," +
+               "thrown:W.objects.filter(function(o){return o.bonus;}).length};})()";
+    var b = await ev("(function(){var W=Game.debug(),rel=Math.max(-50,Math.min(50,W.px-Game._chuteAt(W.dist)));" +
+      "window.__pinX=W.px;W.invuln=0;W.grace=0;" +
+      "W.objects=W.objects.filter(function(o){return o.d<W.dist-80||o.d>W.dist+1000;});" +
+      "var x0=W.px;" + put + ";return 1;})()");
+    var before = await ev(READ), r = before, shotTaken = false, t0 = Date.now();
+    while (Date.now() - t0 < 1600) {
+      r = await ev(READ);
+      if (!shotTaken && (r.glides > before.glides || r.tr > before.tr || r.gt > before.gt || r.closes > before.closes || r.state !== 'run')) {
+        await sleep(110); await shot('staged-' + tag); shotTaken = true;
+      }
+      if (r.state !== 'run') break;
+      await sleep(40);
+    }
+    if (!shotTaken) await shot('staged-' + tag);
+    await ev("delete window.__pinX;1");
+    await endRun();
+    return { alive: r.state === 'run', closes: r.closes - before.closes, glides: r.glides - before.glides, tr: r.tr - before.tr, gt: r.gt - before.gt, thrown: r.thrown - before.thrown };
+  }
+  var HOLE = "var d=W.dist+120;W.objects.push({t:'crevasse',x:Game._chuteAt(d),d:d,span:150,passed:false})";
+  var ROCK = "var d=W.dist+120;W.objects.push({t:'rock',x:x0,d:d,r:32,rot:1,pts:[0.9,1,0.95,1.05,0.9,1,1.1,0.95,1]})";
+  /* a geyser that, as he reaches it, is in the part of its turn that is
+     down for anyone else and still up for her (the phase goes by distance) */
+  var SPRING = "var d=0;for(var c=Math.round(W.dist)+140;c<W.dist+600&&!d;c++){var lo=(((c-45)*0.18+c*0.7)%170)/170,hi=(((c+45)*0.18+c*0.7)%170)/170;" +
+               "if(lo>0.36&&hi<0.6&&hi>lo)d=c;}W.objects.push({t:'geyser',x:x0,d:d,r:42,ph:0})";
+  var PRk = await ev("Game._consts().PR");
+  /* a boulder just off his line, a pass a little wider than a close call for anyone (18 off its edge) */
+  var BESIDE = "var d=W.dist+120,r=30;W.objects.push({t:'rock',x:x0+r*0.82+" + PRk + "*0.78+18,d:d,r:r,rot:0,pts:[1,1,1,1,1,1,1,1,1]})";
+  console.log('\nstaged on the real page');
+  var st;
+  if ((st = await stage('raven', 'raven-crevasse', HOLE))) {
+    var sts = await stage('snowcap', 'snowcap-crevasse', HOLE);
+    ok(st.alive && st.glides === 1 && !sts.alive, 'raven: a crevasse with no ramp and no span right in front of him — he glides over (' +
+       st.glides + '), Snowcap falls in');
+  }
+  if ((st = await stage('mammoth', 'mammoth-boulder', ROCK))) {
+    var stb = await stage('snowcap', 'snowcap-boulder', ROCK);
+    ok(st.alive && st.tr === 1 && !stb.alive, 'mammoth: a boulder straight in his way breaks under him; the same one stops Snowcap');
+    ok(st.thrown >= 1 && st.thrown <= 3, 'and it throws out fish: ' + st.thrown);
+  }
+  if ((st = await stage('leopard', 'leopard-close', BESIDE))) {
+    var stl = await stage('snowcap', 'snowcap-close', BESIDE);
+    ok(st.alive && st.closes === 1 && stl.alive && stl.closes === 0, 'leopard: a boulder passed a little wide is a close call for her (' + st.closes +
+       '), not for Snowcap (' + stl.closes + ')');
+  }
+  if ((st = await stage('monkey', 'monkey-geyser', SPRING))) {
+    var stg = await stage('snowcap', 'snowcap-geyser', SPRING);
+    ok(st.alive && st.gt === 1 && stg.alive && stg.gt === 0, 'monkey: a geyser just past its burst still throws her; Snowcap rides over it');
+  }
+
+  /* ---- a skin worn over a creature is only paint: the perk stays ---- */
+  console.log('\nskins — each worn over its creature, the perk the same');
+  await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.alts={own:" + JSON.stringify(ALT_SKINS.map(function (a) { return a.id; })) +
+           ",on:" + JSON.stringify(ALT_SKINS.reduce(function (m, a) { m[a.of] = a.id; return m; }, {})) + "};" +
+           "localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+  await cdp.send('Page.reload', {}, sid); await waitFor('#screen-title', 15000); await sleep(800); await ev(WATCH);
+  var altBad = [], altN = 0;
+  for (var an = 0; an < ALT_SKINS.length; an++) {
+    var AL = ALT_SKINS[an];
+    if (want.length && want.indexOf(AL.of) < 0) continue;
+    altN++;
+    await wear(AL.of); await toTitle(); await click('#btn-free', '#hud');
+    for (var k2 = 0; k2 < 40 && !(await ev("!!(Game.debug()&&Game.debug().state==='run')")); k2++) await sleep(100);
+    await sleep(600);
+    var got2 = await ev("({perk:JSON.stringify(Game._perk()),look:Game._look()})");
+    var wantP = JSON.stringify(SKIN_BY_ID[AL.of].perk || {});
+    if (got2.look !== AL.id || got2.perk !== wantP) altBad.push(AL.of + ' in ' + AL.id + ': ' + got2.look + ' ' + got2.perk);
+    if (an % 6 === 0) await shot('skin-' + AL.id);
+    await endRun();
+  }
+  ok(!altBad.length, 'every creature riding in its skin rides with its own perk' + (altBad.length ? ' — ' + altBad.join('; ') : ' (' + altN + ')'));
 
   console.log('\nscreenshots in ' + SHOTS);
   cdp.close(); proc.kill(); server.close();

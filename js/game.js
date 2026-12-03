@@ -14550,6 +14550,12 @@ var Game = (function () {
     _hud: function () { return hudLayout; },
     _turnRate: function () { return W ? turnRate() : TURN; },
     _seeing: function () { return !!(W && seeing()); },
+    /* for perkplay.js: whether a geyser is up right now (the monkey's
+       perk keeps it up longer), and the perk the engine is riding with
+       (a skin worn over a creature must leave it the creature's own) */
+    _geyserUp: function (o) { return !!(W && geyserUp(o)); },
+    _perk: function () { return perk(); },
+    _look: function () { return PLAYER_ALT; },
     _eye: function (e) { if (e !== undefined) EYE = e; return EYE; },
     _snow: function () { return W ? freerideSnow() : 0; },
     /* Exposed so a test can walk the whole crossfade: a field the blender
