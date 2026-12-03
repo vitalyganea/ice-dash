@@ -9342,14 +9342,15 @@ var Game = (function () {
      toenails just showing out of the hair, and a short tail with a tuft. */
   function mammothSkirt(cc, o) {
     /* the cartoon's coat (2 Dec 2026): longer, shaggier locks, swinging
-       wider as he walks */
+       wider as he walks; long and not so wide (3 Dec: "prea rotund"),
+       as a mammoth's long body is */
     var pts = [], N = 40, sway = o && !o.still ? (o.gait || 0) * 0.8 : 0;
     for (var i = 0; i < N; i++) {
       var a = i / N * 6.2832, sx = Math.sin(a), cy = -Math.cos(a);
-      var rx = 19.6 - Math.max(0, cy) * 2.6, ry = 25;
-      var lock = (i % 2 ? 2.8 : -0.8) + Math.sin(sway + i * 1.3) * 1.3 * Math.abs(sx);
-      var flank = Math.abs(sx) > 0.45 ? 2.4 : 0;
-      pts.push([sx * (rx + lock + flank), 5 + cy * (ry + lock * 0.5)]);
+      var rx = 16.2 - Math.max(0, cy) * 2.4, ry = 28.4;
+      var lock = (i % 2 ? 2.4 : -0.7) + Math.sin(sway + i * 1.3) * 1.1 * Math.abs(sx);
+      var flank = Math.abs(sx) > 0.45 ? 1.6 : 0;
+      pts.push([sx * (rx + lock + flank), 6 + cy * (ry + lock * 0.5)]);
     }
     smoothClosed(cc, pts);
   }
@@ -9362,11 +9363,11 @@ var Game = (function () {
       LEGS.push(runLegSpec(k, k * 10.6, 19, k * 12.4, 28.6 + 5.6 * eh, 7.6, 6, 0, false));
     });
     function body(cc) {
-      lump(cc, 0, 19, 14.4, 12, 0);                  // hips, lower than the shoulders
-      lump(cc, 0, 6, 16, 14, 0);                     // barrel
-      lump(cc, 0, -7, 17.2, 13.6, 0);                // the hump over the shoulders
-      lump(cc, 0, -19, 11.6, 8, 0);                  // the short neck
-      lump(cc, 0, -28, 11.8, 10.4, 0);               // the round head of a cartoon
+      lump(cc, 0, 21, 12.4, 12.6, 0);                // hips, lower than the shoulders
+      lump(cc, 0, 7, 13.6, 15, 0);                   // barrel, long
+      lump(cc, 0, -7, 14.6, 13.6, 0);                // the hump over the shoulders
+      lump(cc, 0, -19, 10.4, 8, 0);                  // the short neck
+      lump(cc, 0, -28, 10.8, 10.6, 0);               // the head of a cartoon
       lump(cc, 0, -35.8, 7.4, 5.8, 0);               // the brow, down to the trunk
     }
     function build(cc) { body(cc); mammothSkirt(cc, o); }
@@ -9381,10 +9382,10 @@ var Game = (function () {
     oneSilhouette(c, S, build, bg);
     c.save();
     c.beginPath(); build(c); c.clip();
-    sphere(c, 0, -8, 16, 13, 0, 0.85);               // the hump, the highest point of him
+    sphere(c, 0, -8, 14, 13, 0, 0.85);               // the hump, the highest point of him
     softPatch(c, 0, -18.6, 9, 3, 'rgba(26,12,4,.35)');   // the dip behind the skull
-    sphere(c, 0, 18, 13, 11, 0, 0.45);
-    sphere(c, 0, -28, 11.4, 10, 0, 0.95);            // the head
+    sphere(c, 0, 19, 11.6, 12, 0, 0.45);
+    sphere(c, 0, -28, 10.4, 10.2, 0, 0.95);          // the head
     LEGS.forEach(function (L) { pocket(c, L.sx, L.sy, 8, 'rgba(30,16,8,.22)'); });
     innerShade(c, build, 'rgba(26,12,4,.6)', 5);
     /* the pale underwool along the spine, and on the crown its tuft */

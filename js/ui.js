@@ -3351,11 +3351,11 @@
     var cx, base, bh0, hz, sunX;
     if (up) {
       base = B.t - 12; hz = Math.round(base * 0.62);
-      bh0 = Math.max(40, Math.min(base - 22, W * 0.56));
-      cx = W * 0.46; sunX = W * 0.84;
+      bh0 = Math.max(40, Math.min(base - 22, W * 0.5));
+      cx = W * 0.42; sunX = W * 0.86;
     } else {
       hz = Math.round(H * 0.5); base = Math.min(H * 0.88, H - 76);   // clear of Back, low on the left
-      bh0 = Math.max(40, Math.min(H * 0.6, base - 24, (B.l - 16) / 0.92));
+      bh0 = Math.max(40, Math.min(H * 0.6, base - 24, (B.l - 16) / 1.3));
       cx = B.l / 2; sunX = B.r + (W - B.r) / 2;
     }
     /* the sky at sunrise, a few stars still out high up */
@@ -3408,7 +3408,9 @@
       c.beginPath(); c.moveTo(dxr, dyr); c.quadraticCurveTo(dxr + dlr * 0.5, dyr - 3, dxr + dlr, dyr); c.stroke();
     }
     /* the block, sinking and rounding as it melts */
-    var bh = bh0 * (1 - 0.12 * p), bw = bh0 * 0.92 * (1 - 0.05 * p), bx = cx - bw / 2, by = base - bh;
+    /* wider than tall: he stands in it whole, seen from the side (the
+       owner, 3 Dec 2026: his bust in the ice looked strange) */
+    var bh = bh0 * (1 - 0.12 * p), bw = bh0 * 1.3 * (1 - 0.05 * p), bx = cx - bw / 2, by = base - bh;
     var rad = Math.min(bw, bh) * (0.07 + 0.2 * p);
     var pr = bw * (0.46 + 0.5 * p);
     c.fillStyle = 'rgba(60,96,150,.18)'; c.beginPath(); c.ellipse(cx + bw * 0.08, base + 2, bw * 0.62, bw * 0.08, 0, 0, 6.2832); c.fill();   // its shade on the snow
@@ -3416,7 +3418,14 @@
     pd.addColorStop(0, 'rgba(120,180,232,.75)'); pd.addColorStop(1, 'rgba(176,214,244,.7)');
     c.fillStyle = pd; c.beginPath(); c.ellipse(cx + bw * 0.04, base, pr, pr * 0.15, 0, 0, 6.2832); c.fill();
     c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(cx + bw * 0.04, base, pr * 0.8, pr * 0.1, 0, Math.PI * 1.05, Math.PI * 1.6); c.stroke();
-    var MS = SKIN_BY_ID.mammoth, pk = bw * 0.9 / 100;
+    var MS = SKIN_BY_ID.mammoth, mk = Math.min(bw * 0.86 / 120, bh * 0.86 / 90);
+    /* him, whole, his feet on the floor of the ice (or the snow) */
+    function mammoth(awake) {
+      if (!MS || typeof paintMammothSide !== 'function') return;
+      c.save(); c.translate(cx - 60 * mk, base - 3 - 86 * mk); c.scale(mk, mk);
+      paintMammothSide(c, MS, { awake: awake });
+      c.restore();
+    }
     function block() {
       var wob = p * bw * 0.03;                        // the top melting into soft lumps
       c.beginPath(); c.moveTo(bx + rad, by + wob);
@@ -3434,12 +3443,7 @@
       ice.addColorStop(0, '#d4f0fd'); ice.addColorStop(0.5, '#9fd4f2'); ice.addColorStop(1, '#5d9fd4');
       c.fillStyle = ice; c.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
       /* he sleeps in it, seen through the ice */
-      if (MS && PORTRAIT.mammoth) {
-        c.save(); c.translate(cx - 50 * pk, by + bh * 0.07); c.scale(pk, pk);
-        c.lineJoin = 'round'; c.lineCap = 'round';
-        PORTRAIT.mammoth(c, MS, { asleep: true });
-        c.restore();
-      }
+      mammoth(false);
       c.fillStyle = 'rgba(170,222,250,' + (0.5 - 0.22 * p) + ')'; c.fillRect(bx - 2, by - 2, bw + 4, bh + 4);   // the ice over him, clearer as it thins
       c.fillStyle = 'rgba(255,255,255,.32)';             // two bands of light across it
       c.beginPath(); c.moveTo(bx, by + bh * 0.62); c.lineTo(bx + bw * 0.62, by); c.lineTo(bx + bw * 0.78, by); c.lineTo(bx, by + bh * 0.8); c.closePath(); c.fill();
@@ -3482,20 +3486,12 @@
         c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(dx - 0.6, dy + dl * 0.7, 0.9, 0, 6.2832); c.fill();
       }
     } else {
-      /* free: the ice in pieces round him, and he up out of it, glad */
-      if (MS && PORTRAIT.mammoth) {
-        c.save(); c.beginPath(); c.rect(0, 0, W, base + 2); c.clip();
-        c.translate(cx - 50 * pk, by + bh * 0.07); c.scale(pk, pk);
-        c.lineJoin = 'round'; c.lineCap = 'round';
-        PORTRAIT.mammoth(c, MS, {});
-        c.restore();
-      }
-      var drift = c.createLinearGradient(0, base - bw * 0.1, 0, base + bw * 0.1);   // the snow he stands in
-      drift.addColorStop(0, '#ffffff'); drift.addColorStop(1, '#cfe0f2');
-      c.fillStyle = drift; c.beginPath(); c.ellipse(cx, base + bw * 0.02, bw * 0.62, bw * 0.1, 0, 0, 6.2832); c.fill();
+      /* free: the ice in pieces round him, and he out of it, awake and glad */
+      c.fillStyle = 'rgba(60,96,150,.22)'; c.beginPath(); c.ellipse(cx, base - 1, bw * 0.44, bw * 0.05, 0, 0, 6.2832); c.fill();   // his shade on the snow
+      mammoth(true);
       R = thawRnd(83);
       for (i = 0; i < 9; i++) {                          // the pieces of the block
-        var sd = i % 2 ? 1 : -1, px = cx + sd * bw * (0.45 + R() * 0.35), py = base - R() * bw * 0.05, ps = bw * (0.06 + R() * 0.08), pa = R() * 6.28;
+        var sd = i % 2 ? 1 : -1, px = cx + sd * bw * (0.36 + R() * 0.16), py = base - R() * bw * 0.04, ps = bw * (0.04 + R() * 0.05), pa = R() * 6.28;
         c.save(); c.translate(px, py); c.rotate(pa);
         c.beginPath(); c.moveTo(-ps, ps * 0.3); c.lineTo(-ps * 0.2, -ps * 0.8); c.lineTo(ps * 0.9, -ps * 0.2); c.lineTo(ps * 0.4, ps * 0.6); c.closePath();
         var sg = c.createLinearGradient(-ps, -ps, ps, ps); sg.addColorStop(0, '#e2f6ff'); sg.addColorStop(1, '#78b6e2');
@@ -3504,15 +3500,15 @@
       }
       c.strokeStyle = 'rgba(255,240,180,.95)'; c.lineWidth = 1.6; c.lineCap = 'round';   // sparkles round him
       for (i = 0; i < 7; i++) {
-        var ka = i / 7 * 6.2832, kx = cx + Math.cos(ka) * bw * 0.62, ky = by + bh * 0.4 + Math.sin(ka) * bh * 0.46, ks = 3 + (i % 3) * 2;
+        var ka = i / 7 * 6.2832, kx = cx + Math.cos(ka) * bw * 0.5, ky = by + bh * 0.4 + Math.sin(ka) * bh * 0.46, ks = 3 + (i % 3) * 2;
         c.beginPath(); c.moveTo(kx - ks, ky); c.lineTo(kx + ks, ky); c.moveTo(kx, ky - ks); c.lineTo(kx, ky + ks); c.stroke();
       }
     }
     /* little suns about it: one more for every step reached */
     if (SP) {
-      var spots = [[-0.62, 0.12], [0.64, 0.3], [-0.5, 0.62], [0.58, 0.72], [0.02, -0.12]];
+      var spots = [[-0.5, 0.06], [0.52, 0.2], [-0.56, 0.5], [0.56, 0.62], [0.02, -0.14]];
       for (i = 0; i < Math.min(spots.length, 1 + reached); i++) {
-        var ss = Math.max(14, bw * (0.16 - i * 0.012));
+        var ss = Math.max(14, bw * (0.12 - i * 0.009));
         c.drawImage(SP, cx + spots[i][0] * bw - ss / 2, by + spots[i][1] * bh - ss / 2, ss, ss);
       }
     }
