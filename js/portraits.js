@@ -2532,37 +2532,48 @@ function paintMammothSide(c, S, o) {
     }
     c.stroke(); c.globalAlpha = 1;
   }
-  /* a leg: a thick pillar, narrower at the ankle, the foot round and wide;
-     lit on its right, the hair hanging down it, a ragged fringe at the ankle */
+  /* a leg, seen from the side as the rest of him: a thick pillar, a
+     little narrower at the ankle, the foot rounded out in front (he faces
+     right) and flat under; lit on its right, the hair hanging down it and
+     a ragged fringe at the ankle swept back; the nails on the front of the
+     foot, seen edge on, two of them (the owner, 3 Dec 2026: three across
+     the front of every foot made them all look turned to us) */
   function leg(x, top, w, far) {
-    var dk = far ? -0.32 : 0;
+    var dk = far ? -0.32 : 0, hl = x - w / 2, hr = x + w / 2;
     var path = function () {
-      c.beginPath(); c.moveTo(x - w / 2, top);
-      c.quadraticCurveTo(x - w / 2 - 0.6, 72, x - w * 0.42, 79);
-      c.quadraticCurveTo(x - w * 0.62, 86.2, x, 86.2); c.quadraticCurveTo(x + w * 0.62, 86.2, x + w * 0.42, 79);
-      c.quadraticCurveTo(x + w / 2 + 0.6, 72, x + w / 2, top); c.closePath();
+      c.beginPath(); c.moveTo(hl, top);
+      c.quadraticCurveTo(hl - 0.6, 72, hl + w * 0.06, 79.6);              // the back of the leg, down to the heel
+      c.quadraticCurveTo(hl - w * 0.06, 86.2, x - w * 0.1, 86.2);
+      c.lineTo(x + w * 0.42, 86.2);                                        // the sole, flat
+      c.quadraticCurveTo(hr + w * 0.2, 86, hr + w * 0.16, 82.6);           // the toe, rounded out in front
+      c.quadraticCurveTo(hr + w * 0.12, 79.4, hr - w * 0.02, 77.6);
+      c.quadraticCurveTo(hr + 0.6, 70, hr, top); c.closePath();
     };
-    var lg = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    var lg = c.createLinearGradient(hl, 0, hr, 0);
     lg.addColorStop(0, ptLit(b[2], dk)); lg.addColorStop(0.62, ptLit(b[1], dk)); lg.addColorStop(1, ptLit(b[0], dk - 0.04));
     inked(path, lg, 1.1);
     c.save(); path(); c.clip();
     ptGlow(c, x, top + 2, w, 7, SHD, far ? 0.6 : 0.5);     // the shade under the coat
-    strands(x - w / 2, x + w / 2, top, 76, 22, 8, 'rgb(' + SHD + ')', 0.6, 0.35, x, -0.05);
-    strands(x, x + w / 2, top + 4, 76, 10, 7, 'rgb(' + SUN + ')', 0.45, far ? 0.15 : 0.35, x + 3, -0.05);
-    c.fillStyle = ptLit(b[1], dk - 0.06);                 // the fringe of hair round the ankle
-    c.beginPath(); c.moveTo(x - w, 75.6);
-    for (var k = 0; k <= 8; k++) c.lineTo(x - w / 2 + k * w / 8, 78.4 + (k % 2 ? 2.6 + ptH(k + x) * 1.2 : 0));
-    c.lineTo(x + w, 75.6); c.lineTo(x + w, 70); c.lineTo(x - w, 70); c.closePath(); c.fill();
-    ptGlow(c, x - w * 0.2, 85, w * 0.7, 2, SHD, 0.4);      // the foot, darker underneath
+    strands(hl, hr, top, 76, 22, 8, 'rgb(' + SHD + ')', 0.6, 0.35, x, -0.1);
+    strands(x, hr, top + 4, 76, 10, 7, 'rgb(' + SUN + ')', 0.45, far ? 0.15 : 0.35, x + 3, -0.1);
+    c.fillStyle = ptLit(b[1], dk - 0.06);                 // the fringe of hair round the ankle, hanging back
+    c.beginPath(); c.moveTo(hr + w, 75.2);
+    for (var k = 0; k <= 7; k++) { var fx = hr + w * 0.1 - k * w * 0.16; c.lineTo(fx, 76.6); c.lineTo(fx - w * 0.12, 79.6 + ptH(k + x) * 1.6); }
+    c.lineTo(hl - w, 76); c.lineTo(hl - w, 70); c.lineTo(hr + w, 70); c.closePath(); c.fill();
+    ptGlow(c, x, 85.6, w * 0.8, 1.8, SHD, 0.45);          // the foot, darker underneath
     c.restore();
     c.strokeStyle = INK; c.lineWidth = 0.6; c.beginPath();
-    for (k = 1; k <= 7; k += 2) { var fx = x - w / 2 + k * w / 8; c.moveTo(fx - 0.8, 78.4); c.lineTo(fx, 81); c.lineTo(fx + 0.8, 78.4); }
+    for (k = 0; k <= 6; k += 2) { fx = hr + w * 0.1 - k * w * 0.16; c.moveTo(fx, 76.8); c.lineTo(fx - w * 0.12, 79.4 + ptH(k + x) * 1.6); }
     c.stroke();
-    [-0.3, 0, 0.3].forEach(function (f) {                // the toenails, lit on top
-      var nx = x + f * w, ng = c.createLinearGradient(0, 83.4, 0, 86);
-      ng.addColorStop(0, '#fffaf0'); ng.addColorStop(1, ptMix(TK, '#8a6a46', far ? 0.6 : 0.35));
-      c.fillStyle = ng; c.strokeStyle = INK; c.lineWidth = 0.6;
-      c.beginPath(); c.ellipse(nx, 85.2, w * 0.12, 1.5, 0, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+    /* the nails, on the round of the toe: the front one at its edge, the
+       next a little back and lower, part hidden by the curve */
+    [[hr + w * 0.06, 83.3, 1.5, 2.1, 0.5, 1], [x + w * 0.24, 85.2, 1.3, 1.4, 0.1, 0.85]].forEach(function (N) {
+      var ng = c.createLinearGradient(N[0] - 1, N[1] - 1.5, N[0] + 1, N[1] + 1.5);
+      ng.addColorStop(0, '#fffaf0'); ng.addColorStop(1, ptMix(TK, '#8a6a46', far ? 0.6 : 0.3));
+      c.save(); c.translate(N[0], N[1]); c.rotate(N[4]);
+      c.fillStyle = ng; c.strokeStyle = INK; c.lineWidth = 0.55; c.globalAlpha = N[5];
+      c.beginPath(); c.ellipse(0, 0, N[2], N[3], 0, -Math.PI / 2, Math.PI / 2); c.closePath(); c.fill(); c.stroke();
+      c.restore(); c.globalAlpha = 1;
     });
   }
   /* his shade on the ground */
