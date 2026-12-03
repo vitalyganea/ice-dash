@@ -14,13 +14,16 @@
    no points, no fish, so the boards and the market are as they were.
 
    The Thaw (the owner, 2 Dec 2026): the woolly mammoth is frozen in a
-   block of ice; from 1 to 28 February 2027 little suns lie on the
-   Freeride hill instead of gifts, and every one gathered melts the ice a
-   little. Four steps, the frame of thawing ice on the third and on the
+   block of ice; until 28 February 2027 little suns lie on the Freeride
+   hill, and every one gathered melts the ice a little. It runs from the
+   update on, beside the New Year (the owner, 3 Dec 2026: "eventurile sa
+   fie active acuma"; it was to begin on 1 February): both are shown, and
+   Freeride lays the gifts and the suns together, each at its own pace. Four steps, the frame of thawing ice on the third and on the
    last the mammoth himself, free, and the player's. He is not sold: like
    the dragon, he is won.
    An event may have a first day (`starts`): before it, it is not on and
    not shown. `pick` is what Freeride lays for it (gifts when not said).
+   Several may run at once.
    =========================================================== */
 var EVENTS = [
   /* 2,027 gifts for 2027 and gifts four times rarer (the owner, 23 Nov
@@ -34,9 +37,9 @@ var EVENTS = [
       { n: 1500, gold: 20 },
       { n: 2027, fish: 3000, gold: 50, frame: 'wreath' }
     ] },
-  /* 1,500 suns: some five hours of Freeride over the four weeks, at the
-     gifts' pace (game.js, GIFT_EVERY) */
-  { id: 'thaw2027', name: 'thaw', pick: 'sun', starts: [2027, 1, 1], ends: [2027, 1, 28], goal: 1500,
+  /* 1,500 suns: some five hours of Freeride, at the gifts' pace (game.js,
+     GIFT_EVERY) */
+  { id: 'thaw2027', name: 'thaw', pick: 'sun', ends: [2027, 1, 28], goal: 1500,
     stages: [
       { n: 300,  fish: 500 },
       { n: 700,  gold: 20 },
@@ -56,11 +59,9 @@ function eventLeft(ev, now) {
   var ms = Math.max(0, eventEnd(ev) - (now === undefined ? Date.now() : now));
   return { d: Math.floor(ms / 864e5), h: Math.floor((ms % 864e5) / 36e5), ms: ms };
 }
-/* the event Freeride is laying pickups for now, if any */
-function liveEvent(now) {
-  for (var i = 0; i < EVENTS.length; i++) if (eventOn(EVENTS[i], now)) return EVENTS[i];
-  return null;
-}
+/* the events Freeride is laying pickups for now, and the first of them */
+function liveEvents(now) { return EVENTS.filter(function (ev) { return eventOn(ev, now); }); }
+function liveEvent(now) { return liveEvents(now)[0] || null; }
 function eventById(id) {
   for (var i = 0; i < EVENTS.length; i++) if (EVENTS[i].id === id) return EVENTS[i];
   return null;
@@ -79,18 +80,13 @@ function eventOwed(save, ev) {
   return out;
 }
 /* shown in More modes and events: while it runs, and after it only while
-   a prize reached in time waits to be claimed. One at a time: the one
-   running first (a prize left from an older one waits until it is over),
-   else the oldest with a prize waiting. */
-function eventShown(save, now) {
-  var live = liveEvent(now);
-  if (live) return live;
-  for (var i = 0; i < EVENTS.length; i++) {
-    var ev = EVENTS[i];
-    if ((now === undefined ? Date.now() : now) >= eventStart(ev) && eventOwed(save, ev).length) return ev;
-  }
-  return null;
+   a prize reached in time waits to be claimed; every one so, in the
+   list's order */
+function eventsShown(save, now) {
+  var t = now === undefined ? Date.now() : now;
+  return EVENTS.filter(function (ev) { return eventOn(ev, t) || (t >= eventStart(ev) && eventOwed(save, ev).length > 0); });
 }
+function eventShown(save, now) { return eventsShown(save, now)[0] || null; }
 /* the event that wins a creature or a frame, if any */
 function eventFor(kind, id) {
   for (var i = 0; i < EVENTS.length; i++)

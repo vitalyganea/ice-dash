@@ -134,7 +134,7 @@ var Game = (function () {
   /* Moments worth feeling in the hand: the UI turns these into a buzz on
      a phone, if the player has it on. The engine only says what happened. */
   function fx(e) { if (hooks.fx) { try { hooks.fx(e); } catch (x) {} } }
-  var pendingMode = null, pendingGifts = false, pendingKoi = false;   // gifts: an event is on (events.js), Freeride only
+  var pendingMode = null, pendingGifts = false, pendingSuns = false, pendingKoi = false;   // gifts, suns: an event is on (events.js), Freeride only
   var drawK = 1;
 
   /* The canvas draws its own words. i18n.js may not be there — the engine
@@ -298,7 +298,7 @@ var Game = (function () {
       lastTapT: -999, tapPrev: -999, tapX: 0, tapD: -1e9, tapDir: 0, perfects: 0, perfT: 0, perfX: 0, perfD: 0,
       perfChain: 0, perfChainBest: 0, lastPerfT: -1e9,
       combo: 0, comboBest: 0, closes: 0, closeT: 0, closeX: 0,
-      lives: 0, revives: 0, finds: 0, gifts: 0, giftsOn: false, nextGiftD: 0, kois: 0, koiOn: false
+      lives: 0, revives: 0, finds: 0, gifts: 0, giftsOn: false, nextGiftD: 0, suns: 0, sunsOn: false, nextSunD: 0, kois: 0, koiOn: false
     };
     if (W && W.objects) W.objects.forEach(freeAll);      // the last run's, or the title's
     W = w;
@@ -325,10 +325,11 @@ var Game = (function () {
     /* An event's gifts: only on the open hill in Freeride, never in the
        demo behind the menu (the owner, 19 Nov 2026) */
     w.giftsOn = !!pendingGifts && !w.course && w.mode === 'free';
-    w.giftKind = pendingGifts === 'sun' ? 'sun' : 'gift';   // the Thaw lays suns (events.js, `pick`)
+    w.sunsOn = !!pendingSuns && !w.course && w.mode === 'free';   // the Thaw's (events.js, `pick`), beside the gifts or alone
     /* the dragon's event (1.3.4): the Sakura Garden second, and koi in it */
     w.koiOn = pendingKoi && w.mode === 'free' && !!w.course && !!w.course.koi;   // the Sakura line only
     w.nextGiftD = GIFT_FROM;
+    w.nextSunD = GIFT_FROM + GIFT_EVERY * 0.5;          // half a gap after, so with both on they take turns
     /* The name of the stretch you are on, once as the run begins. Not in
        the tutorial, whose own words sit in that same place. */
     w.zoneT = w.hold ? 0 : ZONE_SHOW;
@@ -889,13 +890,23 @@ var Game = (function () {
     }
     /* an event's gift, in the opening and off its middle, so it is taken
        on purpose (it asks a lean, as the shoal does) */
+    var gifted = false;
     if (W.giftsOn && d >= W.nextGiftD) {
       var gh = hh(d, 3), gside = hh(d, 5) < 0.5 ? -1 : 1, gfd = d + 30;
       W.objects.push({ t: 'gift', x: place(gap + gside * Math.min(gapW / 2 - 22, 26 + gh * 46), gfd), d: gfd,
                        r: 18, got: false, ph: hh(d, 7) * 6.28, v: Math.floor(hh(d, 9) * 3),
                        flip: hh(d, 13) < 0.5,       // some face the other way (the owner, 20 Nov 2026)
-                       k: W.giftKind === 'sun' ? 'sun' : Math.floor(hh(d, 15) * 3) });  // and three kinds: a box, a round box, a cracker (1.3.3); or the Thaw's sun
+                       k: Math.floor(hh(d, 15) * 3) });  // and three kinds: a box, a round box, a cracker (1.3.3)
       W.nextGiftD = d + GIFT_EVERY * (0.8 + hh(d, 11) * 0.4);
+      gifted = true;
+    }
+    /* the Thaw's sun, the same way, at the same pace, never in a row that
+       has a gift (it waits for the next) */
+    if (W.sunsOn && d >= W.nextSunD && !gifted) {
+      var sh = hh(d, 17), sside = hh(d, 19) < 0.5 ? -1 : 1, sfd = d + 30;
+      W.objects.push({ t: 'gift', k: 'sun', x: place(gap + sside * Math.min(gapW / 2 - 22, 26 + sh * 46), sfd), d: sfd,
+                       r: 18, got: false, ph: hh(d, 21) * 6.28 });
+      W.nextSunD = d + GIFT_EVERY * (0.8 + hh(d, 23) * 0.4);
     }
     var goldRoll = Math.random(), goldSide = Math.random() < 0.5 ? -1 : 1;
     var goldOff = rnd(90, 150), goldPh = rnd(0, 6.28);
@@ -1446,7 +1457,12 @@ var Game = (function () {
         }
         else if (o.t === 'find') { W.finds++; W.score += 60; Sfx.gold(); tone = '#fff0b0'; W.tapFlash = 16; fx('find'); }
         else if (o.t === 'koi') { W.kois++; W.score += 25 * comboMult(); Sfx.gold(); tone = '#ff9a5a'; W.tapFlash = 8; }
-        else if (o.t === 'gift') { W.gifts++; var sunny = o.k === 'sun'; if (sunny && Sfx.sun) Sfx.sun(); else if (Sfx.gift) Sfx.gift(); else Sfx.berry(); tone = sunny ? '#ffd86a' : '#ffb3b3'; W.tapFlash = 8; fx('gift'); }   // the event's only: no points, no fish
+        else if (o.t === 'gift') {                       // the event's only: no points, no fish
+          var sunny = o.k === 'sun';
+          if (sunny) W.suns++; else W.gifts++;
+          if (sunny && Sfx.sun) Sfx.sun(); else if (Sfx.gift) Sfx.gift(); else Sfx.berry();
+          tone = sunny ? '#ffd86a' : '#ffb3b3'; W.tapFlash = 8; fx('gift');
+        }
         else if (o.t === 'clock') {
           W.timeT += clockGain(); W.clocks++; Sfx.gold(); tone = '#d8ffb0'; W.tapFlash = 10; fx('clock');
         }
@@ -2018,7 +2034,7 @@ var Game = (function () {
   }
   function runResult() {
     return { score: Math.floor(W.score), dist: Math.floor(W.dist / 8), secs: Math.round(W.t / 6) / 10,   // the run's length (1.3.5: the shared board checks it)
-                     fish: W.fish, gold: W.gold, gates: W.gates, saved: W.saved, gifts: W.gifts, kois: W.kois,
+                     fish: W.fish, gold: W.gold, gates: W.gates, saved: W.saved, gifts: W.gifts, suns: W.suns, kois: W.kois,
                      coins: W.coins, jumps: W.jumps, spans: W.spans || 0, geysers: W.geyserThrows || 0, glides: W.glides || 0, boulders: W.tramples || 0,
                      finished: W.state === 'finish',
                      mode: W.mode, clocks: W.clocks, perfects: W.perfects, perfChain: W.perfChainBest, caught: W.state === 'caught', closes: W.closes, comboBest: W.comboBest,
@@ -13501,11 +13517,13 @@ var Game = (function () {
       ctx.fillText(lifeTxt, lx + pp + ic, tY);
       w = lx + wLife + pp * 2 - x0;
     }
-    /* an event's gifts this run, in a pill of their own after the rest */
-    if (W.giftsOn) {
-      var gTxt = String(W.gifts), wG = ic * 1.08 + measureAt(tab(gTxt), fM), gx = x0 + w + u * 0.35;
+    /* an event's gifts this run, and the Thaw's suns, each in a pill of
+       its own after the rest */
+    [['gift', W.giftsOn, W.gifts], ['sun', W.sunsOn, W.suns]].forEach(function (E) {
+      if (!E[1]) return;
+      var sunny = E[0] === 'sun', gTxt = String(E[2]), wG = ic * 1.08 + measureAt(tab(gTxt), fM), gx = x0 + w + u * 0.35;
       pill(gx, py, wG + pp * 2, ph);
-      var sunny = W.giftKind === 'sun', gp = sunny ? sunPic('all') : giftPic(0), gcx = gx + pp + ic * 0.48, gcy = py + ph / 2;
+      var gp = sunny ? sunPic('all') : giftPic(0), gcx = gx + pp + ic * 0.48, gcy = py + ph / 2;
       if (gp && ctx.drawImage) { var gk = (ph * (sunny ? 1.1 : 0.95)) / 192; ctx.drawImage(gp, gcx - 96 * gk, gcy - (sunny ? 96 : 104) * gk, 192 * gk, 192 * gk); }
       else if (sunny) { ctx.save(); ctx.translate(gcx, gcy); paintSunRays(ctx, ph * 0.34); paintSunFace(ctx, ph * 0.34); ctx.restore(); }
       else paintGift(ctx, gcx, gcy, ph * 0.3, 0);
@@ -13513,7 +13531,7 @@ var Game = (function () {
       ctx.fillStyle = '#ffffff';
       ctx.fillText(gTxt, gx + pp + ic * 1.08, tY);
       w = gx + wG + pp * 2 - x0;
-    }
+    });
     /* the koi this run, while the dragon's event runs */
     if (W.koiOn) {
       var kTxt = String(W.kois), wK = ic * 1.08 + measureAt(tab(kTxt), fM), kx = x0 + w + u * 0.35;
@@ -13985,7 +14003,8 @@ var Game = (function () {
       hooks.hud = cbs.hud; hooks.over = cbs.over; hooks.lesson = cbs.lesson || null;
       hooks.fx = cbs.fx || null;
       pendingMode = (opts && opts.mode) || null;
-      pendingGifts = (opts && opts.gifts) || false;   // true for gifts, or what the event lays ('sun')
+      pendingGifts = !!(opts && opts.gifts);
+      pendingSuns = !!(opts && opts.suns);
       pendingKoi = !!(opts && opts.koi);
       newRun();
       if (W.hold) lesson({ key: 'tut.start', wait: true });
@@ -14008,7 +14027,7 @@ var Game = (function () {
       if (!ctx) setup();
       if (!ctx) return;
       if (typeof SKINS !== 'undefined') skin = skinById(skinId);
-      pendingCourse = null; pendingMode = null; pendingGifts = false;
+      pendingCourse = null; pendingMode = null; pendingGifts = false; pendingSuns = false;
       hooks.hud = null; hooks.over = function () {}; hooks.lesson = null; hooks.fx = null;
       var keepS = Sfx; Sfx = silentSfx();
       try { newRun(); } finally { Sfx = keepS; }

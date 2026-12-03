@@ -500,7 +500,7 @@
   function showGame() { show('game'); }
 
   /* --------------------------- game -------------------------- */
-  var lastCourse = null, lastMode = null, rideEv = null;
+  var lastCourse = null, lastMode = null, rideEvs = [];
   function ride(courseId, mode) {
     /* a run left paused behind the menu is banked, quietly, before another
        one replaces it */
@@ -516,13 +516,13 @@
     hideLesson(); waitingFor = null;
     /* Each mode is measured against its own best: Time Rush in metres. */
     /* an event's gifts are on the Freeride hill only (events.js) */
-    rideEv = (!lastCourse && !lastMode && typeof liveEvent === 'function') ? liveEvent() : null;
+    rideEvs = (!lastCourse && !lastMode && typeof liveEvents === 'function') ? liveEvents() : [];
     rideKoi = !lastMode && !!lastCourse && !!(courseById(lastCourse) || {}).koi && typeof dragonOn === 'function' && dragonOn();
     if (Game.setBoosts) Game.setBoosts(save.up);
     if (Game.setLook) Game.setLook(altOf(save.equipped));
     Game.start(lastMode === 'rush' ? save.bestRush : lastMode === 'avalanche' ? save.bestAv : save.best,
                { hud: function () {}, over: onOver, lesson: onLesson, fx: onFx },
-               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEv ? (rideEv.pick || true) : false, koi: rideKoi });
+               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEvs.some(function (E) { return !E.pick; }), suns: rideEvs.some(function (E) { return E.pick === 'sun'; }), koi: rideKoi });
     tutChrome();
   }
 
@@ -1140,8 +1140,8 @@
     }
     save.fish += res.coins || 0;
     save.gold += res.gold || 0;
-    /* the event's gifts, counted in even if it ended while he rode */
-    if (res.gifts > 0 && rideEv) eventState(save, rideEv).g += res.gifts;
+    /* each event's gifts (or suns), counted in even if it ended while he rode */
+    rideEvs.forEach(function (E) { var n = E.pick === 'sun' ? res.suns : res.gifts; if (n > 0) eventState(save, E).g += n; });
     var koiFed = (res.kois > 0 && rideKoi) ? dragonFeed(save, res.kois) : null;
     save.totFish  += res.fish  || 0;
     save.totGold  += res.gold  || 0;
@@ -1226,7 +1226,7 @@
     if (res.gold)  bits.push(t('unit.golden') + ': ' + res.gold);
     if (res.gates) bits.push(t('unit.gates') + ': ' + res.gates);
     if (res.saved) bits.push(t('unit.saves') + ': ' + res.saved);
-    if (rideEv && !cd && !mRun) bits.push(t(rideEv.pick ? 'unit.' + rideEv.pick + 's' : 'unit.gifts') + ': ' + (res.gifts || 0));
+    if (!cd && !mRun) rideEvs.forEach(function (E) { bits.push(t(E.pick ? 'unit.' + E.pick + 's' : 'unit.gifts') + ': ' + ((E.pick === 'sun' ? res.suns : res.gifts) || 0)); });
     if (rideKoi && !mRun) bits.push(t('unit.koi') + ': ' + (res.kois || 0));
     if (koiFed && koiFed.dayDone) bits.push(t('egg.fed', { n: dragonState(save).fed, m: DRAGON.days }));
     if (rushRun) bits[0] = t('unit.clocks') + ': ' + (res.clocks || 0);
@@ -1538,7 +1538,7 @@
       case 'trophies':   Sfx.click(); shopBack = currentScreen; show('ach'); break;
       case 'runs':       Sfx.click(); shopBack = currentScreen; show('runs'); break;
       case 'modes':      Sfx.click(); show('modes'); break;
-      case 'event':      Sfx.click(); show('event'); break;
+      case 'event':      Sfx.click(); evOpen = el && el.getAttribute('data-ev') || null; show('event'); break;
       case 'dragon':     Sfx.click(); show('dragon'); break;
       case 'hatch':      hatchEgg(); break;
       case 'egg-ride':   Sfx.click(); save.equipped = 'dragon'; applyLook(); store(); ride(null); break;
@@ -2588,11 +2588,11 @@
       /* won in an event (the mammoth, in the Thaw): its page while it is
          shown, and before it begins, the day it does */
       var evW = typeof eventById === 'function' ? eventById(sk.event) : null;
-      if (evW && eventShown(save) === evW) {
-        b.textContent = t('ev.' + evW.name + '.name') + '  ›'; b.className += ' btn-blue'; b.setAttribute('data-go', 'event');
+      if (evW && eventsShown(save).indexOf(evW) >= 0) {
+        b.textContent = t('ev.' + evW.name + '.name') + '  ›'; b.className += ' btn-blue'; b.setAttribute('data-go', 'event'); b.setAttribute('data-ev', evW.id);
       } else {
         b.classList.add('hidden');
-        need.textContent = evW && Date.now() < eventStart(evW) ? t('ev.' + evW.name + '.soon') : t('ev.' + (evW ? evW.name : 'thaw') + '.missed');
+        need.textContent = t('ev.' + (evW ? evW.name : 'thaw') + '.missed');
         need.classList.remove('hidden');
       }
     } else if (sk.currency === 'event') {
@@ -2981,7 +2981,7 @@
     var sk = SKIN_BY_ID[sheetSkin];
     if (!sk || this.disabled) return;
     if (this.getAttribute('data-go') === 'dragon') { closeSheet(); show('dragon'); return; }   // the dragon: from the egg
-    if (this.getAttribute('data-go') === 'event') { closeSheet(); show('event'); return; }     // the mammoth: from the Thaw
+    if (this.getAttribute('data-go') === 'event') { evOpen = this.getAttribute('data-ev'); closeSheet(); show('event'); return; }   // the mammoth: from the Thaw
     if (this.getAttribute('data-go') === 'trophies') {   // Aurora, still out of reach
       closeSheet(); act('trophies'); return;
     }
@@ -3088,22 +3088,26 @@
        finished first). Inside, the Daily Line keeps a quiet mark until it
        is finished, so the reason to come back is not lost once seen. */
     var more = $('more-sub');
-    var evS = typeof eventShown === 'function' ? eventShown(save) : null, evOwed = evS ? eventOwed(save, evS).length : 0;
-    if (more) more.textContent = (evS ? [t('ev.' + evS.name + '.short')] : []).concat([t('mode.daily'), t('mode.rush'), t('mode.av')]).join(' · ');
-    /* the event, first in the list while it runs (or while a prize it gave waits) */
-    var eb = $('btn-event');
-    if (eb) {
+    var evAll = typeof eventsShown === 'function' ? eventsShown(save) : [], evOwed = 0, evNew = false;
+    if (more) more.textContent = evAll.map(function (E) { return t('ev.' + E.name + '.short'); }).concat([t('mode.daily'), t('mode.rush'), t('mode.av')]).join(' · ');
+    /* the events, first in the list while they run (or while a prize one
+       gave waits): two buttons, each dressed as its prize */
+    ['', '2'].forEach(function (k, i) {
+      var eb = $('btn-event' + k), evS = evAll[i] || null;
+      if (!eb) return;
       eb.classList.toggle('hidden', !evS);
-      if (evS) {
-        eb.classList.toggle('btn-wreath', evS.name !== 'thaw');   // dressed as its prize
-        eb.classList.toggle('btn-thaw', evS.name === 'thaw');
-        $('event-name').textContent = t('ev.' + evS.name + '.name');
-        $('event-sub').textContent = (evOwed ? t('ev.claim') : t('ev.have' + evPick(evS), { n: num(eventState(save, evS).g) }) + ' / ' + num(evS.goal)) +
-                                     ' · ' + evLeftText(evS);
-        $('event-badge').classList.toggle('hidden', !evOwed);
-        $('event-new').classList.toggle('hidden', !!eventState(save, evS).seen || !eventOn(evS));
-      }
-    }
+      if (!evS) return;
+      var owed = eventOwed(save, evS).length, St = eventState(save, evS);
+      evOwed += owed; if (!St.seen && eventOn(evS)) evNew = true;
+      eb.setAttribute('data-ev', evS.id);
+      eb.classList.toggle('btn-wreath', evS.name !== 'thaw');
+      eb.classList.toggle('btn-thaw', evS.name === 'thaw');
+      $('event' + k + '-name').textContent = t('ev.' + evS.name + '.name');
+      $('event' + k + '-sub').textContent = (owed ? t('ev.claim') : t('ev.have' + evPick(evS), { n: num(St.g) }) + ' / ' + num(evS.goal)) +
+                                            ' · ' + evLeftText(evS);
+      $('event' + k + '-badge').classList.toggle('hidden', !owed);
+      $('event' + k + '-new').classList.toggle('hidden', !!St.seen || !eventOn(evS));
+    });
     /* the dragon's egg, while it can be fed (or hatched) */
     /* shown to the event's end, hatched or not (hatched, it thanks the player) */
     var db = $('btn-dragon'), dShown = typeof dragonShown === 'function' && dragonShown(save);
@@ -3128,14 +3132,20 @@
     var inside = untried['btn-daily'] || untried['btn-rush'] || untried['btn-av'];
     var mb = $('more-badge');
     /* the badge: something new inside, until the list has been opened today; or an event's prize waiting */
-    if (mb) mb.classList.toggle('hidden', !(((inside || (evS && eventOn(evS) && !eventState(save, evS).seen)) && save.modesSeen !== today) || evOwed));
+    if (mb) mb.classList.toggle('hidden', !(((inside || evNew) && save.modesSeen !== today) || evOwed));
   }
 
   /* ---- the event (events.js) ----
      Its page: the picture, what to gather and by when, how many so far,
      and every step with its prize, claimed with its button once reached
      (the owner, 19 Nov 2026). The time left ticks while the page is open. */
-  var evTimer = null, evArt = null;
+  var evTimer = null, evArt = null, evOpen = null;
+  /* the event its page is for: the one whose button was tapped, while it
+     is still shown; else the first shown */
+  function evPage() {
+    var all = eventsShown(save), want = evOpen && eventById(evOpen);
+    return (want && all.indexOf(want) >= 0) ? want : (all[0] || EVENTS[0]);
+  }
   /* ---- the dragon's egg (1.3.4) ---- */
   var rideKoi = false, eggRaf = null;
   function eggPaint(k, wob) {
@@ -3508,7 +3518,7 @@
     }
   }
   function buildEvent() {
-    var ev = eventShown(save) || EVENTS[0], S = eventState(save, ev), pk = evPick(ev);
+    var ev = evPage(), S = eventState(save, ev), pk = evPick(ev);
     if (!S.seen) { S.seen = true; store(); }   // NEW goes once the page has been seen
     /* dressed as its own: the New Year's painting, or the Thaw's scene */
     var sc = $('screen-event');
@@ -3564,7 +3574,7 @@
   $('ev-stages').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-claim]') : null;
     if (!b) return;
-    var ev = eventShown(save) || EVENTS[0], i = parseInt(b.getAttribute('data-claim'), 10), st = ev.stages[i], S = eventState(save, ev);
+    var ev = evPage(), i = parseInt(b.getAttribute('data-claim'), 10), st = ev.stages[i], S = eventState(save, ev);
     if (!st || S.g < st.n || S.got.indexOf(i) >= 0) return;
     S.got.push(i);
     if (st.fish) save.fish += st.fish;

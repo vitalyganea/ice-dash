@@ -23,28 +23,33 @@ var lastDay = new Date(2027, 0, 7, 23, 59).getTime(), after = new Date(2027, 0, 
 ok(eventOn(NY, lastDay) && !eventOn(NY, after), 'on all of 7 January, over a minute after midnight');
 var L = eventLeft(NY, new Date(2027, 0, 5, 12, 30).getTime());
 ok(L.d === 2 && L.h === 11, 'left on 5 January at 12:30: 2 d 11 h (' + L.d + ' d ' + L.h + ' h)');
-ok(liveEvent(after) === null && liveEvent(lastDay) === NY, 'nothing live after it');
+ok(liveEvents(after).indexOf(NY) < 0 && liveEvent(lastDay) === NY, 'it is not live after it (first while it is)');
 var sv = { ev: {} };
 eventState(sv, NY).g = 1520; eventState(sv, NY).got = [0];
 ok(JSON.stringify(eventOwed(sv, NY)) === '[1,2]', 'reached and not claimed: the 1,000 and the 1,500 (' + JSON.stringify(eventOwed(sv, NY)) + ')');
 /* a save from before 1.3.5 that had claimed the wreath at 1,000 keeps it claimed */
 var old = { ev: { ny2027: { g: 1000, got: [0, 1, 2, 3] } } };
 ok(eventOwed(old, NY).length === 0, 'a step claimed under the old numbers stays claimed (the wreath with it)');
-ok(eventShown(sv, after) === NY && eventShown({ ev: {} }, after) === null, 'after the end it stays only while a prize waits');
+ok(eventsShown(sv, after).indexOf(NY) >= 0 && eventsShown({ ev: {} }, after).indexOf(NY) < 0, 'after the end it stays only while a prize waits');
 
-console.log('the Thaw (February 2027)');
+console.log('the Thaw (from the update to 28 February 2027, beside the New Year)');
 var TH = eventById('thaw2027');
 ok(!!TH && TH.pick === 'sun' && TH.goal === 1500 && TH.stages.length === 4 && TH.stages[3].skin === 'mammoth' && TH.stages[2].frame === 'thaw',
    'the Thaw: 1,500 suns in four steps, the frame of thawing ice on the third, the mammoth on the last');
 ok(TH.stages.every(function (st, i) { return i === 0 || st.n > TH.stages[i - 1].n; }) && TH.stages[3].n === TH.goal, 'its steps climb to the goal');
 var jan20 = new Date(2027, 0, 20).getTime(), jan31 = new Date(2027, 0, 31, 23, 59).getTime(), feb1 = new Date(2027, 1, 1, 0, 1).getTime(),
     feb28 = new Date(2027, 1, 28, 23, 59).getTime(), mar1 = new Date(2027, 2, 1, 0, 1).getTime();
-ok(!eventOn(TH, jan31) && eventOn(TH, feb1) && eventOn(TH, feb28) && !eventOn(TH, mar1), 'on from the first minute of 1 February to the last of 28 February');
-ok(liveEvent(new Date(2026, 11, 20).getTime()) === NY && liveEvent(jan20) === null && liveEvent(feb1) === TH, 'the New Year in December, nothing in late January, the Thaw in February');
-ok(eventShown({ ev: {} }, jan20) === null && eventShown({ ev: {} }, mar1) === null, 'nothing shown before it nor after it, with no prize waiting');
+var dec3 = new Date(2026, 11, 3, 12).getTime();
+ok(!TH.starts && eventOn(TH, dec3) && eventOn(TH, jan31) && eventOn(TH, feb28) && !eventOn(TH, mar1), 'on from the update (3 December already) to the last minute of 28 February');
+var live = liveEvents(new Date(2026, 11, 20).getTime());
+ok(live.length === 2 && live[0] === NY && live[1] === TH && liveEvents(jan20).length === 1 && liveEvents(jan20)[0] === TH,
+   'in December both run, the New Year first; from 8 January the Thaw alone');
+ok(eventsShown({ ev: {} }, dec3).length === 2 && eventsShown({ ev: {} }, mar1).length === 0, 'both shown together, and nothing after them with no prize waiting');
 var both = { ev: { ny2027: { g: 600, got: [] } } };
-ok(eventShown(both, jan20) === NY && eventShown(both, feb1) === TH && eventShown(both, mar1) === NY,
-   'a New Year prize still waiting: shown in January, behind the Thaw while it runs, and again after it');
+ok(eventsShown(both, jan20).join() === [NY, TH].join() && eventsShown(both, mar1)[0] === NY,
+   'a New Year prize still waiting: shown beside the Thaw, and still after it');
+var later = { id: 'later', name: 'later', starts: [2027, 5, 1], ends: [2027, 5, 30], goal: 10, stages: [{ n: 10, fish: 1 }] };
+ok(!eventOn(later, new Date(2027, 4, 31, 23, 59).getTime()) && eventOn(later, new Date(2027, 5, 1, 0, 1).getTime()), 'an event with a first day is not on before it');
 var thawed = { ev: { thaw2027: { g: 1500, got: [0, 1] } } };
 ok(eventShown(thawed, mar1) === TH && JSON.stringify(eventOwed(thawed, TH)) === '[2,3]', 'after it, the frame and the mammoth reached in time wait to be claimed');
 ok(eventFor('skin', 'mammoth') === TH && eventFor('frame', 'thaw') === TH && eventFor('frame', 'wreath') === NY && eventFor('skin', 'snowcap') === null,
@@ -70,7 +75,7 @@ function steer(W) {
 function run(seed, opts, m, course, take) {
   H.setSeed(seed);
   G.start(0, {}, 'snowcap', course || null, 0, opts);
-  var laid = new Set(), solids = [], kinds = new Set();
+  var laid = new Set(), solids = [], kinds = new Set(), giftsLaid = new Set();
   for (var f = 0; f < 200000; f++) {
     var W = G.debug(); if (!W || W.state !== 'run') { if (W && W.state === 'crash') { W.lives = 9; try { G.revive(); } catch (e) {} continue; } break; }
     W.invuln = 30;
@@ -83,21 +88,23 @@ function run(seed, opts, m, course, take) {
     } else steer(W);
     H.frames(1);
     W = G.debug(); if (!W) break;
-    W.objects.forEach(function (o) { if (o.t === 'gift') { laid.add(o); kinds.add(o.k === 'sun' ? 'sun' : 'gift'); } if ((o.t === 'rock' || o.t === 'tree') && !o._seen) { o._seen = 1; solids.push(Math.round(o.x) + ',' + Math.round(o.d)); } });
+    W.objects.forEach(function (o) { if (o.t === 'gift') { laid.add(o); kinds.add(o.k === 'sun' ? 'sun' : 'gift'); if (o.k !== 'sun') giftsLaid.add(o); } if ((o.t === 'rock' || o.t === 'tree') && !o._seen) { o._seen = 1; solids.push(Math.round(o.x) + ',' + Math.round(o.d)); } });
     if (W.state === 'finish' || W.dist >= m * 8) break;
   }
-  var res = { laid: laid.size, got: G.debug() ? G.debug().gifts : 0, solids: solids.join(';'), m: Math.round((G.debug() || {}).dist / 8), kinds: Array.from(kinds).sort().join(',') };
+  var res = { laid: laid.size, got: G.debug() ? G.debug().gifts : 0, solids: solids.join(';'), m: Math.round((G.debug() || {}).dist / 8), kinds: Array.from(kinds).sort().join(','), gifts: giftsLaid.size, suns: G.debug() ? G.debug().suns : 0 };
   G.stop();
   return res;
 }
 var on = run(31, { gifts: true }, 3000), off = run(31, {}, 3000);
 ok(on.laid > 0 && off.laid === 0, 'gifts in Freeride only with the event on (' + on.laid + ' laid in ' + on.m + ' m; none without)');
 ok(on.solids === off.solids, 'the same hill with the gifts or without (boulders and trees in the very same places)');
-var sun = run(31, { gifts: 'sun' }, 3000);
-ok(on.kinds === 'gift' && sun.kinds === 'sun' && sun.laid === on.laid && sun.solids === off.solids,
-   'the Thaw lays suns where the New Year laid gifts, as many (' + sun.laid + '), on the very same hill');
-var sunGot = run(42, { gifts: 'sun' }, 1500, null, true);
-ok(sunGot.got > 0, 'and they are gathered as the gifts were (' + sunGot.got + ' on 1,500 m), each counting one');
+var sun = run(31, { suns: true }, 3000), two = run(31, { gifts: true, suns: true }, 3000);
+ok(on.kinds === 'gift' && sun.kinds === 'sun' && Math.abs(sun.laid - on.laid) <= 2 && sun.solids === off.solids,
+   'the Thaw alone lays suns at the gifts\' pace (' + sun.laid + ' against ' + on.laid + '), on the very same hill');
+ok(two.kinds === 'gift,sun' && two.gifts === on.laid && two.laid - two.gifts >= on.laid - 3 && two.solids === off.solids,
+   'both together: the gifts just where they were (' + two.gifts + '), the suns between them (' + (two.laid - two.gifts) + '), the same hill');
+var sunGot = run(42, { gifts: true, suns: true }, 1500, null, true);
+ok(sunGot.suns > 0 && sunGot.got > 0, 'and both are gathered, each in its own count (' + sunGot.got + ' gifts, ' + sunGot.suns + ' suns on 1,500 m)');
 ['rush', 'avalanche'].forEach(function (md) { ok(run(31, { gifts: true, mode: md }, 1500).laid === 0, 'none in ' + md); });
 ok(run(31, { gifts: true }, 1500, 'firstlight').laid === 0 && run(31, { gifts: true }, 1500, 'daily').laid === 0, 'none on a Known Line or the Daily Line');
 /* the pace: about 5 on a run of 1,500 m for a rider who goes for them
