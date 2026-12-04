@@ -17,9 +17,11 @@ and in git history). The GitHub Pages site (`main`) still serves the privacy pol
 ## Rules that are easy to break
 
 - No dependencies and no external requests (the font is embedded in `css/font.css`).
-  The apps' `js/native.js` has three exceptions: `version.json` from the game's own page (1.3.3), crash and
-  script-error reports to Firebase Crashlytics (1.3.5, SYSTEMS row 188), and the shared
-  board's server `board.icedasher.workers.dev` (1.3.5, `server/`, SYSTEMS row 189).
+  The apps' `js/native.js` has four exceptions: `version.json` from the game's own page (1.3.3), crash and
+  script-error reports to Firebase Crashlytics (1.3.5, SYSTEMS row 188), the shared
+  board's server `board.icedasher.workers.dev` (1.3.5, `server/`, SYSTEMS row 189), and, on
+  the iPhone only, the App Store's own lookup of the game's live version
+  (`itunes.apple.com/lookup?bundleId=…`, 1.3.9; nothing about the player is sent).
 - The save lives in `localStorage` and, in the apps, in the player's Play Games or iCloud
   account too (`PLAT.cloudLoad` / `cloudSave`); nothing is written to the cloud before it
   has answered.

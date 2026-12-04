@@ -142,8 +142,13 @@ var FAKE_NATIVE = "(function(){var L={};" +
   /* a newer version in the store (1.3.3): the app's version and version.json
      come from the tab's sessionStorage (appVer, updJson), and Play says it has
      the update unless playHas is '0'; with no appVer nothing is asked */
-  "window.__upd={checks:0,starts:0,fetches:0};var F0=window.fetch;window.fetch=function(u,o){if(String(u).indexOf('version.json')>=0){__upd.fetches++;" +
+  "window.__upd={checks:0,starts:0,fetches:0,asks:0};var F0=window.fetch;window.fetch=function(u,o){if(String(u).indexOf('version.json')>=0){__upd.fetches++;" +
   "  var j=null;try{j=sessionStorage.getItem('updJson');}catch(e){}return Promise.resolve({ok:!!j,json:function(){return Promise.resolve(JSON.parse(j));}});}" +
+  /* the App Store's own word on the iPhone (1.3.9): its live version from
+     the tab's storeVer; with none, out of reach */
+  "  if(String(u).indexOf('https://itunes.apple.com/lookup?bundleId=com.veetalea.icedash')===0){__upd.asks++;var sv=null;try{sv=sessionStorage.getItem('storeVer');}catch(e){}" +
+  "    if(!sv)return Promise.reject(new TypeError('Failed to fetch'));" +
+  "    return Promise.resolve({ok:true,json:function(){return Promise.resolve({resultCount:1,results:[{bundleId:'com.veetalea.icedash',version:sv}]});}});}" +
   "  if(String(u).indexOf('https://board.icedasher.workers.dev/')===0)return __srvFetch(u,o);" +
   "  return F0.apply(this,arguments);};" +
   /* the shared board's server (1.3.5), only while the tab has 'srv' (else
@@ -456,6 +461,46 @@ async function walk(cdp, sid, P) {
        screen of three without a graphics chip is slow enough that the
        game rightly stepped itself down during the rides before this) */
     ok(dens[0] >= 1.49 && dens[1] >= 1.99, 'Low sharpness keeps half the screen\'s density, Auto all of it (' + dens.map(function (d) { return d.toFixed(2); }).join(', ') + ' canvas pixels to a CSS pixel)');
+
+    /* A newer version (1.3.9): the iPhone asks the App Store too, and the
+       newer answer wins. 4 Dec 2026: 1.3.7 had been live since 1 Dec while
+       version.json still said 1.3.6, so no iPhone was told. */
+    async function updIos(app, json, store, keepSeen) {
+      await ev("sessionStorage.setItem('appVer'," + JSON.stringify(app) + ");sessionStorage.setItem('updJson'," + JSON.stringify(JSON.stringify(json)) + ");" +
+        (store ? "sessionStorage.setItem('storeVer'," + JSON.stringify(store) + ");" : "sessionStorage.removeItem('storeVer');") +
+        (keepSeen ? "" : "localStorage.removeItem('icedash-update-seen');") + "1");
+      await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
+      await sleep(4500);
+      return ev("({shown:" + "!document.getElementById('sheet-update').classList.contains('hidden'),ver:document.getElementById('sheet-update-ver').textContent," +
+        "notes:document.querySelectorAll('#sheet-update-notes li').length,head:!document.querySelector('#sheet-update .upd-head').classList.contains('hidden')," +
+        "asks:__upd.asks,checks:__upd.checks})");
+    }
+    var j6 = { android: { version: '1.3.6', min: '' }, ios: { version: '1.3.6', min: '' }, notes: { en: ['Old news one', 'Old news two'] } };
+    var j7 = { android: { version: '1.3.7', min: '' }, ios: { version: '1.3.7', min: '' }, notes: { en: ['Faster hill', 'Fish only'] } };
+    var u = await updIos('1.3.6', j6, '1.3.7');
+    ok(u.shown && /1\.3\.7/.test(u.ver) && u.asks === 1 && u.checks === 0,
+       'version.json behind the App Store: the App Store\'s 1.3.7 is announced all the same, and Play is never asked (' + JSON.stringify(u) + ')');
+    ok(u.notes === 0 && !u.head, 'with no notes rather than the older version\'s');
+    await ev("window.__opened=[];HTMLAnchorElement.prototype.click=function(){__opened.push(this.href);};1");
+    await click('#sheet-update-go');
+    await sleep(300);
+    var went = await ev("__opened.slice()");
+    ok(went.length === 1 && went[0] === 'https://apps.apple.com/app/id6830137061', 'Update opens the game\'s App Store page (' + went.join() + ')');
+    await click('#sheet-update .upd-later');
+    await sleep(300);
+    u = await updIos('1.3.6', j7, '1.3.7', true);
+    ok(!u.shown, 'Later: not again for the same version, once version.json has caught up');
+    u = await updIos('1.3.6', j7, '1.3.7');
+    ok(u.shown && /1\.3\.7/.test(u.ver) && u.notes === 2, 'both saying 1.3.7: the banner has version.json\'s notes (' + u.notes + ')');
+    u = await updIos('1.3.6', j7, null);
+    ok(u.shown && /1\.3\.7/.test(u.ver) && u.notes === 2, 'the App Store out of reach: version.json alone, as before');
+    u = await updIos('1.3.6', j7, '1.3.6');
+    ok(u.shown && /1\.3\.7/.test(u.ver), 'the App Store\'s answer a version behind (a stale copy): version.json\'s newer one wins');
+    u = await updIos('1.3.7', j6, '1.3.7');
+    ok(!u.shown, 'the newest already on the phone: nothing is shown');
+    await ev("['appVer','updJson','storeVer'].forEach(function(k){sessionStorage.removeItem(k);});localStorage.removeItem('icedash-update-seen');1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
+    await sleep(2000);
     ok(errs.length === 0, 'nothing on the console (' + (errs.length ? errs.join(' | ') : 'clean') + ')');
   }
 

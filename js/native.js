@@ -678,8 +678,14 @@
      puts up Play's own update screen, which downloads, installs and
      restarts the game. The iPhone cannot update itself: the button opens
      the App Store's page. Nothing about the player goes anywhere: the page
-     is fetched as any page is, and only the version is compared, here. */
+     is fetched as any page is, and only the version is compared, here.
+     The iPhone also asks the App Store itself which version it has (1.3.9,
+     reported by the owner 4 Dec 2026: 1.3.7 had been live since 1 Dec, but
+     version.json still said 1.3.6, so no iPhone heard of it). The newer of
+     the two answers wins; the notes are version.json's only when it names
+     that same version, otherwise the banner has none rather than old ones. */
   var UPD_URL = 'https://vitalyganea.github.io/ice-dash/version.json';
+  var STORE_ASK = 'https://itunes.apple.com/lookup?bundleId=com.veetalea.icedash';
   var STORE = IOS ? 'https://apps.apple.com/app/id6830137061'
                   : 'https://play.google.com/store/apps/details?id=com.veetalea.icedash';
   var Upd = P.AppUpdate, playHas = false;
@@ -701,12 +707,26 @@
       if (!mine) return null;
       var ctl = window.AbortController ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-      return fetch(UPD_URL + '?t=' + Math.floor(Date.now() / 3600000), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
-        .then(function (r) { clearTimeout(timer); return r.ok ? r.json() : null; });
-    }).then(function (j) {
-      var side = j && j[IOS ? 'ios' : 'android'];
-      if (!side || !side.version || verCmp(side.version, mine) <= 0) return null;
-      var out = { version: side.version, notes: j.notes || {}, force: !!(side.min && verCmp(mine, side.min) < 0), mine: mine };
+      var hour = Math.floor(Date.now() / 3600000), sig = ctl ? ctl.signal : undefined;
+      function get(url) {               // the JSON, or null: one answer missing never stops the other
+        return fetch(url, { cache: 'no-store', signal: sig })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      }
+      return Promise.all([
+        get(UPD_URL + '?t=' + hour),
+        IOS ? get(STORE_ASK + '&t=' + hour).then(function (a) {
+          var r = a && a.results && a.results[0];
+          return r && r.version && r.bundleId === 'com.veetalea.icedash' ? String(r.version) : null;
+        }) : null
+      ]).then(function (both) { clearTimeout(timer); return both; });
+    }).then(function (both) {
+      if (!both) return null;
+      var j = both[0], side = (j && j[IOS ? 'ios' : 'android']) || {}, live = side.version || '';
+      if (both[1] && verCmp(both[1], live) > 0) live = both[1];   // the App Store is ahead of version.json
+      if (!live || verCmp(live, mine) <= 0) return null;
+      var notes = side.version && verCmp(side.version, live) === 0 && j.notes || {};
+      var out = { version: live, notes: notes, force: !!(side.min && verCmp(mine, side.min) < 0), mine: mine };
       if (IOS || !Upd || !Upd.check) return out;
       /* Play's word: the rollout may not have reached this phone yet */
       return Upd.check().then(function (p) {
