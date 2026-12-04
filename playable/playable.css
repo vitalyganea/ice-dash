@@ -6,8 +6,7 @@ html, body.pa { margin:0; height:100%; overflow:hidden; background:#1d6fa8;
 /* the first moment: a hand tapping, and one line */
 .pa-hint { position:fixed; left:0; right:0; top:34%; display:flex; flex-direction:column;
   align-items:center; pointer-events:none; }
-.pa-hand { width:70px; height:90px; animation:pa-tap 1s ease-in-out infinite;
-  filter:drop-shadow(0 4px 6px rgba(0,30,70,.35)); }
+.pa-hand { width:64px; height:84px; animation:pa-tap 1s ease-in-out infinite; }
 .pa-hand svg { display:block; width:100%; height:100%; overflow:visible; }
 /* the waves come as the finger presses */
 .pa-hand .pa-wave { animation:pa-wave 1s ease-out infinite; }

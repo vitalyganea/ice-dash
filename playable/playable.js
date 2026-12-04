@@ -82,14 +82,18 @@
      the thumb, a cuff, and two waves over the fingertip), in the game's
      colours: white, the deep navy line, ice blue, and the green of Install.
      Inline, so the waves can come with each press. */
-  var HAND = '<svg viewBox="-2 -3 64 82" aria-hidden="true">' +
-    '<g fill="none" stroke="#1ea27c" stroke-width="3.2" stroke-linecap="round" class="pa-wave">' +
-    '<path d="M14.2 9.5 A9 9 0 0 1 29.8 9.5"></path><path d="M9.9 7 A14 14 0 0 1 34.1 7"></path></g>' +
-    '<g stroke="#163a6b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">' +
-    '<rect x="22" y="68" width="28" height="8" rx="2.5" fill="#bfe3f7"></rect>' +
-    '<path fill="#fff" d="M17 45 V14 a5 5 0 0 1 10 0 V30.5 a4.5 4.5 0 0 1 9 0 V33.5 a4.5 4.5 0 0 1 9 0' +
-    ' V37 a4 4 0 0 1 8 0 V54 C53 61 50.5 65 48 68 H25 C21 64 14.5 57 10.5 50.5 a4.6 4.6 0 0 1 6.5 -5.5 z"></path>' +
-    '<path fill="none" stroke-width="3" d="M27 30.5 V46 M36 33.5 V46 M45 37 V46"></path>' +
+  /* One line width for all of it (4, the owner: the outline looked thick
+     in one place and thin in another), every straight line on a whole
+     unit, and the box drawn at one CSS pixel a unit, so the edges fall on
+     the screen's own pixels. */
+  var HAND = '<svg viewBox="-2 -4 64 84" aria-hidden="true">' +
+    '<g fill="none" stroke="#1ea27c" stroke-width="4" stroke-linecap="round" class="pa-wave">' +
+    '<path d="M13.34 10 A10 10 0 0 1 30.66 10"></path><path d="M8.14 7 A16 16 0 0 1 35.86 7"></path></g>' +
+    '<g stroke="#163a6b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' +
+    '<rect x="22" y="68" width="30" height="8" rx="3" fill="#bfe3f7"></rect>' +
+    '<path fill="#fff" d="M16 46 V15 a6 6 0 0 1 12 0 V30 a5 5 0 0 1 10 0 V33 a5 5 0 0 1 10 0' +
+    ' V37 a4 4 0 0 1 8 0 V54 C56 61 53 65 50 68 H25 C21 64 14 57 10 50.5 a4.6 4.6 0 0 1 6 -4.5 z"></path>' +
+    '<path fill="none" d="M28 30 V47 M38 33 V47 M48 37 V47"></path>' +
     '</g></svg>';
   document.querySelector('.pa-hand').innerHTML = HAND;
 
