@@ -12,9 +12,14 @@
 (function () {
   var RIDE_MS = 25000;
   var CREW = ['husky', 'bear', 'snowcap', 'monkey', 'orca'];
-  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
-  var STORE = IOS ? 'https://apps.apple.com/app/id6830137061'
-                  : 'https://play.google.com/store/apps/details?id=com.veetalea.icedash';
+  /* Google's build (build.js) sets PA_NET = 'google' and leaves the store's
+     addresses out: there the network's ExitApi is the only way out. */
+  var NET = typeof PA_NET === 'string' ? PA_NET : 'dev';
+  var STORE = '';
+  /*STORE{*/
+  STORE = /iPhone|iPad|iPod/.test(navigator.userAgent || '') ? 'https://apps.apple.com/app/id6830137061'
+        : 'https://play.google.com/store/apps/details?id=com.veetalea.icedash';
+  /*}STORE*/
 
   /* the words, in the game's six languages; the phone's language picks */
   var WORDS = {
@@ -110,6 +115,7 @@
   function install() {
     try { if (window.Sfx && Sfx.click) Sfx.click(); } catch (e) {}
     if (window.ExitApi && ExitApi.exit) { ExitApi.exit(); return; }
+    if (NET === 'google' || !STORE) return;
     if (window.mraid && mraid.open) { mraid.open(STORE); return; }
     if (window.FbPlayableAd && FbPlayableAd.onCTAClick) { FbPlayableAd.onCTAClick(); return; }
     window.open(STORE, '_blank');
@@ -191,6 +197,6 @@
   window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   /* for the pictures and the checks */
-  window.__pa = { state: function () { return state; }, end: end, go: go, lang: LANG, store: STORE };
+  window.__pa = { state: function () { return state; }, end: end, go: go, lang: LANG, net: NET };
   begin();
 })();

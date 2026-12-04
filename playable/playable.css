@@ -32,7 +32,8 @@ html, body.pa { margin:0; height:100%; overflow:hidden; background:#1d6fa8;
   background:radial-gradient(120% 90% at 50% 40%, rgba(12,70,140,.35), rgba(3,25,60,.72));
   z-index:10; animation:pa-in .35s ease-out both; }
 @keyframes pa-in { from{ opacity:0; } to{ opacity:1; } }
-.pa-card { width:min(88vw,360px); padding:18px 18px 16px; border-radius:24px; text-align:center;
+.pa-card { box-sizing:border-box; width:min(90vw,360px); max-height:calc(100% - 16px); overflow:hidden;
+  padding:18px 16px 16px; border-radius:24px; text-align:center;
   background:linear-gradient(180deg,#f4fbff,#d9effb); border:2px solid #fff;
   box-shadow:0 16px 40px rgba(0,20,60,.45); animation:pa-pop .45s cubic-bezier(.2,1.4,.4,1) both; }
 @keyframes pa-pop { from{ transform:scale(.8); } to{ transform:scale(1); } }
@@ -45,3 +46,16 @@ html, body.pa { margin:0; height:100%; overflow:hidden; background:#1d6fa8;
 .pa-get { width:100%; box-sizing:border-box; animation:pa-pulse 1.4s ease-in-out infinite; }
 @keyframes pa-pulse { 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.04); } }
 .pa-again { margin-top:12px; }
+
+/* a short screen (Google's 320x480 among them): the same card, closer set */
+@media (max-height:560px) {
+  .pa-card { padding:12px 12px 12px; border-radius:20px; }
+  .pa-logo { width:72%; margin:-2px auto 0; }
+  .pa-end-head { font-size:21px; margin-top:2px; }
+  .pa-end-fish { font-size:15px; margin:0 0 4px; }
+  .pa-crew canvas { width:46px !important; height:46px !important; }
+  .pa-end-sub { font-size:13.5px; margin:2px 4px 10px; }
+  .pa-again { margin-top:9px; }
+  .pa-hint { top:20%; }
+  .pa-hint-text { font-size:17px; }
+}

@@ -34,3 +34,4 @@ crazygames/upload/
 
 # pictures the checks write (test/eventpage.js)
 test/out/
+playable/out/

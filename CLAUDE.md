@@ -74,6 +74,7 @@ bash test/run.sh            # all fast suites (node only)
 bash test/run.sh courses    # one suite
 node test/ladder.js         # slow; run when skins/prices change
 node test/playtest.js       # real Chrome, both platforms
+node test/playable.js       # real Chrome: the Google Ads playable, built and played (about 2 min)
 node test/textfit.js        # real Chrome: every word fits and reads, 6 languages x 4 widths
                             # (slow; after menu/CSS/translation/HUD-text changes — skill visual-qa)
 ```
@@ -119,3 +120,17 @@ are in `ios/ids.xcconfig` and `AD_UNIT_IOS` in `native.js`.
 A store build: push, then GitHub Actions → iOS release (its run number is the
 build number); the build then turns up in App Store Connect to be chosen on
 the version's page.
+
+## The playable ad (Google Ads)
+
+`playable/` is the playable ad for Google Ads App campaigns (4 Dec 2026, SYSTEMS row 211):
+the real hill from `js/game.js`, ~25 s with a hand for the first tap, then an end card
+with Install. `playable/dev.html` loads the game's own files to work on it;
+`node playable/build.js` makes `playable/out/icedasher-playable.zip` (one `index.html`,
+git-ignored) and checks Google's rules on it: a ZIP of at most 5 MB, the `ad.orientation`
+tag, `exitapi.js` as a literal tag in `<head>` (the ad's only request, Google's own, and
+the only way out to the store: `ExitApi.exit()`), no storage, no frames, no self-closing
+tags, no picture outside the file (no .webp: `playable/logo-ad.png`). Only the words the
+canvas draws (`hud.*`, `biome.*`) and the CSS the ad uses are taken. A change to the
+engine reaches the ad at the next build; `node test/playable.js` after it.
+
