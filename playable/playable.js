@@ -77,16 +77,21 @@
   function $(id) { return document.getElementById(id); }
   document.documentElement.lang = LANG;
 
-  /* the hand: our own drawing, a white hand with the forefinger down */
-  var HAND = 'data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 9 64 67">' +
-    '<g fill="#fff" stroke="#163a6b" stroke-width="3" stroke-linejoin="round">' +
-    /* the forefinger, then the two folded fingers as round knuckles (the
-       owner, 4 Dec 2026), the palm, and the thumb on the left */
-    '<path d="M24 18 a6 6 0 0 1 12 0 v18 a5.5 5.5 0 0 1 11 0 v1 a5.5 5.5 0 0 1 11 0 v14' +
-    ' c0 12 -7 21 -19 21 h-3 c-8 0 -13 -4 -17 -11 l-9 -15 a5.5 5.5 0 0 1 8.5 -6.5 l5.5 5.5 z"></path>' +
-    '<path d="M36 37 v7 M47 38 v7" fill="none" stroke-width="2.5" stroke-linecap="round"></path></g></svg>');
-  document.querySelector('.pa-hand').style.backgroundImage = 'url("' + HAND + '")';
+  /* the hand: our own drawing (the owner's manner, 4 Dec 2026: an outline
+     icon with the forefinger up, the other three folded with round tops,
+     the thumb, a cuff, and two waves over the fingertip), in the game's
+     colours: white, the deep navy line, ice blue, and the green of Install.
+     Inline, so the waves can come with each press. */
+  var HAND = '<svg viewBox="-2 -3 64 82" aria-hidden="true">' +
+    '<g fill="none" stroke="#1ea27c" stroke-width="3.2" stroke-linecap="round" class="pa-wave">' +
+    '<path d="M14.2 9.5 A9 9 0 0 1 29.8 9.5"></path><path d="M9.9 7 A14 14 0 0 1 34.1 7"></path></g>' +
+    '<g stroke="#163a6b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">' +
+    '<rect x="22" y="68" width="28" height="8" rx="2.5" fill="#bfe3f7"></rect>' +
+    '<path fill="#fff" d="M17 45 V14 a5 5 0 0 1 10 0 V30.5 a4.5 4.5 0 0 1 9 0 V33.5 a4.5 4.5 0 0 1 9 0' +
+    ' V37 a4 4 0 0 1 8 0 V54 C53 61 50.5 65 48 68 H25 C21 64 14.5 57 10.5 50.5 a4.6 4.6 0 0 1 6.5 -5.5 z"></path>' +
+    '<path fill="none" stroke-width="3" d="M27 30.5 V46 M36 33.5 V46 M45 37 V46"></path>' +
+    '</g></svg>';
+  document.querySelector('.pa-hand').innerHTML = HAND;
 
   $('pa-hint-text').innerHTML = Wd.hint;
   $('pa-get-mini').textContent = Wd.get;
