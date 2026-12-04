@@ -86,14 +86,15 @@
      then for a thinner one), the straight lines on half units, so at one,
      two or three screen pixels to a CSS pixel their edges fall on whole
      pixels. The thumb stands out to the left, its own round tip (the
-     owner: it was hidden in the palm). */
+     owner: it was hidden in the palm). The cuff sits under the middle of
+     the wrist, a little left of the palm's own middle (the owner). */
   var HAND = '<svg viewBox="-2 -4 64 84" aria-hidden="true">' +
     '<g fill="none" stroke="#1ea27c" stroke-width="3" stroke-linecap="round" class="pa-wave">' +
     '<path d="M13.84 10 A10 10 0 0 1 31.16 10"></path><path d="M8.64 7 A16 16 0 0 1 36.36 7"></path></g>' +
     '<g stroke="#163a6b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
-    '<rect x="22.5" y="68.5" width="30" height="8" rx="3" fill="#bfe3f7"></rect>' +
+    '<rect x="19.5" y="68.5" width="30" height="8" rx="3" fill="#bfe3f7"></rect>' +
     '<path fill="#fff" d="M16.5 44.3 V15 a6 6 0 0 1 12 0 V30 a5 5 0 0 1 10 0 V33 a5 5 0 0 1 10 0' +
-    ' V37 a4 4 0 0 1 8 0 V54 C56.5 61 53.5 65 50.5 68.5 H25 C20 64.5 14 59 11.5 53.9' +
+    ' V37 a4 4 0 0 1 8 0 V54 C56.5 61 51 65.5 47.5 68.5 H22 C17.5 64.5 13 59 11.5 53.9' +
     ' L3.7 44.75 A5 5 0 0 1 11.3 38.25 L16.5 44.3 z"></path>' +
     '<path fill="none" d="M28.5 30 V47 M38.5 33 V47 M48.5 37 V47"></path>' +
     '</g></svg>';
