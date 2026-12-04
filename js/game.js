@@ -9340,6 +9340,28 @@ var Game = (function () {
      curving out, forward and in again, ivory going brown at the root; the
      trunk swinging between them; columns of legs with round feet and pale
      toenails just showing out of the hair, and a short tail with a tuft. */
+  /* Short strokes with round ends, each its own width, as one fill: every
+     stroke is the two round ends and the band between them, all wound the
+     same way, so the nonzero rule fills the lot, exactly where the strokes
+     lay. The mammoth's tusks and trunk were rows of such strokes drawn one
+     by one, about seventy draws a frame (the owner's fps test, 4 Dec 2026:
+     he cost nearly twice Snowcap to draw, and draws one at a time are what
+     a phone's graphics chip is slowest at, SYSTEMS rows 169 and 212). */
+  function capsules(c, list) {
+    c.beginPath();
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i], h = q[4] / 2, dx = q[2] - q[0], dy = q[3] - q[1], l = Math.sqrt(dx * dx + dy * dy) || 1;
+      var nx = -dy / l * h, ny = dx / l * h;
+      c.moveTo(q[0] + h, q[1]); c.arc(q[0], q[1], h, 0, 6.2832);
+      c.moveTo(q[2] + h, q[3]); c.arc(q[2], q[3], h, 0, 6.2832);
+      var ax = q[0] + nx, ay = q[1] + ny, bx = q[2] + nx, by = q[3] + ny, ex = q[2] - nx, ey = q[3] - ny, fx = q[0] - nx, fy = q[1] - ny;
+      if ((ax * by - bx * ay) + (bx * ey - ex * by) + (ex * fy - fx * ey) + (fx * ay - ax * fy) >= 0) {
+        c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(ex, ey); c.lineTo(fx, fy);
+      } else { c.moveTo(ax, ay); c.lineTo(fx, fy); c.lineTo(ex, ey); c.lineTo(bx, by); }
+      c.closePath();
+    }
+    c.fill();
+  }
   function mammothSkirt(cc, o) {
     /* the cartoon's coat (2 Dec 2026): longer, shaggier locks, swinging
        wider as he walks; long and not so wide (3 Dec: "prea rotund"),
@@ -9437,14 +9459,19 @@ var Game = (function () {
       c.save(); c.lineCap = 'round';
       var steps = 8;
       var at = function (t) { var u = 1 - t; return [u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1]]; };
-      for (var pass2 = 0; pass2 < 2; pass2++) {
-        for (var ti = 0; ti < steps; ti++) {
-          var t0 = ti / steps, t1 = (ti + 1) / steps, a = at(t0), b = at(t1), w = 4.8 - 2 * (t0 + t1) / 2;
-          c.strokeStyle = pass2 ? (ti < 2 ? mixHex(S.tusk, '#6a4a2a', 0.5 - ti * 0.2) : S.tusk) : (S.outline || 'rgba(40,24,10,.8)');
-          c.lineWidth = pass2 ? w : w + 1.6;
-          c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
-        }
+      /* the same eight short strokes as ever, gathered: the outline in one
+         fill, then the two browner pieces at the root, then the rest */
+      var segs = [], segsO = [];
+      for (var ti = 0; ti < steps; ti++) {
+        var t0 = ti / steps, t1 = (ti + 1) / steps, a = at(t0), b = at(t1), w = 4.8 - 2 * (t0 + t1) / 2;
+        segs.push([a[0], a[1], b[0], b[1], w]); segsO.push([a[0], a[1], b[0], b[1], w + 1.6]);
       }
+      /* the outline is see-through too: every other stroke, as for the trunk's light */
+      c.fillStyle = S.outline || 'rgba(40,24,10,.8)';
+      capsules(c, segsO.filter(function (q, i) { return !(i % 2); })); capsules(c, segsO.filter(function (q, i) { return i % 2; }));
+      c.fillStyle = mixHex(S.tusk, '#6a4a2a', 0.5); capsules(c, segs.slice(0, 1));
+      c.fillStyle = mixHex(S.tusk, '#6a4a2a', 0.3); capsules(c, segs.slice(1, 2));
+      c.fillStyle = S.tusk; capsules(c, segs.slice(2));
       c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 0.8;   // the light along its top
       c.beginPath(); var q0 = at(0.15); c.moveTo(q0[0] - k * 0.6, q0[1] - 0.6);
       for (var tt = 0.25; tt <= 0.9; tt += 0.1) { var q = at(tt); c.lineTo(q[0] - k * 0.5, q[1] - 0.5); }
@@ -9458,20 +9485,27 @@ var Game = (function () {
     var T0 = [0, -37.4], T1 = [tr * 1.2 + tn * 0.6, -41.8], T2 = [tr * 2.4 + 1 + tn * 3, -45.4], T3 = [tr * 3 + 2.4 + tn * 5, -46.4 + Math.abs(tn) * 1.4];
     var C1 = [T3[0] + cs * 3.4, T3[1] - 1.6], C2 = [T3[0] + cs * 4.4, T3[1] + 2.8], C3 = [T3[0] + cs * 1.6, T3[1] + 2.6];
     c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-    function bez(P0, P1, P2, P3, w0, w1) {
+    function bez(P0, P1, P2, P3, w0, w1, out) {
       var steps = 6;
+      var p = function (t) { var u = 1 - t; return [u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1]]; };
       for (var ti = 0; ti < steps; ti++) {
-        var t0 = ti / steps, t1 = (ti + 1) / steps;
-        var p = function (t) { var u = 1 - t; return [u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1]]; };
-        var a = p(t0), b = p(t1);
-        c.lineWidth = w0 + (w1 - w0) * (t0 + t1) / 2;
-        c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+        var t0 = ti / steps, t1 = (ti + 1) / steps, a = p(t0), b = p(t1);
+        out.push([a[0], a[1], b[0], b[1], w0 + (w1 - w0) * (t0 + t1) / 2]);
       }
     }
-    function trunk(w0, w1, w2) { bez(T0, T1, T2, T3, w0, w1); bez(T3, C1, C2, C3, w1, w2); }
-    if (S.outline) { c.strokeStyle = S.outline; trunk(8, 5.4, 4); }
-    c.strokeStyle = S.body[2]; trunk(6.4, 3.8, 2.6);
-    c.strokeStyle = S.body[1]; c.globalAlpha = 0.7; trunk(3, 1.6, 1); c.globalAlpha = 1;
+    /* the trunk's twelve short strokes a coat, each coat one fill; the
+       see-through coats (the outline, the light down the middle) in two,
+       every other stroke, so where neighbours overlap they still double,
+       as they did drawn one by one (the light's rings) */
+    function trunk(w0, w1, w2, split) {
+      var out = []; bez(T0, T1, T2, T3, w0, w1, out); bez(T3, C1, C2, C3, w1, w2, out);
+      if (!split) { capsules(c, out); return; }
+      capsules(c, out.filter(function (q, i) { return !(i % 2); }));
+      capsules(c, out.filter(function (q, i) { return i % 2; }));
+    }
+    if (S.outline) { c.fillStyle = S.outline; trunk(8, 5.4, 4, true); }
+    c.fillStyle = S.body[2]; trunk(6.4, 3.8, 2.6);
+    c.fillStyle = S.body[1]; c.globalAlpha = 0.7; trunk(3, 1.6, 1, true); c.globalAlpha = 1;
     c.strokeStyle = 'rgba(30,14,6,.45)'; c.lineWidth = 0.5; c.beginPath();   // the wrinkles across it
     for (var wq = 0; wq < 3; wq++) { var wy = -39.6 - wq * 1.8, wx = tr * (0.4 + wq * 0.5); c.moveTo(wx - 2.6 + wq * 0.3, wy); c.quadraticCurveTo(wx, wy - 0.8, wx + 2.6 - wq * 0.3, wy); }
     c.stroke();
