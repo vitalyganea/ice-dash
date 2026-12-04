@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="ad.orientation" content="portrait">
+<title>Ice Dasher</title>
+<!-- The playable ad (Google Ads App campaigns), as it is worked on: the
+     game's own files from ../, the ad's shell beside them. build.sh puts
+     it all into one index.html for the ZIP. -->
+<link rel="stylesheet" href="../css/font.css">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="playable.css">
+</head>
+<body class="pa">
+<div id="stage">
+  <canvas id="game"></canvas>
+  <div id="light" class="light" aria-hidden="true"></div>
+</div>
+
+<div id="pa-hint" class="pa-hint hidden">
+  <div class="pa-hand" aria-hidden="true"></div>
+  <p id="pa-hint-text" class="pa-hint-text"></p>
+</div>
+
+<div id="pa-top" class="pa-top hidden">
+  <div class="pa-time"><i id="pa-time-fill"></i></div>
+</div>
+<button id="pa-get-mini" class="btn btn-green pa-get-mini hidden" type="button"></button>
+
+<div id="pa-end" class="pa-end hidden">
+  <div class="pa-card">
+    <img id="pa-logo" class="pa-logo" src="../img/logo.webp" alt="Ice Dasher">
+    <p id="pa-end-head" class="pa-end-head"></p>
+    <p id="pa-end-fish" class="pa-end-fish"></p>
+    <div id="pa-crew" class="pa-crew"></div>
+    <p id="pa-end-sub" class="pa-end-sub"></p>
+    <button id="pa-get" class="btn btn-big btn-green pa-get" type="button"></button>
+    <button id="pa-again" class="btn btn-ghost btn-sm pa-again" type="button"></button>
+  </div>
+</div>
+
+<script src="../js/i18n.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/biomes.js"></script>
+<script src="../js/skins.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/portraits.js"></script>
+<script src="playable.js"></script>
+</body>
+</html>
