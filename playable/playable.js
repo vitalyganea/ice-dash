@@ -79,9 +79,9 @@
 
   /* the hand: our own drawing, a white hand with the forefinger down */
   var HAND = 'data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 76">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 9 64 67">' +
     '<g fill="#fff" stroke="#163a6b" stroke-width="3" stroke-linejoin="round">' +
-    '<path d="M24 8 a6 6 0 0 1 12 0 v26 l3 -1 a5.5 5.5 0 0 1 9 2 l3 -1 a5.5 5.5 0 0 1 8.5 3 v14' +
+    '<path d="M24 18 a6 6 0 0 1 12 0 v16 l3 -1 a5.5 5.5 0 0 1 9 2 l3 -1 a5.5 5.5 0 0 1 8.5 3 v14' +
     ' c0 12 -7 21 -19 21 h-4 c-8 0 -13 -4 -17 -11 l-9 -15 a5.5 5.5 0 0 1 8.5 -6.5 l5 5.5 z"></path>' +
     '<path d="M36 34 v10 M48 35 v9" fill="none" stroke-width="2.5"></path></g></svg>');
   document.querySelector('.pa-hand').style.backgroundImage = 'url("' + HAND + '")';

@@ -6,7 +6,7 @@ html, body.pa { margin:0; height:100%; overflow:hidden; background:#1d6fa8;
 /* the first moment: a hand tapping, and one line */
 .pa-hint { position:fixed; left:0; right:0; top:34%; display:flex; flex-direction:column;
   align-items:center; pointer-events:none; }
-.pa-hand { width:72px; height:84px; background:no-repeat center/contain; animation:pa-tap 1s ease-in-out infinite;
+.pa-hand { width:72px; height:76px; background:no-repeat center/contain; animation:pa-tap 1s ease-in-out infinite;
   filter:drop-shadow(0 4px 6px rgba(0,30,70,.35)); }
 @keyframes pa-tap { 0%,100%{ transform:translateY(0) scale(1); } 45%{ transform:translateY(10px) scale(.92); } }
 .pa-hint-text { margin:10px 18px 0; padding:10px 16px; border-radius:14px; max-width:320px; text-align:center;
