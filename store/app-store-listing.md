@@ -32,6 +32,55 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.9 (8 Dec 2026)
+
+Four new Known Lines (SYSTEMS 213), the mammoth lighter to draw (212), the
+iPhone hears of a new version from the App Store (210). The iPhone line is
+for the App Store only; Google Play gets the first two. Under 500 characters
+each (Google Play's limit).
+
+en:
+```
+• Four new Known Lines: Switchback in the Rocky Pass, Snowdrifts in Midwinter, Firewalk in Ashfall and Moonless in the Night Run, each a little quicker than the one before
+• The Woolly Mammoth is lighter to draw, so the hill runs smoother on slower phones
+• The game tells you when a new version is out, straight from the App Store
+```
+
+ro:
+```
+• Patru Linii știute noi: Serpentina în Trecătoarea stâncoasă, Nămeții în Miezul iernii, Pe jar în Cenușa și Fără lună în Coborâre de noapte, fiecare puțin mai rapidă decât cea dinainte
+• Mamutul lânos se desenează mai ușor, așa că pârtia merge mai lin pe telefoanele mai lente
+• Jocul îți spune când apare o versiune nouă, direct din App Store
+```
+
+ru:
+```
+• Четыре новые Знакомые линии: «Серпантин» на Скалистом перевале, «Сугробы» в Солнцеворот, «По углям» на Пепелище и «Безлунная ночь» на Ночном спуске — каждая чуть быстрее предыдущей
+• Шерстистый мамонт рисуется легче, поэтому на медленных телефонах склон идёт плавнее
+• Игра сообщает о новой версии прямо из App Store
+```
+
+es (Spain and Mexico):
+```
+• Cuatro Líneas conocidas nuevas: Serpentina en el Paso rocoso, Ventisqueros en Pleno invierno, Sobre brasas en Lluvia de ceniza y Sin luna en la Bajada nocturna, cada una un poco más rápida que la anterior
+• El Mamut lanudo se dibuja con menos esfuerzo, así que la pista va más fluida en los teléfonos más lentos
+• El juego te avisa cuando sale una versión nueva, directamente desde la App Store
+```
+
+pt-BR:
+```
+• Quatro Linhas conhecidas novas: Serpentina no Passo rochoso, Montes de neve no Pleno inverno, Sobre brasas na Chuva de cinzas e Sem lua na Descida noturna, cada uma um pouco mais rápida que a anterior
+• O Mamute-lanoso ficou mais leve de desenhar, então a pista roda mais suave nos celulares mais lentos
+• O jogo avisa quando sai uma versão nova, direto da App Store
+```
+
+de:
+```
+• Vier neue Bekannte Linien: Serpentinen im Felspass, Schneewehen im Mittwinter, Über Glut im Ascheregen und Mondlos in der Nachtfahrt, jede ein wenig schneller als die davor
+• Das Wollhaarmammut ist leichter zu zeichnen, so läuft die Piste auf langsameren Handys flüssiger
+• Das Spiel sagt dir direkt aus dem App Store, wenn eine neue Version da ist
+```
+
 ## What's New in 1.3.8 (4 Dec 2026)
 
 Five new creatures (husky, wolverine, snow monkey, raven, polar bear), the
