@@ -53,9 +53,11 @@ The other two are below.
 **Freeride** is the endless one: the hill is built as you ride it and it never
 stops. Distance and points are the scoreboard.
 
-**Known Lines** are nine routes that are written down rather than generated —
+**Known Lines** are fifteen routes that are written down rather than generated —
 *First Light*, *The Narrows*, *Gap Teeth*, *Glass Run*, *Nightfall*, *The
-Cornice*, and in the three newest stretches *Canopy*, *Starfall* and *Geode*. Every opening, boulder and crevasse is in `js/courses.js`, so the
+Cornice*, *Canopy*, *Starfall*, *Geode*, *Neon Nights*, *Switchback*,
+*Snowdrifts*, *Firewalk* and *Moonless*, each in a stretch of its own, and the
+*Sakura Garden*, open to everyone. Every opening, boulder and crevasse is in `js/courses.js`, so the
 run is the same on your fortieth attempt as on your first; you can learn a
 line and have it stay learnt. Each has a finish, one to three stars, and
 unlocks the next. They keep their own scoreboard, so a short course can never
@@ -157,7 +159,7 @@ js/audio.js       sounds and music synthesised with WebAudio
 img/logo.*        the title logo, WebP with a PNG fallback
 js/biomes.js      the ten stretches of hill: palette, grip, fog, weather
 js/skins.js       the creatures you can wear, and what each one does
-js/courses.js     the six marked runs, written out row by row
+js/courses.js     the marked runs, written out row by row
 js/achievements.js the trophies and what each one pays
 js/game.js        the engine: physics, spawning, collisions, rendering
 js/ui.js          menus, saving, input

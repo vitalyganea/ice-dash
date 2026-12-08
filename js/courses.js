@@ -1,5 +1,5 @@
 /* ===========================================================
-   courses.js — the six marked runs
+   courses.js — the marked runs (Known Lines)
    -----------------------------------------------------------
    Freeride builds the hill as you ride it. These do not: every gate,
    every boulder and every crevasse below is written down, and the run
@@ -93,6 +93,37 @@ var COURSES = [
     id: 'neonnights', biome: 13, step: 230, gapW: [198, 154],
     script: '5 5* 6 7 7| 6 5 4* 3 3! 4 5 6* 7 7C 6 5 4 3*& 3 4 5| 6 7! 7 ' +
             '6* 5 4 3 3C 4 5* 6 7 7+ 6 5 4* 4 5 5'
+  },
+  /* Four more (1.3.9), one in each stretch that had no line of its own,
+     each a little quicker than the one before. */
+  {
+    /* Rocky Pass: a mountain road's hairpins. He waits out at one side
+       for a row or two, then crosses the whole run in three rows. */
+    id: 'switchback', biome: 1, step: 228, gapW: [196, 152],
+    script: '5 5* 4 3 3* 5 7 7 7 5 3 3| 3* 5 7 7 7*! 5 3 3T 3 4 5 6 7 7| ' +
+            '7* 5 3 3 3+ 4 5 6* 7 7C 7 6 5 3 3! 3* 4 5 5'
+  },
+  {
+    /* Midwinter: soft drifts banked beside the line under the aurora.
+       None of them can end the run; every one costs pace. */
+    id: 'drifts', biome: 5, step: 226, gapW: [196, 150],
+    script: '5 5* 4 4w 3 3* 4 5 6w 7 7 6 5> 4 3* 3 4w 5 6 7* 7! 6 5| 4 4w ' +
+            '3 3 4 5 6- 7 7* 6w 5 4 3*& 3 4 5 6 6* 7 7w 6 5 5'
+  },
+  {
+    /* Ashfall: the ice is cracking over the fire. Four crevasses, the
+       meltwater geysers the heat throws up, and a powder ball halfway. */
+    id: 'firewalk', biome: 4, step: 224, gapW: [194, 150],
+    script: '5 5* 4 4^ 5 5C 5 6* 7 7| 6 5 4 3^ 3C 3 4* 5 6! 7 7* 7^ 6 5 5C ' +
+            '5 4 3* 2 2! 3 4R 5 6 7* 7 6 5 4 4C 4 5* 5 5'
+  },
+  {
+    /* Night Run: the fog shows little of the hill ahead, so the line
+       swings in a steady rhythm a rider can feel; past halfway the swing
+       grows wider. One bubble in the dark, and a find on the far side. */
+    id: 'moonless', biome: 6, step: 222, gapW: [198, 148],
+    script: '5 5* 4 3 3* 4 5 6 7 7 6 5 4 3 3*! 4 5 6 7 7! 6 5o 4 3 2 2* 3 4 5| ' +
+            '6 7 8 8*$ 7 6 5T 5 4 3 3*& 4 5 6 7! 7* 6 5 4 4C 4 5 5'
   },
   {
     /* The Sakura Garden (1.3.4, the dragon's event): a gentle line under

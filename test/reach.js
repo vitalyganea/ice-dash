@@ -151,7 +151,8 @@ var allDead = [], allNarrow = [];
    line is made from the date, so the date is what is set */
 var RealDate = Date, JOBS = SEEDS.map(function (sd) { return { seed: sd, name: 'seed ' + sd }; });
 if (LINES) {
-  ['firstlight', 'narrows', 'gapteeth', 'glassrun', 'nightfall', 'cornice', 'canopy', 'starfall', 'geode', 'neonnights']
+  ['firstlight', 'narrows', 'gapteeth', 'glassrun', 'nightfall', 'cornice', 'canopy', 'starfall', 'geode', 'neonnights',
+   'switchback', 'drifts', 'firewalk', 'moonless']
     .forEach(function (id) { JOBS.push({ seed: 7, course: id, name: id }); });
   for (var dd = 0; dd < DAYS; dd++) JOBS.push({ seed: 7, course: 'daily', day: dd, name: 'daily +' + dd });
 }
