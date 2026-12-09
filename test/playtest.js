@@ -284,7 +284,8 @@ async function walk(cdp, sid, P) {
   async function ev(expr) {
     var r = await cdp.send('Runtime.evaluate',
       { expression: expr, returnByValue: true, awaitPromise: true }, sid);
-    if (r.exceptionDetails) throw new Error(expr + ' -> ' + r.exceptionDetails.text);
+    if (r.exceptionDetails) throw new Error(expr + ' -> ' + r.exceptionDetails.text +
+      (r.exceptionDetails.exception && r.exceptionDetails.exception.description ? ' ' + r.exceptionDetails.exception.description : ''));
     return r.result.value;
   }
   async function shot(tag) {
@@ -1771,6 +1772,10 @@ async function walk(cdp, sid, P) {
   for (var tr = 0; tr < 60 && !(await visible('#screen-title')); tr++) await sleep(200);
   ok(await visible('#screen-title') && !(await visible('#tut-card')),
      'and coming back, it is not shown again');
+  /* the title is in the page itself and shows before the scripts have run:
+     wait for the game too (9 Dec 2026: a bigger game.js was still loading
+     on the phone-sized page when Neon Nights below was started) */
+  for (tr = 0; tr < 60 && !(await ev("typeof Game!=='undefined'&&document.readyState==='complete'")); tr++) await sleep(200);
 
   /* Neon, the newest stretch, on its own marked line */
   await ev("(function(){document.querySelectorAll('.screen').forEach(function(e){e.classList.add('hidden');});" +
