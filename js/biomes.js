@@ -10,6 +10,12 @@
    `aurora` hangs a band of light in the sky. Everything here is weather
    and rock: there is nothing on this hill that anybody built (save the
    frozen magnet and the plank ramps, by the owner's choice: GAME_SPEC.md).
+
+   `trees` and `rocks` are the kinds of tree and stone that stand on a
+   stretch (game.js lookOf; a kind named twice turns up twice as often).
+   'pine' and 'stone' are the old ones; with no list, every tree is a pine
+   (or the stretch's `flora`) and every stone a stone. A kind is only a
+   look: each stands on the same footprint as the pine or the stone.
    =========================================================== */
 
 var BIOME_LEN = 520;          // metres per stretch (8 world units = 1 metre)
@@ -23,6 +29,8 @@ var BIOMES = [
     far:   '#a9c9dd', edge: '#7fb4d8',
     tree:  '#2f7d4f', treeDark: '#215c3a', trunk: '#7a5236',
     rock:  '#9aa6b2', rockDark: '#6f7b88',
+    trees: ['pine', 'pine', 'pine', 'birch', 'bush'],
+    rocks: ['stone', 'stone', 'moss', 'moss', 'split'],
     grip:  1,                 // how sharply he answers a tap
     fog:   0,   fogRGB: ''
   },
@@ -35,6 +43,8 @@ var BIOMES = [
     far:   '#d8b489', edge: '#c09468',
     tree:  '#4f7a45', treeDark: '#365a30', trunk: '#6f4a2e',
     rock:  '#b09a80', rockDark: '#83705a',
+    trees: ['pine', 'pine', 'bush', 'bush', 'birch'],
+    rocks: ['stone', 'banded', 'banded', 'split', 'basalt'],
     grip:  1,
     fog:   0,   fogRGB: ''
   },
@@ -50,6 +60,8 @@ var BIOMES = [
     far:   '#d4e9f4', edge: '#a2c7de',
     tree:  '#7fb0c6', treeDark: '#5b8ea6', trunk: '#7d909c',
     rock:  '#8c9dad', rockDark: '#5e6f80',
+    trees: ['pine', 'ghost', 'ghost', 'bush'],
+    rocks: ['stone', 'ice', 'ice', 'split'],
     grip:  1,
     fog:   0.18, fogRGB: '238,251,255',
     air:   { rgb: '255,255,255', a: 0.6, r: 1.5, rise: 0, drift: 2.4, n: 0.8 }
@@ -65,6 +77,8 @@ var BIOMES = [
     far:   '#7fbcd8', edge: '#4e96bd',
     tree:  '#2f8ea8', treeDark: '#1d6a80', trunk: '#54707e',
     rock:  '#8fb8cf', rockDark: '#5f8ba5',
+    trees: ['pine', 'pine', 'ghost', 'bush'],
+    rocks: ['stone', 'ice', 'ice', 'ice'],
     grip:  0.62,              // ice: the penguin swings much wider
     fog:   0,   fogRGB: ''
   },
@@ -80,6 +94,8 @@ var BIOMES = [
     far:   '#1f0f0d', edge: '#6b2e19',
     tree:  '#382c24', treeDark: '#221b16', trunk: '#2c211b',
     rock:  '#635d70', rockDark: '#363240',
+    trees: ['pine', 'charred', 'charred'],
+    rocks: ['stone', 'basalt', 'basalt', 'lava'],
     cap:   '#d2cac4', capShade: 'rgba(40,30,26,.45)', shadow: 'rgba(0,0,0,.42)',
     lip:   '#6e625a', streak: 'rgba(255,138,64,.34)',
     vents: 1,                 // heat showing up through the ice
@@ -100,6 +116,8 @@ var BIOMES = [
     far:   '#3f4480', edge: '#6a64a4',
     tree:  '#1f5c44', treeDark: '#12392c', trunk: '#4a3a2e',
     rock:  '#7a7d9c', rockDark: '#4e5170',
+    trees: ['pine', 'ghost', 'ghost', 'birch'],
+    rocks: ['stone', 'stone', 'moss', 'split'],
     lip:   '#fbeef2',
     grip:  1,
     fog:   0.24, fogRGB: '56,58,110',
@@ -116,6 +134,8 @@ var BIOMES = [
     far:   '#3a2f6b', edge: '#5b4c9c',
     tree:  '#2b4a52', treeDark: '#1d343a', trunk: '#3b3050',
     rock:  '#6a6a8a', rockDark: '#4b4b66',
+    trees: ['pine', 'pine', 'birch', 'bush'],
+    rocks: ['stone', 'split', 'basalt', 'ice'],
     grip:  1,
     fog:   0.55,              // you see less of the hill ahead
     fogRGB: '31,25,74'
@@ -132,6 +152,8 @@ var BIOMES = [
     far:   '#170808', edge: '#7e3212',
     tree:  '#33261e', treeDark: '#1e1612', trunk: '#271c16',
     rock:  '#8d776a', rockDark: '#514238',
+    trees: ['charred', 'charred', 'pine'],
+    rocks: ['lava', 'lava', 'basalt', 'stone'],
     cap:   '#c0b2a6', capShade: 'rgba(46,32,24,.5)', shadow: 'rgba(0,0,0,.5)',
     lip:   '#6a4a38', streak: 'rgba(255,120,40,.30)',
     grip:  1,
@@ -152,6 +174,8 @@ var BIOMES = [
     far:   '#dcd0bd', edge: '#b3a894',
     tree:  '#14512f', treeDark: '#0b3a21', trunk: '#54381f',
     rock:  '#96a4b4', rockDark: '#66768a',
+    trees: ['pine', 'pine', 'rowan', 'rowan', 'birch'],
+    rocks: ['stone', 'moss', 'moss', 'split'],
     grip:  1,
     fog:   0.10, fogRGB: '255,246,228',
     air:   { rgb: '255,255,255', a: 0.8, r: 2.4, rise: 0, drift: 1.2, n: 0.8 },
@@ -170,6 +194,8 @@ var BIOMES = [
     far:   '#2c3f63', edge: '#5f7aa6',
     tree:  '#6d8ca4', treeDark: '#46647c', trunk: '#46505f',
     rock:  '#7d8ea6', rockDark: '#4c5c74',
+    trees: ['pine', 'ghost', 'birch'],
+    rocks: ['stone', 'ice', 'split'],
     snowyTrees: 0.8,
     cap:   '#eef6ff', capShade: 'rgba(120,150,190,.5)', shadow: 'rgba(24,36,62,.4)',
     grip:  1,
@@ -189,6 +215,7 @@ var BIOMES = [
     far:   '#6fb9a0', edge: '#3f9c80',
     tree:  '#1f9a5e', treeDark: '#0f6a40', trunk: '#5b4a2a',
     rock:  '#7f9c8a', rockDark: '#566f60',
+    rocks: ['stone', 'moss', 'moss'],
     flora: 'leaf',            // broad leaves, not pine
     grip:  1,
     fog:   0.16, fogRGB: '206,250,232',
@@ -206,6 +233,7 @@ var BIOMES = [
     far:   '#24124e', edge: '#5a44b0',
     tree:  '#b9a8ff', treeDark: '#6f5ad6', trunk: '#3c2e7a',
     rock:  '#6c6290', rockDark: '#463e66',
+    rocks: ['stone', 'ice', 'ice'],
     cap:   '#e8e2ff', capShade: 'rgba(60,40,140,.45)', shadow: 'rgba(10,4,40,.45)',
     flora: 'crystal',         // spires of ice, not trees
     grip:  1,
@@ -225,6 +253,7 @@ var BIOMES = [
     far:   '#4a2058', edge: '#8a4aa4',
     tree:  '#d58cf0', treeDark: '#8e44b4', trunk: '#5a2a70',
     rock:  '#a986c9', rockDark: '#73559a',
+    rocks: ['stone', 'ice', 'split'],
     flora: 'crystal',
     grip:  1,
     fog:   0.22, fogRGB: '90,40,110',
@@ -267,6 +296,8 @@ var BIOMES = [
     far:   '#e9b9cc', edge: '#c98aa6',
     tree:  '#f5a3c4', treeDark: '#d9739f', trunk: '#5a3328',
     rock:  '#8e8a94', rockDark: '#5f5b66',
+    trees: ['pine', 'cherry', 'cherry'],
+    rocks: ['stone', 'moss', 'split'],
     grip:  1,
     fog:   0.08, fogRGB: '255,226,238',
     air:   { rgb: '255,182,210', a: 0.9, r: 2.3, rise: 0, drift: 1.8, n: 0.75 },

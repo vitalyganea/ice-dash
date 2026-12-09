@@ -271,6 +271,8 @@ var Game = (function () {
     /* What grows on the hill is a shape, not a colour: it changes over at
        the midpoint of the fade, like the shade washes. */
     out.flora = (t < 0.5 ? prev : cur).flora;
+    out.trees = (t < 0.5 ? prev : cur).trees;        // the kinds of tree and stone, as the plants do
+    out.rocks = (t < 0.5 ? prev : cur).rocks;
     if (prev.aurora || cur.aurora) {
       out.aurora = mixTriplet(prev.aurora, cur.aurora, t);
       out.auroraA = (prev.aurora ? 1 : 0) + ((cur.aurora ? 1 : 0) - (prev.aurora ? 1 : 0)) * t;
@@ -5373,8 +5375,8 @@ var Game = (function () {
     }
     return { cv: cv, x0: x0, y0: y0, w: w, h: h, pw: pw, ph: ph };
   }
-  function rockKey(P) { return P.rock + P.rockDark + (P.cap || '') + '|' + drawK; }
-  function treeKey(P) { return P.tree + P.treeDark + (P.cap || '') + (P.snowyTrees || 0) + '|' + drawK; }
+  function rockKey(P) { return P.rock + P.rockDark + (P.cap || '') + (P.rocks ? P.rocks.join() : '') + '|' + drawK; }
+  function treeKey(P) { return P.tree + P.treeDark + (P.cap || '') + (P.snowyTrees || 0) + (P.trees ? P.trees.join() : '') + '|' + drawK; }
   function plantKey(P) { return (P.flora ? P.flora + P.trunk : '') + treeKey(P); }
   function blit(spr, x, y) { if (!spr.dead) ctx.drawImage(spr.cv, 0, 0, spr.pw, spr.ph, x + spr.x0, y + spr.y0, spr.w, spr.h); }
 
@@ -5408,13 +5410,23 @@ var Game = (function () {
     ctx.beginPath(); ctx.ellipse(r * 0.1, r * 0.14, r * 0.84, r * 0.78, 0, 0, 6.2832); ctx.fill();
   }
 
+  /* how long a stone's shadow is: as tall as it stands */
+  function rockShadow(o, look) {
+    if (look === 'basalt') return o.r * 1.1;
+    if (look === 'ice') return o.r * 0.8;
+    return o.r * (formOf(o, 4) === 2 ? 0.45 : formOf(o, 4) === 1 ? 1.0 : 0.7);
+  }
   function drawRock(x, y, o, B, bare) {
     var r = o.r, k, a, rad;
-    var rsh = r * (formOf(o, 4) === 2 ? 0.45 : formOf(o, 4) === 1 ? 1.0 : 0.7);
     if (!bare && drawPictured(o, x, y, B, rockKey, function (P) {
-      return spriteOf(-r * 1.6, -r * 1.6, r * 1.6 + rsh * 0.7, r * 1.6 + rsh * 0.9,
+      var sh = rockShadow(o, lookOf(o, P.rocks, 'stone'));
+      return spriteOf(-r * 1.6, -r * 1.6, r * 1.6 + sh * 0.7, r * 1.6 + sh * 0.9,
                       function (cx, cy) { drawRock(cx, cy, o, P, 'shadow'); });
     })) return;
+    var look = lookOf(o, B.rocks, 'stone');
+    if (look === 'ice') return drawIceBlock(x, y, o, B, bare);
+    if (look === 'basalt') return drawBasalt(x, y, o, B, bare);
+    var rsh = rockShadow(o, look);
     ctx.save();
     ctx.translate(x, y);
     if (!bare || bare === 'shadow') castShadow(r, rsh, B.shadow || 'rgba(86,132,176,.26)');
@@ -5478,6 +5490,7 @@ var Game = (function () {
       ctx.fillStyle = rtone < 0.33 ? 'rgba(130,96,60,.13)' : 'rgba(50,80,120,.12)';
       ctx.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3);
     }
+    if (look !== 'stone') stoneGrain(o, B, look, r);
     var capLift = (o.pts[1] - 0.92) * r * 0.9;
 
     /* The cap follows the curve of the boulder, so it thins out towards the
@@ -5509,6 +5522,7 @@ var Game = (function () {
     ctx.moveTo(r * 0.05, r * 0.05); ctx.lineTo(-r * 0.3, r * 1.2); ctx.stroke();
     ctx.strokeStyle = 'rgba(30,40,56,.3)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(-r * 0.15, r * 0.25); ctx.lineTo(-r * 0.32, r * 0.42); ctx.lineTo(-r * 0.3, r * 0.6); ctx.stroke();
+    if (look !== 'stone') stoneMarks(o, B, look, r, capY);
     ctx.restore();
 
     /* the edges: lit along the upper left, dark along the lower right */
@@ -5521,6 +5535,235 @@ var Game = (function () {
     }
     edgeLine(2.2, 2.2, 'rgba(255,255,255,.45)', 2);
     edgeLine(-2.4, -2.4, 'rgba(20,30,46,.3)', 2.4);
+    ctx.restore();
+  }
+
+  /* ---- more than one kind of stone and tree (1.3.10) ----
+     The owner (9 Dec 2026): "acuma sunt 2 obstacole principale, copaci si
+     pietre, am putea adauga mai multe tipuri de pietre si copaci?" A
+     stretch names the looks its stones and its trees come in (`rocks`,
+     `trees` in biomes.js; a look named twice turns up twice as often), and
+     each thing picks one from its own shape, so a tree is the same tree
+     every time you pass it. 'stone' and 'pine' are the looks there were
+     before. Every look stands on the same footprint: a row is exactly as
+     hard as it was, only what stands in it changes. */
+  function lookOf(o, list, base) {
+    if (o.look) return o.look;
+    if (!list || !list.length) return base;
+    return list[Math.floor(ownRand(o, 1)(0) * list.length) % list.length];
+  }
+  /* this thing's own numbers, the same every pass: an integer hash of
+     where it stands and how it is turned, mixed again for each number
+     asked for. (The sine hash the pine uses gave runs of near-equal
+     numbers one after another, and a cherry lost every cluster on one
+     side.) */
+  function ownRand(o, salt) {
+    var h = Math.floor(((o.rot || 0) * 7.13 + (o.d || 0) * 0.0173 + (o.x || 0) * 0.031 +
+                        (o.pts ? o.pts[4] * 3.7 : 0)) * 100003) ^ Math.imul(salt || 0, 0x27d4eb2d);
+    return function (i) {
+      var t = (h + Math.imul(i + 1, 0x9e3779b1)) | 0;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function colA(c, al) { return rgbaMix(c, c, 0, al); }
+  var SUN_A = Math.atan2(-SUN_DY, -SUN_DX);          // the way the light comes from: up and to the left
+
+  /* What a stone's own rock shows, under its snow (the stone is clipped
+     to its outline here and turned to the sun). Layered sandstone: bands
+     of warmer and darker rock across it, bent a little. Lava rock: the
+     holes the gas left as it set. */
+  function stoneGrain(o, B, look, r) {
+    var R = ownRand(o, 3), k, t;
+    if (look === 'banded') {
+      ctx.save(); ctx.rotate(0.25 + R(1) * 0.6);
+      for (k = -5; k <= 5; k++) {
+        var by = k * r * 0.21 + R(2) * r * 0.1, bw = r * (0.06 + R(10 + k + 5) * 0.08);
+        ctx.fillStyle = k % 2 ? 'rgba(255,232,194,.42)' : 'rgba(84,42,16,.34)';
+        ctx.beginPath(); ctx.moveTo(-r * 1.5, by);
+        for (t = -1.5; t <= 1.51; t += 0.25) ctx.lineTo(r * t, by + Math.sin(t * 2.1 + k * 0.7) * r * 0.06);
+        for (t = 1.5; t >= -1.51; t -= 0.25) ctx.lineTo(r * t, by + bw + Math.sin(t * 2.1 + k * 0.7 + 0.4) * r * 0.06);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    } else if (look === 'lava') {
+      ctx.fillStyle = 'rgba(0,0,0,.32)';
+      ctx.beginPath();
+      for (k = 0; k < 16; k++) {
+        var px = (R(20 + k) * 2 - 1) * r * 0.85, py = (R(40 + k) * 2 - 1) * r * 0.8, pr = r * (0.03 + R(60 + k) * 0.045);
+        ctx.moveTo(px + pr, py); ctx.arc(px, py, pr, 0, 6.2832);
+      }
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.12)';         // each hole's lower rim catches the light
+      ctx.beginPath();
+      for (k = 0; k < 16; k++) {
+        var qx = (R(20 + k) * 2 - 1) * r * 0.85, qy = (R(40 + k) * 2 - 1) * r * 0.8, qr = r * (0.03 + R(60 + k) * 0.045);
+        ctx.moveTo(qx + qr * 1.3, qy + qr * 0.5); ctx.arc(qx + qr * 0.3, qy + qr * 0.5, qr, 0, 6.2832);
+      }
+      ctx.fill();
+    }
+  }
+  /* What lies on it or runs through it, over its snow. Lichen: crusts of
+     ochre, orange and grey-green below the snow line, moss at its foot.
+     Split: a crack clean through, its far wall in the sun. Lava rock:
+     cracks still glowing from inside. */
+  function stoneMarks(o, B, look, r, capY) {
+    var R = ownRand(o, 5), k, q;
+    if (look === 'moss') {
+      ctx.fillStyle = 'rgba(78,112,46,.42)';            // moss along the foot, out of the sun
+      ctx.beginPath(); ctx.ellipse(r * 0.35, r * 0.82, r * 0.95, r * 0.38, -0.35, 0, 6.2832); ctx.fill();
+      var LCH = ['rgba(204,186,84,.9)', 'rgba(222,132,52,.85)', 'rgba(166,186,150,.9)', 'rgba(190,200,92,.88)'];
+      for (k = 0; k < 8; k++) {
+        var u = R(k) * 2 - 1, px = u * r * 0.8, low = capY(u) + r * 0.14;
+        var py = low + R(k + 20) * Math.max(0, r * 0.82 - low);
+        var pr = r * (0.07 + R(k + 30) * 0.08);
+        ctx.fillStyle = LCH[k % LCH.length];
+        ctx.beginPath();
+        for (q = 0; q < 5; q++) {
+          var qa = q / 5 * 6.2832 + R(k * 7 + q), qd = pr * (0.4 + R(k * 5 + q + 90) * 0.5);
+          ctx.moveTo(px + Math.cos(qa) * qd + pr * 0.55, py + Math.sin(qa) * qd);
+          ctx.arc(px + Math.cos(qa) * qd, py + Math.sin(qa) * qd, pr * 0.55, 0, 6.2832);
+        }
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,230,.35)'; ctx.lineWidth = 0.8; ctx.stroke();   // the crust's pale rim
+      }
+    } else if (look === 'split') {
+      var a0 = 0.7 + R(1) * 0.5, ca = Math.cos(a0), sa = Math.sin(a0), P = [], n = 7;
+      for (k = 0; k <= n; k++) {                    // edge to edge, through the middle, jagged
+        var f = k / n * 2.6 - 1.3, j = (k % 2 ? 1 : -1) * r * (0.04 + R(k + 3) * 0.06);
+        P.push([ca * f * r - sa * j, sa * f * r + ca * j, Math.sin(k / n * Math.PI)]);
+      }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      function crack(w, dx, dy) {
+        ctx.beginPath(); ctx.moveTo(P[0][0] + dx, P[0][1] + dy);
+        for (k = 1; k <= n; k++) ctx.lineTo(P[k][0] + dx, P[k][1] + dy);
+        ctx.lineWidth = w; ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; crack(r * 0.2, r * 0.05, r * 0.05);   // the far wall, lit
+      ctx.strokeStyle = 'rgba(14,20,32,.78)'; crack(r * 0.15, 0, 0);                  // the dark inside
+      ctx.strokeStyle = colA(B.cap || '#ffffff', 0.7); crack(r * 0.04, -r * 0.01, -r * 0.02);   // snow fallen in
+    } else if (look === 'lava') {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      var paths = [];
+      for (k = 0; k < 3; k++) {
+        var aa = R(k) * 6.2832, x0 = Math.cos(aa) * r * 0.15, y0 = r * 0.2 + Math.sin(aa) * r * 0.15, pts = [[x0, y0]];
+        var dir = aa + (R(k + 10) - 0.5);
+        for (q = 0; q < 4; q++) {
+          dir += (R(k * 4 + q + 20) - 0.5) * 1.1;
+          var last = pts[pts.length - 1];
+          pts.push([last[0] + Math.cos(dir) * r * 0.26, last[1] + Math.sin(dir) * r * 0.26]);
+        }
+        paths.push(pts);
+      }
+      [[r * 0.2, 'rgba(255,96,24,.28)'], [r * 0.08, '#ff7a26'], [r * 0.03, 'rgba(255,236,160,.95)']].forEach(function (st) {
+        ctx.strokeStyle = st[1]; ctx.lineWidth = st[0];
+        ctx.beginPath();
+        paths.forEach(function (pp) { ctx.moveTo(pp[0][0], pp[0][1]); for (var m = 1; m < pp.length; m++) ctx.lineTo(pp[m][0], pp[m][1]); });
+        ctx.stroke();
+      });
+    }
+  }
+
+  /* A block of the glacier's own ice, broken off and left standing: flat
+     faces, each as bright as it is turned to the sun, cracks and bubbles
+     frozen inside and a dusting of snow on its top. */
+  function drawIceBlock(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 7), k, n = 7, pt = [];
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r, r * 0.8, 'rgba(26,88,150,.24)');
+    ctx.rotate(o.rot);
+    for (k = 0; k < n; k++) {
+      var a = (k + R(k) * 0.55) / n * 6.2832, rad = r * (0.8 + R(k + 10) * 0.28);
+      pt.push([Math.cos(a) * rad, Math.sin(a) * rad * 0.9]);
+    }
+    function poly() { ctx.beginPath(); ctx.moveTo(pt[0][0], pt[0][1]); for (var m = 1; m < n; m++) ctx.lineTo(pt[m][0], pt[m][1]); ctx.closePath(); }
+    var deep = rgbaMix('#3f9bd0', B.rockDark, 0.2, 1), lit = '#effbff', mid = rgbaMix('#a8e2f8', B.rock, 0.12, 1);
+    ctx.lineJoin = 'round';
+    poly(); ctx.strokeStyle = 'rgba(16,62,112,.5)'; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.fillStyle = deep; ctx.fill();
+    /* the faces, from a ridge up and to the left of its middle out to each
+       edge, each lit by how squarely it faces the sun */
+    var ax = Math.cos(SUN_A - o.rot) * r * 0.2, ay = Math.sin(SUN_A - o.rot) * r * 0.2;
+    for (k = 0; k < n; k++) {
+      var p0 = pt[k], p1 = pt[(k + 1) % n];
+      var face = Math.cos(Math.atan2((p0[1] + p1[1]) / 2, (p0[0] + p1[0]) / 2) + o.rot - SUN_A);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.closePath();
+      ctx.fillStyle = face > 0 ? rgbaMix('#a8e2f8', '#f4fdff', face * 0.85, 0.92) : rgbaMix('#a8e2f8', '#2d7fb8', -face * 0.75, 0.9);
+      ctx.fill();
+      ctx.strokeStyle = face > 0.2 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.save(); poly(); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 0.9;       // cracks inside it
+    ctx.beginPath();
+    for (k = 0; k < 3; k++) {
+      var ca = R(20 + k) * 6.2832, cl = r * (0.35 + R(23 + k) * 0.4);
+      ctx.moveTo(ax * 0.5, ay * 0.5);
+      ctx.lineTo(ax * 0.5 + Math.cos(ca) * cl * 0.5 + r * 0.06, ay * 0.5 + Math.sin(ca) * cl * 0.5);
+      ctx.lineTo(ax * 0.5 + Math.cos(ca + 0.3) * cl, ay * 0.5 + Math.sin(ca + 0.3) * cl);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 0.8;        // and the air caught in it
+    ctx.beginPath();
+    for (k = 0; k < 5; k++) {
+      var bx = (R(30 + k) * 2 - 1) * r * 0.55, by = (R(40 + k) * 2 - 1) * r * 0.5, br = r * (0.03 + R(50 + k) * 0.04);
+      ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, 6.2832);
+    }
+    ctx.stroke();
+    ctx.rotate(-o.rot);
+    ctx.fillStyle = colA(B.cap || '#ffffff', 0.85);                       // snow on its top
+    ctx.beginPath(); ctx.ellipse(-r * 0.28, -r * 0.34, r * 0.42, r * 0.22, -0.5, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)';                              // and a glint
+    ctx.beginPath(); ctx.ellipse(-r * 0.05, -r * 0.05, r * 0.16, r * 0.04, -0.7, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* Basalt: lava that set into columns, seen end-on from above, the
+     tallest throwing their shadows on the ones beside them, snow (or ash)
+     on every top. */
+  function drawBasalt(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 9), k, j, cs = r * 0.33, th = o.rot % 1.0472;
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r, r * 1.1, B.shadow || 'rgba(86,132,176,.26)');
+    var cols = [[0, 0, 0.75 + R(1) * 0.25]], gone = R(2) < 0.5 ? Math.floor(R(3) * 6) : -1;
+    for (k = 0; k < 6; k++) {
+      if (k === gone) continue;                              // now and then one broken off
+      var a = th + 0.5236 + k * 1.0472, d = cs * 1.732;
+      cols.push([Math.cos(a) * d, Math.sin(a) * d, R(20 + k) * 0.85]);
+    }
+    cols.sort(function (p, q) { return p[2] - q[2]; });      // the lowest first
+    function hex(cx, cy, s) {
+      ctx.beginPath();
+      for (j = 0; j < 6; j++) {
+        var ha = th + j * 1.0472, hx = cx + Math.cos(ha) * s, hy = cy + Math.sin(ha) * s;
+        if (j) ctx.lineTo(hx, hy); else ctx.moveTo(hx, hy);
+      }
+      ctx.closePath();
+    }
+    ctx.lineJoin = 'round';
+    for (k = 0; k < cols.length; k++) {                       // the gaps between them, dark
+      hex(cols[k][0], cols[k][1], cs * 1.02);
+      ctx.strokeStyle = 'rgba(14,16,24,.55)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = B.rockDark; ctx.fill();
+    }
+    for (k = 0; k < cols.length; k++) {
+      var c = cols[k], h = c[2];
+      if (k > 0) {                                           // the shadow this one throws on those below
+        hex(c[0] + SUN_DX * r * 0.22 * h, c[1] + SUN_DY * r * 0.22 * h, cs * 0.98);
+        ctx.fillStyle = 'rgba(8,10,18,.3)'; ctx.fill();
+      }
+      hex(c[0], c[1], cs * 0.95);
+      ctx.fillStyle = rgbaMix(B.rock, '#ffffff', 0.04 + h * 0.14, 1); ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = 'rgba(20,24,36,.22)';                   // its far half out of the sun
+      ctx.beginPath(); ctx.arc(c[0] + cs * 0.75, c[1] + cs * 0.9, cs * 1.05, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = colA(B.cap || '#ffffff', 0.92);         // what has settled on its top
+      ctx.beginPath(); ctx.ellipse(c[0] - cs * 0.45, c[1] - cs * 0.5, cs * (0.4 + R(30 + k) * 0.3), cs * 0.32, -0.6, 0, 6.2832); ctx.fill();
+      ctx.restore();
+      hex(c[0], c[1], cs * 0.95);
+      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1; ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -5665,7 +5908,11 @@ var Game = (function () {
     var r = o.r, R = r, sh;
     if (P.flora === 'palm') { R = r * 1.21; sh = r * 1.12 * 2.2; }
     else if (P.flora) { R = r * 1.04; sh = r * (P.flora === 'crystal' ? 1.9 : 1.0); }
-    else sh = r * (formOf(o, 3) === 1 ? 2.3 : formOf(o, 3) === 2 ? 1.2 : 1.9);
+    else {
+      var lk = lookOf(o, P.trees, 'pine');
+      sh = lk !== 'pine' && lk !== 'charred' ? treeShadow(o, lk) : r * (formOf(o, 3) === 1 ? 2.3 : formOf(o, 3) === 2 ? 1.2 : 1.9);
+      if (lk === 'cherry') R = r * 1.3;              // its petals lie on the snow round it
+    }
     return [-R * 1.35, -R * 1.35, R * 1.35 + sh * 0.7, R * 1.35 + sh * 0.95];
   }
   function drawTree(x, y, o, B, bare) {
@@ -5682,6 +5929,15 @@ var Game = (function () {
     if (B.flora === 'leaf')    return drawLeafPlant(x, y, o, B);
     if (B.flora === 'crystal') return drawCrystalSpire(x, y, o, B);
     if (B.flora === 'palm')    return drawPalm(x, y, o, B);
+    var look = lookOf(o, B.trees, 'pine');
+    if (look !== 'pine' && look !== 'charred') return drawLookTree(x, y, o, B, bare, look);
+    /* A pine the fire went through (Ashfall, Emberflow): still standing,
+       its whole crown, but black, ash lying on it where snow would, and
+       the tips of its lowest branches still glowing. Drawn as the pine, so
+       it fills its footprint as the pine does. */
+    var charred = look === 'charred';
+    if (charred) B = { tree: '#2b2522', treeDark: '#151110', trunk: '#120e0c', cap: B.cap || '#cfc6be',
+                       snowyTrees: 0.75, ember: B.ember || 0 };
     var r = o.r, k, a, rad, ri;
     var tsh = r * (formOf(o, 3) === 1 ? 2.3 : formOf(o, 3) === 2 ? 1.2 : 1.9);
     ctx.save();
@@ -5790,6 +6046,23 @@ var Game = (function () {
       needles(tiers[ri][0], tiers[ri][1], 'rgba(0,30,20,.2)');
       ctx.restore();
     }
+    if (charred && (B.ember || 0) > 0.05) {            // embers at the tips of the lowest branches
+      var eS = 6.2832 / LOBES;
+      ctx.fillStyle = 'rgba(255,96,24,.35)';
+      ctx.beginPath();
+      for (k = 0; k < LOBES; k++) if (rs(70 + k) < 0.55) {
+        var eA = tiers[0][1] + (k + 0.5) * eS, eR = r * tiers[0][0] * tipOf(k) * 0.9;
+        ctx.moveTo(Math.cos(eA) * eR + r * 0.09, Math.sin(eA) * eR); ctx.arc(Math.cos(eA) * eR, Math.sin(eA) * eR, r * 0.09, 0, 6.2832);
+      }
+      ctx.fill();
+      ctx.fillStyle = '#ffb04a';
+      ctx.beginPath();
+      for (k = 0; k < LOBES; k++) if (rs(70 + k) < 0.55) {
+        var eA2 = tiers[0][1] + (k + 0.5) * eS, eR2 = r * tiers[0][0] * tipOf(k) * 0.9;
+        ctx.moveTo(Math.cos(eA2) * eR2 + r * 0.035, Math.sin(eA2) * eR2); ctx.arc(Math.cos(eA2) * eR2, Math.sin(eA2) * eR2, r * 0.035, 0, 6.2832);
+      }
+      ctx.fill();
+    }
     ctx.rotate(-o.rot);                              // light comes from one place
 
     /* Snow on the branches that face the sun: the outer part of each
@@ -5833,6 +6106,267 @@ var Game = (function () {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  /* ---- trees that are not pine (1.3.10) ---- */
+  function treeShadow(o, look) {
+    var r = o.r;
+    return look === 'bush' ? r * 0.9 : look === 'ghost' ? r * 1.6 : look === 'cherry' ? r * 1.5 : r * 1.9;
+  }
+  function drawLookTree(x, y, o, B, bare, look) {
+    if (look === 'ghost') return drawSnowGhost(x, y, o, B, bare);
+    if (look === 'bush') return drawBush(x, y, o, B, bare);
+    if (look === 'cherry') return drawCherry(x, y, o, B, bare);
+    return drawBareTree(x, y, o, B, bare, look);
+  }
+
+  /* Bare in winter, seen from above: limbs forking out from the trunk to
+     a haze of twigs. A birch's limbs are white with black marks and its
+     twigs dark; a rowan's are grey, with its red fruit still at the tips
+     (Hollyfrost). Snow along the top of every limb. */
+  function drawBareTree(x, y, o, B, bare, look) {
+    var r = o.r, R = ownRand(o, 11), k, idx = 0, rowan = look === 'rowan';
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r, r * 1.9, 'rgba(66,104,144,.2)');
+    ctx.rotate(o.rot);
+    var twig = rowan ? rgbaMix(B.trunk, '#3a3438', 0.35, 1) : rgbaMix(B.trunk, '#4a3a44', 0.45, 1);
+    var bark = rowan ? rgbaMix(B.trunk, '#8a8a8a', 0.45, 1) : '#efebe2';
+    var segs = [[], [], [], [], []], tips = [];
+    function limb(x0, y0, ang, len, dep) {
+      var bend = (R(idx++) - 0.5) * 0.5;
+      var x1 = x0 + Math.cos(ang + bend) * len, y1 = y0 + Math.sin(ang + bend) * len;
+      segs[4 - dep].push([x0, y0, x1, y1]);
+      if (dep <= 0) { tips.push([x1, y1]); return; }
+      /* a birch or a rowan forks in two, a little unevenly; a fork can
+         fail, so the crown is ragged */
+      var spread = 0.34 + R(idx++) * 0.26, lop = R(idx++);
+      limb(x1, y1, ang + bend - spread, len * (0.6 + R(idx++) * 0.12), dep - 1);
+      if (lop > 0.12 || dep > 2) limb(x1, y1, ang + bend + spread, len * (0.6 + R(idx++) * 0.12), dep - 1);
+    }
+    var WID = [r * 0.12, r * 0.075, r * 0.05, r * 0.032, r * 0.02];
+    var NL = 6 + Math.floor(R(0) * 3);
+    for (k = 0; k < NL; k++)
+      limb(0, 0, (k + R(100 + k) * 0.7) / NL * 6.2832, r * (0.27 + R(110 + k) * 0.08), 4);
+    /* the twigs too fine to draw one by one: a haze round every tip, one
+       fill, so the crown has the ragged edge a bare tree has */
+    ctx.fillStyle = colA(twig, 0.3);
+    ctx.beginPath();
+    for (k = 0; k < tips.length; k++) { ctx.moveTo(tips[k][0] + r * 0.17, tips[k][1]); ctx.arc(tips[k][0] * 0.92, tips[k][1] * 0.92, r * 0.17, 0, 6.2832); }
+    ctx.moveTo(r * 0.6, 0); ctx.arc(0, 0, r * 0.6, 0, 6.2832);
+    ctx.fill();
+    var sa = SUN_A - o.rot, sx = Math.cos(sa), sy = Math.sin(sa);
+    ctx.lineCap = 'round';
+    function stroke(list, col, w, dx, dy) {
+      if (!list.length) return;
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath();
+      for (var m = 0; m < list.length; m++) { ctx.moveTo(list[m][0] + dx, list[m][1] + dy); ctx.lineTo(list[m][2] + dx, list[m][3] + dy); }
+      ctx.stroke();
+    }
+    for (k = 4; k >= 0; k--) {
+      var col = k === 0 ? bark : (k === 1 && !rowan) ? rgbaMix('#efebe2', twig, 0.5, 1) : twig;
+      if (k === 0) stroke(segs[0], 'rgba(40,36,40,.5)', WID[0] * 1.3, 0, 0);   // its edge against the snow
+      stroke(segs[k], col, WID[k], 0, 0);
+    }
+    if (!rowan) {                            // the black marks on the birch's white
+      ctx.strokeStyle = 'rgba(30,28,30,.75)'; ctx.lineWidth = WID[0] * 0.9; ctx.lineCap = 'butt';
+      ctx.beginPath();
+      for (k = 0; k < segs[0].length; k++) {
+        var s0 = segs[0][k];
+        for (var m = 1; m <= 2; m++) {
+          var f = 0.25 + m * 0.25 + R(200 + k * 3 + m) * 0.1, mx = s0[0] + (s0[2] - s0[0]) * f, my = s0[1] + (s0[3] - s0[1]) * f;
+          var dl = Math.hypot(s0[2] - s0[0], s0[3] - s0[1]) || 1, ux = (s0[2] - s0[0]) / dl, uy = (s0[3] - s0[1]) / dl;
+          ctx.moveTo(mx - ux * r * 0.03, my - uy * r * 0.03); ctx.lineTo(mx + ux * r * 0.03, my + uy * r * 0.03);
+        }
+      }
+      ctx.stroke(); ctx.lineCap = 'round';
+    }
+    /* snow (or ash) along the top of each limb */
+    var snowC = B.cap || '#ffffff', sk = 0.5 + 0.45 * Math.min(1, B.snowyTrees || 0.4);
+    for (k = 1; k < 4; k++) stroke(segs[k], colA(snowC, sk), WID[k] * 0.5, sx * WID[k] * 0.42, sy * WID[k] * 0.42);
+    if (rowan) {                                       // the fruit, in clusters at the tips
+      ctx.fillStyle = '#c8261e';
+      ctx.beginPath();
+      for (k = 0; k < tips.length; k++) {
+        if (R(300 + k) > 0.34) continue;
+        for (var b = 0; b < 4; b++) {
+          var bx = tips[k][0] + (R(400 + k * 4 + b) - 0.5) * r * 0.16, by = tips[k][1] + (R(500 + k * 4 + b) - 0.5) * r * 0.16;
+          ctx.moveTo(bx + r * 0.055, by); ctx.arc(bx, by, r * 0.055, 0, 6.2832);
+        }
+      }
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,200,.7)';
+      ctx.beginPath();
+      for (k = 0; k < tips.length; k++) {
+        if (R(300 + k) > 0.34) continue;
+        for (b = 0; b < 4; b++) {
+          var hx = tips[k][0] + (R(400 + k * 4 + b) - 0.5) * r * 0.16 + sx * r * 0.022, hy = tips[k][1] + (R(500 + k * 4 + b) - 0.5) * r * 0.16 + sy * r * 0.022;
+          ctx.moveTo(hx + r * 0.018, hy); ctx.arc(hx, hy, r * 0.018, 0, 6.2832);
+        }
+      }
+      ctx.fill();
+    }
+    ctx.fillStyle = bark;                              // where the limbs meet, on top of the trunk
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.1, r * 0.08, R(5) * 3, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
+  /* A fir the snow has swallowed (Arctic Shelf, Midwinter, Everwinter): a
+     mound of white lumps, each with its blue shade away from the sun, a
+     few branch tips of green still showing at its edge. */
+  function drawSnowGhost(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 13), k, N = 8;
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r, r * 1.6, 'rgba(56,92,140,.3)');
+    ctx.rotate(o.rot);
+    var snow = B.cap || '#ffffff', shadeC = rgbaMix(snow, '#5f84b4', 0.4, 1), deepC = rgbaMix(B.treeDark, '#2c4a6e', 0.3, 1);
+    var sa = SUN_A - o.rot, sx = Math.cos(sa), sy = Math.sin(sa);
+    var L = [];
+    for (k = 0; k < N; k++) {
+      var a = (k + R(k) * 0.4) / N * 6.2832, d = r * (0.5 + R(k + 10) * 0.1);
+      L.push([Math.cos(a) * d, Math.sin(a) * d, r * (0.3 + R(k + 20) * 0.1)]);
+    }
+    for (k = 0; k < 3; k++) {
+      var ia = R(40 + k) * 6.2832;
+      L.push([Math.cos(ia) * r * 0.25, Math.sin(ia) * r * 0.25, r * (0.4 + R(43 + k) * 0.06)]);
+    }
+    L.push([0, 0, r * 0.42]);                          // the top, highest, last
+    /* green tips showing between the outer lumps */
+    ctx.fillStyle = B.treeDark;
+    for (k = 0; k < N; k++) {
+      if (R(60 + k) < 0.3) continue;
+      var ga = (k + 0.5 + R(k) * 0.2) / N * 6.2832, gr = r * (0.98 + R(70 + k) * 0.1);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ga) * gr, Math.sin(ga) * gr);
+      ctx.lineTo(Math.cos(ga - 0.2) * r * 0.62, Math.sin(ga - 0.2) * r * 0.62);
+      ctx.lineTo(Math.cos(ga + 0.2) * r * 0.62, Math.sin(ga + 0.2) * r * 0.62);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.beginPath();
+    for (k = 0; k < L.length; k++) { ctx.moveTo(L[k][0] + L[k][2], L[k][1]); ctx.arc(L[k][0], L[k][1], L[k][2], 0, 6.2832); }
+    ctx.strokeStyle = 'rgba(50,80,124,.42)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = deepC; ctx.fill();
+    for (k = 0; k < L.length; k++) {
+      var l = L[k];
+      ctx.fillStyle = shadeC;
+      ctx.beginPath(); ctx.arc(l[0], l[1], l[2] * 0.97, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = snow;
+      ctx.beginPath(); ctx.arc(l[0] + sx * l[2] * 0.2, l[1] + sy * l[2] * 0.2, l[2] * 0.78, 0, 6.2832); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.9)';            // rime catching the light
+    ctx.beginPath();
+    for (k = 0; k < L.length; k++) {
+      var gx = L[k][0] + sx * L[k][2] * 0.45, gy = L[k][1] + sy * L[k][2] * 0.45;
+      ctx.moveTo(gx + r * 0.035, gy); ctx.arc(gx, gy, r * 0.035, 0, 6.2832);
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* Dwarf mountain pine (Rocky Pass, Glacier, the Pine Forest's edges): a
+     low spreading clump, a few round mats of needles pressed together by
+     the wind, snow on their sunward sides. */
+  function drawBush(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 17), k, q, N = 4 + Math.floor(R(0) * 2);
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r, r * 0.9, 'rgba(66,104,144,.26)');
+    ctx.rotate(o.rot);
+    var sa = SUN_A - o.rot, sx = Math.cos(sa), sy = Math.sin(sa);
+    var C = [];
+    for (k = 0; k < N; k++) {
+      var a = (k + R(k) * 0.5) / N * 6.2832, d = r * (0.44 + R(k + 5) * 0.1);
+      C.push([Math.cos(a) * d, Math.sin(a) * d, r * (0.4 + R(k + 9) * 0.12)]);
+    }
+    C.push([(R(20) - 0.5) * r * 0.15, (R(21) - 0.5) * r * 0.15, r * 0.48]);
+    function tuft(c) {
+      ctx.beginPath();
+      for (q = 0; q < 18; q++) {
+        var ta = q / 18 * 6.2832, tr = c[2] * (q % 2 ? 0.86 : 1.02);
+        if (q) ctx.lineTo(c[0] + Math.cos(ta) * tr, c[1] + Math.sin(ta) * tr);
+        else ctx.moveTo(c[0] + tr, c[1]);
+      }
+      ctx.closePath();
+    }
+    for (k = 0; k < C.length; k++) { tuft(C[k]); ctx.strokeStyle = 'rgba(8,36,26,.4)'; ctx.lineWidth = 3; ctx.stroke(); }
+    var load = Math.max(0.3, B.snowyTrees || 0);
+    for (k = 0; k < C.length; k++) {
+      var c = C[k];
+      tuft(c); ctx.fillStyle = B.treeDark; ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = B.tree;
+      ctx.beginPath(); ctx.arc(c[0] + sx * c[2] * 0.3, c[1] + sy * c[2] * 0.3, c[2] * 0.8, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,30,20,.28)'; ctx.lineWidth = Math.max(0.7, r * 0.025);   // the needles, raying out
+      ctx.beginPath();
+      for (q = 0; q < 10; q++) {
+        var na = q / 10 * 6.2832 + k;
+        ctx.moveTo(c[0] + Math.cos(na) * c[2] * 0.25, c[1] + Math.sin(na) * c[2] * 0.25);
+        ctx.lineTo(c[0] + Math.cos(na) * c[2] * 0.9, c[1] + Math.sin(na) * c[2] * 0.9);
+      }
+      ctx.stroke();
+      ctx.fillStyle = colA(B.cap || '#ffffff', Math.min(1, 0.45 + load * 0.5));
+      ctx.beginPath(); ctx.arc(c[0] + sx * c[2] * 0.75, c[1] + sy * c[2] * 0.75, c[2] * (0.4 + load * 0.2), 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* A cherry in flower (the Sakura Garden): a round crown of blossom in
+     clusters, dark limbs showing between them, petals fallen on the snow
+     round it. */
+  function drawCherry(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 19), k, q;
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r, r * 1.5, 'rgba(110,80,120,.22)');
+    ctx.rotate(o.rot);
+    var sa = SUN_A - o.rot, sx = Math.cos(sa), sy = Math.sin(sa);
+    ctx.fillStyle = colA(B.tree, 0.75);               // petals on the snow
+    ctx.beginPath();
+    for (k = 0; k < 14; k++) {
+      var pa = R(k) * 6.2832, pd = r * (1.0 + R(k + 20) * 0.3);
+      ctx.moveTo(Math.cos(pa) * pd + r * 0.04, Math.sin(pa) * pd);
+      ctx.ellipse(Math.cos(pa) * pd, Math.sin(pa) * pd, r * 0.04, r * 0.025, pa, 0, 6.2832);
+    }
+    ctx.fill();
+    ctx.strokeStyle = B.trunk; ctx.lineCap = 'round';  // the limbs
+    ctx.lineWidth = r * 0.09;
+    ctx.beginPath();
+    for (k = 0; k < 5; k++) { var la = (k + R(k + 40) * 0.5) / 5 * 6.2832; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(la) * r * 0.75, Math.sin(la) * r * 0.75); }
+    ctx.stroke();
+    var CL = [], N = 7, gap = R(69) < 0.6 ? Math.floor(R(70) * N) : -1;
+    for (k = 0; k < N; k++) {
+      var ca = (k + R(k + 50) * 0.5) / N * 6.2832, cd = r * (0.56 + R(k + 60) * 0.1);
+      if (k === gap) continue;                         // a gap, the limbs showing through
+      CL.push([Math.cos(ca) * cd, Math.sin(ca) * cd, r * (0.3 + R(k + 80) * 0.08)]);
+    }
+    CL.push([0, 0, r * 0.42]);
+    function puff(c, grow) {                           // a cluster: small rounds of blossom
+      ctx.beginPath();
+      for (q = 0; q < 6; q++) {
+        var qa = q / 6 * 6.2832 + c[0], qx = c[0] + Math.cos(qa) * c[2] * 0.55, qy = c[1] + Math.sin(qa) * c[2] * 0.55;
+        ctx.moveTo(qx + c[2] * 0.5 * grow, qy); ctx.arc(qx, qy, c[2] * 0.5 * grow, 0, 6.2832);
+      }
+      ctx.moveTo(c[0] + c[2] * 0.6 * grow, c[1]); ctx.arc(c[0], c[1], c[2] * 0.6 * grow, 0, 6.2832);
+    }
+    for (k = 0; k < CL.length; k++) { puff(CL[k], 1.06); ctx.fillStyle = 'rgba(110,40,70,.3)'; ctx.fill(); }
+    for (k = 0; k < CL.length; k++) {
+      var c = CL[k];
+      puff(c, 1); ctx.fillStyle = B.treeDark; ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = B.tree;
+      ctx.beginPath(); ctx.arc(c[0] + sx * c[2] * 0.3, c[1] + sy * c[2] * 0.3, c[2] * 0.95, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,246,.6)';
+      ctx.beginPath(); ctx.arc(c[0] + sx * c[2] * 0.6, c[1] + sy * c[2] * 0.6, c[2] * 0.5, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.85)';           // single flowers catching the light
+    ctx.beginPath();
+    for (k = 0; k < 18; k++) {
+      var fa = R(100 + k) * 6.2832, fd = r * Math.sqrt(R(120 + k)) * 0.85;
+      var fx = Math.cos(fa) * fd, fy = Math.sin(fa) * fd;
+      ctx.moveTo(fx + r * 0.03, fy); ctx.arc(fx, fy, r * 0.03, 0, 6.2832);
+    }
+    ctx.fill();
     ctx.restore();
   }
 
@@ -9764,8 +10298,8 @@ var Game = (function () {
                                 drawFind3(c, c, { t: kind, r: 21, ph: 0.5 });
     else if (kind === 'drift')  drawDrift(c, c, { r: 26, ph: 1.0 }, B);
     else if (kind === 'geyser') hintGeyser(c, c, B);
-    else if (kind === 'rock')   drawRock(c, c, { r: 22, rot: 0.4, d: 0, pts: pts }, B);
-    else if (kind === 'tree')   drawTree(c, c, { r: 22, rot: 0.2, d: 0, pts: pts }, B);
+    else if (kind === 'rock')   drawRock(c, c, { r: 22, rot: 0.4, d: 0, pts: pts, look: 'stone' }, B);
+    else if (kind === 'tree')   drawTree(c, c, { r: 22, rot: 0.2, d: 0, pts: pts, look: 'pine' }, B);
     else if (kind === 'heart')  drawHeart(c, c, 17);
     else if (kind === 'crevasse') hintCrevasse(c, c, B);
     else if (kind === 'fork')     hintFork(c, c, B);
