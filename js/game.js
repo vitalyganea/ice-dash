@@ -75,9 +75,12 @@ var Game = (function () {
   /* A rock or a tree smashed by the rush now and then throws out fish
      (owner, 13 Nov 2026): this share of them do, one to three fish each,
      leaping ahead to where he can still catch them; a gold one now and then.
-     Free runs only: a marked run (and the day's line) holds the same fish
-     for everyone, and its stars count the fish laid on it. */
-  var SMASH_FISH = 0.4, SMASH_GOLD = 0.047, SMASH_LEAP = 28;      // gold a third rarer (1.3.5; was 0.07)
+     Seven in ten (the owner, 9 Dec 2026, "nu prea sunt pesti din
+     obstacole": at four in ten a six-second rush rammed into everything
+     threw 3.6 fish and one rush in six none at all); the mammoth's rocks
+     every one. Free runs only: a marked run (and the day's line) holds the
+     same fish for everyone, and its stars count the fish laid on it. */
+  var SMASH_FISH = 0.7, SMASH_GOLD = 0.047, SMASH_LEAP = 28;      // gold a third rarer (1.3.5; was 0.07)
   /* The breathing space after spending a life. Separate from the ordinary
      invulnerability because it has to cover a crevasse too, and ordinary
      invulnerability deliberately does not — a shield save and a landing
@@ -10710,6 +10713,43 @@ var Game = (function () {
     if (!P) { paint(c, x, y); return; }
     c.drawImage(P.cv, x - P.half, y - P.half, P.half * 2, P.half * 2);
   }
+  /* A part of a skin that never changes its shape (the viking's shield and
+     axes, his helmet with the horns through it, the fur collar), painted
+     once into a picture at the size it is shown and laid in after, at every
+     level, on the hill. Each was dozens of fills and strokes, a draw apiece
+     for a slow phone's graphics chip: the viking rode at 80% of Snowcap's
+     rate at top graphics on the OPPO A9 2020, and each of these parts left
+     out gave back a frame a second or more (9 Dec 2026). (cx, cy) and R:
+     the part's middle and how far it reaches from there, in the units it is
+     painted in; paint(c) paints it as before. The picture is made in
+     sixteenth-octave steps of scale, never smaller than shown along either
+     axis. Off the hill
+     (the market, the comic) or with no picture to be had it is painted as
+     it always was. */
+  var WORN = {}, WORN_N = 0;
+  function wornPic(c, key, cx, cy, R, paint) {
+    var T = (HILL && c.getTransform && typeof document !== 'undefined') ? c.getTransform() : null;
+    var k = T ? Math.max(Math.sqrt(T.a * T.a + T.b * T.b), Math.sqrt(T.c * T.c + T.d * T.d)) : 0;
+    if (!(k > 0) || k * R > 160) { c.save(); paint(c); c.restore(); return; }
+    var res = Math.pow(2, Math.ceil(Math.log(k) / Math.LN2 * 16) / 16);
+    var id = key + '|' + res + '|' + (SPARE ? 1 : 0), P = WORN[id];
+    if (P === undefined) {
+      if (WORN_N >= 48) { WORN = {}; WORN_N = 0; }
+      var n = Math.ceil(R * 2 * res) + 4, cv = document.createElement('canvas');
+      var cc = cv && cv.getContext ? cv.getContext('2d') : null;
+      P = null;
+      if (cc) {
+        cv.width = cv.height = n;
+        cc.setTransform(res, 0, 0, res, n / 2 - cx * res, n / 2 - cy * res);
+        cc.lineJoin = c.lineJoin; cc.lineCap = c.lineCap;
+        paint(cc);
+        P = { cv: cv, half: n / 2 / res };
+      }
+      WORN[id] = P; WORN_N++;
+    }
+    if (!P) { c.save(); paint(c); c.restore(); return; }
+    c.drawImage(P.cv, cx - P.half, cy - P.half, P.half * 2, P.half * 2);
+  }
   function hexRgb(h) { var n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255); }
   /* A cloak over a creature's shoulders, seen from above: wider than he is
      at a scalloped hem, pleats fanning from the shoulders to each fold of
@@ -10751,15 +10791,21 @@ var Game = (function () {
     clg.addColorStop(0, C.cols[0]); clg.addColorStop(0.5, C.cols[1]); clg.addColorStop(1, C.cols[2]);
     c.fillStyle = clg; cloak(0, 0); c.fill();
     c.save(); cloak(0, 0); c.clip();
-    /* pleats fanning from the shoulders to each fold of the hem */
-    for (i = 0; i < NF; i++) {
-      var h0 = hemPts[i], h1 = hemPts[i + 1], mx = (h0[0] + h1[0]) / 2;
-      var top = G.pt + Math.abs(mx) * 0.1;
-      c.fillStyle = C.light;
-      c.beginPath(); c.moveTo(mx * 0.42 - 1, top); c.lineTo(h0[0] + 0.6, h0[1] + 1); c.lineTo(mx - 0.4, Math.max(h0[1], h1[1]) + 3); c.closePath(); c.fill();
-      c.fillStyle = C.dark;
-      c.beginPath(); c.moveTo(mx * 0.42 + 1, top); c.lineTo(mx + 0.4, Math.max(h0[1], h1[1]) + 3); c.lineTo(h1[0] - 0.6, h1[1] + 1); c.closePath(); c.fill();
-    }
+    /* pleats fanning from the shoulders to each fold of the hem: the light
+       sides in one fill, the dark in another (no two of them touch, so it is
+       the same picture; twelve draws were two, 9 Dec 2026) */
+    var pleat = function (dark) {
+      c.fillStyle = dark ? C.dark : C.light; c.beginPath();
+      for (i = 0; i < NF; i++) {
+        var h0 = hemPts[i], h1 = hemPts[i + 1], mx = (h0[0] + h1[0]) / 2;
+        var top = G.pt + Math.abs(mx) * 0.1;
+        if (dark) { c.moveTo(mx * 0.42 + 1, top); c.lineTo(mx + 0.4, Math.max(h0[1], h1[1]) + 3); c.lineTo(h1[0] - 0.6, h1[1] + 1); }
+        else { c.moveTo(mx * 0.42 - 1, top); c.lineTo(h0[0] + 0.6, h0[1] + 1); c.lineTo(mx - 0.4, Math.max(h0[1], h1[1]) + 3); }
+        c.closePath();
+      }
+      c.fill();
+    };
+    pleat(false); pleat(true);
     /* rounded over his back: the far side in shade, light on the near shoulder */
     c.fillStyle = C.far; c.beginPath(); c.ellipse(G.sx - 1.6 + sway * 0.5, G.sdy, 7.5 * G.sx / 18.6, 26 * len / 41.1, -0.1, 0, 6.2832); c.fill();
     c.fillStyle = C.near; c.beginPath(); c.ellipse(-G.sx * 0.484, G.sy + 1.4, 6.5 * G.sx / 18.6, 9 * len / 41.1, 0.3, 0, 6.2832); c.fill();
@@ -11351,7 +11397,9 @@ var Game = (function () {
         capePaint(c, o, { nx: 8, ny: -17.2, scx: 18, scy: -18, sx: 21.2, sy: -10.6, sdx: 24.6, sdy: 8, hw: 23.4, hy: 27, sag: 6.4, pt: -15.4 },
           { cols: ['#d2404a', '#9a1e28', '#4e0a12'], lining: '#4a3020', light: 'rgba(255,175,165,.14)', dark: 'rgba(40,0,6,.34)',
             far: 'rgba(30,0,4,.3)', near: 'rgba(255,195,185,.14)', braid: ['rgba(50,30,6,.55)', '#d2a03c', 'rgba(255,236,170,.5)'], weave: '#2a4a86' });
-        /* the fur collar across his shoulders */
+        /* the fur collar across his shoulders (one picture on the hill: wornPic) */
+        wornPic(c, 'vikingCollar', 0, -17.5, 19, function (c) {
+        var k;
         for (k = 0; k <= 12; k++) {
           var t = k / 12, fx2 = -14 + t * 28, fy2 = -16.5 - Math.sin(t * Math.PI) * 3.2;
           c.fillStyle = SHD; c.beginPath(); c.arc(fx2 + 1, fy2 + 1.4, 2.8, 0, 6.2832); c.fill();
@@ -11364,9 +11412,14 @@ var Game = (function () {
           var t2 = k / 12;
           dab(c, 'vikingFur', -14 + t2 * 28, -16.5 - Math.sin(t2 * Math.PI) * 3.2, 3, furBall);
         }
-        /* the shield */
+        });
+        /* the shield, swaying as he runs; the shield and the axes over it
+           one picture on the hill (wornPic) */
         var sy = 9, sr = 11.5;
-        c.save(); c.translate(0, sy); c.rotate(run ? Math.sin(g) * 0.07 : 0); c.scale(1.2, 1.2);   // shield and axes a fifth bigger (owner, 18 Nov)
+        c.save(); c.translate(0, sy); c.rotate(run ? Math.sin(g) * 0.07 : 0);
+        wornPic(c, 'vikingShield', 0, 0, 34, function (c) {
+        var k, x;
+        c.scale(1.2, 1.2);   // shield and axes a fifth bigger (owner, 18 Nov)
         c.fillStyle = SHD; c.beginPath(); c.arc(1.6, 2.2, sr + 0.6, 0, 6.2832); c.fill();
         var wg = c.createRadialGradient(-4, -4, 1, 0, 0, sr); wg.addColorStop(0, '#c8873a'); wg.addColorStop(1, '#6a3e14');
         c.fillStyle = wg; c.beginPath(); c.arc(0, 0, sr, 0, 6.2832); c.fill();
@@ -11424,10 +11477,13 @@ var Game = (function () {
         c.fillStyle = SHD; c.beginPath(); c.ellipse(0.9, 1.2, 2.2, 1.8, 0, 0, 6.2832); c.fill();
         c.fillStyle = '#5a3a1c'; c.beginPath(); c.ellipse(0, 0, 2.1, 1.7, 0, 0, 6.2832); c.fill();
         c.strokeStyle = 'rgba(220,170,110,.5)'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(-1.6, -0.6); c.lineTo(1.6, 0.6); c.moveTo(-1.6, 0.6); c.lineTo(1.6, -0.6); c.stroke();
+        });
         c.restore();
         /* the helmet: up on his head over the boss, so his own horns sweep
-           out from under it as a viking's would */
+           out from under it as a viking's would; the helmet, the horns
+           through it and their sleeves one picture on the hill (wornPic) */
         var HK = 1.15, hy = A.hy - 7, hrx = 9, hry = 7.4;               // HK: the owner asked for it bigger (18 Nov)
+        wornPic(c, 'vikingHelm', 0, hy, 16, function (c) {
         c.save(); c.translate(0, hy); c.scale(HK, HK); c.translate(0, -hy);
         c.fillStyle = SHD; c.beginPath(); c.ellipse(1.5, hy + 2, hrx + 0.5, hry + 0.5, 0, 0, 6.2832); c.fill();
         var hg = c.createRadialGradient(-3, hy - 3, 0.5, 0, hy, hrx + 0.6); hg.addColorStop(0, '#f6f8fb'); hg.addColorStop(0.45, '#a2a8b2'); hg.addColorStop(1, '#454a53');
@@ -11479,6 +11535,7 @@ var Game = (function () {
           c.fillStyle = '#f2e0b0'; c.beginPath(); [-2.8, 0, 2.8].forEach(function (ry) { c.moveTo(sx + 0.42, smy + ry); c.arc(sx, smy + ry, 0.42, 0, 6.2832); }); c.fill();
         });
         hornKind = keepHorn;
+        });
       } },
     /* Bubbles — the astronaut: a white space helmet round his whole head
        (asked for by the owner, 18 Nov 2026), a clear visor in front with
@@ -11502,6 +11559,9 @@ var Game = (function () {
           var at = function (sh) { c.save(); if (sh) c.translate(1.3, 1.7); c.translate(kb * 8.5, 22 + kick * 4.5); c.rotate(kb * (0.25 + 0.35 * kick)); };
           at(true); c.fillStyle = SHD; penguinFoot(c, kb, 0, 0.6); c.fill(); c.restore();
           at(false);
+          /* the boot itself one picture on the hill (wornPic): it kicks and
+             turns as a whole */
+          wornPic(c, 'astroBoot' + kb, 0, 5.5, 10.5, function (c) {
           c.fillStyle = '#3a4252'; penguinFoot(c, kb, 0, 0.9); c.fill();        // the sole, round the edge
           var bgr = c.createLinearGradient(-5 * kb, -2, 6 * kb, 14); bgr.addColorStop(0, '#ffffff'); bgr.addColorStop(0.55, '#dfe4ec'); bgr.addColorStop(1, '#a9b2c0');
           c.fillStyle = bgr; penguinFoot(c, kb); c.fill();
@@ -11515,6 +11575,7 @@ var Game = (function () {
           c.fillStyle = '#e8edf4'; c.fillRect(kb * 1.6 - 1.1, 3.9, 2.2, 2.9); c.fillStyle = '#5e6878'; c.fillRect(kb * 1.6 - 0.5, 4.6, 1, 1.5);
           c.strokeStyle = 'rgba(60,70,90,.6)'; c.lineWidth = 0.6; penguinFoot(c, kb); c.stroke();
           c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-kb * 1.6, 0.6, 0.9, 2.6, 0.1 * kb, 0, 6.2832); c.fill();
+          });
           c.restore();
         });
         c.restore();
@@ -11524,7 +11585,11 @@ var Game = (function () {
           jg.addColorStop(0, 'rgba(255,255,255,' + pa.toFixed(2) + ')'); jg.addColorStop(1, 'rgba(200,230,255,0)');
           c.fillStyle = jg; c.beginPath(); c.arc(k * 4.5, 18.5, pr * 1.8, 0, 6.2832); c.fill();
         }
-        /* the hoses */
+        /* the hoses, the pack with its two tanks, the sockets of its lights
+           and the mission patch: one picture on the hill (wornPic) */
+        c.lineCap = 'round';
+        wornPic(c, 'astroPack', 0, 0, 18.5, function (c) {
+        var k;
         c.lineCap = 'round';
         [-1, 1].forEach(function (k2) {
           var hose = function (dx, dy) { c.beginPath(); c.moveTo(k2 * 7 + dx, -4 + dy); c.quadraticCurveTo(k2 * 13.5 + dx, -8 + dy, k2 * 9.5 + dx, -15.5 + dy); };
@@ -11545,21 +11610,25 @@ var Game = (function () {
           c.strokeStyle = 'rgba(90,100,120,.5)'; c.lineWidth = 0.5; c.stroke();
           c.fillStyle = '#e04a3a'; c.fillRect(tx - 2.8, 6.6, 5.6, 1);
         });
-        /* the lights between them */
-        var lc = ['#ff4a3a', '#3ad66a', '#ffd23a'];
-        for (k = 0; k < 3; k++) {
-          var on = run ? (Math.floor(g * 1.5 + k * 1.3) % 2 === 0) : true;
-          c.fillStyle = '#2a3040'; c.beginPath(); c.arc(0, -1 + k * 3.4, 1.1, 0, 6.2832); c.fill();
-          if (on) {
-            var lg = c.createRadialGradient(0, -1 + k * 3.4, 0.1, 0, -1 + k * 3.4, 2.4); lg.addColorStop(0, lc[k]); lg.addColorStop(1, 'rgba(255,255,255,0)');
-            c.fillStyle = lg; c.beginPath(); c.arc(0, -1 + k * 3.4, 2.4, 0, 6.2832); c.fill();
-          }
-        }
+        /* the sockets of the lights between them */
+        c.fillStyle = '#2a3040'; c.beginPath();
+        for (k = 0; k < 3; k++) { c.moveTo(1.1, -1 + k * 3.4); c.arc(0, -1 + k * 3.4, 1.1, 0, 6.2832); }
+        c.fill();
         /* the mission patch */
         c.fillStyle = SHD; c.beginPath(); c.arc(-12.2, -6.4, 2.6, 0, 6.2832); c.fill();
         c.fillStyle = '#1e3a7a'; c.beginPath(); c.arc(-13.2, -7.6, 2.5, 0, 6.2832); c.fill();
         c.strokeStyle = '#e8eef6'; c.lineWidth = 0.5; c.stroke();
         star5(c, -13.2, -7.6, 1.4, '#ffd23a');
+        });
+        /* the lights, blinking as he runs (the patch is clear of them) */
+        var lc = ['#ff4a3a', '#3ad66a', '#ffd23a'];
+        for (k = 0; k < 3; k++) {
+          var on = run ? (Math.floor(g * 1.5 + k * 1.3) % 2 === 0) : true;
+          if (on) {
+            var lg = c.createRadialGradient(0, -1 + k * 3.4, 0.1, 0, -1 + k * 3.4, 2.4); lg.addColorStop(0, lc[k]); lg.addColorStop(1, 'rgba(255,255,255,0)');
+            c.fillStyle = lg; c.beginPath(); c.arc(0, -1 + k * 3.4, 2.4, 0, 6.2832); c.fill();
+          }
+        }
         /* the helmet: a white shell round his whole head, the gold visor
            in front, a metal ring where it meets the suit with the hoses
            going in, a lamp on the left and an aerial on the right whose
@@ -11568,6 +11637,9 @@ var Game = (function () {
         /* the visor is clear glass (the owner wanted to see his face): the
            shell and its shadow leave a window for it */
         var vy = A.ey - 3.4, vrx = 11.6, vry = 9.2;
+        /* the shell, its ring and the hoses' plugs, the visor and the lamp:
+           one picture on the hill (wornPic) */
+        wornPic(c, 'astroHelm', 0, hcy, HR + 4.2, function (c) {
         c.save(); c.beginPath(); c.rect(-40, -70, 80, 130); c.ellipse(0, vy, vrx, vry, 0, 0, 6.2832); c.clip('evenodd');
         c.fillStyle = SHD; c.beginPath(); c.arc(hcx + 1.6, hcy + 2.1, HR + 0.6, 0, 6.2832); c.fill();
         var shg = c.createRadialGradient(hcx - 5.6, hcy - 6.4, 1, hcx, hcy, HR);
@@ -11612,6 +11684,7 @@ var Game = (function () {
         c.fillStyle = '#5e6878'; c.fillRect(lx - 1.5, ly - 2, 3, 3.8);
         var lmp = c.createRadialGradient(lx, ly - 1.6, 0.2, lx, ly - 1.6, 3.2); lmp.addColorStop(0, 'rgba(255,252,220,.95)'); lmp.addColorStop(1, 'rgba(255,252,220,0)');
         c.fillStyle = lmp; c.beginPath(); c.arc(lx, ly - 1.6, 3.2, 0, 6.2832); c.fill();
+        });
         /* the aerial on the right */
         var ax = HR - 4, ay = hcy - 8.6, sw2 = run ? Math.sin(g * 3) * 1.4 : 0.4;
         var tipx = ax + 3 + sw2, tipy = ay - 12.5;

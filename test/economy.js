@@ -166,7 +166,13 @@ ok(table['first-timer'].bubbles.dist > table['first-timer'].snowcap.dist,
   var trophies = ACHIEVEMENTS.filter(function (a) { return easy.indexOf(a.id) >= 0; })
                              .reduce(function (t, a) { return t + a.reward; }, 0);
   var tasks = TASK_PAY * 3 + TASK_BONUS, finds = 2 * 73;      // a find pays about 73 fish on average
-  var fishSkins = SKINS.filter(function (sk) { return sk.currency === 'fish' && sk.price > 0; })
+  /* the Market a new player works through: the creatures under 10,000
+     fish. The five of 1.3.8 (husky to polar bear, 10,500-14,000) were
+     priced above every one of them on purpose, the long goal; counted in,
+     the "first half" of the Market took in the reindeer and the husky and
+     doubled (12,000 to 23,250 fish) without the first evenings paying any
+     less (9 Dec 2026) */
+  var fishSkins = SKINS.filter(function (sk) { return sk.currency === 'fish' && sk.price > 0 && sk.price < 10000; })
                        .sort(function (x, y) { return x.price - y.price; });
   var half = fishSkins.slice(0, Math.ceil(fishSkins.length / 2))
                       .reduce(function (t, sk) { return t + sk.price; }, 0);

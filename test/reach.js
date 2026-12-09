@@ -2,7 +2,8 @@
 
    test/longrun.js checks the rows: that each opening can be reached from
    the last. This checks everything a crash can come from, between the rows
-   as well: boulders and trees, crevasses (only over from their ramp),
+   as well: boulders and trees, crevasses (over from their ramp, or
+   across their span of ice, SYSTEMS row 196),
    geysers while they are up, the spines of rock that split the run.
 
    The hill is laid first by a rider who cannot be hurt, and every hazard on
@@ -69,7 +70,7 @@ function lay(seed, course) {
       if (seen.has(o)) continue;
       if (o.t === 'rock' || o.t === 'tree' || o.t === 'crevasse' || o.t === 'ramp' || o.t === 'nunatak' || o.t === 'geyser') {
         seen.add(o);
-        haz.push({ t: o.t, x: o.x, d: o.d, r: o.r, w: o.w, span: o.span, rel: o.rel, el: o.el && o.el.slice(), er: o.er && o.er.slice() });
+        haz.push({ t: o.t, x: o.x, d: o.d, r: o.r, w: o.w, span: o.span, rel: o.rel, bx: o.bx, bw: o.bw, el: o.el && o.el.slice(), er: o.er && o.er.slice() });
       }
     }
     if (W.dist >= endD) break;
@@ -101,7 +102,11 @@ function search(hill, seed) {
           var o = near[q];
           if (o.t === 'ramp') { if (o.d > prevD && o.d <= D && Math.abs(o.x - x) < o.w / 2 && !(air > D)) air = D + AIR_DIST; continue; }
           if (air > D) continue;
-          if (o.t === 'crevasse') { if (o.d > prevD && o.d <= D) dead = true; continue; }
+          /* half the Freeride crevasses have a span of ice where the lips meet
+             instead of a ramp (row 196): on it he rides across (game.js, the
+             crevasse check); this test knew only the ramp, so from 23 Nov 2026
+             it called every span crevasse a stretch no one can ride */
+          if (o.t === 'crevasse') { if (o.d > prevD && o.d <= D && !(o.bw && Math.abs(x - o.bx) < o.bw / 2)) dead = true; continue; }
           if (o.t === 'rock' || o.t === 'tree') { var dx = o.x - x, dy = o.d - D, hr = hitR(o); if (dx * dx + dy * dy < hr * hr) dead = true; continue; }
           if (o.t === 'geyser') { var gr = o.r * 0.62 + PR * 0.7; if (geyserUp(o, D) && Math.abs(o.x - x) < gr && Math.abs(o.d - D) < gr) dead = true; continue; }
           if (o.t === 'nunatak') {

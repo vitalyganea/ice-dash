@@ -32,6 +32,53 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.10 (9 Dec 2026)
+
+New trees and stones in every stretch (SYSTEMS 214), more fish from what a
+snowball smashes (216), the Viking and the Astronaut lighter to draw (215). The same three lines on both stores. Under 500 characters each.
+
+en:
+```
+• New kinds of trees and stones, each stretch of the hill with its own: birches, rowans, charred pines with embers, cherry trees in flower, lava rocks, ice blocks, basalt columns and more
+• Rolling as a snowball, what you smash throws out fish more often
+• The Viking and the Astronaut are lighter to draw, so the hill runs smoother on slower phones
+```
+
+ro:
+```
+• Copaci și pietre noi, fiecare parte a pârtiei cu ale ei: mesteceni, scoruși, pini arși cu jar, cireși în floare, pietre de lavă, blocuri de gheață, coloane de bazalt și altele
+• Când te rostogolești ca bulgăre de zăpadă, ce spargi aruncă pești mai des
+• Vikingul și Astronautul se desenează mai ușor, așa că pârtia merge mai lin pe telefoanele mai lente
+```
+
+ru:
+```
+• Новые деревья и камни, у каждого участка склона свои: берёзы, рябины, обгоревшие сосны с углями, цветущие вишни, лавовые камни, глыбы льда, базальтовые столбы и другие
+• Когда катишься снежным комом, разбитое чаще выбрасывает рыбу
+• Викинг и Космонавт рисуются легче, поэтому на медленных телефонах склон идёт плавнее
+```
+
+es (Spain and Mexico):
+```
+• Árboles y piedras nuevos, cada tramo de la pista con los suyos: abedules, serbales, pinos quemados con brasas, cerezos en flor, rocas de lava, bloques de hielo, columnas de basalto y más
+• Cuando ruedas como bola de nieve, lo que rompes suelta peces más a menudo
+• El Vikingo y el Astronauta se dibujan con menos esfuerzo, así que la pista va más fluida en los teléfonos más lentos
+```
+
+pt-BR:
+```
+• Árvores e pedras novas, cada trecho da pista com as suas: bétulas, sorveiras, pinheiros queimados com brasas, cerejeiras em flor, pedras de lava, blocos de gelo, colunas de basalto e mais
+• Rolando como bola de neve, o que você quebra solta peixes com mais frequência
+• O Viking e o Astronauta ficaram mais leves de desenhar, então a pista roda mais suave nos celulares mais lentos
+```
+
+de:
+```
+• Neue Bäume und Steine, jeder Abschnitt der Piste mit seinen eigenen: Birken, Ebereschen, verkohlte Kiefern mit Glut, blühende Kirschbäume, Lavasteine, Eisblöcke, Basaltsäulen und mehr
+• Rollst du als Schneeball, wirft das Zerschlagene öfter Fische aus
+• Der Wikinger und der Astronaut sind leichter zu zeichnen, so läuft die Piste auf langsameren Handys flüssiger
+```
+
 ## What's New in 1.3.9 (8 Dec 2026)
 
 Four new Known Lines (SYSTEMS 213), the mammoth lighter to draw (212), the
