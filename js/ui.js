@@ -1806,13 +1806,22 @@
     }
     var glints = '';
     [0.3, 0.62, 0.81].forEach(function (g, m) { var q2 = out[Math.round(g * n)]; glints += "<circle cx='" + f1(q2[0] + 2 * k) + "' cy='" + f1(q2[1] + 3.2 * k) + "' r='" + f1((m ? 0.7 : 0.9) * k) + "' fill='%23d6ecfb'/>"; });
-    var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + VW + ' ' + f1(VH) + "'>" +
+    /* its shadow, drawn here in the picture (10 Dec 2026): the same two
+       soft shadows the CSS gave it as a drop-shadow filter, which Chrome
+       drew in pieces out of place on some screens and twice under the
+       mouse. SVG 1.1 primitives only, so every WebView draws it. */
+    var shade = "<filter id='ds' x='-5%25' y='-30%25' width='110%25' height='190%25' color-interpolation-filters='sRGB'>" +
+      "<feGaussianBlur in='SourceAlpha' stdDeviation='.9'/><feOffset dy='1.5' result='a'/><feFlood flood-color='rgb(0,30,80)' flood-opacity='.26'/><feComposite in2='a' operator='in' result='s1'/>" +
+      "<feGaussianBlur in='SourceAlpha' stdDeviation='2.2'/><feOffset dy='3' result='b'/><feFlood flood-color='rgb(0,30,80)' flood-opacity='.14'/><feComposite in2='b' operator='in' result='s2'/>" +
+      "<feMerge><feMergeNode in='s2'/><feMergeNode in='s1'/><feMergeNode in='SourceGraphic'/></feMerge></filter>";
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + VW + ' ' + f1(VH) + "'>" + shade +
       "<linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-color='%23fff'/><stop offset='.55' stop-color='%23eef7fd'/><stop offset='1' stop-color='%23bcd6ea'/></linearGradient>" +
       "<linearGradient id='ic' x2='0' y2='1'><stop offset='0' stop-color='%23f4fbff'/><stop offset='1' stop-color='rgba(170,215,245,.55)'/></linearGradient>" +
+      "<g filter='url(%23ds)'>" +
       "<path d='" + shape + "' fill='rgba(0,40,90,.22)' transform='translate(0 " + f1(2.2 * k) + ")'/>" +
       "<path d='" + shape + "' fill='url(%23g)' stroke='rgba(70,110,150,.4)' stroke-width='" + f1(0.8 * k) + "' stroke-linejoin='round'/>" +
       "<clipPath id='c'><path d='" + shape + "'/></clipPath><g clip-path='url(%23c)'>" + tex + '</g>' + ice +
-      "<path d='" + crest + "' fill='none' stroke='%23fff' stroke-width='" + f1(1.4 * k) + "' stroke-linecap='round' opacity='.95'/>" + glints + '</svg>';
+      "<path d='" + crest + "' fill='none' stroke='%23fff' stroke-width='" + f1(1.4 * k) + "' stroke-linecap='round' opacity='.95'/>" + glints + '</g></svg>';
     return (snowPics[key] = { url: 'url("data:image/svg+xml,' + svg.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/"/g, "'") + '")',
                               w: VW, h: VH, x: ox, y: T });
   }

@@ -395,7 +395,9 @@ body{
 .btn::before{
   left:var(--sc-x,0); top:var(--sc-y,0); width:var(--sc-w,0); height:var(--sc-h,0);
   background:var(--sc,none) 0 0 / 100% 100% no-repeat;
-  filter:drop-shadow(0 1.5px 1.5px rgba(0,30,80,.26)) drop-shadow(0 3px 4px rgba(0,30,80,.14));
+  /* its shadow is drawn in the picture itself (ui.js snowPic): as a CSS filter here,
+     Chrome drew bits of it out of place, over the button above, and a bluish
+     copy of the snow under the mouse (the owner, 10 Dec 2026) */
 }
 .btn:hover{ --glow:rgba(255,255,255,.1); }
 /* The hover lights the ice by a pale layer over it, not by a filter: a
@@ -1059,7 +1061,7 @@ body{
 #screen-shop .wallet::before{ content:''; position:absolute; pointer-events:none;
   left:var(--sc-x,0); top:var(--sc-y,0); width:var(--sc-w,0); height:var(--sc-h,0);
   background:var(--sc,none) 0 0 / 100% 100% no-repeat;
-  filter:drop-shadow(0 1.5px 1.5px rgba(0,30,80,.26)) drop-shadow(0 3px 4px rgba(0,30,80,.14)); }
+  /* its shadow is in the picture (ui.js snowPic), not a filter here */ }
 
 /* ---- pause ---- */
 .pause-note{ margin:14px 0 2px; font-size:.84em; font-weight:700; color:var(--ink-soft); }
@@ -1157,7 +1159,7 @@ body{
 .ev-frame::before{ content:''; position:absolute; pointer-events:none; z-index:2;
   left:var(--sc-x,0); top:var(--sc-y,0); width:var(--sc-w,0); height:var(--sc-h,0);
   background:var(--sc,none) 0 0 / 100% 100% no-repeat;
-  filter:drop-shadow(0 1.5px 1.5px rgba(0,30,80,.26)) drop-shadow(0 3px 4px rgba(0,30,80,.14)); }
+  /* its shadow is in the picture (ui.js snowPic), not a filter here */ }
 .ev-board{ position:relative; width:100%; height:100%;
   overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; touch-action:pan-y;
   padding:6px 8px 10px; box-sizing:border-box; text-align:center; color:var(--ink);
@@ -2288,7 +2290,7 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .pcard.hero::before{ content:''; position:absolute; pointer-events:none; z-index:2;
   left:var(--sc-x,0); top:var(--sc-y,0); width:var(--sc-w,0); height:var(--sc-h,0);
   background:var(--sc,none) 0 0 / 100% 100% no-repeat;
-  filter:drop-shadow(0 1.5px 1.5px rgba(0,30,80,.26)) drop-shadow(0 3px 4px rgba(0,30,80,.14)); }
+  /* its shadow is in the picture (ui.js snowPic), not a filter here */ }
 .pcard.hero .pcard-av{ padding:8px; }
 .pcard.hero .pcard-av.pf-wreath{ margin:14px; }
 .pcard.hero .pcard-mid{ align-items:center; gap:6px; width:100%; }
