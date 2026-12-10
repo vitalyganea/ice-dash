@@ -2098,6 +2098,12 @@
     if (typeof drawPortrait === 'function') drawPortrait(cv, o.size || 92, p.skin, p.alt || '');
     else Game.drawSkinPreview(cv, p.skin, o.size || 92, p.alt || '');
     av.appendChild(cv);
+    /* an ANIME frame moves on the big card, every time it is opened (the
+       owner, 10 Dec 2026): three layers drawn in style.css (.pfx-a the
+       entrance, .pfx-c what follows it, .pfx-b what keeps going) */
+    var FR = FRAMES[idxOf(FRAMES, p.frame || 'ice')];
+    if (o.hero && FR && FR.anim)
+      ['a', 'c', 'b'].forEach(function (k) { var fx = document.createElement('i'); fx.className = 'pfx pfx-' + k; fx.setAttribute('aria-hidden', 'true'); av.appendChild(fx); });
     el.appendChild(av);
     var mid = document.createElement('div');
     mid.className = 'pcard-mid';

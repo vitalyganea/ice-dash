@@ -474,7 +474,15 @@ var FRAMES = [
   { id: 'buoy',     price: 8, currency: 'gold' },
   { id: 'crystal',  price: 16, currency: 'gold' },
   { id: 'web',      price: 12, currency: 'gold' },
-  { id: 'royal',    price: 20, currency: 'gold' }
+  { id: 'royal',    price: 20, currency: 'gold' },
+  /* the ANIME frames (the owner, 10 Dec 2026): on the big card they move
+     (anim, ui.js profileCard); won in an ANIME event, its shape still to
+     be settled with the owner */
+  { id: 'aura',    price: 0,  currency: 'event', event: 'anime', anim: true },
+  { id: 'magical', price: 0,  currency: 'event', event: 'anime', anim: true },
+  { id: 'sakura',  price: 0,  currency: 'event', event: 'anime', anim: true },
+  { id: 'mecha',   price: 0,  currency: 'event', event: 'anime', anim: true },
+  { id: 'manga',   price: 0,  currency: 'event', event: 'anime', anim: true }
 ];
 /* ach: the trophy that wins it ('*' every trophy, null from the start) */
 var TITLES = [
