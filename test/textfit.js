@@ -80,6 +80,8 @@ var SCREENS = [
   /* the Thaw (February 2027): its page, with the clock set to 10 February,
      and the mammoth in the Market before it, waiting in his ice */
   ['event-thaw', 'FEB:event'], ['skin-sheet-mammoth', 'shop', '#shop-grid [data-pick="mammoth"]'],
+  /* ANIME (to 31 March 2027): its page, five feats */
+  ['event-anime', 'event@anime2027'],
   ['pause', 'PAUSE'],
   ['comic', 'shop', ['#shop-grid [data-pick="mitten"]', '#sheet-skin-comic']],
   /* a run left to crash on its own: the revive (the save has lives), then the results */
@@ -288,7 +290,8 @@ async function main() {
             act = act.slice(4);
             await ev("(function(){var D=Date,real=D.now,off=new D(2027,1,10,12,0).getTime()-real.call(D);window.__realNow=real;D.now=function(){return real.call(D)+off};return 1})()");
           }
-          await ev("(function(){var x=document.createElement('button');x.setAttribute('data-action','" + act + "');document.body.appendChild(x);x.click();x.remove();return 1})()");
+          var evId = act.indexOf('@') > 0 ? act.split('@')[1] : ''; act = act.split('@')[0];   // event@id: that event's page
+          await ev("(function(){var x=document.createElement('button');x.setAttribute('data-action','" + act + "');" + (evId ? "x.setAttribute('data-ev','" + evId + "');" : "") + "document.body.appendChild(x);x.click();x.remove();return 1})()");
           await sleep(500);
         }
         var clicks = S[2] ? [].concat(S[2]) : [], got = 1;

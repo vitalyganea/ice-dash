@@ -198,6 +198,15 @@
           if (Object.prototype.toString.call(eo.got) === '[object Array]')
             eo.got.forEach(function (i) { i = parseInt(i, 10); if (i >= 0 && i < EVk.stages.length && egot.indexOf(i) < 0) egot.push(i); });
           save.ev[evid] = { g: Math.max(0, parseInt(eo.g, 10) || 0), got: egot, seen: !!eo.seen };
+          /* ANIME's five counts and the days ridden (events.js `feats`) */
+          if (EVk.feats) {
+            var eq = {}, edays = [];
+            if (eo.q && typeof eo.q === 'object')
+              EVk.stages.forEach(function (st) { if (st.q) eq[st.q] = Math.max(0, parseInt(eo.q[st.q], 10) || 0); });
+            if (Object.prototype.toString.call(eo.days) === '[object Array]')
+              eo.days.forEach(function (k) { if (typeof k === 'string' && k.length < 12 && edays.indexOf(k) < 0) edays.push(k); });
+            save.ev[evid].q = eq; save.ev[evid].days = edays.slice(-40);
+          }
         }
       save.prof = { own: ['ice'], frame: 'ice', title: 'rookie', medals: [] };
       if (o.prof && typeof o.prof === 'object') {
@@ -522,7 +531,7 @@
     if (Game.setLook) Game.setLook(altOf(save.equipped));
     Game.start(lastMode === 'rush' ? save.bestRush : lastMode === 'avalanche' ? save.bestAv : save.best,
                { hud: function () {}, over: onOver, lesson: onLesson, fx: onFx },
-               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEvs.some(function (E) { return !E.pick; }), suns: rideEvs.some(function (E) { return E.pick === 'sun'; }), koi: rideKoi });
+               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEvs.some(function (E) { return !E.pick; }), suns: rideEvs.some(function (E) { return E.pick === 'sun'; }), stars: rideEvs.some(function (E) { return E.pick === 'star'; }), koi: rideKoi });
     tutChrome();
   }
 
@@ -1141,7 +1150,10 @@
     save.fish += res.coins || 0;
     save.gold += res.gold || 0;
     /* each event's gifts (or suns), counted in even if it ended while he rode */
-    rideEvs.forEach(function (E) { var n = E.pick === 'sun' ? res.suns : res.gifts; if (n > 0) eventState(save, E).g += n; });
+    rideEvs.forEach(function (E) { if (E.feats) return; var n = evRunCount(E, res); if (n > 0) eventState(save, E).g += n; });
+    /* ANIME's five feats (events.js): from every run but the tutorial, in
+       any mode, while it runs; its stars only lie on the Freeride hill */
+    if (typeof liveEvents === 'function') liveEvents().forEach(function (E) { if (E.feats) eventFeats(save, E, res); });
     var koiFed = (res.kois > 0 && rideKoi) ? dragonFeed(save, res.kois) : null;
     save.totFish  += res.fish  || 0;
     save.totGold  += res.gold  || 0;
@@ -1226,7 +1238,7 @@
     if (res.gold)  bits.push(t('unit.golden') + ': ' + res.gold);
     if (res.gates) bits.push(t('unit.gates') + ': ' + res.gates);
     if (res.saved) bits.push(t('unit.saves') + ': ' + res.saved);
-    if (!cd && !mRun) rideEvs.forEach(function (E) { bits.push(t(E.pick ? 'unit.' + E.pick + 's' : 'unit.gifts') + ': ' + ((E.pick === 'sun' ? res.suns : res.gifts) || 0)); });
+    if (!cd && !mRun) rideEvs.forEach(function (E) { bits.push(t(E.pick ? 'unit.' + E.pick + 's' : 'unit.gifts') + ': ' + (evRunCount(E, res) || 0)); });
     if (rideKoi && !mRun) bits.push(t('unit.koi') + ': ' + (res.kois || 0));
     if (koiFed && koiFed.dayDone) bits.push(t('egg.fed', { n: dragonState(save).fed, m: DRAGON.days }));
     if (rushRun) bits[0] = t('unit.clocks') + ': ' + (res.clocks || 0);
@@ -3098,7 +3110,7 @@
     if (more) more.textContent = evAll.map(function (E) { return t('ev.' + E.name + '.short'); }).concat([t('mode.daily'), t('mode.rush'), t('mode.av')]).join(' · ');
     /* the events, first in the list while they run (or while a prize one
        gave waits): two buttons, each dressed as its prize */
-    ['', '2'].forEach(function (k, i) {
+    ['', '2', '3'].forEach(function (k, i) {
       var eb = $('btn-event' + k), evS = evAll[i] || null;
       if (!eb) return;
       eb.classList.toggle('hidden', !evS);
@@ -3106,10 +3118,13 @@
       var owed = eventOwed(save, evS).length, St = eventState(save, evS);
       evOwed += owed; if (!St.seen && eventOn(evS)) evNew = true;
       eb.setAttribute('data-ev', evS.id);
-      eb.classList.toggle('btn-wreath', evS.name !== 'thaw');
+      eb.classList.toggle('btn-wreath', evS.name !== 'thaw' && evS.name !== 'anime');
       eb.classList.toggle('btn-thaw', evS.name === 'thaw');
+      eb.classList.toggle('btn-anime', evS.name === 'anime');
       $('event' + k + '-name').textContent = t('ev.' + evS.name + '.name');
-      $('event' + k + '-sub').textContent = (owed ? t('ev.claim') : t('ev.have' + evPick(evS), { n: num(St.g) }) + ' / ' + num(evS.goal)) +
+      $('event' + k + '-sub').textContent = (owed ? t('ev.claim')
+                                            : evS.feats ? t('ev.feats.got', { n: St.got.length, m: evS.stages.length })
+                                            : t('ev.have' + evPick(evS), { n: num(St.g) }) + ' / ' + num(evS.goal)) +
                                             ' · ' + evLeftText(evS);
       $('event' + k + '-badge').classList.toggle('hidden', !owed);
       $('event' + k + '-new').classList.toggle('hidden', !!St.seen || !eventOn(evS));
@@ -3212,6 +3227,8 @@
   }
   /* what the event's words count: gifts, or (with `pick`) its own */
   function evPick(ev) { return ev && ev.pick ? '.' + ev.pick : ''; }
+  /* what a Freeride run brought it: gifts, suns or stars */
+  function evRunCount(ev, res) { return ev.pick === 'sun' ? res.suns : ev.pick === 'star' ? res.stars : res.gifts; }
   function evLeftText(ev) {
     if (!eventOn(ev)) return t('ev.over');
     var L = eventLeft(ev);
@@ -3525,9 +3542,11 @@
     /* dressed as its own: the New Year's painting, or the Thaw's scene */
     var sc = $('screen-event');
     EVENTS.forEach(function (E) { sc.classList.toggle('ev-' + E.name, E === ev); });
+    sc.classList.toggle('ev-feats', !!ev.feats);
     evArt = ev.name === 'thaw' ? ev : null;
     fitEvent(); setTimeout(fitEvent, 60);
     $('ev-title').textContent = t('ev.' + ev.name + '.name');
+    if (ev.feats) { buildFeats(ev, S); return; }
     var freedAll = ev.stages[ev.stages.length - 1].skin && S.got.indexOf(ev.stages.length - 1) >= 0;
     $('ev-text').textContent = t('ev.' + ev.name + (freedAll ? '.done' : '.text'));
     $('ev-goal').textContent = t('ev.goal' + pk, { n: ev.goal }).replace(String(ev.goal), num(ev.goal));
@@ -3573,11 +3592,59 @@
     if (evTimer) clearInterval(evTimer);
     evTimer = setInterval(function () { if (currentScreen === 'event') $('ev-left').textContent = evLeftText(ev); }, 30000);
   }
+  /* ANIME's page (events.js `feats`): five rows, each a feat with its
+     picture, how far it is, and the frame it wins (moving, as on the big
+     card), claimed with its button once done */
+  function buildFeats(ev, S) {
+    var all = S.got.length === ev.stages.length;
+    $('ev-text').textContent = t('ev.' + ev.name + (all ? '.done' : '.text'));
+    $('ev-goal').textContent = t('ev.feats.got', { n: S.got.length, m: ev.stages.length });
+    $('ev-left').textContent = evLeftText(ev);
+    $('ev-count').textContent = '';
+    $('ev-fill').style.width = (S.got.length / ev.stages.length * 100) + '%';
+    $('ev-ticks').textContent = '';
+    var list = $('ev-stages'); list.textContent = '';
+    ev.stages.forEach(function (st, i) {
+      var have = stageHave(S, st), got = S.got.indexOf(i) >= 0, ready = !got && have >= st.n;
+      var row = document.createElement('div');
+      row.className = 'ev-stage ev-feat st-' + i + (got ? ' got' : ready ? ' ready' : '');
+      var ic = document.createElement('canvas'); ic.className = 'ev-feat-ic'; ic.setAttribute('aria-hidden', 'true');
+      if (Game.drawHint && st.q !== 'perfect' && st.q !== 'day') Game.drawHint(ic, st.q, 30);
+      else ic.className += ' ev-feat-' + st.q;
+      row.appendChild(ic);
+      var main = document.createElement('div'); main.className = 'ev-st-main';
+      var n = document.createElement('span'); n.className = 'ev-st-n';
+      n.textContent = t('ev.feat.' + st.q, { n: st.n }).replace(String(st.n), num(st.n));
+      main.appendChild(n);
+      var bar = document.createElement('span'); bar.className = 'ev-feat-bar';
+      var fill = document.createElement('i'); fill.style.width = Math.min(100, have / st.n * 100) + '%'; bar.appendChild(fill);
+      main.appendChild(bar);
+      main.appendChild(prizeOf(st));
+      row.appendChild(main);
+      if (ready) {
+        var b = document.createElement('button');
+        b.className = 'btn btn-sm btn-gold ev-claim'; b.setAttribute('data-claim', String(i));
+        b.textContent = t('ev.claim'); row.appendChild(b);
+      } else {
+        var tg = document.createElement('span'); tg.className = 'ev-st-tag';
+        tg.textContent = got ? '\u2713 ' + t('ev.claimed') : num(Math.min(have, st.n)) + ' / ' + num(st.n);
+        row.appendChild(tg);
+      }
+      list.appendChild(row);
+    });
+    $('ev-play').classList.toggle('hidden', !eventOn(ev));
+    var open = freeUnlocked(), first = t('course.' + COURSES[0].id + '.name'), play = $('ev-play');
+    play.setAttribute('data-action', open ? 'play' : 'tut-first');
+    play.textContent = open ? t('ev.play') : t('tut.done.go', { n: first });
+    $('ev-lock').textContent = open ? '' : t('mode.free.locked', { n: first });
+    if (evTimer) clearInterval(evTimer);
+    evTimer = setInterval(function () { if (currentScreen === 'event') $('ev-left').textContent = evLeftText(ev); }, 30000);
+  }
   $('ev-stages').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-claim]') : null;
     if (!b) return;
     var ev = evPage(), i = parseInt(b.getAttribute('data-claim'), 10), st = ev.stages[i], S = eventState(save, ev);
-    if (!st || S.g < st.n || S.got.indexOf(i) >= 0) return;
+    if (!st || stageHave(S, st) < st.n || S.got.indexOf(i) >= 0) return;
     S.got.push(i);
     if (st.fish) save.fish += st.fish;
     if (st.gold) save.gold += st.gold;
@@ -3597,6 +3664,16 @@
     store();
     buildEvent();
     refreshModes();
+    /* a frame that moves (ANIME): the player's own card comes up with it on,
+       so its entrance is seen at once */
+    var FA = st.frame ? FRAMES[idxOf(FRAMES, st.frame)] : null;
+    if (FA && FA.anim) setTimeout(function () {
+      if (currentScreen !== 'event') return;
+      var box = $('sheet-prof-card'); box.textContent = '';
+      box.appendChild(profileCard(myCard(), { best: save.best, size: 118, hero: true, mine: true }));
+      $('sheet-prof-note').textContent = '';
+      $('sheet-prof').classList.remove('hidden');
+    }, 650);
     if (freed && comicFor(freed) && !save.comicSeen[freed])
       setTimeout(function () { if (currentScreen === 'event') openComic(freed, function () { show('event'); }); }, 1400);
   });

@@ -137,7 +137,7 @@ var Game = (function () {
   /* Moments worth feeling in the hand: the UI turns these into a buzz on
      a phone, if the player has it on. The engine only says what happened. */
   function fx(e) { if (hooks.fx) { try { hooks.fx(e); } catch (x) {} } }
-  var pendingMode = null, pendingGifts = false, pendingSuns = false, pendingKoi = false;   // gifts, suns: an event is on (events.js), Freeride only
+  var pendingMode = null, pendingGifts = false, pendingSuns = false, pendingStars = false, pendingKoi = false;   // gifts, suns: an event is on (events.js), Freeride only
   var drawK = 1;
 
   /* The canvas draws its own words. i18n.js may not be there — the engine
@@ -303,7 +303,7 @@ var Game = (function () {
       lastTapT: -999, tapPrev: -999, tapX: 0, tapD: -1e9, tapDir: 0, perfects: 0, perfT: 0, perfX: 0, perfD: 0,
       perfChain: 0, perfChainBest: 0, lastPerfT: -1e9,
       combo: 0, comboBest: 0, closes: 0, closeT: 0, closeX: 0,
-      lives: 0, revives: 0, finds: 0, gifts: 0, giftsOn: false, nextGiftD: 0, suns: 0, sunsOn: false, nextSunD: 0, kois: 0, koiOn: false
+      lives: 0, revives: 0, finds: 0, gifts: 0, giftsOn: false, nextGiftD: 0, suns: 0, sunsOn: false, nextSunD: 0, stars: 0, starsOn: false, nextStarD: 0, kois: 0, koiOn: false
     };
     if (W && W.objects) W.objects.forEach(freeAll);      // the last run's, or the title's
     W = w;
@@ -331,10 +331,12 @@ var Game = (function () {
        demo behind the menu (the owner, 19 Nov 2026) */
     w.giftsOn = !!pendingGifts && !w.course && w.mode === 'free';
     w.sunsOn = !!pendingSuns && !w.course && w.mode === 'free';   // the Thaw's (events.js, `pick`), beside the gifts or alone
+    w.starsOn = !!pendingStars && !w.course && w.mode === 'free';   // ANIME's magic stars, the same way
     /* the dragon's event (1.3.4): the Sakura Garden second, and koi in it */
     w.koiOn = pendingKoi && w.mode === 'free' && !!w.course && !!w.course.koi;   // the Sakura line only
     w.nextGiftD = GIFT_FROM;
     w.nextSunD = GIFT_FROM + GIFT_EVERY * 0.5;          // half a gap after, so with both on they take turns
+    w.nextStarD = GIFT_FROM + GIFT_EVERY * 0.25;        // and the stars between
     /* The name of the stretch you are on, once as the run begins. Not in
        the tutorial, whose own words sit in that same place. */
     w.zoneT = w.hold ? 0 : ZONE_SHOW;
@@ -912,6 +914,15 @@ var Game = (function () {
       W.objects.push({ t: 'gift', k: 'sun', x: place(gap + sside * Math.min(gapW / 2 - 22, 26 + sh * 46), sfd), d: sfd,
                        r: 18, got: false, ph: hh(d, 21) * 6.28 });
       W.nextSunD = d + GIFT_EVERY * (0.8 + hh(d, 23) * 0.4);
+      gifted = true;
+    }
+    /* ANIME's magic star, the same way and at the same pace, never in a row
+       that has a gift or a sun */
+    if (W.starsOn && d >= W.nextStarD && !gifted) {
+      var th = hh(d, 25), tside = hh(d, 27) < 0.5 ? -1 : 1, tfd = d + 30;
+      W.objects.push({ t: 'gift', k: 'star', x: place(gap + tside * Math.min(gapW / 2 - 22, 26 + th * 46), tfd), d: tfd,
+                       r: 18, got: false, ph: hh(d, 29) * 6.28 });
+      W.nextStarD = d + GIFT_EVERY * (0.8 + hh(d, 31) * 0.4);
     }
     var goldRoll = Math.random(), goldSide = Math.random() < 0.5 ? -1 : 1;
     var goldOff = rnd(90, 150), goldPh = rnd(0, 6.28);
@@ -1463,10 +1474,10 @@ var Game = (function () {
         else if (o.t === 'find') { W.finds++; W.score += 60; Sfx.gold(); tone = '#fff0b0'; W.tapFlash = 16; fx('find'); }
         else if (o.t === 'koi') { W.kois++; W.score += 25 * comboMult(); Sfx.gold(); tone = '#ff9a5a'; W.tapFlash = 8; }
         else if (o.t === 'gift') {                       // the event's only: no points, no fish
-          var sunny = o.k === 'sun';
-          if (sunny) W.suns++; else W.gifts++;
-          if (sunny && Sfx.sun) Sfx.sun(); else if (Sfx.gift) Sfx.gift(); else Sfx.berry();
-          tone = sunny ? '#ffd86a' : '#ffb3b3'; W.tapFlash = 8; fx('gift');
+          var sunny = o.k === 'sun', starry = o.k === 'star';
+          if (sunny) W.suns++; else if (starry) W.stars++; else W.gifts++;
+          if (sunny && Sfx.sun) Sfx.sun(); else if (starry && Sfx.star) Sfx.star(); else if (Sfx.gift) Sfx.gift(); else Sfx.berry();
+          tone = sunny ? '#ffd86a' : starry ? '#ffc2ea' : '#ffb3b3'; W.tapFlash = 8; fx('gift');
         }
         else if (o.t === 'clock') {
           W.timeT += clockGain(); W.clocks++; Sfx.gold(); tone = '#d8ffb0'; W.tapFlash = 10; fx('clock');
@@ -2039,7 +2050,7 @@ var Game = (function () {
   }
   function runResult() {
     return { score: Math.floor(W.score), dist: Math.floor(W.dist / 8), secs: Math.round(W.t / 6) / 10,   // the run's length (1.3.5: the shared board checks it)
-                     fish: W.fish, gold: W.gold, gates: W.gates, saved: W.saved, gifts: W.gifts, suns: W.suns, kois: W.kois,
+                     fish: W.fish, gold: W.gold, gates: W.gates, saved: W.saved, gifts: W.gifts, suns: W.suns, stars: W.stars, kois: W.kois,
                      coins: W.coins, jumps: W.jumps, spans: W.spans || 0, geysers: W.geyserThrows || 0, glides: W.glides || 0, boulders: W.tramples || 0,
                      finished: W.state === 'finish',
                      mode: W.mode, clocks: W.clocks, perfects: W.perfects, perfChain: W.perfChainBest, caught: W.state === 'caught', closes: W.closes, comboBest: W.comboBest,
@@ -2622,7 +2633,7 @@ var Game = (function () {
       else if (o.t === 'gold')   { if (!o.got) drawFish(x, y, o, true); }
       else if (o.t === 'bubble') { if (!o.got) drawBubble(x, y, o); }
       else if (o.t === 'find')   { if (!o.got) drawFind(x, y, o); }
-      else if (o.t === 'gift')   { if (!o.got) (o.k === 'sun' ? drawSun : drawGift)(x, y, o); }
+      else if (o.t === 'gift')   { if (!o.got) (o.k === 'sun' ? drawSun : o.k === 'star' ? drawMagicStar : drawGift)(x, y, o); }
       else if (o.t === 'koi')    { if (!o.got) drawKoi(ctx, x, y, o.r, (W ? W.t : 0) * 0.08 + o.ph, o.v); }
       else if (o.t === 'clock')  { if (!o.got) drawClock(x, y, o); }
       else if (o.t === 'rush')   { if (!o.got) drawRushBall(x, y, o); }
@@ -4689,6 +4700,69 @@ var Game = (function () {
       ctx.restore();
       ctx.drawImage(F, x - 96 * k, y + bob - 96 * k, 192 * k, 192 * k);
     } else { ctx.save(); ctx.translate(x, y + bob); paintSunRays(ctx, s); paintSunFace(ctx, s); ctx.restore(); }
+  }
+  /* ---- ANIME's magic star (events.js, 2027) ----
+     A plump golden star with a pink rim and a face drawn as in anime: big
+     shining eyes, a small smile, pink cheeks; little sparkles round it.
+     Painted once and kept; on the hill it bobs, turns a little and its
+     sparkles twinkle. */
+  var MSTAR_PIC;
+  function magicStarPic() {
+    if (MSTAR_PIC !== undefined) return MSTAR_PIC;
+    var P = null;
+    if (typeof document !== 'undefined' && document.createElement) {
+      var cv = document.createElement('canvas'), g = cv && cv.getContext ? cv.getContext('2d') : null;
+      if (g && g.ellipse) { cv.width = cv.height = 192; g.translate(96, 96); paintMagicStar(g, 60); P = cv; }
+    }
+    return (MSTAR_PIC = P);
+  }
+  function paintMagicStar(c, s) {
+    var path = function (k) {
+      c.beginPath();
+      for (var i = 0; i < 10; i++) {
+        var a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? s * 0.5 : s) * k;
+        var b = a - Math.PI / 10, rb = (i % 2 ? s * 0.62 : s * 0.78) * k;
+        if (!i) c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else c.quadraticCurveTo(Math.cos(b) * rb, Math.sin(b) * rb, Math.cos(a) * r, Math.sin(a) * r);
+      }
+      var a0 = -Math.PI / 2, b0 = a0 - Math.PI / 10, rb0 = s * 0.62 * k;
+      c.quadraticCurveTo(Math.cos(b0) * rb0, Math.sin(b0) * rb0, Math.cos(a0) * s * k, Math.sin(a0) * s * k);
+      c.closePath();
+    };
+    c.save(); c.translate(s * 0.04, s * 0.07); c.fillStyle = 'rgba(120,20,80,.25)'; path(1); c.fill(); c.restore();   // its shade
+    var g = c.createRadialGradient(-s * 0.25, -s * 0.3, s * 0.1, 0, 0, s);
+    g.addColorStop(0, '#fffbe0'); g.addColorStop(0.45, '#ffe35a'); g.addColorStop(1, '#ffb02a');
+    c.fillStyle = g; path(1); c.fill();
+    c.strokeStyle = '#e0569a'; c.lineWidth = s * 0.09; c.lineJoin = 'round'; path(1); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = s * 0.035; path(0.84); c.stroke();
+    c.fillStyle = 'rgba(255,120,170,.55)';               // the cheeks
+    [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(k * s * 0.3, s * 0.16, s * 0.1, s * 0.06, 0, 0, 6.2832); c.fill(); });
+    [-1, 1].forEach(function (k) {                       // the eyes: tall, dark, two lights in each
+      var ex = k * s * 0.17, ey = -s * 0.04;
+      c.fillStyle = '#3a1450'; c.beginPath(); c.ellipse(ex, ey, s * 0.075, s * 0.11, 0, 0, 6.2832); c.fill();
+      c.fillStyle = '#8a4ad0'; c.beginPath(); c.ellipse(ex, ey + s * 0.04, s * 0.055, s * 0.055, 0, 0, 6.2832); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex - s * 0.025, ey - s * 0.045, s * 0.03, 0, 6.2832); c.fill();
+      c.beginPath(); c.arc(ex + s * 0.025, ey + s * 0.04, s * 0.014, 0, 6.2832); c.fill();
+    });
+    c.strokeStyle = '#7a2a50'; c.lineWidth = s * 0.03; c.lineCap = 'round';
+    c.beginPath(); c.arc(0, s * 0.1, s * 0.07, Math.PI * 0.15, Math.PI * 0.85); c.stroke();   // the smile
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(-s * 0.3, -s * 0.36, s * 0.1, s * 0.05, -0.7, 0, 6.2832); c.fill();
+  }
+  function drawMagicStar(x, y, o) {
+    var t = W ? W.t : 0, bob = Math.sin(t * 0.09 + (o.ph || 0)) * 2.4, s = o.r * 1.12, k = s / 60;
+    glowAt(ctx, x, y + bob, o.r * 2.4, [[0, '255,170,220', 0.55], [1, '255,170,220', 0]], 1);
+    var P = magicStarPic();
+    ctx.save(); ctx.translate(x, y + bob); ctx.rotate(Math.sin(t * 0.04 + (o.ph || 0)) * 0.18);
+    if (P && ctx.drawImage) ctx.drawImage(P, -96 * k, -96 * k, 192 * k, 192 * k); else paintMagicStar(ctx, s);
+    ctx.restore();
+    /* three sparkles round it, each twinkling in its turn */
+    ctx.fillStyle = '#ffffff';
+    for (var i = 0; i < 3; i++) {
+      var tw = Math.sin(t * 0.12 + i * 2.1 + (o.ph || 0)); if (tw < 0.2) continue;
+      var a = i * 2.1 + (o.ph || 0), sx = x + Math.cos(a) * s * 1.25, sy = y + bob + Math.sin(a) * s * 1.1, r = s * 0.22 * tw;
+      ctx.beginPath(); ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.25, sy - r * 0.25); ctx.lineTo(sx + r, sy); ctx.lineTo(sx + r * 0.25, sy + r * 0.25);
+      ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.25, sy + r * 0.25); ctx.lineTo(sx - r, sy); ctx.lineTo(sx - r * 0.25, sy - r * 0.25); ctx.closePath(); ctx.fill();
+    }
   }
   /* A koi in a hole in the ice (1.3.4): dark water in a rim of broken ice,
      rings spreading on it, and in it the fish, seen from above: a long
@@ -10296,6 +10370,7 @@ var Game = (function () {
                                   drawGate(0, 0, { w: 18, d: 0, passed: false, scored: false }); ctx.restore(); }
     else if (kind === 'find')   drawFind(c, c, { r: 21, ph: 0.4 });
     else if (kind === 'rush')   drawRushBall(c, c, { r: 22, ph: 1.4 });
+    else if (kind === 'star')   { ctx.save(); ctx.translate(c, c); paintMagicStar(ctx, 21); ctx.restore(); }   // ANIME's (events.js)
     else if (kind === 'clock')  drawClock(c, c, { r: 22, ph: 0.8 });
     else if (kind === 'chill' || kind === 'twin' || kind === 'call')
                                 drawFind3(c, c, { t: kind, r: 21, ph: 0.5 });
@@ -14161,13 +14236,14 @@ var Game = (function () {
     }
     /* an event's gifts this run, and the Thaw's suns, each in a pill of
        its own after the rest */
-    [['gift', W.giftsOn, W.gifts], ['sun', W.sunsOn, W.suns]].forEach(function (E) {
+    [['gift', W.giftsOn, W.gifts], ['sun', W.sunsOn, W.suns], ['star', W.starsOn, W.stars]].forEach(function (E) {
       if (!E[1]) return;
-      var sunny = E[0] === 'sun', gTxt = String(E[2]), wG = ic * 1.08 + measureAt(tab(gTxt), fM), gx = x0 + w + u * 0.35;
+      var sunny = E[0] === 'sun', starry = E[0] === 'star', gTxt = String(E[2]), wG = ic * 1.08 + measureAt(tab(gTxt), fM), gx = x0 + w + u * 0.35;
       pill(gx, py, wG + pp * 2, ph);
-      var gp = sunny ? sunPic('all') : giftPic(0), gcx = gx + pp + ic * 0.48, gcy = py + ph / 2;
-      if (gp && ctx.drawImage) { var gk = (ph * (sunny ? 1.1 : 0.95)) / 192; ctx.drawImage(gp, gcx - 96 * gk, gcy - (sunny ? 96 : 104) * gk, 192 * gk, 192 * gk); }
+      var gp = sunny ? sunPic('all') : starry ? magicStarPic() : giftPic(0), gcx = gx + pp + ic * 0.48, gcy = py + ph / 2;
+      if (gp && ctx.drawImage) { var gk = (ph * (sunny ? 1.1 : starry ? 1.15 : 0.95)) / 192; ctx.drawImage(gp, gcx - 96 * gk, gcy - (sunny || starry ? 96 : 104) * gk, 192 * gk, 192 * gk); }
       else if (sunny) { ctx.save(); ctx.translate(gcx, gcy); paintSunRays(ctx, ph * 0.34); paintSunFace(ctx, ph * 0.34); ctx.restore(); }
+      else if (starry) { ctx.save(); ctx.translate(gcx, gcy); paintMagicStar(ctx, ph * 0.4); ctx.restore(); }
       else paintGift(ctx, gcx, gcy, ph * 0.3, 0);
       ctx.font = '800 ' + fM + FONT;
       ctx.fillStyle = '#ffffff';
@@ -14647,6 +14723,7 @@ var Game = (function () {
       pendingMode = (opts && opts.mode) || null;
       pendingGifts = !!(opts && opts.gifts);
       pendingSuns = !!(opts && opts.suns);
+      pendingStars = !!(opts && opts.stars);
       pendingKoi = !!(opts && opts.koi);
       newRun();
       if (W.hold) lesson({ key: 'tut.start', wait: true });
@@ -14669,7 +14746,7 @@ var Game = (function () {
       if (!ctx) setup();
       if (!ctx) return;
       if (typeof SKINS !== 'undefined') skin = skinById(skinId);
-      pendingCourse = null; pendingMode = null; pendingGifts = false; pendingSuns = false;
+      pendingCourse = null; pendingMode = null; pendingGifts = false; pendingSuns = false; pendingStars = false;
       hooks.hud = null; hooks.over = function () {}; hooks.lesson = null; hooks.fx = null;
       var keepS = Sfx; Sfx = silentSfx();
       try { newRun(); } finally { Sfx = keepS; }

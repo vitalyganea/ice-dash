@@ -45,6 +45,23 @@ var EVENTS = [
       { n: 700,  gold: 20 },
       { n: 1100, fish: 1000, frame: 'thaw' },
       { n: 1500, skin: 'mammoth' }
+    ] },
+  /* ANIME (the owner, 10 Dec 2026: "putem face ANIME event ca sa le poti
+     deschide pe fiecare pentru ceva anume", then "go A"): five feats, each
+     winning a frame of its own that moves on the big card (skins.js,
+     `anim`). Not one count but five (`feats`, a stage's `q` names its
+     count in save.ev[id].q); every run but the tutorial counts while it
+     runs, and the stars lie on the Freeride hill as the suns do. The
+     goals are about one and a half to two hours each for a casual rider
+     (measured 10 Dec: an hour of Freeride brings ~29 snowballs, ~120 fish
+     arcs, ~23 PERFECTs; the stars come at the suns' pace, ~300 an hour). */
+  { id: 'anime2027', name: 'anime', pick: 'star', ends: [2027, 2, 31], feats: true,
+    stages: [
+      { q: 'rush',    n: 50,  frame: 'aura' },      // a snowball: the transformation
+      { q: 'star',    n: 500, frame: 'magical' },   // magic stars in Freeride
+      { q: 'gate',    n: 200, frame: 'sakura' },    // under fish arcs
+      { q: 'perfect', n: 100, frame: 'mecha' },     // precision
+      { q: 'day',     n: 7,   frame: 'manga' }      // a page a day
     ] }
 ];
 
@@ -71,13 +88,30 @@ function eventState(save, ev) {
   if (!save.ev || typeof save.ev !== 'object') save.ev = {};
   var s = save.ev[ev.id];
   if (!s) s = save.ev[ev.id] = { g: 0, got: [] };
+  if (ev.feats) {                                      // five counts, and the days ridden
+    if (!s.q || typeof s.q !== 'object') s.q = {};
+    if (Object.prototype.toString.call(s.days) !== '[object Array]') s.days = [];
+  }
   return s;
 }
+/* how far a step is: the one count, or (feats) its own */
+function stageHave(s, st) { return st.q ? Math.max(0, +(s.q && s.q[st.q]) || 0) : s.g; }
 /* steps reached and not yet claimed */
 function eventOwed(save, ev) {
   var s = eventState(save, ev), out = [];
-  ev.stages.forEach(function (st, i) { if (s.g >= st.n && s.got.indexOf(i) < 0) out.push(i); });
+  ev.stages.forEach(function (st, i) { if (stageHave(s, st) >= st.n && s.got.indexOf(i) < 0) out.push(i); });
   return out;
+}
+/* A run's part in a feats event (ANIME): its snowballs, stars, fish arcs
+   and PERFECTs, and the day it was ridden on. Only while it runs. */
+function eventFeats(save, ev, res, now) {
+  if (!ev.feats || !res || !eventOn(ev, now)) return;
+  var s = eventState(save, ev), q = s.q;
+  [['rush', res.rushes], ['star', res.stars], ['gate', res.gates], ['perfect', res.perfects]].forEach(function (c) {
+    if (c[1] > 0) q[c[0]] = (+q[c[0]] || 0) + c[1]; });
+  var k = dayKey(now);
+  if (s.days.indexOf(k) < 0) { s.days.push(k); if (s.days.length > 40) s.days = s.days.slice(-40); }
+  q.day = Math.max(+q.day || 0, s.days.length);
 }
 /* shown in More modes and events: while it runs, and after it only while
    a prize reached in time waits to be claimed; every one so, in the
