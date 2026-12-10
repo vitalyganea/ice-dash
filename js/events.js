@@ -51,14 +51,15 @@ var EVENTS = [
      winning a frame of its own that moves on the big card (skins.js,
      `anim`). Not one count but five (`feats`, a stage's `q` names its
      count in save.ev[id].q); every run but the tutorial counts while it
-     runs, and the stars lie on the Freeride hill as the suns do. The
+     runs, and the paper lanterns (stars until the owner chose them, 10
+     Dec 2026) lie on the Freeride hill as the suns do. The
      goals are about one and a half to two hours each for a casual rider
      (measured 10 Dec: an hour of Freeride brings ~29 snowballs, ~120 fish
-     arcs, ~23 PERFECTs; the stars come at the suns' pace, ~300 an hour). */
-  { id: 'anime2027', name: 'anime', pick: 'star', ends: [2027, 2, 31], feats: true,
+     arcs, ~23 PERFECTs; the lanterns come at the suns' pace, ~300 an hour). */
+  { id: 'anime2027', name: 'anime', pick: 'lantern', ends: [2027, 2, 31], feats: true,
     stages: [
       { q: 'rush',    n: 50,  frame: 'aura' },      // a snowball: the transformation
-      { q: 'star',    n: 500, frame: 'magical' },   // magic stars in Freeride
+      { q: 'lantern', n: 500, frame: 'magical' },   // paper lanterns in Freeride
       { q: 'gate',    n: 200, frame: 'sakura' },    // under fish arcs
       { q: 'perfect', n: 100, frame: 'mecha' },     // precision
       { q: 'day',     n: 7,   frame: 'manga' }      // a page a day
@@ -102,7 +103,7 @@ function stageHave(s, st) { return st.q ? Math.max(0, +(s.q && s.q[st.q]) || 0) 
 var SWAP_RATE = 2;
 function eventDone(save, ev) { return eventState(save, ev).got.length >= ev.stages.length; }
 function eventSpare(save, ev) { var s = save.ev && save.ev[ev.id]; return s ? Math.max(0, +s.spare || 0) : 0; }
-/* a run's gifts, suns or stars into its count; once every prize is taken,
+/* a run's gifts, suns or lanterns into its count; once every prize is taken,
    into the pile to swap as well (ANIME has no one count: only the pile) */
 function eventAdd(save, ev, n) {
   if (!(n > 0)) return;
@@ -130,12 +131,12 @@ function eventOwed(save, ev) {
   ev.stages.forEach(function (st, i) { if (stageHave(s, st) >= st.n && s.got.indexOf(i) < 0) out.push(i); });
   return out;
 }
-/* A run's part in a feats event (ANIME): its snowballs, stars, fish arcs
+/* A run's part in a feats event (ANIME): its snowballs, lanterns, fish arcs
    and PERFECTs, and the day it was ridden on. Only while it runs. */
 function eventFeats(save, ev, res, now) {
   if (!ev.feats || !res || !eventOn(ev, now)) return;
   var s = eventState(save, ev), q = s.q;
-  [['rush', res.rushes], ['star', res.stars], ['gate', res.gates], ['perfect', res.perfects]].forEach(function (c) {
+  [['rush', res.rushes], ['lantern', res.lanterns], ['gate', res.gates], ['perfect', res.perfects]].forEach(function (c) {
     if (c[1] > 0) q[c[0]] = (+q[c[0]] || 0) + c[1]; });
   var k = dayKey(now);
   if (s.days.indexOf(k) < 0) { s.days.push(k); if (s.days.length > 40) s.days = s.days.slice(-40); }

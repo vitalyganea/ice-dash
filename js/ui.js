@@ -532,7 +532,7 @@
     if (Game.setLook) Game.setLook(altOf(save.equipped));
     Game.start(lastMode === 'rush' ? save.bestRush : lastMode === 'avalanche' ? save.bestAv : save.best,
                { hud: function () {}, over: onOver, lesson: onLesson, fx: onFx },
-               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEvs.some(function (E) { return !E.pick; }), suns: rideEvs.some(function (E) { return E.pick === 'sun'; }), stars: rideEvs.some(function (E) { return E.pick === 'star'; }), koi: rideKoi });
+               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEvs.some(function (E) { return !E.pick; }), suns: rideEvs.some(function (E) { return E.pick === 'sun'; }), lanterns: rideEvs.some(function (E) { return E.pick === 'lantern'; }), koi: rideKoi });
     tutChrome();
   }
 
@@ -1159,7 +1159,7 @@
     /* ANIME's five feats (events.js): from every run but the tutorial, in
        any mode, while it runs; its stars only lie on the Freeride hill,
        and once its five frames are won they go to the pile to swap */
-    if (typeof liveEvents === 'function') liveEvents().forEach(function (E) { if (E.feats) { eventFeats(save, E, res); if (rideEvs.indexOf(E) >= 0) eventAdd(save, E, res.stars); } });
+    if (typeof liveEvents === 'function') liveEvents().forEach(function (E) { if (E.feats) { eventFeats(save, E, res); if (rideEvs.indexOf(E) >= 0) eventAdd(save, E, res.lanterns); } });
     var koiFed = (res.kois > 0 && rideKoi) ? dragonFeed(save, res.kois) : null;
     save.totFish  += res.fish  || 0;
     save.totGold  += res.gold  || 0;
@@ -3273,8 +3273,8 @@
   }
   /* what the event's words count: gifts, or (with `pick`) its own */
   function evPick(ev) { return ev && ev.pick ? '.' + ev.pick : ''; }
-  /* what a Freeride run brought it: gifts, suns or stars */
-  function evRunCount(ev, res) { return ev.pick === 'sun' ? res.suns : ev.pick === 'star' ? res.stars : res.gifts; }
+  /* what a Freeride run brought it: gifts, suns or lanterns */
+  function evRunCount(ev, res) { return ev.pick === 'sun' ? res.suns : ev.pick === 'lantern' ? res.lanterns : res.gifts; }
   function evLeftText(ev) {
     if (!eventOn(ev)) return t('ev.over');
     var L = eventLeft(ev);
@@ -3363,7 +3363,11 @@
       var bottom = H - sb - footH - gap - 6, fw, fy;
       if (up) {
         fw = Math.min(W - 20, 520);
-        fy = Math.max(snow, Math.round(H * 0.3));
+        /* ANIME has no painting to show above the table, only its manga
+           page: the table goes high and is tall (the owner, 10 Dec 2026,
+           a phone screenshot: "fa blocul cu ce trebuie de facut oleaca
+           mai inalt") */
+        fy = Math.max(snow, Math.round(H * (sc.classList.contains('ev-feats') ? 0.07 : 0.3)));
         if (bottom - fy < 300) fy = Math.max(snow, bottom - 300);
       } else {
         fw = Math.max(Math.min(W * 0.5, 640), Math.min(360, W - 20));

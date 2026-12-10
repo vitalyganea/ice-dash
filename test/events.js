@@ -64,10 +64,10 @@ var CAT = new Function(fs.readFileSync(__dirname + '/../js/skins.js', 'utf8') + 
 }
 
 console.log('ANIME (from the update to 31 March 2027: five feats, five frames)');
-ok(!!AN && AN.feats && AN.pick === 'star' && AN.stages.length === 5 && !AN.starts && eventOn(AN, dec3) && eventOn(AN, new Date(2027, 2, 31, 23, 59).getTime()) && !eventOn(AN, apr1),
-   'five feats, its stars in Freeride, on from the update to the last minute of 31 March');
-ok(AN.stages.map(function (st) { return st.q + ':' + st.frame; }).join() === 'rush:aura,star:magical,gate:sakura,perfect:mecha,day:manga',
-   'each feat its frame: snowballs Aura, stars Magical girl, fish arcs Sakura, PERFECTs Mecha, days Manga');
+ok(!!AN && AN.feats && AN.pick === 'lantern' && AN.stages.length === 5 && !AN.starts && eventOn(AN, dec3) && eventOn(AN, new Date(2027, 2, 31, 23, 59).getTime()) && !eventOn(AN, apr1),
+   'five feats, its lanterns in Freeride, on from the update to the last minute of 31 March');
+ok(AN.stages.map(function (st) { return st.q + ':' + st.frame; }).join() === 'rush:aura,lantern:magical,gate:sakura,perfect:mecha,day:manga',
+   'each feat its frame: snowballs Aura, lanterns Magical girl, fish arcs Sakura, PERFECTs Mecha, days Manga');
 {
   var F2 = CAT.FRAMES;
   ok(AN.stages.every(function (st) { var F = F2.filter(function (x) { return x.id === st.frame; })[0]; return F && F.currency === 'event' && F.event === 'anime' && F.anim === true; }),
@@ -76,16 +76,16 @@ ok(AN.stages.map(function (st) { return st.q + ':' + st.frame; }).join() === 'ru
 }
 var d1 = new Date(2026, 11, 20, 10).getTime(), d1b = new Date(2026, 11, 20, 22).getTime(), d2 = new Date(2026, 11, 21, 9).getTime();
 var asv = { ev: {} };
-eventFeats(asv, AN, { rushes: 3, stars: 7, gates: 12, perfects: 4, gifts: 9 }, d1);
-eventFeats(asv, AN, { rushes: 1, stars: 0, gates: 5, perfects: 2 }, d1b);
+eventFeats(asv, AN, { rushes: 3, lanterns: 7, gates: 12, perfects: 4, gifts: 9 }, d1);
+eventFeats(asv, AN, { rushes: 1, lanterns: 0, gates: 5, perfects: 2 }, d1b);
 var aq = eventState(asv, AN).q;
-ok(aq.rush === 4 && aq.star === 7 && aq.gate === 17 && aq.perfect === 6 && aq.day === 1, 'two runs on one day: their snowballs, stars, arcs and PERFECTs add up, one day (' + JSON.stringify(aq) + ')');
+ok(aq.rush === 4 && aq.lantern === 7 && aq.gate === 17 && aq.perfect === 6 && aq.day === 1, 'two runs on one day: their snowballs, lanterns, arcs and PERFECTs add up, one day (' + JSON.stringify(aq) + ')');
 eventFeats(asv, AN, { rushes: 0 }, d2);
 ok(eventState(asv, AN).q.day === 2 && eventState(asv, AN).g === 0, 'a run the next day is a second day; the one count is left alone');
-eventFeats(asv, AN, { rushes: 50, stars: 999 }, apr1);
+eventFeats(asv, AN, { rushes: 50, lanterns: 999 }, apr1);
 ok(eventState(asv, AN).q.rush === 4, 'nothing counts once it is over');
-eventState(asv, AN).q.star = 500; eventState(asv, AN).q.day = 7;
-ok(JSON.stringify(eventOwed(asv, AN)) === '[1,4]', 'reached: the stars and the days wait to be claimed (' + JSON.stringify(eventOwed(asv, AN)) + ')');
+eventState(asv, AN).q.lantern = 500; eventState(asv, AN).q.day = 7;
+ok(JSON.stringify(eventOwed(asv, AN)) === '[1,4]', 'reached: the lanterns and the days wait to be claimed (' + JSON.stringify(eventOwed(asv, AN)) + ')');
 eventState(asv, AN).got = [1];
 ok(JSON.stringify(eventOwed(asv, AN)) === '[4]' && stageHave(eventState(asv, AN), AN.stages[2]) === 17, 'claimed is claimed; each step reads its own count');
 
@@ -107,7 +107,7 @@ console.log('swapping what is gathered after every prize (2 fish a piece)');
   ok(eventsShown(w, apr1).length === 0, 'and then nothing is left to show');
   var a2 = { ev: { anime2027: { g: 0, got: [0, 1, 2, 3, 4], q: {}, days: [] } } };
   eventAdd(a2, AN, 30);
-  ok(eventSpare(a2, AN) === 30 && a2.ev.anime2027.g === 0, 'ANIME with its five frames won: its stars go to the pile (no one count)');
+  ok(eventSpare(a2, AN) === 30 && a2.ev.anime2027.g === 0, 'ANIME with its five frames won: its lanterns go to the pile (no one count)');
 }
 
 console.log('the gifts on the hill');
@@ -140,7 +140,7 @@ function run(seed, opts, m, course, take) {
     W.objects.forEach(function (o) { if (o.t === 'gift') { laid.add(o); kinds.add(typeof o.k === 'string' ? o.k : 'gift'); if (typeof o.k !== 'string') giftsLaid.add(o); } if ((o.t === 'rock' || o.t === 'tree') && !o._seen) { o._seen = 1; solids.push(Math.round(o.x) + ',' + Math.round(o.d)); } });
     if (W.state === 'finish' || W.dist >= m * 8) break;
   }
-  var res = { laid: laid.size, got: G.debug() ? G.debug().gifts : 0, solids: solids.join(';'), m: Math.round((G.debug() || {}).dist / 8), kinds: Array.from(kinds).sort().join(','), gifts: giftsLaid.size, suns: G.debug() ? G.debug().suns : 0, stars: G.debug() ? G.debug().stars : 0 };
+  var res = { laid: laid.size, got: G.debug() ? G.debug().gifts : 0, solids: solids.join(';'), m: Math.round((G.debug() || {}).dist / 8), kinds: Array.from(kinds).sort().join(','), gifts: giftsLaid.size, suns: G.debug() ? G.debug().suns : 0, lanterns: G.debug() ? G.debug().lanterns : 0 };
   G.stop();
   return res;
 }
@@ -154,13 +154,13 @@ ok(two.kinds === 'gift,sun' && two.gifts === on.laid && two.laid - two.gifts >= 
    'both together: the gifts just where they were (' + two.gifts + '), the suns between them (' + (two.laid - two.gifts) + '), the same hill');
 var sunGot = run(42, { gifts: true, suns: true }, 1500, null, true);
 ok(sunGot.suns > 0 && sunGot.got > 0, 'and both are gathered, each in its own count (' + sunGot.got + ' gifts, ' + sunGot.suns + ' suns on 1,500 m)');
-var star = run(31, { stars: true }, 3000), three = run(31, { gifts: true, suns: true, stars: true }, 3000);
-ok(star.kinds === 'star' && Math.abs(star.laid - on.laid) <= 2 && star.solids === off.solids,
-   'ANIME alone lays its stars at the gifts\' pace (' + star.laid + ' against ' + on.laid + '), on the very same hill');
-ok(three.kinds === 'gift,star,sun' && three.gifts === on.laid && three.solids === off.solids,
-   'all three together: the gifts just where they were (' + three.gifts + '), the suns and stars between (' + (three.laid - three.gifts) + '), the same hill');
-var starGot = run(42, { stars: true }, 1500, null, true);
-ok(starGot.stars > 0 && starGot.got === 0, 'and the stars are gathered in a count of their own (' + starGot.stars + ' on 1,500 m)');
+var star = run(31, { lanterns: true }, 3000), three = run(31, { gifts: true, suns: true, lanterns: true }, 3000);
+ok(star.kinds === 'lantern' && Math.abs(star.laid - on.laid) <= 2 && star.solids === off.solids,
+   'ANIME alone lays its lanterns at the gifts\' pace (' + star.laid + ' against ' + on.laid + '), on the very same hill');
+ok(three.kinds === 'gift,lantern,sun' && three.gifts === on.laid && three.solids === off.solids,
+   'all three together: the gifts just where they were (' + three.gifts + '), the suns and lanterns between (' + (three.laid - three.gifts) + '), the same hill');
+var starGot = run(42, { lanterns: true }, 1500, null, true);
+ok(starGot.lanterns > 0 && starGot.got === 0, 'and the lanterns are gathered in a count of their own (' + starGot.lanterns + ' on 1,500 m)');
 ['rush', 'avalanche'].forEach(function (md) { ok(run(31, { gifts: true, mode: md }, 1500).laid === 0, 'none in ' + md); });
 ok(run(31, { gifts: true }, 1500, 'firstlight').laid === 0 && run(31, { gifts: true }, 1500, 'daily').laid === 0, 'none on a Known Line or the Daily Line');
 /* the pace: about 5 on a run of 1,500 m for a rider who goes for them

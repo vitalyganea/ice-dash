@@ -76,10 +76,11 @@ var Sfx = (function () {
     sun:    function(){ [659,880,1109,1319].forEach(function(f,i){
                           tone({ freq:f, dur:0.26, type:'sine', vol:0.15, delay:i*0.045 }); });
                         tone({ freq:1760, dur:0.3, type:'triangle', vol:0.05, delay:0.18 }); },
-    /* ANIME's magic star: a sparkle that runs up and rings (kira-kira) */
-    star:   function(){ [1319,1760,2349,2637].forEach(function(f,i){
-                          tone({ freq:f, dur:0.12, type:'sine', vol:0.12, delay:i*0.035 }); });
-                        tone({ freq:3136, dur:0.32, type:'triangle', vol:0.05, delay:0.15 }); },
+    /* ANIME's paper lantern: a small temple bell, a soft strike and its
+       ring hanging on (a wind bell's glass note over it) */
+    lantern: function(){ tone({ freq:784, dur:0.5, type:'sine', vol:0.16 });
+                         tone({ freq:1568, dur:0.35, type:'sine', vol:0.06, delay:0.01 });
+                         tone({ freq:2349, dur:0.25, type:'triangle', vol:0.05, delay:0.09 }); },
     gold:   function(){ [784,1046,1318,1760].forEach(function(f,i){
                           tone({ freq:f, dur:0.2, type:'triangle', vol:0.24, delay:i*0.055 }); }); },
     bubble: function(){ tone({ freq:300, to:900, dur:0.3, type:'sine', vol:0.22 });
