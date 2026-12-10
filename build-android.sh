@@ -15,6 +15,7 @@ FILES="
 index.html
 css/font.css
 css/style.css
+css/frames.css
 js/i18n.js
 js/audio.js
 js/biomes.js
