@@ -18,6 +18,7 @@
      node test/textfit.js              all languages, all widths
      node test/textfit.js de 360       one language, one width
      SHOTS=1 node test/textfit.js ...  also a picture of every screen that passed
+     SHAPES=320x568x2,844x390x3 node test/textfit.js   other screens (w x h x ratio)
    =========================================================== */
 'use strict';
 var http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -26,6 +27,10 @@ var OUT = path.join(__dirname, 'out', 'textfit');
 var PORT = +process.env.PORT || 8197, DPORT = +process.env.DPORT || 9247;
 var LANGS = ['en', 'ru', 'ro', 'es', 'pt', 'de'];
 var WIDTHS = [[360, 780, 3, true], [390, 844, 3, true], [412, 915, 2.6, true], [1280, 800, 1, false]];
+/* SHAPES=320x568x2,844x390x3,... : other screens instead (width x height x
+   pixel ratio; under 1100 wide counts as a touch phone or tablet) */
+if (process.env.SHAPES) WIDTHS = process.env.SHAPES.split(',').map(function (sh) {
+  var p = sh.split('x').map(Number); return [p[0], p[1], p[2] || 2, p[0] < 1100]; });
 var args = process.argv.slice(2);
 if (args[0]) LANGS = [args[0]];
 if (args[1]) WIDTHS = WIDTHS.filter(function (w) { return String(w[0]) === args[1]; });
@@ -223,8 +228,13 @@ var HUDCHECK = async function (L) {
       var z = t('biome.' + b, null, ''); if (!z || z === 'biome.' + b) continue;
       if (m(z, Math.round(u * 1.5)) > CW - 24) out.push({ why: 'stretch name wider than the screen', text: z });
     }
+    /* PERFECT and CLOSE are drawn on the hill, in its units (30 and 26 of
+       VIEW_W, 680 across even a 320 px phone), not in CSS pixels: measured
+       against the hill's width (10 Dec 2026; against the screen's they
+       failed at 320 px while they fit with room to spare) */
+    var VW = (typeof Game !== 'undefined' && Game._consts && Game._consts().VIEW_W) || CW;
     [['hud.perfect', ' \u00d79', 30 * 1.4], ['hud.close', ' \u00d72', 26]].forEach(function (k) {
-      var s = t(k[0]) + k[1]; if (m(s, k[2]) > CW - 16) out.push({ why: 'wider than the screen', text: s });
+      var s = t(k[0]) + k[1]; if (m(s, k[2]) > VW - 16) out.push({ why: 'wider than the hill (' + Math.round(m(s, k[2])) + ' > ' + (VW - 16) + ')', text: s });
     });
   } finally { setLang(keep); }
   return out;

@@ -846,10 +846,14 @@
     if (me) me.classList.remove('stack');
     var words = el.querySelector('.bp-text'), place = $('bp-rank');
     function under() { return go && words.offsetHeight && place.offsetTop - words.offsetTop > 10; }
-    if (under()) el.classList.add('tight');
+    /* or when "points" would run past the plaque's own edge (Romanian "de
+       puncte" on a phone on its side, 640 x 360; 10 Dec 2026) */
+    var unit = $('bp-unit');
+    function spills() { if (!unit || !unit.offsetWidth) return false; var a = unit.getBoundingClientRect(), b = el.getBoundingClientRect(); return a.right > b.right - 6; }
+    if (under() || spills()) el.classList.add('tight');
     /* still two lines beside My profile's avatar: the avatar goes above
        the plaque, and the plaque has the whole row (1.3.3) */
-    if (me && under()) { me.classList.add('stack'); el.classList.remove('tight'); if (under()) el.classList.add('tight'); }
+    if (me && under()) { me.classList.add('stack'); el.classList.remove('tight'); if (under() || spills()) el.classList.add('tight'); }
   }
   /* Asked of Google when the title comes up: once every five minutes, or
      at once when the best has changed since. The answer comes in behind

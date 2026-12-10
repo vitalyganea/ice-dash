@@ -920,7 +920,7 @@ var STRINGS = {
   'prof.f.fire': { en: 'Fire', ru: 'Огонь' },
   'prof.f.icicle': { en: 'Icicles', ru: 'Сосульки' },
   'prof.f.laurel': { en: 'Laurel', ru: 'Лавры' },
-  'prof.f.buoy': { en: 'Lifebuoy', ru: 'Спасательный круг' },
+  'prof.f.buoy': { en: 'Lifebuoy', ru: 'Круг' },
   'prof.f.crystal': { en: 'Crystal', ru: 'Кристалл' },
   'prof.f.web': { en: 'Spider web', ru: 'Паутина' },
   'prof.f.royal': { en: 'Royal', ru: 'Корона' },

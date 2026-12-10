@@ -14235,36 +14235,44 @@ var Game = (function () {
       w = lx + wLife + pp * 2 - x0;
     }
     /* an event's gifts this run, and the Thaw's suns, each in a pill of
-       its own after the rest */
+       its own after the rest. With three events on, a narrow phone and a
+       long run, the row would run off the screen (10 Dec 2026, 320 px:
+       the stars' pill half off): a pill that would not fit goes to a row
+       of its own under the first. */
+    var rowY = py, rowW = w, rowTY = tY;
+    function slot(wP) {
+      if (x0 + rowW + u * 0.35 + wP > CSS_W - padL && rowW > 0) { rowY += ph + u * 0.3; rowW = 0; rowTY = rowY + ph / 2 + fM * 0.34; return x0; }
+      return x0 + rowW + u * 0.35;
+    }
     [['gift', W.giftsOn, W.gifts], ['sun', W.sunsOn, W.suns], ['star', W.starsOn, W.stars]].forEach(function (E) {
       if (!E[1]) return;
-      var sunny = E[0] === 'sun', starry = E[0] === 'star', gTxt = String(E[2]), wG = ic * 1.08 + measureAt(tab(gTxt), fM), gx = x0 + w + u * 0.35;
-      pill(gx, py, wG + pp * 2, ph);
-      var gp = sunny ? sunPic('all') : starry ? magicStarPic() : giftPic(0), gcx = gx + pp + ic * 0.48, gcy = py + ph / 2;
+      var sunny = E[0] === 'sun', starry = E[0] === 'star', gTxt = String(E[2]), wG = ic * 1.08 + measureAt(tab(gTxt), fM), gx = slot(wG + pp * 2);
+      pill(gx, rowY, wG + pp * 2, ph);
+      var gp = sunny ? sunPic('all') : starry ? magicStarPic() : giftPic(0), gcx = gx + pp + ic * 0.48, gcy = rowY + ph / 2;
       if (gp && ctx.drawImage) { var gk = (ph * (sunny ? 1.1 : starry ? 1.15 : 0.95)) / 192; ctx.drawImage(gp, gcx - 96 * gk, gcy - (sunny || starry ? 96 : 104) * gk, 192 * gk, 192 * gk); }
       else if (sunny) { ctx.save(); ctx.translate(gcx, gcy); paintSunRays(ctx, ph * 0.34); paintSunFace(ctx, ph * 0.34); ctx.restore(); }
       else if (starry) { ctx.save(); ctx.translate(gcx, gcy); paintMagicStar(ctx, ph * 0.4); ctx.restore(); }
       else paintGift(ctx, gcx, gcy, ph * 0.3, 0);
       ctx.font = '800 ' + fM + FONT;
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(gTxt, gx + pp + ic * 1.08, tY);
-      w = gx + wG + pp * 2 - x0;
+      ctx.fillText(gTxt, gx + pp + ic * 1.08, rowTY);
+      rowW = gx + wG + pp * 2 - x0; w = Math.max(w, rowW);
     });
     /* the koi this run, while the dragon's event runs */
     if (W.koiOn) {
-      var kTxt = String(W.kois), wK = ic * 1.08 + measureAt(tab(kTxt), fM), kx = x0 + w + u * 0.35;
-      pill(kx, py, wK + pp * 2, ph);
-      drawKoi(ctx, kx + pp + ic * 0.48, py + ph / 2, ph * 0.4, 0.6, 0, true);
+      var kTxt = String(W.kois), wK = ic * 1.08 + measureAt(tab(kTxt), fM), kx = slot(wK + pp * 2);
+      pill(kx, rowY, wK + pp * 2, ph);
+      drawKoi(ctx, kx + pp + ic * 0.48, rowY + ph / 2, ph * 0.4, 0.6, 0, true);
       ctx.font = '800 ' + fM + FONT;
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(kTxt, kx + pp + ic * 1.08, tY);
-      w = kx + wK + pp * 2 - x0;
+      ctx.fillText(kTxt, kx + pp + ic * 1.08, rowTY);
+      rowW = kx + wK + pp * 2 - x0; w = Math.max(w, rowW);
     }
-    hudLayout = { w: Math.round(w), fx: Math.round(fx), digits: score.length + '|' + distTxt.length + '|' + fishTxt.length };
+    hudLayout = { w: Math.round(w), fx: Math.round(fx), rows: rowY > py ? 2 : 1, right: Math.round(x0 + w), screen: Math.round(CSS_W - padL), digits: score.length + '|' + distTxt.length + '|' + fishTxt.length };
 
     /* and the best, small, in gold underneath */
     if (bestTxt) {
-      var y3 = py + ph + gap + fB * 0.95;
+      var y3 = rowY + ph + gap + fB * 0.95;
       outlined(bestTxt, x0 + u * 0.1, y3, fB, '#ffd96a', Math.max(2, u * 0.22));
     }
 
