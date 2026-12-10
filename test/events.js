@@ -57,8 +57,8 @@ ok(eventFor('skin', 'mammoth') === TH && eventFor('frame', 'thaw') === TH && eve
 var CAT = new Function(fs.readFileSync(__dirname + '/../js/skins.js', 'utf8') + '\n;return { SKINS: SKINS, FRAMES: FRAMES };')();
 {
   var MM = CAT.SKINS.filter(function (k) { return k.id === 'mammoth'; })[0], TF = CAT.FRAMES.filter(function (f) { return f.id === 'thaw'; })[0], FRAMES = CAT.FRAMES;
-  ok(MM && MM.currency === 'event' && MM.event === 'thaw2027' && !MM.price && TF && TF.currency === 'event' && TF.event === 'thaw2027' && FRAMES[FRAMES.length - 1] === TF,
-     'not sold: the mammoth and the frame are the Thaw\'s (the frame last in the list, as profileCode wants)');
+  ok(MM && MM.currency === 'event' && MM.event === 'thaw2027' && !MM.price && TF && TF.currency === 'event' && TF.event === 'thaw2027' && FRAMES.indexOf(TF) === 6,
+     'not sold: the mammoth and the frame are the Thaw\'s (the frame keeps its place, 7th in the list, as profileCode wants: new frames go after it)');
 }
 
 console.log('the gifts on the hill');

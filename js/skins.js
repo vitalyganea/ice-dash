@@ -454,7 +454,27 @@ var FRAMES = [
      the list, as profileCode wants; an older game reads it as Ice */
   { id: 'wreath', price: 0,    currency: 'event', event: 'ny2027' },
   /* the Thaw's (February 2027): a ring of thawing ice, a sun rising on it */
-  { id: 'thaw',   price: 0,    currency: 'event', event: 'thaw2027' }
+  { id: 'thaw',   price: 0,    currency: 'event', event: 'thaw2027' },
+  /* each in a style of its own, not a colour (the owner, 10 Dec 2026:
+     "ramele sa fie in diferite stiluri, nu doar culoare, de exemplu
+     japonez, din pesti"), all for golden fish ("fa-le toate de pesti
+     aurii"); the pictures are in style.css */
+  { id: 'japan',    price: 14, currency: 'gold' },
+  { id: 'fishring', price: 10, currency: 'gold' },
+  { id: 'wheel',    price: 12, currency: 'gold' },
+  { id: 'gear',     price: 16, currency: 'gold' },
+  { id: 'pixel',    price: 10, currency: 'gold' },
+  { id: 'comic',    price: 12, currency: 'gold' },
+  { id: 'shield',   price: 14, currency: 'gold' },
+  { id: 'space',    price: 14, currency: 'gold' },
+  { id: 'jungle',   price: 8, currency: 'gold' },
+  { id: 'fire',     price: 14, currency: 'gold' },
+  { id: 'icicle',   price: 10, currency: 'gold' },
+  { id: 'laurel',   price: 18, currency: 'gold' },
+  { id: 'buoy',     price: 8, currency: 'gold' },
+  { id: 'crystal',  price: 16, currency: 'gold' },
+  { id: 'web',      price: 12, currency: 'gold' },
+  { id: 'royal',    price: 20, currency: 'gold' }
 ];
 /* ach: the trophy that wins it ('*' every trophy, null from the start) */
 var TITLES = [
