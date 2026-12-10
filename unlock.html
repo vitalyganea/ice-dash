@@ -125,6 +125,10 @@ document.getElementById('all').onclick = function () {
      game holds back until the first line is finished — without it, pressing
      "unlock everything" still left you staring at two padlocks. */
   COURSES.forEach(function (cd) { s.courses[cd.id] = 3; });
+  /* every frame for the card, the events' too, the one worn left as Ice
+     (the owner, 10 Dec 2026: "cand faci unlock la tot sa se deschida
+     toate frame-urile") */
+  s.prof = { own: FRAMES.map(function (F) { return F.id; }), frame: 'ice', title: 'rookie', medals: [] };
   write(s);
 };
 document.getElementById('skins').onclick = function () {
@@ -164,6 +168,7 @@ function render() {
     'wearing    ' + o.equipped + '\n' +
     'owned      ' + (o.owned || []).length + ' of ' + SKINS.length + '  (' + (o.owned || []).join(', ') + ')\n' +
     'trophies   ' + (o.ach || []).length + ' of ' + ACHIEVEMENTS.length + '\n' +
+    'frames     ' + ((o.prof && o.prof.own) || ['ice']).length + ' of ' + FRAMES.length + '\n' +
     'New Year   ' + ((o.ev && o.ev.ny2027) ? o.ev.ny2027.g + ' gifts, steps claimed: ' + (o.ev.ny2027.got || []).length + ' of 4' : 'no gifts yet') + '\n' +
     'runs       ' + COURSES.filter(function (c) { return (o.courses || {})[c.id]; }).length +
       ' of ' + COURSES.length + ' open,  ' +
