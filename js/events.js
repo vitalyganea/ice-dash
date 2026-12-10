@@ -96,6 +96,34 @@ function eventState(save, ev) {
 }
 /* how far a step is: the one count, or (feats) its own */
 function stageHave(s, st) { return st.q ? Math.max(0, +(s.q && s.q[st.q]) || 0) : s.g; }
+/* every prize taken: what is gathered after that is kept apart, to swap
+   for fish (the owner, 10 Dec 2026: "dupa ce ai trecut un event ... sa
+   poti schimba cadourile pe pesti", "hai 2 pesti per bucata") */
+var SWAP_RATE = 2;
+function eventDone(save, ev) { return eventState(save, ev).got.length >= ev.stages.length; }
+function eventSpare(save, ev) { var s = save.ev && save.ev[ev.id]; return s ? Math.max(0, +s.spare || 0) : 0; }
+/* a run's gifts, suns or stars into its count; once every prize is taken,
+   into the pile to swap as well (ANIME has no one count: only the pile) */
+function eventAdd(save, ev, n) {
+  if (!(n > 0)) return;
+  var s = eventState(save, ev);
+  if (!ev.feats) s.g += n;
+  if (eventDone(save, ev)) s.spare = (+s.spare || 0) + n;
+}
+/* every pile, at SWAP_RATE fish a piece: [{ ev, n }] and the fish */
+function swapOffer(save) {
+  var list = [], fish = 0;
+  EVENTS.forEach(function (ev) { var n = eventSpare(save, ev); if (n > 0) { list.push({ ev: ev, n: n }); fish += n * SWAP_RATE; } });
+  return { list: list, fish: fish };
+}
+/* swapped: the fish in the purse, the piles empty; what it gave */
+function swapAll(save) {
+  var o = swapOffer(save);
+  if (!o.fish) return 0;
+  o.list.forEach(function (it) { eventState(save, it.ev).spare = 0; });
+  save.fish = (save.fish || 0) + o.fish;
+  return o.fish;
+}
 /* steps reached and not yet claimed */
 function eventOwed(save, ev) {
   var s = eventState(save, ev), out = [];
@@ -114,11 +142,11 @@ function eventFeats(save, ev, res, now) {
   q.day = Math.max(+q.day || 0, s.days.length);
 }
 /* shown in More modes and events: while it runs, and after it only while
-   a prize reached in time waits to be claimed; every one so, in the
-   list's order */
+   a prize reached in time waits to be claimed (or a pile to swap); every
+   one so, in the list's order */
 function eventsShown(save, now) {
   var t = now === undefined ? Date.now() : now;
-  return EVENTS.filter(function (ev) { return eventOn(ev, t) || (t >= eventStart(ev) && eventOwed(save, ev).length > 0); });
+  return EVENTS.filter(function (ev) { return eventOn(ev, t) || (t >= eventStart(ev) && (eventOwed(save, ev).length > 0 || eventSpare(save, ev) > 0)); });
 }
 function eventShown(save, now) { return eventsShown(save, now)[0] || null; }
 /* the event that wins a creature or a frame, if any */

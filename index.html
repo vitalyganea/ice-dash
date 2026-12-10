@@ -262,6 +262,11 @@
     <div id="over-won" class="won-box hidden"></div>
     </div>
     <div class="over-side">
+    <!-- An event's leftovers, every prize taken: swapped for fish (events.js swapOffer) -->
+    <div id="over-swap" class="swap-box hidden">
+      <p id="swap-text" class="swap-text"></p>
+      <button class="btn btn-gold btn-sm" data-action="swap" data-i18n="swap.btn">Swap</button>
+    </div>
     <!-- Nodules picked up on the hill, cracked open here. -->
     <div id="over-finds" class="finds-box hidden">
       <canvas id="find-art" class="find-art" width="140" height="140" aria-hidden="true"></canvas>
@@ -434,6 +439,7 @@
         <div class="ev-count" id="ev-count"></div>
       </div>
       <div class="ev-stages" id="ev-stages"></div>
+      <div class="ev-swap hidden" id="ev-swap"><span id="ev-swap-text"></span><button class="btn btn-sm btn-gold" id="ev-swap-btn" data-action="swap">Swap</button></div>
       <p class="ev-text" id="ev-text"></p>
     </div>
     </div>

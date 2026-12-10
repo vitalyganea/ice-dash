@@ -198,6 +198,7 @@
           if (Object.prototype.toString.call(eo.got) === '[object Array]')
             eo.got.forEach(function (i) { i = parseInt(i, 10); if (i >= 0 && i < EVk.stages.length && egot.indexOf(i) < 0) egot.push(i); });
           save.ev[evid] = { g: Math.max(0, parseInt(eo.g, 10) || 0), got: egot, seen: !!eo.seen };
+          if (parseInt(eo.spare, 10) > 0) save.ev[evid].spare = parseInt(eo.spare, 10);   // the pile to swap
           /* ANIME's five counts and the days ridden (events.js `feats`) */
           if (EVk.feats) {
             var eq = {}, edays = [];
@@ -1154,10 +1155,11 @@
     save.fish += res.coins || 0;
     save.gold += res.gold || 0;
     /* each event's gifts (or suns), counted in even if it ended while he rode */
-    rideEvs.forEach(function (E) { if (E.feats) return; var n = evRunCount(E, res); if (n > 0) eventState(save, E).g += n; });
+    rideEvs.forEach(function (E) { if (E.feats) return; eventAdd(save, E, evRunCount(E, res)); });
     /* ANIME's five feats (events.js): from every run but the tutorial, in
-       any mode, while it runs; its stars only lie on the Freeride hill */
-    if (typeof liveEvents === 'function') liveEvents().forEach(function (E) { if (E.feats) eventFeats(save, E, res); });
+       any mode, while it runs; its stars only lie on the Freeride hill,
+       and once its five frames are won they go to the pile to swap */
+    if (typeof liveEvents === 'function') liveEvents().forEach(function (E) { if (E.feats) { eventFeats(save, E, res); if (rideEvs.indexOf(E) >= 0) eventAdd(save, E, res.stars); } });
     var koiFed = (res.kois > 0 && rideKoi) ? dragonFeed(save, res.kois) : null;
     save.totFish  += res.fish  || 0;
     save.totGold  += res.gold  || 0;
@@ -1251,6 +1253,7 @@
     $('over-detail').textContent = bits.join('  ·  ');
     overBits = bits;
     buildFinds(true);
+    buildSwap();
     /* Opening the modes is the biggest thing that happens to a new player
        after the tutorial, and it used to be silent: three buttons quietly
        changed colour behind the results. */
@@ -1399,6 +1402,35 @@
       row.appendChild(tx); row.appendChild(bar);
       box.appendChild(row);
     });
+  }
+
+  /* ---- an event's leftovers, swapped for fish (events.js swapOffer) ----
+     Every prize of an event taken, what Freeride still lays for it goes to
+     a pile; after the run the results ask (the owner, 10 Dec 2026: "sa iti
+     zica 'ai 40 de cadouri - vrei sa le schimbi pe x pesti?'"). Left, the
+     pile waits for the next run or the event's page. */
+  function swapWhat(list) {
+    var parts = list.map(function (it) { return t('ev.stage' + evPick(it.ev), { n: it.n }).replace(String(it.n), num(it.n)); });
+    return parts.length > 1 ? parts.slice(0, -1).join(', ') + t('swap.and') + parts[parts.length - 1] : parts[0] || '';
+  }
+  function buildSwap() {
+    var box = $('over-swap'); if (!box) return;
+    var o = typeof swapOffer === 'function' ? swapOffer(save) : { fish: 0, list: [] };
+    box.classList.toggle('hidden', !o.fish);
+    if (!o.fish) return;
+    var sb = box.querySelector('[data-action="swap"]'); if (sb) sb.classList.remove('hidden');
+    $('swap-text').textContent = t('swap.ask', { what: swapWhat(o.list), n: o.fish }).replace(String(o.fish), num(o.fish));
+  }
+  function doSwap(el) {
+    var got = swapAll(save);
+    if (!got) return;
+    store(); Sfx.gold(); buzz(28);
+    var r = el.getBoundingClientRect();
+    screenBurst('best', r.left + r.width / 2, r.top + r.height / 2);
+    /* on the results the box says what it gave, its button gone */
+    if (currentScreen === 'over') { $('swap-text').textContent = t('swap.done', { n: got }).replace(String(got), num(got)); el.classList.add('hidden'); }
+    if (currentScreen === 'event') buildEvent();
+    refreshModes();
   }
 
   /* ------------------------ frozen finds --------------------- */
@@ -1565,6 +1597,7 @@
       case 'close-sheet': Sfx.click(); closeSheet(); break;
       case 'gift':       openGift(); break;
       case 'sell-life':  if (el) sellLife(el); break;
+      case 'swap':       if (el) doSwap(el); break;
       case 'lang':       Sfx.click(); buildLangs(); $('sheet-lang').classList.remove('hidden'); break;
       case 'back-title':
         Sfx.click();
@@ -3594,6 +3627,7 @@
       list.appendChild(row);
     });
     $('ev-play').classList.toggle('hidden', !eventOn(ev));
+    evSwapRow(ev);
     /* A new player: Freeride is shut until the first Known Line is
        finished. The page says so, and its button rides that line; it used
        to drop him in the Known Lines list with no word why (the owner,
@@ -3604,6 +3638,16 @@
     $('ev-lock').textContent = open ? '' : t('mode.free.locked', { n: first });
     if (evTimer) clearInterval(evTimer);
     evTimer = setInterval(function () { if (currentScreen === 'event') $('ev-left').textContent = evLeftText(ev); }, 30000);
+  }
+  /* the page's own pile, once every prize is taken: what it is and a swap */
+  function evSwapRow(ev) {
+    var row = $('ev-swap'); if (!row) return;
+    var n = eventSpare(save, ev);
+    row.classList.toggle('hidden', !n);
+    if (!n) return;
+    $('ev-swap-text').textContent = t('swap.page', { what: swapWhat([{ ev: ev, n: n }]) });
+    var b = $('ev-swap-btn'), f = n * SWAP_RATE;
+    b.textContent = t('swap.page.btn', { n: f }).replace(String(f), num(f));
   }
   /* ANIME's page (events.js `feats`): five rows, each a feat with its
      picture, how far it is, and the frame it wins (moving, as on the big
@@ -3646,6 +3690,7 @@
       list.appendChild(row);
     });
     $('ev-play').classList.toggle('hidden', !eventOn(ev));
+    evSwapRow(ev);
     var open = freeUnlocked(), first = t('course.' + COURSES[0].id + '.name'), play = $('ev-play');
     play.setAttribute('data-action', open ? 'play' : 'tut-first');
     play.textContent = open ? t('ev.play') : t('tut.done.go', { n: first });

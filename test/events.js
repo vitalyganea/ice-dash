@@ -89,6 +89,27 @@ ok(JSON.stringify(eventOwed(asv, AN)) === '[1,4]', 'reached: the stars and the d
 eventState(asv, AN).got = [1];
 ok(JSON.stringify(eventOwed(asv, AN)) === '[4]' && stageHave(eventState(asv, AN), AN.stages[2]) === 17, 'claimed is claimed; each step reads its own count');
 
+console.log('swapping what is gathered after every prize (2 fish a piece)');
+{
+  var w = { fish: 100, ev: { ny2027: { g: 1990, got: [0, 1, 2] } } };
+  eventAdd(w, NY, 40);
+  ok(w.ev.ny2027.g === 2030 && !(w.ev.ny2027.spare > 0), 'with a prize still to claim, gifts only count (' + w.ev.ny2027.g + ')');
+  w.ev.ny2027.got.push(3);
+  eventAdd(w, NY, 40); eventAdd(w, NY, 7);
+  ok(eventSpare(w, NY) === 47 && w.ev.ny2027.g === 2077, 'every prize taken: the next gifts go to the pile as well (' + eventSpare(w, NY) + ')');
+  w.ev.thaw2027 = { g: 1500, got: [0, 1, 2, 3] }; eventAdd(w, TH, 25);
+  var o = swapOffer(w);
+  ok(o.fish === (47 + 25) * SWAP_RATE && SWAP_RATE === 2 && o.list.length === 2 && o.list[0].ev === NY && o.list[1].ev === TH,
+     'the offer: both piles at 2 fish a piece (' + o.fish + ' fish)');
+  ok(eventsShown(w, apr1).indexOf(NY) >= 0 && eventsShown(w, apr1).indexOf(TH) >= 0, 'after the events end, their pages stay while a pile waits');
+  var got = swapAll(w);
+  ok(got === 144 && w.fish === 244 && eventSpare(w, NY) === 0 && eventSpare(w, TH) === 0 && swapOffer(w).fish === 0, 'swapped: 144 fish in the purse, the piles empty');
+  ok(eventsShown(w, apr1).length === 0, 'and then nothing is left to show');
+  var a2 = { ev: { anime2027: { g: 0, got: [0, 1, 2, 3, 4], q: {}, days: [] } } };
+  eventAdd(a2, AN, 30);
+  ok(eventSpare(a2, AN) === 30 && a2.ev.anime2027.g === 0, 'ANIME with its five frames won: its stars go to the pile (no one count)');
+}
+
 console.log('the gifts on the hill');
 var K = (H.setSeed(1), G.start(0, {}), G._consts()); G.stop();
 function steer(W) {
