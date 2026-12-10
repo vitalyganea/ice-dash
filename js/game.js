@@ -10377,6 +10377,8 @@ var Game = (function () {
     else if (kind === 'find')   drawFind(c, c, { r: 21, ph: 0.4 });
     else if (kind === 'rush')   drawRushBall(c, c, { r: 22, ph: 1.4 });
     else if (kind === 'lantern') { ctx.save(); ctx.translate(c, c + 2); paintLantern(ctx, 19); ctx.restore(); }   // ANIME's (events.js)
+    /* bigger, for the ANIME page's round badges (the owner, 10 Dec 2026: they could not be made out) */
+    else if (kind === 'lanternbig') { ctx.save(); ctx.translate(c, c + 3); paintLantern(ctx, 25); ctx.restore(); }
     else if (kind === 'clock')  drawClock(c, c, { r: 22, ph: 0.8 });
     else if (kind === 'chill' || kind === 'twin' || kind === 'call')
                                 drawFind3(c, c, { t: kind, r: 21, ph: 0.5 });

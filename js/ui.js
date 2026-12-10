@@ -3667,10 +3667,14 @@
       var have = stageHave(S, st), got = S.got.indexOf(i) >= 0, ready = !got && have >= st.n;
       var row = document.createElement('div');
       row.className = 'ev-stage ev-feat st-' + i + (got ? ' got' : ready ? ' ready' : '');
-      var ic = document.createElement('canvas'); ic.className = 'ev-feat-ic'; ic.setAttribute('aria-hidden', 'true');
-      if (Game.drawHint && st.q !== 'perfect' && st.q !== 'day') Game.drawHint(ic, st.q, 30);
+      /* the thing it counts, big, in a round badge of its own colour (the
+         owner, 10 Dec 2026: on the white panel the snowball, the lantern and
+         the fish arc could not be made out) */
+      var bd = document.createElement('span'); bd.className = 'ev-feat-badge ev-feat-badge-' + st.q; bd.setAttribute('aria-hidden', 'true');
+      var ic = document.createElement('canvas'); ic.className = 'ev-feat-ic';
+      if (Game.drawHint && st.q !== 'perfect' && st.q !== 'day' && st.q !== 'gate') Game.drawHint(ic, st.q === 'lantern' ? 'lanternbig' : st.q, 40);
       else ic.className += ' ev-feat-' + st.q;
-      row.appendChild(ic);
+      bd.appendChild(ic); row.appendChild(bd);
       var main = document.createElement('div'); main.className = 'ev-st-main';
       var n = document.createElement('span'); n.className = 'ev-st-n';
       n.textContent = t('ev.feat.' + st.q, { n: st.n }).replace(String(st.n), num(st.n));
