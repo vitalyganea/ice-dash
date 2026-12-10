@@ -44,7 +44,7 @@ var BIOMES = [
     tree:  '#4f7a45', treeDark: '#365a30', trunk: '#6f4a2e',
     rock:  '#b09a80', rockDark: '#83705a',
     trees: ['pine', 'pine', 'bush', 'bush', 'birch'],
-    rocks: ['stone', 'banded', 'banded', 'split', 'basalt'],
+    rocks: ['stone', 'banded', 'banded', 'split', 'scree'],
     grip:  1,
     fog:   0,   fogRGB: ''
   },
@@ -95,7 +95,7 @@ var BIOMES = [
     tree:  '#382c24', treeDark: '#221b16', trunk: '#2c211b',
     rock:  '#635d70', rockDark: '#363240',
     trees: ['pine', 'charred', 'charred'],
-    rocks: ['stone', 'basalt', 'basalt', 'lava'],
+    rocks: ['stone', 'scree', 'scree', 'lava'],
     cap:   '#d2cac4', capShade: 'rgba(40,30,26,.45)', shadow: 'rgba(0,0,0,.42)',
     lip:   '#6e625a', streak: 'rgba(255,138,64,.34)',
     vents: 1,                 // heat showing up through the ice
@@ -135,7 +135,7 @@ var BIOMES = [
     tree:  '#2b4a52', treeDark: '#1d343a', trunk: '#3b3050',
     rock:  '#6a6a8a', rockDark: '#4b4b66',
     trees: ['pine', 'pine', 'birch', 'bush'],
-    rocks: ['stone', 'split', 'basalt', 'ice'],
+    rocks: ['stone', 'split', 'scree', 'ice'],
     grip:  1,
     fog:   0.55,              // you see less of the hill ahead
     fogRGB: '31,25,74'
@@ -153,7 +153,7 @@ var BIOMES = [
     tree:  '#33261e', treeDark: '#1e1612', trunk: '#271c16',
     rock:  '#8d776a', rockDark: '#514238',
     trees: ['charred', 'charred', 'pine'],
-    rocks: ['lava', 'lava', 'basalt', 'stone'],
+    rocks: ['lava', 'lava', 'scree', 'stone'],
     cap:   '#c0b2a6', capShade: 'rgba(46,32,24,.5)', shadow: 'rgba(0,0,0,.5)',
     lip:   '#6a4a38', streak: 'rgba(255,120,40,.30)',
     grip:  1,

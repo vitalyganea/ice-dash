@@ -3276,7 +3276,8 @@
   function evLeftText(ev) {
     if (!eventOn(ev)) return t('ev.over');
     var L = eventLeft(ev);
-    return t('ev.left', { d: L.d, h: L.h });
+    /* "111 z 5 h" kept together: a line broken before the last "h" left it alone (10 Dec 2026) */
+    return t('ev.left', { d: L.d, h: L.h }).replace(/(\d+)\s+(\S+)\s+(\d+)\s+(\S+)\s*$/, '$1\u00a0$2\u00a0$3\u00a0$4');
   }
   function prizeOf(st) {
     var box = document.createElement('span');

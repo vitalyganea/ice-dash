@@ -1276,10 +1276,30 @@ body{
 .ev-anime .ev-frame{ background:#fff; border:3px solid #111; border-radius:6px; padding:10px 4px 6px;
   box-shadow:7px 7px 0 #111, 0 0 0 5px #fff, 7px 7px 0 5px rgba(0,0,0,.12); transform:rotate(-.4deg); }
 .ev-anime .ev-frame::before{ display:none; }
-.ev-anime .ev-title{ background:none; -webkit-text-fill-color:#111; color:#111; filter:none; letter-spacing:.04em; transform:rotate(-2deg);
-  text-shadow:2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff, 1.5px 1.5px 0 #fff, -1.5px 1.5px 0 #fff, 1.5px -1.5px 0 #fff, -1.5px -1.5px 0 #fff, 4px 4px 0 #ff4fa0; }
+/* the header as a manga cover's logo on a newspaper's masthead (the owner,
+   10 Dec 2026: "sa fie mai frumos si mai in stil anime sau stil cum e in
+   manga/ziare"): white letters in a thick ink outline, slanted, a pink
+   block shadow edged in ink, all text shadows (no filter); behind them a
+   masthead band: a thick rule over a thin one at its top, a thin over a
+   thick at its foot, speed lines from its middle and pink screentone
+   fading to its ends */
+.ev-anime .ev-board::before{ content:''; position:absolute; left:4px; right:4px; top:0; height:92px; z-index:0; pointer-events:none;
+  border-top:4px solid #111; border-bottom:4px solid #111;
+  background:
+    linear-gradient(#111,#111) 0 3px / 100% 1.5px no-repeat,
+    linear-gradient(#111,#111) 0 calc(100% - 3px) / 100% 1.5px no-repeat,
+    radial-gradient(ellipse 55% 70% at 50% 55%, #fff 0 38%, rgba(255,255,255,0) 70%),
+    repeating-conic-gradient(from 0deg at 50% 55%, rgba(17,17,17,.2) 0 1.6deg, rgba(17,17,17,0) 1.6deg 6deg),
+    radial-gradient(circle, #ff7ac0 0 1.3px, rgba(255,122,192,0) 1.6px) 0 0 / 6px 6px,
+    #fff; }
+.ev-anime .ev-title, .ev-anime .ev-left, .ev-anime .ev-goal{ position:relative; z-index:1; }
+.ev-anime .ev-title{ background:none; -webkit-text-fill-color:#fff; color:#fff; filter:none; margin-top:10px; margin-bottom:8px;
+  font-size:clamp(26px,3.4vw,36px); font-weight:800; letter-spacing:.03em; transform:rotate(-2.5deg) skewX(-8deg);
+  text-shadow:2px 0 0 #111, -2px 0 0 #111, 0 2px 0 #111, 0 -2px 0 #111, 2px 2px 0 #111, -2px 2px 0 #111, 2px -2px 0 #111, -2px -2px 0 #111,
+              1px 2.5px 0 #111, -1px 2.5px 0 #111,
+              5px 5px 0 #ff4fa0, 6.5px 4px 0 #111, 4px 6.5px 0 #111, 6.5px 6.5px 0 #111; }
 .ev-anime .ev-title::before, .ev-anime .ev-title::after{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -10 12 20'%3E%3Cg transform='translate(0 0) scale(1)'%3E%3Cpath d='M0 -9 V-6' stroke='%23111' stroke-width='.4'/%3E%3Crect x='-1.8' y='-6' width='3.6' height='1.2' rx='.3' fill='%23111'/%3E%3Cellipse cx='0' cy='0' rx='3.6' ry='5.2' fill='%23e8322f' stroke='%23111' stroke-width='.45'/%3E%3Cpath d='M-3.5 -2.4 Q0 -1.8 3.5 -2.4 M-3.6 0 Q0 .6 3.6 0 M-3.5 2.4 Q0 3 3.5 2.4' fill='none' stroke='%23111' stroke-width='.25'/%3E%3Crect x='-1.8' y='4.8' width='3.6' height='1.2' rx='.3' fill='%23111'/%3E%3Cpath d='M-.5 6 L-.6 8.4 M0 6 L0 8.8 M.5 6 L.6 8.4' stroke='%23111' stroke-width='.3'/%3E%3C/g%3E%3C/svg%3E"); width:.7em; height:1.15em; margin-top:-.6em; }
-.ev-anime .ev-left{ background:#111; color:#fff; border-radius:3px; box-shadow:3px 3px 0 #ff4fa0; text-shadow:none; transform:skewX(-8deg); }
+.ev-anime .ev-left{ background:#111; color:#fff; border-radius:2px; box-shadow:0 0 0 2px #fff, 3px 3px 0 2px #ff4fa0; text-shadow:none; transform:skewX(-10deg); letter-spacing:.03em; }
 .ev-anime .ev-goal{ color:#111; }
 .ev-anime .ev-goal::before{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -10 12 20'%3E%3Cg transform='translate(0 0) scale(1)'%3E%3Cpath d='M0 -9 V-6' stroke='%23111' stroke-width='.4'/%3E%3Crect x='-1.8' y='-6' width='3.6' height='1.2' rx='.3' fill='%23111'/%3E%3Cellipse cx='0' cy='0' rx='3.6' ry='5.2' fill='%23e8322f' stroke='%23111' stroke-width='.45'/%3E%3Cpath d='M-3.5 -2.4 Q0 -1.8 3.5 -2.4 M-3.6 0 Q0 .6 3.6 0 M-3.5 2.4 Q0 3 3.5 2.4' fill='none' stroke='%23111' stroke-width='.25'/%3E%3Crect x='-1.8' y='4.8' width='3.6' height='1.2' rx='.3' fill='%23111'/%3E%3Cpath d='M-.5 6 L-.6 8.4 M0 6 L0 8.8 M.5 6 L.6 8.4' stroke='%23111' stroke-width='.3'/%3E%3C/g%3E%3C/svg%3E"); width:.75em; }
 .ev-anime .ev-bar{ background:#fff; box-shadow:inset 0 0 0 2px #111; border-radius:4px; }
@@ -1326,6 +1346,23 @@ body{
 .ev-feat .ev-prize-it .pf-swatch.pf-mini{ margin:2px 2px 2px 0; }
 /* its button in More modes: pink and violet, a magic star at its middle */
 .btn-anime{ --hi:#ffb6e4; --face:#d04a9a; --lo:#9a2a78; --edge:#5a1048; --deep:#2a0624; }
+/* ...drawn as a manga panel, as its page is (the owner, 10 Dec 2026: "butonul
+   'ANIME festival' din meniu ... sa-l colorezi in stilul de manga? tot cu
+   zapada deasupra"): white paper, pink screentone fading out of the middle,
+   speed lines rising from under it, a thick ink border and a hard ink
+   shadow edged in pink, ink letters; the snow stays on its top */
+.btn.btn-anime{ --hi:#ffffff; --face:#ffffff; --lo:#ffe6f2; --edge:#111; --deep:#111; color:#111; border:2.5px solid #111; border-radius:10px;
+  text-shadow:0 1.5px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff;
+  background:
+    linear-gradient(var(--glow,rgba(255,255,255,0)), var(--glow,rgba(255,255,255,0))),
+    radial-gradient(ellipse 52% 70% at 50% 52%, #fff 0 45%, rgba(255,255,255,0) 80%),
+    repeating-conic-gradient(from 0deg at 50% 160%, rgba(17,17,17,.12) 0 1.4deg, rgba(17,17,17,0) 1.4deg 5deg),
+    radial-gradient(circle, #ff6fb8 0 1.4px, rgba(255,111,184,0) 1.7px) 0 0 / 6px 6px,
+    #fff;
+  box-shadow:inset 0 0 0 2px #fff, 0 5px 0 #111, 0 7px 0 #ff4fa0, 0 13px 14px rgba(3,28,70,.25); }
+.btn.btn-anime small{ color:#2a0a1e; }
+/* its name with a little shadow (the owner: "adauga putina umbra la text"): the white edge, a pink offset, a faint ink one under it */
+.btn.btn-anime b{ text-shadow:1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff, 2px 2.5px 0 #ff7ac0, 3px 3.5px 0 rgba(17,17,17,.35); }
 .btn-anime::after{ left:50%; right:auto; width:26px; margin-left:-13px; top:-22px; bottom:auto; height:35px;   /* a paper lantern hung on it (the owner: "in meniu tot e stea"), its shade drawn in, no filter */
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -15 24 32'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.42' cy='.42' r='.62'%3E%3Cstop offset='0' stop-color='%23fff0b0'/%3E%3Cstop offset='.35' stop-color='%23ff9a4a'/%3E%3Cstop offset='.75' stop-color='%23e8322f'/%3E%3Cstop offset='1' stop-color='%239a0c10'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='.8' cy='1.6' rx='8' ry='9.6' fill='rgba(70,10,40,.3)'/%3E%3Cpath d='M0 -14 V-11' stroke='%233a1a08' stroke-width='.9'/%3E%3Ccircle cx='0' cy='-14.2' r='1.1' fill='none' stroke='%23e0b040' stroke-width='.9'/%3E%3Cellipse cx='0' cy='0' rx='8' ry='9.6' fill='url(%23g)' stroke='%235a0606' stroke-width='.8'/%3E%3Cpath d='M-7.4 -4 Q0 -2.8 7.4 -4 M-8 0 Q0 1.2 8 0 M-7.4 4 Q0 5.2 7.4 4' fill='none' stroke='rgba(110,10,10,.5)' stroke-width='.5'/%3E%3Ccircle cx='0' cy='.3' r='3.2' fill='%23fff8ec' stroke='rgba(120,20,20,.6)' stroke-width='.4'/%3E%3Cg fill='%23ff7aa8'%3E%3Cpath transform='translate(0 .3) rotate(0)' d='M0 0 C-1.3 -.8 -1.4 -2.2 -.5 -2.5 L0 -2.1 L.5 -2.5 C1.4 -2.2 1.3 -.8 0 0Z'/%3E%3Cpath transform='translate(0 .3) rotate(72)' d='M0 0 C-1.3 -.8 -1.4 -2.2 -.5 -2.5 L0 -2.1 L.5 -2.5 C1.4 -2.2 1.3 -.8 0 0Z'/%3E%3Cpath transform='translate(0 .3) rotate(144)' d='M0 0 C-1.3 -.8 -1.4 -2.2 -.5 -2.5 L0 -2.1 L.5 -2.5 C1.4 -2.2 1.3 -.8 0 0Z'/%3E%3Cpath transform='translate(0 .3) rotate(216)' d='M0 0 C-1.3 -.8 -1.4 -2.2 -.5 -2.5 L0 -2.1 L.5 -2.5 C1.4 -2.2 1.3 -.8 0 0Z'/%3E%3Cpath transform='translate(0 .3) rotate(288)' d='M0 0 C-1.3 -.8 -1.4 -2.2 -.5 -2.5 L0 -2.1 L.5 -2.5 C1.4 -2.2 1.3 -.8 0 0Z'/%3E%3C/g%3E%3Ccircle cx='0' cy='.3' r='.5' fill='%23c4164e'/%3E%3Cellipse cx='-4.6' cy='-2' rx='1.3' ry='4.6' fill='rgba(255,255,255,.35)'/%3E%3Crect x='-4.4' y='-11.2' width='8.8' height='2.4' rx='.8' fill='%231a1210'/%3E%3Crect x='-4.4' y='8.8' width='8.8' height='2.4' rx='.8' fill='%231a1210'/%3E%3Cpath d='M-.7 11.2 L-1 15 M0 11.2 V15.6 M.7 11.2 L1 15' stroke='%23e0b040' stroke-width='.6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .ev-prize-skin{ padding-left:2px; }

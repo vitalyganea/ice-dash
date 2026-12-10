@@ -5495,7 +5495,7 @@ var Game = (function () {
 
   /* how long a stone's shadow is: as tall as it stands */
   function rockShadow(o, look) {
-    if (look === 'basalt') return o.r * 1.1;
+    if (look === 'scree') return o.r * 0.85;
     if (look === 'ice') return o.r * 0.8;
     return o.r * (formOf(o, 4) === 2 ? 0.45 : formOf(o, 4) === 1 ? 1.0 : 0.7);
   }
@@ -5508,7 +5508,7 @@ var Game = (function () {
     })) return;
     var look = lookOf(o, B.rocks, 'stone');
     if (look === 'ice') return drawIceBlock(x, y, o, B, bare);
-    if (look === 'basalt') return drawBasalt(x, y, o, B, bare);
+    if (look === 'scree') return drawScree(x, y, o, B, bare);
     var rsh = rockShadow(o, look);
     ctx.save();
     ctx.translate(x, y);
@@ -5802,50 +5802,63 @@ var Game = (function () {
     ctx.restore();
   }
 
-  /* Basalt: lava that set into columns, seen end-on from above, the
-     tallest throwing their shadows on the ones beside them, snow (or ash)
-     on every top. */
-  function drawBasalt(x, y, o, B, bare) {
-    var r = o.r, R = ownRand(o, 9), k, j, cs = r * 0.33, th = o.rot % 1.0472;
+  /* Scree: a heap of broken stone, one big block and smaller ones round
+     it, every one its own uneven shape and size, lit from the same side,
+     each throwing its shade on those below, snow (or ash) caught on the
+     upper faces. In place of the basalt columns (the owner, 10 Dec 2026:
+     their hexagons looked "prea ideal"): the same footprint, so a row is as
+     hard as before. */
+  function drawScree(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 9), k, j;
     ctx.save(); ctx.translate(x, y);
-    if (!bare || bare === 'shadow') castShadow(r, r * 1.1, B.shadow || 'rgba(86,132,176,.26)');
-    var cols = [[0, 0, 0.75 + R(1) * 0.25]], gone = R(2) < 0.5 ? Math.floor(R(3) * 6) : -1;
-    for (k = 0; k < 6; k++) {
-      if (k === gone) continue;                              // now and then one broken off
-      var a = th + 0.5236 + k * 1.0472, d = cs * 1.732;
-      cols.push([Math.cos(a) * d, Math.sin(a) * d, R(20 + k) * 0.85]);
+    if (!bare || bare === 'shadow') castShadow(r, r * 0.85, B.shadow || 'rgba(86,132,176,.26)');
+    var n = 5 + Math.floor(R(1) * 3), base = o.rot, stones = [];
+    for (k = 0; k < n; k++) {
+      var a = base + k / n * 6.2832 + (R(10 + k) - 0.5) * 0.7, d = r * (0.48 + R(20 + k) * 0.22);
+      stones.push({ x: Math.cos(a) * d, y: Math.sin(a) * d * 0.92, s: r * (0.26 + R(30 + k) * 0.18), h: R(40 + k) * 0.5, seed: 50 + k * 7 });
     }
-    cols.sort(function (p, q) { return p[2] - q[2]; });      // the lowest first
-    function hex(cx, cy, s) {
-      ctx.beginPath();
-      for (j = 0; j < 6; j++) {
-        var ha = th + j * 1.0472, hx = cx + Math.cos(ha) * s, hy = cy + Math.sin(ha) * s;
-        if (j) ctx.lineTo(hx, hy); else ctx.moveTo(hx, hy);
+    stones.push({ x: (R(2) - 0.5) * r * 0.18, y: (R(3) - 0.5) * r * 0.16, s: r * (0.5 + R(4) * 0.1), h: 1, seed: 7 });   // the big one on top
+    stones.sort(function (p, q) { return p.h - q.h; });
+    function shape(st, grow) {
+      var m = 6 + Math.floor(R(st.seed) * 3), pts = [];
+      for (j = 0; j < m; j++) {
+        var aa = j / m * 6.2832 + (R(st.seed + j + 1) - 0.5) * 0.5 + st.seed, rr = st.s * grow * (0.72 + R(st.seed + j + 11) * 0.45);
+        pts.push([st.x + Math.cos(aa) * rr, st.y + Math.sin(aa) * rr * 0.9]);
       }
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (j = 1; j < m; j++) ctx.lineTo(pts[j][0], pts[j][1]);
       ctx.closePath();
+      return pts;
     }
     ctx.lineJoin = 'round';
-    for (k = 0; k < cols.length; k++) {                       // the gaps between them, dark
-      hex(cols[k][0], cols[k][1], cs * 1.02);
-      ctx.strokeStyle = 'rgba(14,16,24,.55)'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = B.rockDark; ctx.fill();
-    }
-    for (k = 0; k < cols.length; k++) {
-      var c = cols[k], h = c[2];
-      if (k > 0) {                                           // the shadow this one throws on those below
-        hex(c[0] + SUN_DX * r * 0.22 * h, c[1] + SUN_DY * r * 0.22 * h, cs * 0.98);
-        ctx.fillStyle = 'rgba(8,10,18,.3)'; ctx.fill();
+    for (k = 0; k < stones.length; k++) {
+      var st = stones[k];
+      if (k > 0) {                                             // the shade it throws on what is lower
+        ctx.save(); ctx.translate(SUN_DX * st.s * 0.35 * (0.5 + st.h), SUN_DY * st.s * 0.35 * (0.5 + st.h));
+        shape(st, 1.02); ctx.fillStyle = 'rgba(8,12,22,.26)'; ctx.fill(); ctx.restore();
       }
-      hex(c[0], c[1], cs * 0.95);
-      ctx.fillStyle = rgbaMix(B.rock, '#ffffff', 0.04 + h * 0.14, 1); ctx.fill();
-      ctx.save(); ctx.clip();
-      ctx.fillStyle = 'rgba(20,24,36,.22)';                   // its far half out of the sun
-      ctx.beginPath(); ctx.arc(c[0] + cs * 0.75, c[1] + cs * 0.9, cs * 1.05, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = colA(B.cap || '#ffffff', 0.92);         // what has settled on its top
-      ctx.beginPath(); ctx.ellipse(c[0] - cs * 0.45, c[1] - cs * 0.5, cs * (0.4 + R(30 + k) * 0.3), cs * 0.32, -0.6, 0, 6.2832); ctx.fill();
+      var pts = shape(st, 1);
+      ctx.strokeStyle = 'rgba(30,40,56,.55)'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.fillStyle = B.rockDark; ctx.fill();
+      ctx.save(); shape(st, 1); ctx.clip();
+      ctx.fillStyle = rgbaMix(B.rock, '#ffffff', 0.02 + st.h * 0.1 + R(st.seed + 60) * 0.06, 1);   // the face toward the sun
+      ctx.beginPath(); ctx.ellipse(st.x - st.s * 0.25, st.y - st.s * 0.25, st.s * 0.95, st.s * 0.8, -0.5, 0, 6.2832); ctx.fill();
+      /* a crease where two faces meet, a darker face turned away */
+      var p0 = pts[Math.floor(R(st.seed + 70) * pts.length)], p1 = pts[(Math.floor(R(st.seed + 70) * pts.length) + Math.floor(pts.length / 2)) % pts.length];
+      ctx.fillStyle = 'rgba(20,24,36,.18)';
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(st.x + st.s * 0.15, st.y + st.s * 0.1); ctx.lineTo(p1[0], p1[1]);
+      ctx.lineTo(st.x + st.s * 1.3, st.y + st.s * 1.3); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(st.x + st.s * 0.15, st.y + st.s * 0.1); ctx.stroke();
+      /* snow caught on its upper face, more on the big ones */
+      if (st.s > r * 0.3 || R(st.seed + 80) < 0.5) {
+        ctx.fillStyle = colA(B.cap || '#ffffff', 0.9);
+        ctx.beginPath(); ctx.ellipse(st.x - st.s * 0.38, st.y - st.s * 0.42, st.s * (0.35 + R(st.seed + 81) * 0.3), st.s * 0.26, -0.55, 0, 6.2832); ctx.fill();
+      }
+      /* a fleck or two of grit */
+      ctx.fillStyle = 'rgba(16,20,30,.35)';
+      ctx.beginPath(); ctx.arc(st.x + st.s * (R(st.seed + 90) - 0.3) * 0.7, st.y + st.s * (R(st.seed + 91) - 0.2) * 0.6, Math.max(0.6, st.s * 0.06), 0, 6.2832); ctx.fill();
       ctx.restore();
-      hex(c[0], c[1], cs * 0.95);
-      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1; ctx.stroke();
     }
     ctx.restore();
   }

@@ -194,6 +194,11 @@ var CHECK = function () {
       var fg = rgb(cs.color);
       if (fg && fg[3] > 0.5) {
         var ratio = contrast(fg, bg), px = parseFloat(cs.fontSize), wt = parseInt(cs.fontWeight, 10) || 400;
+        /* words outlined by text shadows (four or more sharp ones all round
+           them, as the ANIME title's ink outline): they read by their
+           outline, so the fill is measured against it as well */
+        var sh = (cs.textShadow || '').match(/rgba?\([^)]*\)\s*-?[\d.]+px\s*-?[\d.]+px\s*0px/g) || [];
+        if (sh.length >= 4) { var ol = rgb(sh[0]); if (ol && ol[3] > 0.8) ratio = Math.max(ratio, contrast(fg, ol)); }
         var need = (px >= 24 || (px >= 18.5 && wt >= 700) || !/[\p{L}\p{N}]/u.test(text)) ? 3 : 4.5;   // a lone ★ ✓ ! is a picture: 3:1
         if (ratio < need - 0.05) flag(el, 'low contrast ' + ratio.toFixed(1) + ':1 (' + cs.color + ' on ' + bg.join(',') + ')', text);
       }
