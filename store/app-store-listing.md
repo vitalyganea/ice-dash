@@ -32,6 +32,58 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.11 (10 Dec 2026)
+
+The ANIME event and its five animated frames, sixteen styled avatar frames for golden fish, an event's leftovers swapped for fish, scree instead of basalt columns, the menus without filter glitches (SYSTEMS 214, 217–222). The same four lines on both stores. Under 500 characters each.
+
+en:
+```
+• ANIME Festival until 31 March: five feats, each wins an avatar frame that comes alive on your card; paper lanterns in Freeride
+• 16 new avatar frames for golden fish, each in a style of its own: Japanese, fish, fire, crystal, icicles, space, comic and more
+• Once an event's prizes are all won, what you still pick up swaps for fish, 2 a piece
+• Heaps of broken stone instead of basalt columns; menu glitches on sharp screens fixed
+```
+
+ro:
+```
+• Festivalul ANIME, până pe 31 martie: cinci provocări, fiecare dă o ramă de avatar care prinde viață pe cardul tău; felinare de hârtie în Freeride
+• 16 rame noi pe pești aurii, fiecare în stilul ei: japoneză, din pești, de foc, de cristal, cu țurțuri, cosmică, de benzi desenate și altele
+• După toate premiile unui eveniment, ce mai aduni se schimbă pe pești, câte 2 bucata
+• Grămezi de bolovani în loc de coloane de bazalt; meniurile reparate pe ecranele cu rezoluție mare
+```
+
+ru:
+```
+• Фестиваль АНИМЕ до 31 марта: пять подвигов, за каждый — рамка аватара, которая оживает на твоей карточке; бумажные фонарики во «Фрирайде»
+• 16 новых рамок за золотых рыб, у каждой свой стиль: японская, из рыб, огненная, хрустальная, с сосульками, космическая, комикс и другие
+• Когда все призы события получены, собранное дальше меняется на рыбу, по 2 за штуку
+• Груды битого камня вместо базальтовых столбов; исправлены сбои меню на чётких экранах
+```
+
+es (Spain and Mexico):
+```
+• Festival ANIME hasta el 31 de marzo: cinco hazañas, cada una da un marco de avatar que cobra vida en tu tarjeta; farolillos de papel en Freeride
+• 16 marcos nuevos por peces dorados, cada uno con su estilo: japonés, de peces, de fuego, de cristal, de carámbanos, espacial, de cómic y más
+• Ganados todos los premios de un evento, lo que recojas después se cambia por peces, 2 cada uno
+• Piedra rota amontonada en vez de columnas de basalto; menús corregidos en pantallas nítidas
+```
+
+pt-BR:
+```
+• Festival ANIME até 31 de março: cinco façanhas, cada uma dá uma moldura de avatar que ganha vida no seu cartão; lanternas de papel no Freeride
+• 16 molduras novas por peixes dourados, cada uma com seu estilo: japonesa, de peixes, de fogo, de cristal, de pingentes de gelo, espacial, de quadrinhos e mais
+• Com todos os prêmios de um evento ganhos, o que você ainda coletar vira peixes, 2 cada
+• Pilhas de pedra quebrada no lugar das colunas de basalto; menus corrigidos em telas nítidas
+```
+
+de:
+```
+• ANIME-Festival bis 31. März: fünf Taten, jede gewinnt einen Avatarrahmen, der auf deiner Karte lebendig wird; Papierlaternen im Freeride
+• 16 neue Rahmen für goldene Fische, jeder in eigenem Stil: japanisch, aus Fischen, Feuer, Kristall, Eiszapfen, Weltraum, Comic und mehr
+• Sind alle Preise eines Events gewonnen, wird alles weiter Gesammelte gegen Fische getauscht, 2 pro Stück
+• Haufen aus zerbrochenem Stein statt Basaltsäulen; Menüfehler auf scharfen Bildschirmen behoben
+```
+
 ## What's New in 1.3.10 (9 Dec 2026)
 
 New trees and stones in every stretch (SYSTEMS 214), more fish from what a
