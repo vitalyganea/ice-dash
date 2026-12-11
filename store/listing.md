@@ -303,6 +303,254 @@ Ein lockeres Arcade-Spiel für kurze Pausen: Die nächste Fahrt ist nur einen Ti
 
 ---
 
+
+## Full descriptions, 11 Dec 2026 (the store audit)
+
+Today's counts (14 Known Lines, 25 creatures, 18 skins, 28 avatar frames, 39 trophies),
+the events and the profile card added; the leaderboard no longer named after Google
+(the board is shared by both phones). Google Play as below; the App Store the same
+without the emoji at the heads (with 1.3.12: a version in review cannot be edited).
+
+### English (en-US) (2537 characters)
+
+```
+Ice Dasher is a one-tap penguin game and an endless runner on ice. Slide down the mountain on your belly — every tap sends you the other way. Weave between pines, boulders and crevasses, catch fish and see how far you can go. Simple to learn, hard to master, and it plays offline.
+
+🐧 ONE-TAP CONTROL
+You are always drifting to one side. Tap anywhere to switch. Time your taps to slip through the gaps, jump crevasses off snow ramps and grab the fish on the way.
+
+🏔 FIVE WAYS TO PLAY
+• Known Lines — fourteen hand-made routes with a finish and three stars each. Learn a line and it stays learnt.
+• Freeride — the endless mountain. How far can you slide? Your best goes on the leaderboard.
+• Time Rush — twenty seconds on the clock. Grab time bubbles to keep going.
+• Daily Line — a brand-new route every day, the same for everyone. Keep your streak alive!
+• Avalanche — the snow is right behind you. Arcs of leaping fish hold it back.
+
+🎉 EVENTS WITH PRIZES
+Seasonal events bring something new to win: New Year gifts on the hill, a woolly mammoth to free from the ice, a dragon's egg to hatch, and the ANIME Festival with five avatar frames that come alive.
+
+🐟 CATCH, COLLECT, UNLOCK
+Fish are your money. Spend them at the Fish Market on 25 snow creatures — penguins, a seal, a lemming, a musk ox, an otter, an arctic hare, a snow leopard, a snowy owl, a walrus, a narwhal, a reindeer, a puffin, an orca, a husky, a polar bear and more. Each one changes how you play, and each has a comic of its own. Dress them up in 18 skins, from a pirate puffin to a Viking musk ox.
+
+🪪 YOUR PROFILE CARD
+Pick a portrait, a title and one of 28 avatar frames: Japanese, made of fish, fire, crystal, icicles, space, comic and more. Your card goes with your score on the leaderboard.
+
+❄ FOURTEEN STRETCHES OF MOUNTAIN
+Pine forest, glacier, night run, an ash field over a volcano, a frozen jungle, cosmic ice, crystal caves, neon… each with its own weather and its own music.
+
+⭐ AND MORE
+• Golden fish, snow bubbles, arcs of leaping fish, snow bridges and ramps over crevasses
+• Combos, close calls and perfect dodges for bonus points
+• 39 trophies and three new tasks every day
+• A short tutorial for first-time players
+• Fits any phone or tablet, upright or sideways
+• Plays offline, no account needed
+• Ads only when you ask for one: watch an ad to keep going after a crash, or to double a run's fish. Never forced on you
+• English, Русский, Română, Español, Português, Deutsch
+
+A casual arcade game for short breaks: the next run is always one tap away.
+```
+
+### Română (ro) (2777 characters)
+
+```
+Ice Dasher e un joc cu pinguin și un endless runner pe gheață, cu o singură atingere. Aluneci pe burtă la vale, iar fiecare atingere te trimite în partea cealaltă. Strecoară-te printre brazi, bolovani și crevase, prinde pești și vezi cât de departe ajungi. Ușor de învățat, greu de stăpânit — și merge fără internet.
+
+🐧 CONTROL CU O SINGURĂ ATINGERE
+Mereu aluneci într-o parte. Atinge oriunde ca să schimbi direcția. Prinde momentul ca să te strecori prin goluri, să sari peste crevase de pe rampele de zăpadă și să culegi peștii de pe drum.
+
+🏔 CINCI MODURI DE JOC
+• Linii știute — paisprezece trasee făcute de mână, fiecare cu linie de final și trei stele. Învață o linie și rămâne învățată.
+• Freeride — muntele fără sfârșit. Cât de departe ajungi? Recordul tău intră în clasament.
+• Contra timp — douăzeci de secunde pe ceas. Prinde bule de timp ca să continui.
+• Linia zilei — un traseu nou în fiecare zi, același pentru toți. Păstrează-ți seria!
+• Avalanșa — zăpada vine chiar din spatele tău. Arcurile de pești săritori o țin în loc.
+
+🎉 EVENIMENTE CU PREMII
+Evenimentele de sezon aduc ceva nou de câștigat: cadouri de Anul Nou pe pârtie, un mamut lânos de eliberat din gheață, un ou de dragon de clocit și Festivalul ANIME, cu cinci rame de avatar care prind viață.
+
+🐟 PRINDE, STRÂNGE, DEBLOCHEAZĂ
+Peștii sunt banii tăi. Cheltuiește-i în Piața de pește pe 25 de creaturi ale zăpezii — pinguini, o focă, un leming, un bou moscat, o vidră, un iepure polar, un leopard al zăpezilor, o bufniță albă, o morsă, un narval, un ren, un pufin, o orcă, un husky, un urs polar și altele. Fiecare schimbă felul în care joci și fiecare are benzile ei desenate. Îmbracă-le în 18 skinuri, de la pufinul pirat la boul moscat viking.
+
+🪪 CARDUL TĂU DE PROFIL
+Alege un portret, un titlu și una dintre cele 28 de rame de avatar: japoneză, din pești, de foc, de cristal, cu țurțuri, cosmică, de benzi desenate și altele. Cardul tău apare lângă scor în clasament.
+
+❄ PAISPREZECE ZONE DE MUNTE
+Pădure de brazi, ghețar, coborâre de noapte, cenușă peste un vulcan, junglă înghețată, gheață cosmică, peșteri de cristal, neon… fiecare cu vremea și muzica ei.
+
+⭐ ȘI ÎNCĂ
+• Pești aurii, bule de zăpadă, arcuri de pești săritori, poduri de zăpadă și rampe peste crevase
+• Combo-uri, treceri la mustață și eschive perfecte pentru puncte bonus
+• 39 de trofee și trei sarcini noi în fiecare zi
+• Un tutorial scurt pentru jucătorii noi
+• Merge pe orice telefon sau tabletă, ținut vertical sau orizontal
+• Merge offline, fără cont
+• Reclame doar când vrei tu: te uiți la una ca să continui după o căzătură sau ca să dublezi peștii dintr-o tură. Niciodată forțat
+• English, Русский, Română, Español, Português, Deutsch
+
+Un joc arcade lejer pentru pauze scurte: următoarea tură e mereu la o atingere distanță.
+```
+
+### Русский (ru-RU) (2622 characters)
+
+```
+Ice Dasher — игра про пингвина и бесконечный раннер на льду с управлением в одно касание. Скользи с горы на животе: каждое касание отправляет тебя в другую сторону. Петляй между елями, валунами и трещинами, лови рыбу и проверь, как далеко доедешь. Легко научиться, трудно стать мастером — и играть можно без интернета.
+
+🐧 УПРАВЛЕНИЕ ОДНИМ КАСАНИЕМ
+Тебя всё время сносит в одну сторону. Коснись экрана где угодно, чтобы сменить направление. Лови момент, проскальзывай в просветы, прыгай через трещины со снежных трамплинов и собирай рыбу по пути.
+
+🏔 ПЯТЬ РЕЖИМОВ
+• Знакомые линии — четырнадцать трасс, сделанных вручную, с финишем и тремя звёздами. Выучил линию — она твоя.
+• Фрирайд — бесконечная гора. Как далеко ты доедешь? Твой рекорд попадёт в таблицу рекордов.
+• На время — двадцать секунд на часах. Лови пузыри времени, чтобы ехать дальше.
+• Линия дня — каждый день новая трасса, одна для всех. Не прерывай серию!
+• Лавина — снег идёт прямо за тобой. Арки прыгающих рыб его сдерживают.
+
+🎉 СОБЫТИЯ С ПРИЗАМИ
+Сезонные события приносят новые призы: новогодние подарки на склоне, шерстистый мамонт, которого надо освободить изо льда, драконье яйцо, из которого кто-то вылупится, и Фестиваль АНИМЕ с пятью оживающими рамками аватара.
+
+🐟 ЛОВИ, СОБИРАЙ, ОТКРЫВАЙ
+Рыба — твои деньги. Трать её на Рыбном рынке на 25 северных существ — пингвинов, тюленя, лемминга, овцебыка, выдру, полярного зайца, снежного барса, полярную сову, моржа, нарвала, северного оленя, тупика, косатку, хаски, белого медведя и других. Каждое меняет игру, и у каждого свой комикс. Наряди их в 18 скинов — от тупика-пирата до овцебыка-викинга.
+
+🪪 ТВОЯ КАРТОЧКА
+Выбери портрет, титул и одну из 28 рамок аватара: японскую, из рыб, огненную, хрустальную, с сосульками, космическую, комикс и другие. Твоя карточка видна рядом со счётом в таблице рекордов.
+
+❄ ЧЕТЫРНАДЦАТЬ УЧАСТКОВ ГОРЫ
+Еловый лес, ледник, ночной спуск, пепел над вулканом, замёрзшие джунгли, космический лёд, кристальные пещеры, неон… у каждого своя погода и своя музыка.
+
+⭐ И ЕЩЁ
+• Золотые рыбки, снежные пузыри, арки прыгающих рыб, снежные мосты и трамплины над трещинами
+• Комбо, проезды впритирку и идеальные уклонения приносят бонусные очки
+• 39 наград и три новых задания каждый день
+• Короткое обучение для новичков
+• Подходит для любого телефона и планшета, вертикально и горизонтально
+• Играй офлайн, без регистрации
+• Реклама только по твоему желанию: посмотри ролик, чтобы продолжить после падения или удвоить рыбу за заезд. Никогда насильно
+• English, Русский, Română, Español, Português, Deutsch
+
+Казуальная аркада для коротких перерывов: до следующего заезда — одно касание.
+```
+
+### Español (es-ES; es-MX on the App Store) (2800 characters)
+
+```
+Ice Dasher es un juego de pingüino y un endless runner sobre hielo que se juega con un solo toque. Deslízate sobre la barriga montaña abajo: cada toque te manda al otro lado. Esquiva pinos, rocas y grietas, atrapa peces y descubre hasta dónde llegas. Fácil de aprender, difícil de dominar, y se juega sin internet.
+
+🐧 CONTROL CON UN SOLO TOQUE
+Siempre te desvías hacia un lado. Toca en cualquier parte para cambiar. Calcula tus toques para colarte por los huecos, saltar grietas desde rampas de nieve y atrapar los peces por el camino.
+
+🏔 CINCO MODOS DE JUEGO
+• Líneas conocidas: catorce rutas hechas a mano, cada una con meta y tres estrellas. Aprende una línea y ya no la olvidarás.
+• Freeride: la montaña sin fin. ¿Hasta dónde llegarás? Tu récord entra en la clasificación.
+• Contrarreloj: veinte segundos en el reloj. Atrapa burbujas de tiempo para seguir.
+• Línea del día: una ruta nueva cada día, la misma para todos. ¡Mantén tu racha!
+• Avalancha: la nieve te pisa los talones. Los arcos de peces saltarines la frenan.
+
+🎉 EVENTOS CON PREMIOS
+Los eventos de temporada traen algo nuevo que ganar: regalos de Año Nuevo en la pista, un mamut lanudo que liberar del hielo, un huevo de dragón que empollar y el Festival ANIME, con cinco marcos de avatar que cobran vida.
+
+🐟 ATRAPA, COLECCIONA, DESBLOQUEA
+Los peces son tu dinero. Gástalos en el Mercado de peces en 25 criaturas de la nieve: pingüinos, una foca, un lemming, un buey almizclero, una nutria, una liebre ártica, un leopardo de las nieves, un búho nival, una morsa, un narval, un reno, un frailecillo, una orca, un husky, un oso polar y más. Cada una cambia tu forma de jugar y cada una tiene su propio cómic. Vístelas con 18 aspectos, del frailecillo pirata al buey almizclero vikingo.
+
+🪪 TU TARJETA DE PERFIL
+Elige un retrato, un título y uno de los 28 marcos de avatar: japonés, de peces, de fuego, de cristal, de carámbanos, espacial, de cómic y más. Tu tarjeta aparece junto a tu puntuación en la clasificación.
+
+❄ CATORCE TRAMOS DE MONTAÑA
+Bosque de pinos, glaciar, bajada nocturna, ceniza sobre un volcán, selva helada, hielo cósmico, cuevas de cristal, neón… cada uno con su clima y su música.
+
+⭐ Y MÁS
+• Peces dorados, burbujas de nieve, arcos de peces saltarines, puentes de nieve y rampas sobre grietas
+• Combos, roces al límite y esquivas perfectas para ganar puntos extra
+• 39 trofeos y tres tareas nuevas cada día
+• Un tutorial corto para quienes empiezan
+• Se adapta a cualquier teléfono o tableta, en vertical u horizontal
+• Juega sin conexión y sin cuenta
+• Anuncios solo si tú quieres: mira uno para seguir tras un choque o para duplicar los peces de la partida. Nunca obligatorios
+• English, Русский, Română, Español, Português, Deutsch
+
+Un juego arcade casual para pausas cortas: la siguiente partida está a un toque.
+```
+
+### Português (pt-BR) (2836 characters)
+
+```
+Ice Dasher é um jogo de pinguim e um endless runner no gelo que você joga com um toque só. Deslize de barriga montanha abaixo: cada toque manda você para o outro lado. Desvie de pinheiros, pedras e fendas, pegue peixes e veja até onde você chega. Fácil de aprender, difícil de dominar, e dá para jogar sem internet.
+
+🐧 CONTROLE COM UM TOQUE
+Você está sempre deslizando para um lado. Toque em qualquer lugar para trocar. Acerte o momento para passar pelas brechas, saltar fendas das rampas de neve e pegar os peixes pelo caminho.
+
+🏔 CINCO MODOS DE JOGO
+• Linhas conhecidas: catorze pistas feitas à mão, cada uma com chegada e três estrelas. Aprendeu uma linha, ela é sua.
+• Freeride: a montanha sem fim. Até onde você chega? Seu recorde entra no ranking.
+• Contra o Tempo: vinte segundos no relógio. Pegue bolhas de tempo para continuar.
+• Linha do dia: uma pista nova todo dia, a mesma para todos. Não perca sua sequência!
+• Avalanche: a neve vem logo atrás de você. Os arcos de peixes saltitantes a seguram.
+
+🎉 EVENTOS COM PRÊMIOS
+Os eventos de temporada trazem algo novo para ganhar: presentes de Ano Novo na pista, um mamute-lanoso para libertar do gelo, um ovo de dragão para chocar e o Festival ANIME, com cinco molduras de avatar que ganham vida.
+
+🐟 PEGUE, COLECIONE, DESBLOQUEIE
+Peixes são o seu dinheiro. Gaste-os no Mercado de peixes com 25 criaturas da neve: pinguins, uma foca, um lêmingue, um boi-almiscarado, uma lontra, uma lebre-ártica, um leopardo-das-neves, uma coruja-das-neves, uma morsa, um narval, uma rena, um papagaio-do-mar, uma orca, um husky, um urso-polar e mais. Cada uma muda o seu jeito de jogar e cada uma tem sua própria história em quadrinhos. Vista-as com 18 visuais, do papagaio-do-mar pirata ao boi-almiscarado viking.
+
+🪪 SEU CARTÃO DE PERFIL
+Escolha um retrato, um título e uma das 28 molduras de avatar: japonesa, de peixes, de fogo, de cristal, de pingentes de gelo, espacial, de quadrinhos e mais. Seu cartão aparece ao lado da sua pontuação no ranking.
+
+❄ CATORZE TRECHOS DE MONTANHA
+Floresta de pinheiros, geleira, descida noturna, cinzas sobre um vulcão, selva congelada, gelo cósmico, cavernas de cristal, neon… cada um com seu clima e sua música.
+
+⭐ E MAIS
+• Peixes dourados, bolhas de neve, arcos de peixes saltitantes, pontes de neve e rampas sobre fendas
+• Combos, passadas por um triz e desvios perfeitos valem pontos extras
+• 39 troféus e três tarefas novas todo dia
+• Um tutorial curto para quem está começando
+• Se adapta a qualquer celular ou tablet, na vertical ou na horizontal
+• Jogue offline, sem precisar de conta
+• Anúncios só se você quiser: assista a um para continuar depois de bater ou para dobrar os peixes da partida. Nunca obrigatórios
+• English, Русский, Română, Español, Português, Deutsch
+
+Um jogo arcade casual para pausas rápidas: a próxima partida está a um toque.
+```
+
+### Deutsch (de-DE) (2941 characters)
+
+```
+Ice Dasher ist ein Pinguin-Spiel und Endless Runner auf Eis, gesteuert mit einem einzigen Tipp. Rutsch auf dem Bauch den Berg hinunter – jeder Tipp schickt dich zur anderen Seite. Schlängle dich zwischen Kiefern, Felsbrocken und Gletscherspalten hindurch, fang Fische und finde heraus, wie weit du kommst. Leicht zu lernen, schwer zu meistern – und offline spielbar.
+
+🐧 STEUERUNG MIT EINEM TIPP
+Du driftest immer zu einer Seite. Tippe irgendwo, um die Richtung zu wechseln. Triff den richtigen Moment, schlüpf durch die Lücken, spring von Schneerampen über Spalten und sammle unterwegs die Fische ein.
+
+🏔 FÜNF SPIELMODI
+• Bekannte Linien – vierzehn handgemachte Strecken mit Ziel und je drei Sternen. Einmal gelernt, bleibt eine Linie gelernt.
+• Freeride – der endlose Berg. Wie weit kommst du? Dein Rekord landet in der Bestenliste.
+• Zeitrennen – zwanzig Sekunden auf der Uhr. Schnapp dir Zeitblasen, um weiterzufahren.
+• Tageslinie – jeden Tag eine neue Strecke, für alle dieselbe. Halte deine Serie am Leben!
+• Lawine – der Schnee ist dir dicht auf den Fersen. Bögen springender Fische halten ihn auf.
+
+🎉 EVENTS MIT PREISEN
+Saisonale Events bringen Neues zu gewinnen: Neujahrsgeschenke auf der Piste, ein Wollmammut, das aus dem Eis befreit werden will, ein Drachenei zum Ausbrüten und das ANIME-Festival mit fünf Avatarrahmen, die lebendig werden.
+
+🐟 FANGEN, SAMMELN, FREISCHALTEN
+Fische sind dein Geld. Gib sie auf dem Fischmarkt für 25 Schneetiere aus – Pinguine, eine Robbe, einen Lemming, einen Moschusochsen, einen Otter, einen Polarhasen, einen Schneeleoparden, eine Schneeeule, ein Walross, einen Narwal, ein Rentier, einen Papageitaucher, einen Orca, einen Husky, einen Eisbären und mehr. Jedes verändert, wie du spielst, und jedes hat seinen eigenen Comic. Verkleide sie mit 18 Skins, vom Piraten-Papageitaucher bis zum Wikinger-Moschusochsen.
+
+🪪 DEINE PROFILKARTE
+Wähle ein Porträt, einen Titel und einen von 28 Avatarrahmen: japanisch, aus Fischen, Feuer, Kristall, Eiszapfen, Weltraum, Comic und mehr. Deine Karte steht neben deinem Punktestand in der Bestenliste.
+
+❄ VIERZEHN BERGABSCHNITTE
+Kiefernwald, Gletscher, Nachtabfahrt, ein Aschefeld über einem Vulkan, ein gefrorener Dschungel, kosmisches Eis, Kristallhöhlen, Neon … jeder mit eigenem Wetter und eigener Musik.
+
+⭐ UND NOCH MEHR
+• Goldfische, Schneeblasen, Bögen springender Fische, Schneebrücken und Rampen über Spalten
+• Combos, knappe Manöver und perfekte Ausweichmanöver bringen Bonuspunkte
+• 39 Trophäen und jeden Tag drei neue Aufgaben
+• Ein kurzes Tutorial für Neulinge
+• Passt auf jedes Handy und Tablet, hochkant oder quer
+• Offline spielbar, kein Konto nötig
+• Werbung nur, wenn du willst: Schau dir eine an, um nach einem Sturz weiterzufahren oder die Fische einer Fahrt zu verdoppeln. Nie erzwungen
+• English, Русский, Română, Español, Português, Deutsch
+
+Ein lockeres Arcade-Spiel für kurze Pausen: Die nächste Fahrt ist immer nur einen Tipp entfernt.
+```
+
 ## Other Play Console answers
 
 The declarations themselves (ads, Advertising ID, target audience, Data
