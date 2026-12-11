@@ -32,6 +32,46 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.12 (11 Dec 2026)
+
+The taps on My profile and the first-play day kept with the account (SYSTEMS 226), the new-version notice asked again when the game comes back to the front (223), links into an event for the stores' event cards (224, not in the notes). The same two lines on both stores.
+
+en:
+```
+• My profile shows every tap you have made, kept with your account
+• The new-version notice now also comes up when you come back to the game, not only when it starts
+```
+
+ro:
+```
+• Profilul meu arată câte atingeri ai făcut în total, păstrate în contul tău
+• Anunțul de versiune nouă apare acum și când revii în joc, nu doar la pornire
+```
+
+ru:
+```
+• В «Моём профиле» видно, сколько всего касаний ты сделал, — они хранятся в твоём аккаунте
+• Сообщение о новой версии теперь появляется и когда ты возвращаешься в игру, а не только при запуске
+```
+
+es (Spain and Mexico):
+```
+• Mi perfil muestra cuántos toques has hecho en total, guardados con tu cuenta
+• El aviso de nueva versión ahora también aparece al volver al juego, no solo al abrirlo
+```
+
+pt-BR:
+```
+• Meu perfil mostra quantos toques você já fez, guardados na sua conta
+• O aviso de nova versão agora também aparece quando você volta ao jogo, não só ao abrir
+```
+
+de:
+```
+• Mein Profil zeigt, wie oft du insgesamt getippt hast – gespeichert mit deinem Konto
+• Der Hinweis auf eine neue Version erscheint jetzt auch, wenn du ins Spiel zurückkehrst, nicht nur beim Start
+```
+
 ## What's New in 1.3.11 (10 Dec 2026)
 
 The ANIME event and its five animated frames, sixteen styled avatar frames for golden fish, an event's leftovers swapped for fish, scree instead of basalt columns, the menus without filter glitches (SYSTEMS 214, 217–222). The same four lines on both stores. Under 500 characters each.
