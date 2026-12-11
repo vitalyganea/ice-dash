@@ -240,3 +240,17 @@ library puts it on the default). AI asset declaration: "Don't label assets".
 Still to make (each at most 28 days): ANIME 10 Jan – 6 Feb, 7 Feb – 6 Mar, 7 – 31 Mar;
 the Thaw 5 – 28 Feb. Texts: `ev-*` in the scratch of 11 Dec are in the table below the
 App Store's In-App Events (`app-store.md`), the same words.
+
+## Store listing refreshed, 11 Dec 2026 (the store audit)
+
+All six languages: the eight phone screenshots replaced by the 1.3.11 set from
+`store/promo.js` (today's counts: 25 creatures, 18 skins, 14 Known Lines, 28 frames; an
+events picture of the ANIME page in place of Time Rush; the profile with the Sakura frame
+that moves), uploaded as `<lang>-dec11-NN-*.png`, and the new full descriptions (the
+"Full descriptions, 11 Dec 2026" block of `listing.md`). The name and the short
+description are unchanged (the name is the owner's to decide). Uploading: the asset
+library's file input attaches what it takes in whatever order the uploads finish, so
+the pictures were removed and attached again from the library in order (select
+01→08, "Attach to listing"); a translation with no screenshots of its own shows the
+default language's. AI asset declaration: "Don't label assets". **12 changes sent for
+review 11 Dec 2026.**
