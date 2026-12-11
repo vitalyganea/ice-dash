@@ -252,3 +252,24 @@ request" (with an unrelated "News Request" notice) until reopened from the
 app list, where 1.3.0 already read Ready for Review: the draft submission had
 been made. **Submitted for review 18 Nov 2026 ~22:20** on the owner's word
 ("fa build si posteaza"): 1 Item Submitted, Waiting for Review.
+
+## Promotional text and In-App Events, 11 Dec 2026
+
+From the store audit (the owner: "fa-le pe fiecare la rand").
+
+- **Promotional text** (170 characters, changed without review): on the live 1.3.10 the New
+  Year gifts and the mammoth to free, 25 creatures, offline; on 1.3.11 (in review) the ANIME
+  Festival, so it shows once 1.3.11 is live. All seven localizations, set through the iris
+  API (PATCH `appStoreVersionLocalizations/<id>` `promotionalText`) and read back.
+- **In-App Events** need an event deep link before they can go to review. The app had none:
+  `icedasher://event/<id>` was added (SYSTEMS 224) and ships in 1.3.12. So the events wait
+  for 1.3.12 to be live. Ready as a draft: **"New Year 2027 gifts"** (event 6845967357):
+  Special Event, high priority, all 175 territories, 12 Dec 2026 00:00 – 7 Jan 2027 23:59
+  (GMT+2), deep link icedasher://event/ny2027, name / short / long text in seven
+  localizations, card (1920x1080) and details-page (1080x1920) pictures from
+  `store/events/` in each. Move its start to the day 1.3.12 is live before "Add for Review".
+  Still to make the same way: the Thaw (thaw2027, Challenge, at most 31 days per event:
+  e.g. 8 Jan – 7 Feb, 8 – 28 Feb) and the ANIME Festival (anime2027, Challenge, to 31 Mar).
+  The pictures put the rider in the upper half: Apple lays the event's words over the lower
+  third. Created through the iris API from the page (appEvents, appEventLocalizations,
+  appEventScreenshots: reserve, PUT, PATCH uploaded) with the files read from a file input.

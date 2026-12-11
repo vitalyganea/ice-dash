@@ -219,3 +219,24 @@ build sent to Play must have all four.
 
 The web version keeps running throughout. It can also be served from an
 own server: the files on `build-android.sh`'s list behind any web server with HTTPS.
+
+## Promotional content (event cards on Google Play), 11 Dec 2026
+
+From the store audit (the owner: "fa-le pe fiecare la rand"). Grow users → Promotional
+content → Create event. An event lasts at most 28 days and must start more than 24 h
+ahead; no deep link is asked for. Texts in six languages (tagline ≤ 80, description ≤ 500;
+"Manage languages" in the language menu, then "Next language"); the primary image is
+1920x1080 with no words on it (`store/events/*-card.jpg`, real runs with the HUD off),
+uploaded through the asset library while the default language is shown (an image added
+while another language is shown stays on that language only; "Attach to event" from the
+library puts it on the default). AI asset declaration: "Don't label assets".
+
+| Event (internal name) | Type | Shown | Status |
+|---|---|---|---|
+| ANIME Festival 2027 | Time-limited, competition/challenge | 13 Dec 2026 – 9 Jan 2027 | submitted 11 Dec 2026 |
+| New Year 2027 gifts | Time-limited, special | 13 Dec 2026 – 7 Jan 2027 | submitted 11 Dec 2026 |
+| The Thaw 2027 mammoth (1) | Time-limited, competition/challenge | 8 Jan – 4 Feb 2027 | submitted 11 Dec 2026 |
+
+Still to make (each at most 28 days): ANIME 10 Jan – 6 Feb, 7 Feb – 6 Mar, 7 – 31 Mar;
+the Thaw 5 – 28 Feb. Texts: `ev-*` in the scratch of 11 Dec are in the table below the
+App Store's In-App Events (`app-store.md`), the same words.
