@@ -18,6 +18,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- links from the store's event cards: icedasher://event/<id> (native.js) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="icedasher" android:host="event" />
+            </intent-filter>
         </activity>
 
         <!-- AdMob and Google Play Games: the ids are in res/values/play-ids.xml -->

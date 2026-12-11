@@ -171,6 +171,23 @@
     };
   }
 
+  /* ---- links into the game (11 Dec 2026) ----
+     The store's event cards (App Store In-App Events, Google Play's
+     promotional content) need a link that opens the app on the event:
+     icedasher://event/<id> (an id from events.js, e.g. anime2027). Heard
+     when the app is opened by one (getLaunchUrl) or brought back by one
+     (appUrlOpen); ui.js opens the event's page once the title is up.
+     Anything else in a link is ignored. */
+  function openLink(u) {
+    var m = /^icedasher:\/\/event\/([a-z0-9]+)\/?$/i.exec(String(u || ''));
+    if (!m) return;
+    if (PLAT.openEvent) PLAT.openEvent(m[1].toLowerCase()); else PLAT.linkEvent = m[1].toLowerCase();
+  }
+  if (P.App && P.App.addListener) {
+    P.App.addListener('appUrlOpen', function (e) { openLink(e && e.url); });
+    if (P.App.getLaunchUrl) P.App.getLaunchUrl().then(function (r) { if (r && r.url) openLink(r.url); }, function () {});
+  }
+
   /* what else wants to hear that the app is in front again (ui.js: the
      newer-version check, 11 Dec 2026). An iPhone keeps a game asleep in
      the background for days, so a start of the app is rare there. */

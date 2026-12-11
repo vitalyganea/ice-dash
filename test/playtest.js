@@ -892,6 +892,16 @@ async function walk(cdp, sid, P) {
     await ev("localStorage.removeItem('icedash-update-seen');1");
     await updStart(updJson, false);
     ok(!(await visible('#sheet-update')), 'Play has no update for this phone yet: nothing is shown');
+    /* a link from a store's event card (11 Dec 2026): icedasher://event/<id>
+       opens that event's page; anything else is ignored */
+    await ev("__fire('appUrlOpen',{url:'icedasher://event/nosuch'});__fire('appUrlOpen',{url:'https://example.com/event/anime2027'});1");
+    await sleep(1500);
+    ok(await visible('#screen-title') && !(await visible('#screen-event')), 'a link to no event, or not the game\'s own: the title stays');
+    await ev("__fire('appUrlOpen',{url:'icedasher://event/anime2027'});1");
+    await sleep(1500);
+    ok(await visible('#screen-event') && await ev("document.getElementById('screen-event').classList.contains('ev-anime')"),
+       'icedasher://event/anime2027 opens the ANIME event\'s page');
+    await clickFor('#btn-back', '#screen-title');
     await ev("sessionStorage.removeItem('appVer');sessionStorage.removeItem('updJson');sessionStorage.removeItem('playHas');localStorage.removeItem('icedash-update-seen');1");
     await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
     await sleep(2000);

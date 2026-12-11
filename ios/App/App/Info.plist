@@ -31,6 +31,17 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.veetalea.icedash</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>icedasher</string>
+			</array>
+		</dict>
+	</array>
 	<key>GADApplicationIdentifier</key>
 	<string>$(ICEDASH_ADMOB_APP_ID)</string>
 	<key>ICEDashLeaderboardFreeride</key>

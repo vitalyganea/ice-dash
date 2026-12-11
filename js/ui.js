@@ -3039,6 +3039,27 @@
       if (!updTimer) updShow();
     }, function () {});
   }
+  /* A link from a store's event card (native.js, icedasher://event/<id>):
+     that event's page, once the title is in front (not over a run or a
+     sheet; a new player gets there after the comic and the tutorial); an
+     event that is not shown any more (over, nothing left to claim) is
+     ignored. */
+  var linkEv = null, linkTimer = 0;
+  function linkShow() {
+    linkTimer = 0;
+    if (!linkEv) return;
+    if (currentScreen !== 'title' || document.querySelector('.sheet:not(.hidden)') || Game.isRunning()) {
+      linkTimer = setTimeout(linkShow, 1000);
+      return;
+    }
+    var id = linkEv; linkEv = null;
+    var shown = typeof eventsShown === 'function' ? eventsShown(save) : [];
+    if (!shown.some(function (E) { return E.id === id; })) return;
+    evOpen = id; show('event');
+  }
+  PLAT.openEvent = function (id) { linkEv = id; if (!linkTimer) linkShow(); };
+  if (PLAT.linkEvent) { PLAT.openEvent(PLAT.linkEvent); PLAT.linkEvent = null; }
+
   if (PLAT.updateCheck) {
     setTimeout(updAsk, 2500);
     if (PLAT.onForeground) PLAT.onForeground(function () {
