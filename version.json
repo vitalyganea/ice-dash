@@ -1,13 +1,49 @@
 {
   "_": "Read by the apps at start (js/native.js PLAT.updateCheck, from 1.3.3). Change a store's version only once that version is live there; min is the oldest version still allowed to play (older ones get the banner with no way to put it away). Notes: the newest version's What's New, one list a language.",
-  "android": { "version": "1.3.8", "min": "" },
-  "ios": { "version": "1.3.8", "min": "" },
+  "android": {
+    "version": "1.3.11",
+    "min": ""
+  },
+  "ios": {
+    "version": "1.3.11",
+    "min": ""
+  },
   "notes": {
-    "en": ["Five new creatures in the Fish Market: the Husky, the Wolverine, the Snow Monkey, the Raven and the Polar Bear, each with its own power and its own comic", "New event, The Thaw, until 28 February: gather little suns in Freeride to melt the ice and free the Woolly Mammoth, who smashes through boulders", "The Thaw and the New Year Event run side by side: gifts and suns on the same hill"],
-    "ro": ["Cinci creaturi noi în Piața de pește: Husky, Glutonul, Maimuța zăpezilor, Corbul și Ursul polar, fiecare cu puterea și benzile lui desenate", "Eveniment nou, Dezghețul, până pe 28 februarie: strânge sori mici în Freeride ca să topești gheața și să eliberezi Mamutul lânos, care sparge bolovanii", "Dezghețul și Evenimentul de Anul Nou merg în același timp: cadouri și sori pe aceeași pârtie"],
-    "ru": ["Пять новых существ на Рыбном рынке: Хаски, Росомаха, Снежная макака, Ворон и Белый медведь — у каждого своя сила и свой комикс", "Новое событие «Оттепель» до 28 февраля: собирай солнышки во «Фрирайде», чтобы растопить лёд и освободить Шерстистого мамонта, который разбивает валуны", "«Оттепель» и Новогоднее событие идут одновременно: подарки и солнышки на одном склоне"],
-    "es": ["Cinco criaturas nuevas en el Mercado de peces: el Husky, el Glotón, el Mono de nieve, el Cuervo y el Oso polar, cada una con su propio poder y su propio cómic", "Nuevo evento, El Deshielo, hasta el 28 de febrero: reúne soles pequeños en Freeride para derretir el hielo y liberar al Mamut lanudo, que rompe las rocas", "El Deshielo y el Evento de Año Nuevo van a la vez: regalos y soles en la misma pista"],
-    "pt": ["Cinco criaturas novas no Mercado de peixes: o Husky, o Carcaju, o Macaco-da-neve, o Corvo e o Urso-polar, cada uma com seu próprio poder e seu próprio quadrinho", "Novo evento, O Degelo, até 28 de fevereiro: junte solzinhos no Freeride para derreter o gelo e libertar o Mamute-lanoso, que quebra as pedras", "O Degelo e o Evento de Ano Novo acontecem juntos: presentes e sóis na mesma pista"],
-    "de": ["Fünf neue Tiere im Fischmarkt: Husky, Vielfraß, Schneeaffe, Rabe und Eisbär, jedes mit eigener Kraft und eigenem Comic", "Neues Event, Tauwetter, bis zum 28. Februar: sammle kleine Sonnen in Freeride, um das Eis zu schmelzen und das Wollhaarmammut zu befreien, das Felsbrocken zertrümmert", "Tauwetter und das Neujahrs-Event laufen gleichzeitig: Geschenke und Sonnen auf derselben Piste"]
+    "en": [
+      "ANIME Festival until 31 March: five feats, each wins an avatar frame that comes alive on your card; paper lanterns in Freeride",
+      "16 new avatar frames for golden fish, each in a style of its own: Japanese, fish, fire, crystal, icicles, space, comic and more",
+      "Once an event's prizes are all won, what you still pick up swaps for fish, 2 a piece",
+      "Heaps of broken stone instead of basalt columns; menu glitches on sharp screens fixed"
+    ],
+    "ro": [
+      "Festivalul ANIME, până pe 31 martie: cinci provocări, fiecare dă o ramă de avatar care prinde viață pe cardul tău; felinare de hârtie în Freeride",
+      "16 rame noi pe pești aurii, fiecare în stilul ei: japoneză, din pești, de foc, de cristal, cu țurțuri, cosmică, de benzi desenate și altele",
+      "După toate premiile unui eveniment, ce mai aduni se schimbă pe pești, câte 2 bucata",
+      "Grămezi de bolovani în loc de coloane de bazalt; meniurile reparate pe ecranele cu rezoluție mare"
+    ],
+    "ru": [
+      "Фестиваль АНИМЕ до 31 марта: пять подвигов, за каждый — рамка аватара, которая оживает на твоей карточке; бумажные фонарики во «Фрирайде»",
+      "16 новых рамок за золотых рыб, у каждой свой стиль: японская, из рыб, огненная, хрустальная, с сосульками, космическая, комикс и другие",
+      "Когда все призы события получены, собранное дальше меняется на рыбу, по 2 за штуку",
+      "Груды битого камня вместо базальтовых столбов; исправлены сбои меню на чётких экранах"
+    ],
+    "es": [
+      "Festival ANIME hasta el 31 de marzo: cinco hazañas, cada una da un marco de avatar que cobra vida en tu tarjeta; farolillos de papel en Freeride",
+      "16 marcos nuevos por peces dorados, cada uno con su estilo: japonés, de peces, de fuego, de cristal, de carámbanos, espacial, de cómic y más",
+      "Ganados todos los premios de un evento, lo que recojas después se cambia por peces, 2 cada uno",
+      "Piedra rota amontonada en vez de columnas de basalto; menús corregidos en pantallas nítidas"
+    ],
+    "pt": [
+      "Festival ANIME até 31 de março: cinco façanhas, cada uma dá uma moldura de avatar que ganha vida no seu cartão; lanternas de papel no Freeride",
+      "16 molduras novas por peixes dourados, cada uma com seu estilo: japonesa, de peixes, de fogo, de cristal, de pingentes de gelo, espacial, de quadrinhos e mais",
+      "Com todos os prêmios de um evento ganhos, o que você ainda coletar vira peixes, 2 cada",
+      "Pilhas de pedra quebrada no lugar das colunas de basalto; menus corrigidos em telas nítidas"
+    ],
+    "de": [
+      "ANIME-Festival bis 31. März: fünf Taten, jede gewinnt einen Avatarrahmen, der auf deiner Karte lebendig wird; Papierlaternen im Freeride",
+      "16 neue Rahmen für goldene Fische, jeder in eigenem Stil: japanisch, aus Fischen, Feuer, Kristall, Eiszapfen, Weltraum, Comic und mehr",
+      "Sind alle Preise eines Events gewonnen, wird alles weiter Gesammelte gegen Fische getauscht, 2 pro Stück",
+      "Haufen aus zerbrochenem Stein statt Basaltsäulen; Menüfehler auf scharfen Bildschirmen behoben"
+    ]
   }
 }
