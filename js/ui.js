@@ -2991,15 +2991,29 @@
   }
 
   /* A newer version in the store (the apps only, native.js; asked for by
-     the owner, 20 Nov 2026). Asked once a start, a moment after it; shown
-     on the title only, never over a run or another sheet, and once a
-     version (Later puts it away until the next one). A version older than
-     the store's "min" gets it every start, with no way to put it away. */
-  var UPD_SEEN = 'icedash-update-seen', updInfo = null, updTries = 0;
+     the owner, 20 Nov 2026). Shown on the title only, never over a run or
+     another sheet; it waits there for the title as long as it takes.
+     Asked a moment after the app starts, and again each time it comes back
+     to the front if the last ask is ten minutes old (11 Dec 2026, the
+     owner: on the iPhone the update's button never came up; an iPhone
+     wakes a game from the background for days without starting it again,
+     and the ask was only made at a start, then gave up after two minutes
+     away from the title). Once shown, the same version waits a day before
+     it is shown again (it was never again); a version older than the
+     store's "min" gets it every time, with no way to put it away. */
+  var UPD_SEEN = 'icedash-update-seen', UPD_AGAIN = 24 * 3600000, UPD_GAP = 10 * 60000;
+  var updInfo = null, updTimer = 0, updAskedAt = 0;
+  function updSeen(v) {               // shown less than a day ago, this version?
+    var s = '';
+    try { s = localStorage.getItem(UPD_SEEN) || ''; } catch (e) {}
+    var bar = s.indexOf('|'), ver = bar < 0 ? s : s.slice(0, bar), at = bar < 0 ? 0 : +s.slice(bar + 1) || 0;
+    return ver === v && Date.now() - at < UPD_AGAIN;
+  }
   function updShow() {
+    updTimer = 0;
     if (!updInfo) return;
     if (currentScreen !== 'title' || document.querySelector('.sheet:not(.hidden)') || Game.isRunning()) {
-      if (++updTries < 60) setTimeout(updShow, 2000);   // wait for the title, for two minutes at most
+      updTimer = setTimeout(updShow, 2000);   // until the title is in front, however long the run
       return;
     }
     var I = updInfo, sh = $('sheet-update');
@@ -3014,18 +3028,22 @@
     });
     ul.parentNode.querySelector('.upd-head').classList.toggle('hidden', !ul.children.length);
     sh.classList.remove('hidden');
-    if (!I.force) { try { localStorage.setItem(UPD_SEEN, I.version); } catch (e) {} }
+    if (!I.force) { try { localStorage.setItem(UPD_SEEN, I.version + '|' + Date.now()); } catch (e) {} }
+  }
+  function updAsk() {
+    updAskedAt = Date.now();
+    PLAT.updateCheck().then(function (I) {
+      if (!I || (!I.force && updSeen(I.version))) return;
+      if (!$('sheet-update').classList.contains('hidden')) return;   // already up
+      updInfo = I;
+      if (!updTimer) updShow();
+    }, function () {});
   }
   if (PLAT.updateCheck) {
-    setTimeout(function () {
-      PLAT.updateCheck().then(function (I) {
-        if (!I) return;
-        var seen = '';
-        try { seen = localStorage.getItem(UPD_SEEN) || ''; } catch (e) {}
-        if (!I.force && seen === I.version) return;
-        updInfo = I; updShow();
-      }, function () {});
-    }, 2500);
+    setTimeout(updAsk, 2500);
+    if (PLAT.onForeground) PLAT.onForeground(function () {
+      if (Date.now() - updAskedAt >= UPD_GAP) setTimeout(updAsk, 1500);
+    });
     $('sheet-update-go').addEventListener('click', function () {
       Sfx.click();
       if (PLAT.updateGo) PLAT.updateGo();

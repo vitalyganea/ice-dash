@@ -171,6 +171,12 @@
     };
   }
 
+  /* what else wants to hear that the app is in front again (ui.js: the
+     newer-version check, 11 Dec 2026). An iPhone keeps a game asleep in
+     the background for days, so a start of the app is rare there. */
+  var backFns = [];
+  PLAT.onForeground = function (f) { backFns.push(f); };
+
   /* ---- back button ---- */
   if (P.App && P.App.addListener) {
     P.App.addListener('backButton', function () {
@@ -196,7 +202,10 @@
       if (away) return;
       if (visible('hud')) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
-    P.App.addListener('resume', function () { hold(false); });
+    P.App.addListener('resume', function () {
+      hold(false);
+      backFns.forEach(function (f) { try { f(); } catch (e) {} });
+    });
   }
 
   /* ---- haptics ---- */

@@ -499,6 +499,28 @@ async function walk(cdp, sid, P) {
     ok(u.shown && /1\.3\.7/.test(u.ver), 'the App Store\'s answer a version behind (a stale copy): version.json\'s newer one wins');
     u = await updIos('1.3.7', j6, '1.3.7');
     ok(!u.shown, 'the newest already on the phone: nothing is shown');
+    /* 11 Dec 2026, the owner: on the iPhone the update's button never came
+       up. An iPhone wakes the game from the background for days without
+       starting it again; the ask was made only at a start. */
+    await ev("localStorage.setItem('icedash-update-seen','1.3.7|'+(Date.now()-25*3600000));1");
+    u = await updIos('1.3.6', j7, '1.3.7', true);
+    ok(u.shown && /1\.3\.7/.test(u.ver), 'shown a day ago and put away: the same version comes up again the next day');
+    var j9 = { android: { version: '1.3.9', min: '' }, ios: { version: '1.3.9', min: '' }, notes: { en: ['Nine'] } };
+    u = await updIos('1.3.9', j9, '1.3.9');
+    ok(!u.shown, 'at the start the store has nothing newer');
+    await ev("sessionStorage.setItem('storeVer','1.3.10');window.__D0=Date.now;Date.now=function(){return __D0()+11*60000;};__fire('resume');1");
+    await sleep(3000);
+    u = await ev("({shown:!document.getElementById('sheet-update').classList.contains('hidden'),ver:document.getElementById('sheet-update-ver').textContent,asks:__upd.asks})");
+    ok(u.shown && /1\.3\.10/.test(u.ver) && u.asks === 2, 'the App Store gets 1.3.10 while the game sleeps: coming back to the front asks again, and the button is up (' + JSON.stringify(u) + ')');
+    var btn = await ev("(function(){var b=document.getElementById('sheet-update-go').getBoundingClientRect();return b.width>40&&b.height>40&&b.top>=0&&b.bottom<=innerHeight;})()");
+    ok(btn, 'the Update button is on screen, whole');
+    await click('#sheet-update .upd-later');
+    await sleep(300);
+    await ev("__fire('resume');1");
+    await sleep(2500);
+    u = await ev("({shown:!document.getElementById('sheet-update').classList.contains('hidden'),asks:__upd.asks})");
+    ok(!u.shown && u.asks === 2, 'back again a moment later: not asked again within ten minutes (' + JSON.stringify(u) + ')');
+    await ev("Date.now=__D0;1");
     await ev("['appVer','updJson','storeVer'].forEach(function(k){sessionStorage.removeItem(k);});localStorage.removeItem('icedash-update-seen');1");
     await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
     await sleep(2000);
