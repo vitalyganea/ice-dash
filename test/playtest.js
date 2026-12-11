@@ -821,7 +821,7 @@ async function walk(cdp, sid, P) {
        from the cloud before anything is shown, and the graphics stay this
        phone's own. */
     var fromCloud = JSON.stringify({ best: 31000, runs: 120, fish: 7777, gold: 9, owned: ['snowcap', 'mitten'],
-      equipped: 'mitten', lang: 'en', tutDone: true, totFish: 5000, gfx: { fx: 0, res: 0 }, comicSeen: { snowcap: true } });
+      equipped: 'mitten', lang: 'en', tutDone: true, totFish: 5000, totTaps: 4321, since: Date.UTC(2026, 9, 30), gfx: { fx: 0, res: 0 }, comicSeen: { snowcap: true } });
     await ev("sessionStorage.setItem('fresh','1');sessionStorage.setItem('cloud'," + JSON.stringify(fromCloud) +
       ");localStorage.removeItem('icedash-save-v1');Game.stop&&Game.stop();1");
     await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
@@ -831,6 +831,8 @@ async function walk(cdp, sid, P) {
        'installed again: the fish, the creatures and the best come back from the cloud (' + back.runs + ' runs, ' + back.fish + ' fish)');
     ok(await visible('#screen-title') && !(await visible('#screen-comic')) && !(await visible('#hud')),
        'and the title is shown, not the comic and the tutorial of a new player');
+    ok(back.since === Date.UTC(2026, 9, 30) && back.totTaps === 4321,
+       'and with them the day he first played and every tap he has made (11 Dec 2026: kept with his account; ' + back.since + ', ' + back.totTaps + ' taps)');
     ok(back.gfx.fx === 2 && back.gfx.res === 2 && await ev("(function(){var q=Game.qualityNow();return q.res+','+q.fx;})()") === '2,2',
        'the graphics stay this phone\'s own, Low and Low');
     await ev("sessionStorage.removeItem('cloud');sessionStorage.removeItem('fresh');1");

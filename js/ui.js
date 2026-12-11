@@ -44,7 +44,8 @@
              /* Trophy progress is kept as running totals rather than being
                 worked out from history, so a goal can show how far along you
                 are at any moment and not only when it ticks over. */
-             ach: [], claimed: [], totFish: 0, totGold: 0, totGates: 0, totJumps: 0,
+             ach: [], claimed: [], totFish: 0, totGold: 0, totGates: 0, totJumps: 0, totTaps: 0,
+             since: 0,      // when he first played (ms), for a years-played badge to come
              totSaves: 0, bestDist: 0, bestRunFish: 0,
              /* spare lives bought at the market, and unopened finds */
              lives: 0, finds: 0, totRevives: 0,
@@ -99,6 +100,8 @@
   var save = defaults();
   var canSave = false;
 
+  /* the earliest believable first-play time: before the game was out */
+  var SINCE_MIN = Date.UTC(2026, 8, 1);
   function adopt(raw) {
     if (!raw) return;
     try {
@@ -126,7 +129,7 @@
       save.equipped = (SKIN_BY_ID[o.equipped] && save.owned.indexOf(o.equipped) >= 0)
                     ? o.equipped : 'snowcap';
       if (o.lang) save.lang = o.lang;                // unknown ids fall back inside setLang
-      ['totFish','totGold','totGates','totJumps','totSaves','bestDist','bestRunFish',
+      ['totFish','totGold','totGates','totJumps','totTaps','totSaves','bestDist','bestRunFish',
        'totRevives','totFinds','totRushes','totSmashed','totForks','bestRush','totClocks','bestAv','totAvRings',
        'dailyStreak','dailyBest','dailyDays',
        'bestDry','bestClean','bestNoSnow','bestRunGold','bestCombo','totSpans']
@@ -165,6 +168,11 @@
       save.finds = Math.max(0, Math.min(99, parseInt(o.finds, 10) || 0));
       /* a time ahead of the clock (the clock put back) counts from now */
       save.gift = Math.min(Date.now(), Math.max(0, parseInt(o.gift, 10) || 0));
+      /* when he first played (the owner, 11 Dec 2026: "sa salvam cand a intrat
+         prima data jucatorul in joaca ca sa facem badge cati ani are jucati");
+         only a moment between the game's first days and now is believed */
+      var since = parseInt(o.since, 10) || 0;
+      save.since = since >= SINCE_MIN && since <= Date.now() ? since : 0;
       save.adDbl = (o.adDbl && typeof o.adDbl.key === 'string')
                  ? { key: o.adDbl.key, n: Math.max(0, Math.min(AD_DOUBLES, parseInt(o.adDbl.n, 10) || 0)) }
                  : { key: '', n: 0 };
@@ -277,10 +285,17 @@
     cloudKnown = true;
     var o = null;
     try { o = r.data ? JSON.parse(r.data) : null; } catch (e) {}
-    if (!o || typeof o !== 'object' || cloudProgress(o) <= cloudProgress(save)) return false;
-    var gfx = save.gfx;
+    /* whichever save wins, the earlier first day is kept: two phones of one
+       player started apart */
+    var oSince = o && parseInt(o.since, 10) || 0;
+    if (!o || typeof o !== 'object' || cloudProgress(o) <= cloudProgress(save)) {
+      if (oSince >= SINCE_MIN && oSince <= Date.now() && (!save.since || oSince < save.since)) save.since = oSince;
+      return false;
+    }
+    var gfx = save.gfx, since0 = save.since;
     adopt(r.data);
     save.gfx = gfx;
+    if (since0 && (!save.since || since0 < save.since)) save.since = since0;
     return true;
   }
   function pushCloud(data) {
@@ -589,9 +604,11 @@
     store();
   }
   function finishTutorial(res) {
-    /* The fish he picked up on the way are his. Nothing else is counted:
-       a lesson is not a run, so no best, no trophies, no stars. */
+    /* The fish he picked up on the way are his, and his taps (My profile,
+       11 Dec 2026). Nothing else is counted: a lesson is not a run, so no
+       best, no trophies, no stars. */
     save.fish += res.coins || 0;
+    save.totTaps += res.taps || 0;
     save.gold += res.gold || 0;
     endTutorial();
     var bits = [];
@@ -1165,6 +1182,10 @@
     save.totGold  += res.gold  || 0;
     save.totGates += res.gates || 0;
     save.totJumps += res.jumps || 0;
+    /* every tap that turned him, in every run (the owner, 11 Dec 2026: "numarul
+       de tap-uri total ... sa fie legata de cont"): in the save, so it goes
+       with the save to the player's Play Games or iCloud account */
+    save.totTaps += res.taps || 0;
     save.totSaves += res.saved || 0;
     save.bestDist    = Math.max(save.bestDist, res.dist || 0);
     save.bestRunFish = Math.max(save.bestRunFish, res.fish || 0);
@@ -2202,6 +2223,8 @@
     stat(t('prof.best'), num(o.best || 0));
     stat(t('prof.trophies'), o.hero && typeof ACHIEVEMENTS !== 'undefined' ? (p.trophies || 0) + '/' + ACHIEVEMENTS.length : String(p.trophies || 0));
     if (o.hero && o.mine) stat(t('prof.creatures'), save.owned.length + '/' + SKINS.length);
+    if (o.hero && o.mine) stat(t('prof.taps'), shortNum(save.totTaps || 0));
+    st.classList.toggle('four', st.children.length === 4);
     mid.appendChild(st);
     el.appendChild(mid);
     return el;
@@ -2621,6 +2644,17 @@
   /* thousands apart by a narrow space that does not break: with a thin space
      "4 200" could end one line and start the next */
   function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); }
+  /* short: 100, 1.2k, 15k, 1.2m (the owner, 11 Dec 2026, for the taps on
+     My profile: "100 atingeri, 1k atingeri, 10k, 1m"); a decimal under ten,
+     cut and not rounded (999 is never shown as 1k), the comma where the
+     language writes one */
+  function shortNum(n) {
+    n = Math.max(0, Math.floor(n || 0));
+    if (n < 1000) return String(n);
+    var big = n < 1e6 ? [n / 1e3, 'k'] : [n / 1e6, 'm'], v = big[0];
+    var s = v < 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : String(Math.floor(v));
+    return (getLang() === 'en' ? s : s.replace('.', ',')) + big[1];
+  }
 
   var sheetSkin = null;
   function openSheet(id) {
@@ -4315,6 +4349,9 @@
   requestAnimationFrame(function () {
     loadSave().then(function () {
       canSave = true;
+      /* a new player's first day is today; one from before 1.3.12 had none
+         kept and counts from the day of the update */
+      if (!save.since) { save.since = Date.now(); store(); }
       settle(true);
       if (cloudKnown) store();      // the cloud's save kept here, or this one given to it
       /* Someone who has never ridden at all goes straight into the

@@ -218,6 +218,8 @@ async function play(cdp, C) {
   ok(!overTut, '  nothing came up over the tutorial (' + (overTut || 'none') + ')');
   var sv = await ev("JSON.parse(localStorage.getItem('icedash-save-v1')||'{}')");
   ok(sv.tutDone === true, '  the save knows it is done');
+  ok(sv.since > Date.now() - 900000 && sv.since <= Date.now(), '  and keeps the moment he first played (' + new Date(sv.since).toISOString() + ')');
+  ok(sv.totTaps >= asked - 1, '  and counts the taps that turned him (' + sv.totTaps + ')');
   ok((sv.lives || 0) === (lives0 || 0), '  and no life was spent on it (' + lives0 + ' -> ' + sv.lives + ')');
   var ready = await ev("document.getElementById('screen-tutdone').innerText");
   ok(!rawKey.test(ready) && ready.length > 10, '  the "you are ready" card is in words');

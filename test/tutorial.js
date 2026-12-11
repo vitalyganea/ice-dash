@@ -197,5 +197,25 @@ ok(oops > 0, 'having actually crashed — so the put-back was exercised');
 ok(r2.lives === 0 && r2.revives === 0, 'and no life was spent doing it (lives ' + r2.lives + ', revives ' + r2.revives + ')');
 ok(r2.over && !r2.over.canRevive, 'the end card never offers a revive for a lesson');
 
+/* ---- G. the taps are counted (My profile, 11 Dec 2026) -------- */
+console.log('\nG. every tap that turns him is counted, the one that lets the hill go is not');
+(function () {
+  H.setSeed(21);
+  G.start(0, { lesson: function () {} }, 'snowcap', 'tutorial', 0);
+  G.tap();
+  ok(G.debug().taps === 0, 'the tutorial\'s first tap only lets the hill go: not counted (' + G.debug().taps + ')');
+  for (var i = 0; i < 3; i++) { H.frames(30); G.tap(); }
+  ok(G.debug().taps === 3, 'three turns, three taps (' + G.debug().taps + ')');
+  G.stop();
+  var over = null;
+  H.setSeed(22);
+  G.start(0, { over: function (r) { over = r; } }, 'snowcap', 'firstlight', 0);
+  for (i = 0; i < 5; i++) { G.tap(); H.frames(20); }
+  var W = G.debug(); W.state = 'finish'; W.endT = 0;
+  for (i = 0; i < 400 && !over; i++) H.frames(1);
+  ok(over && over.taps === 5, 'and the run\'s result carries them to be saved (' + (over && over.taps) + ')');
+  G.stop();
+})();
+
 console.log('\n' + (fail ? fail + ' FAILURE(S)' : 'tutorial checks passed'));
 process.exit(fail ? 1 : 0);

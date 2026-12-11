@@ -294,7 +294,7 @@ var Game = (function () {
       px: 0, vx: 0, dir: 1, tilt: 0,
       objects: [], rows: [], flakes: [], puffs: [], spray: [], squash: 0, impact: 0, streaks: [],
       lastGap: 0, nextRowD: 320, lastStep: ROW_GAP0,
-      airTo: -1, airSpan: AIR_DIST, clearUntil: 520, crevs: 0, jumps: 0, spans: 0, soarNext: SOAR_EVERY, soarT: 0, soars: 0,
+      airTo: -1, airSpan: AIR_DIST, clearUntil: 520, crevs: 0, jumps: 0, spans: 0, soarNext: SOAR_EVERY, soarT: 0, soars: 0, taps: 0,
       roofTo: -1e9, forkTo: -1e9, forceGap: null, forceGapW: 0, forks: 0,
       course: null, finishD: -1, fishTotal: 0, tunnelTo: -1e9,
       biome: 0, biomeT: 0, shake: 0,
@@ -1258,6 +1258,7 @@ var Game = (function () {
        or the very first lesson would be answered before it was asked. */
     if (W.hold) { W.hold = false; lesson({ key: null }); return; }
     W.dir = -W.dir;
+    W.taps++;                                        // every turn he is given (My profile's count, 11 Dec 2026)
     W.tapFlash = 8;
     W.tapPrev = W.lastTapT; W.lastTapT = W.t; W.tapX = W.px; W.tapD = W.dist; W.tapDir = W.dir;
     Sfx.turn();
@@ -2051,7 +2052,7 @@ var Game = (function () {
   function runResult() {
     return { score: Math.floor(W.score), dist: Math.floor(W.dist / 8), secs: Math.round(W.t / 6) / 10,   // the run's length (1.3.5: the shared board checks it)
                      fish: W.fish, gold: W.gold, gates: W.gates, saved: W.saved, gifts: W.gifts, suns: W.suns, lanterns: W.lanterns, kois: W.kois,
-                     coins: W.coins, jumps: W.jumps, spans: W.spans || 0, geysers: W.geyserThrows || 0, glides: W.glides || 0, boulders: W.tramples || 0,
+                     coins: W.coins, jumps: W.jumps, taps: W.taps || 0, spans: W.spans || 0, geysers: W.geyserThrows || 0, glides: W.glides || 0, boulders: W.tramples || 0,
                      finished: W.state === 'finish',
                      mode: W.mode, clocks: W.clocks, perfects: W.perfects, perfChain: W.perfChainBest, caught: W.state === 'caught', closes: W.closes, comboBest: W.comboBest,
                      course: W.course ? W.course.id : null,
