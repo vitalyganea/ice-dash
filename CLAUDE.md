@@ -76,6 +76,7 @@ node test/ladder.js         # slow; run when skins/prices change
 node test/playtest.js       # real Chrome, both platforms
 node test/fpsall.js         # real Chrome, CPU 4x slower: every creature and skin's frame rate against Snowcap (~7 min)
 node test/playable.js       # real Chrome: the Google Ads playable, built and played (about 2 min)
+node test/newplayer.js      # real Chrome: a fresh install's comic, tutorial and first line, 10 phones/languages/players (~10 min)
 node test/textfit.js        # real Chrome: every word fits and reads, 6 languages x 4 widths
                             # (slow; after menu/CSS/translation/HUD-text changes — skill visual-qa)
 ```
