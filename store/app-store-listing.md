@@ -32,6 +32,52 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.13 (12 Dec 2026)
+
+The run bends in Freeride (SYSTEMS 228), the snowball in the air coming toward the eye (229), the board fetched afresh every time it is opened and the taps on another player's card (227; the card's taps need the board server's update). The same three lines on both stores, in the game's own words (Рекорды, Clasament, Clasificación, Ranking, Bestenliste; Касания, Atingeri, Toques, Tipps).
+
+en:
+```
+• In Freeride the run now bends now and then, left or right, 15 to 60 degrees, like a drift course
+• A snowball flying over a crevasse rises toward you
+• The leaderboard is always up to date when you open it, and a player's card shows their taps too
+```
+
+ro:
+```
+• În Freeride pârtia cotește din când în când, la stânga sau la dreapta, între 15 și 60 de grade, ca un traseu de drift
+• Bulgărele de zăpadă care zboară peste o crăpătură se ridică spre tine
+• Clasamentul e mereu la zi când îl deschizi, iar cardul unui jucător arată și atingerile lui
+```
+
+ru:
+```
+• Во «Фрирайде» трасса теперь время от времени поворачивает влево или вправо, на 15–60 градусов, как трасса для дрифта
+• Снежный ком, летящий над трещиной, поднимается к тебе
+• «Рекорды» всегда свежие, когда их открываешь, а на карточке игрока видны и его касания
+```
+
+es (Spain and Mexico):
+```
+• En Freeride la pista ahora gira de vez en cuando, a izquierda o derecha, de 15 a 60 grados, como un circuito de drift
+• La bola de nieve que vuela sobre una grieta se eleva hacia ti
+• La clasificación está siempre al día al abrirla, y la tarjeta de un jugador muestra también sus toques
+```
+
+pt-BR:
+```
+• No Freeride a pista agora faz curvas de vez em quando, para a esquerda ou para a direita, de 15 a 60 graus, como uma pista de drift
+• A bola de neve que voa sobre uma fenda sobe na sua direção
+• O ranking está sempre atualizado quando você abre, e o cartão de um jogador mostra também os toques dele
+```
+
+de:
+```
+• In Freeride biegt die Piste jetzt ab und zu ab, nach links oder rechts, 15 bis 60 Grad, wie eine Driftstrecke
+• Ein Schneeball, der über eine Gletscherspalte fliegt, steigt dir entgegen
+• Die Bestenliste ist beim Öffnen immer aktuell, und die Karte eines Spielers zeigt auch seine Tipps
+```
+
 ## What's New in 1.3.12 (11 Dec 2026)
 
 The taps on My profile and the first-play day kept with the account (SYSTEMS 226), the new-version notice asked again when the game comes back to the front (223), links into an event for the stores' event cards (224, not in the notes). The same two lines on both stores.
