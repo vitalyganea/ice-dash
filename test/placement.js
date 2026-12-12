@@ -69,7 +69,9 @@ function ride(seed, frames, course) {
       if (seen.has(o) || o.d > into) continue;
       seen.add(o);
       var snap = {}; for (var key in o) if (typeof o[key] !== 'object') snap[key] = o[key];
-      all.push({ seed: seed, o: snap, chute: G._chuteAt(o.d), at: W.dist, lava: (BIOMES[W.biome % BIOMES.length].lava || 0) > 0 });
+      /* k: on a bend (12 Dec 2026) the run is wider across the screen by
+         sqrt(1 + slant^2), as wide as ever square to its own way */
+      all.push({ seed: seed, o: snap, chute: G._chuteAt(o.d), k: G._runK(o.d), at: W.dist, lava: (BIOMES[W.biome % BIOMES.length].lava || 0) > 0 });
     }
   }
   G.stop();
@@ -101,17 +103,18 @@ Object.keys(bySeed).forEach(function (s) {
     });
     if (deco) {
       /* past the banks: the lava runs 18 to 68 out from the bank */
-      var side = o.x > e.chute ? 1 : -1, out = Math.abs(o.x - e.chute) - CHUTE - wob(o.d, side);
+      var side = o.x > e.chute ? 1 : -1, out = Math.abs(o.x - e.chute) - (CHUTE + wob(o.d, side)) * e.k;
       if (e.lava && out - rr < 70 && out + rr > 16) bad.lava.push(e);
       return;
     }
     var rel = o.x - e.chute, sd2 = rel > 0 ? 1 : -1;
-    var edge = CHUTE + wob(o.d, sd2);
+    var edge = (CHUTE + wob(o.d, sd2)) * e.k;
     var HW0 = o.w / 2 + 24 * 0.95, hl = o.hl || HW0, hr = o.hr || HW0;   // the arc's holes, where they were drawn
     if (o.t === 'rock' || o.t === 'tree') { if (Math.abs(rel) > edge - 2) bad.offRun.push(e); }   // a boulder may lean on the bank, not stand on it
     else if (o.t === 'gate') {
-      if (Math.abs(rel - hl) + 8 > CHUTE + wob(o.d, rel - hl < 0 ? -1 : 1) ||
-          Math.abs(rel + hr) + 8 > CHUTE + wob(o.d, rel + hr < 0 ? -1 : 1)) bad.offRun.push(e);
+      var gk = o.kw || 1;      // a gate turned with a bend reaches across the screen 1/k as far
+      if (Math.abs(rel - hl / gk) + 8 > (CHUTE + wob(o.d, rel - hl < 0 ? -1 : 1)) * e.k ||
+          Math.abs(rel + hr / gk) + 8 > (CHUTE + wob(o.d, rel + hr < 0 ? -1 : 1)) * e.k) bad.offRun.push(e);
     }
     else if (Math.abs(rel) + rr > edge) bad.offRun.push(e);
     /* a fish or a find where reaching it means wading: the deep snow slows

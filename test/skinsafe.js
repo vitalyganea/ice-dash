@@ -93,7 +93,12 @@ SKINS.forEach(function (sk) {
       W = G.debug(); if (!W || W.state !== 'run') break;
       for (var i = 0; i < W.rows.length; i++) {
         var r = W.rows[i];
-        if (!byD[r.d]) { byD[r.d] = { d: r.d, gap: r.gap, reach: r.reach, crossed: false };
+        /* on a bend (r.at, 12 Dec 2026) the run moves under him between
+           rows, less what it carries him: where the opening really is,
+           and the carry there, are kept as it is laid */
+        if (!byD[r.d]) { var pr = W.rows[i - 1];
+                         byD[r.d] = { d: r.d, gap: r.gap, reach: r.reach, crossed: false, bend: r.at !== undefined && !!pr,
+                                      wx: G._chuteAt(r.d) + r.gap, cy: pr ? G._carryBy(pr.d, r.d, pr.gap, r.gap) : 0 };
                          rows.push(byD[r.d]); }
         var rec = byD[r.d];
         if (!rec.crossed && W.dist >= r.d) {
@@ -108,7 +113,7 @@ SKINS.forEach(function (sk) {
     for (var j = 1; j < rows.length; j++) {
       var a = rows[j - 1], b = rows[j];
       if (!a.crossed || !b.crossed) continue;
-      var need = Math.abs(b.gap - a.gap);
+      var need = b.bend ? Math.abs(b.wx - a.wx - b.cy) : Math.abs(b.gap - a.gap);
       var can = achievable(b.d - a.d, Math.max(a.speed, b.speed), Math.min(a.grip, b.grip));
       pairs++;
       if (need > can) bad++;

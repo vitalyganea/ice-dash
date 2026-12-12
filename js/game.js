@@ -53,6 +53,43 @@ var Game = (function () {
 
   var ROW_GAP0 = 230, ROW_GAP1 = 165;   // rows close up as the run goes on
 
+  /* ---- the bends (the owner, 12 Dec 2026) ----
+     Now and then in Freeride the run itself turns, left or right, like a
+     drift course: it eases into the turn, runs on at its angle for a
+     moment and eases straight again, slowly enough to follow ("sa nu fie
+     brusc sa fie lent ca persoana sa reuseasca sa faca miscarile"), the
+     camera upright as always ("fara rotatie a camerei"). Each one is
+     random, 15 to 60 degrees ("random, cu grade diferite"), and now and
+     then a double, one way and straight on into the other. Past 90 degrees
+     an upright camera would have the run going back down the screen, so
+     60 is the most (the owner chose it, 12 Dec 2026).
+     He slides sideways at 0.82 of his pace, 39 degrees at most, so on a
+     steep one the run carries him part of its way: whatever the angle he
+     has to make no more than BEND_OWN of it himself, and on the steepest
+     part (past BEND_STEEP) there are only fish, the camera drawing back a
+     little so more of the turn shows. Rows go on through the rest of a
+     bend, wider and further apart, each opening laid where he can reach
+     with the run moving under him; no crevasse, fork or tunnel on a bend.
+     Every point of the run is chuteAt(d), so the banks, the ice and all
+     that is laid on it follow. One every 40 to 120 seconds of riding, the
+     first as well (the owner: "mai rare, de exemplu odata in 40-120
+     secunde").
+     Seen square: on a bend the run is as wide as ever across its own way,
+     so wider across the screen (runK); a row stands square across it, and
+     what lies on it, the fish, the gates and the lines in the ice, turns
+     with it, as they would on a straight run seen from above it (the
+     owner: "sa aiba o perspectiva calculata corect"). */
+  var BEND_SEC0 = 40, BEND_SEC1 = 120;
+  var BEND_FR = 500;           // frames a bend lasts at the hill's pace there (8.3 s: 2.7 s in, 2.8 s at the full, 2.7 s out)
+  var BEND_EASE = 0.33;        // the share of it spent turning in, and again turning straight
+  var BEND_A0 = 15, BEND_A1 = 60;   // its angle at the full, degrees
+  var BEND_OWN = 0.45;         // the most slant (sideways per unit down) he makes himself; the run carries the rest
+                               // (less where he turns slowly: on glare ice at full pace, ownCap)
+  var BEND_STEEP = 0.6;        // past this slant (31 degrees) only fish,
+  var BEND_STEEP1 = 0.9;       // rising to 42 degrees by full difficulty
+  var BEND_DOUBLE = 0.3;       // how often a bend runs straight on into one the other way
+  var BEND_WIDE = 1.3, BEND_SPACE = 1.25;   // a bend's openings wider, its rows further apart
+
   /* A crevasse splits the whole run, and the only way over is the ramp of
      packed snow sitting in that row's opening. Because the ramp IS the
      opening, the reachability proof needs no special case: steer to the gap
@@ -172,7 +209,7 @@ var Game = (function () {
   /* The chute snakes down the mountain. One function decides where its
      centre is at any distance, and everything else is placed relative to it. */
   function chuteAt(d) {
-    return Math.sin(d * 0.0016) * 96 + Math.sin(d * 0.00061 + 1.7) * 62;
+    return Math.sin(d * 0.0016) * 96 + Math.sin(d * 0.00061 + 1.7) * 62 + (W && W.bends ? bendX(d) : 0);
   }
   /* chuteHere(), which every point of every edge asks for, a few
      hundred times a frame: worked out once for each distance */
@@ -303,6 +340,7 @@ var Game = (function () {
       lastTapT: -999, tapPrev: -999, tapX: 0, tapD: -1e9, tapDir: 0, perfects: 0, perfT: 0, perfX: 0, perfD: 0,
       perfChain: 0, perfChainBest: 0, lastPerfT: -1e9,
       combo: 0, comboBest: 0, closes: 0, closeT: 0, closeX: 0,
+      bends: [], bendNext: -1, bendWait: false, bendsOn: false, bendBase: 0, bendBaseC: 0, bendTo: -1e9, bendN: 0,
       lives: 0, revives: 0, finds: 0, gifts: 0, giftsOn: false, nextGiftD: 0, suns: 0, sunsOn: false, nextSunD: 0, lanterns: 0, lanternsOn: false, nextLanternD: 0, kois: 0, koiOn: false
     };
     if (W && W.objects) W.objects.forEach(freeAll);      // the last run's, or the title's
@@ -334,6 +372,7 @@ var Game = (function () {
     w.lanternsOn = !!pendingLanterns && !w.course && w.mode === 'free';   // ANIME's paper lanterns, the same way
     /* the dragon's event (1.3.4): the Sakura Garden second, and koi in it */
     w.koiOn = pendingKoi && w.mode === 'free' && !!w.course && !!w.course.koi;   // the Sakura line only
+    w.bendsOn = !w.course && w.mode === 'free';          // the bends: the open hill in Freeride
     w.nextGiftD = GIFT_FROM;
     w.nextSunD = GIFT_FROM + GIFT_EVERY * 0.5;          // half a gap after, so with both on they take turns
     w.nextLanternD = GIFT_FROM + GIFT_EVERY * 0.25;     // and the lanterns between
@@ -468,7 +507,7 @@ var Game = (function () {
      smaller — it never draws a random number, so a seed is still the same
      hill for every creature. test/placement.js holds it to this. */
   var PICKUPS = { fish: 1, gold: 1, find: 1, bubble: 1, clock: 1, rush: 1, chill: 1, twin: 1, call: 1, gift: 1 };
-  function bankEdge(d, side) { return CHUTE + Math.sin(d * 0.011 + side * 2.1) * 9 + Math.sin(d * 0.03) * 4; }
+  function bankEdge(d, side) { return runK(d) * (CHUTE + Math.sin(d * 0.011 + side * 2.1) * 9 + Math.sin(d * 0.03) * 4); }
   /* Where his middle stops against a bank. The bank is drawn winding (bankX,
      the same wobble as bankEdge), but the wall used to stand straight at
      CHUTE - PR: where the bank bowed out he bounced off clear ice, and a
@@ -478,7 +517,7 @@ var Game = (function () {
      of the road"). Now the wall follows the bank as drawn, his body (the
      radius he is hit with) touching it; never nearer the middle than it
      stood, so no opening laid against the old wall gets narrower. */
-  function wallAt(d, side) { return Math.max(CHUTE - PR, bankEdge(d, side) - PR * 0.78); }
+  function wallAt(d, side) { var k = runK(d); return Math.max((CHUTE - PR) * k, bankEdge(d, side) - PR * 0.78 * k); }
   function laidReach(o) {                          // how far a thing reaches on the ice, as drawn
     if (o.t === 'drift') return o.r * 0.9;
     if (o.t === 'rock' || o.t === 'tree') return o.r * 0.9;
@@ -761,28 +800,73 @@ var Game = (function () {
   }
 
   function spawnRow() {
+    var n0 = W.objects.length;
+    W.layAt = null;
     spawnRowRaw();
+    if (W.layAt !== null) { bendLay(n0, W.layAt, W.layGap); W.layAt = null; }
     tidyLaid();
   }
   function spawnRowRaw() {
     var d = W.nextRowD;
     if (W.course) return spawnCourseRow(d);
+    /* The first: 40 s in without a throw of the dice, then the rest of its
+       wait thrown only once there, so the hill a seed lays for the first
+       40 s is what it was before there were bends at all. */
+    if (W.bendsOn && W.bendNext < 0) { W.bendNext = d + bendGap(d, BEND_SEC0); W.bendWait = true; }
+    if (W.bendsOn && W.bendWait && d >= W.bendNext) { W.bendWait = false; W.bendNext += bendGap(W.bendNext, rnd(0, BEND_SEC1 - BEND_SEC0)); }
+    if (W.bendsOn && d >= W.bendNext && d > W.clearUntil && d > (W.roofTo || -1e9) && d > W.tunnelTo + 200 && d > W.forkTo - 3100)
+      startBend(d);
     var hard = hardAt(d), at = d - SPAWN_LEAD;
     var gapW = lerp(215, 84, hard);
     var prevStep = W.lastStep;
     var reach = reachOver(prevStep, hard, d);
 
     var step = lerp(ROW_GAP0, ROW_GAP1, hard);
+    var onBend = d < W.bendTo + 120;                  // a bend under this row: wider, further apart
+    /* (the more so the easier the hill: by full difficulty a bend asks as
+       much as the straight, or the hill would stop catching anyone) */
+    if (onBend) { gapW = Math.min(gapW * lerp(BEND_WIDE, 1, hard), 2 * CHUTE - 48); step *= lerp(BEND_SPACE, 1, hard); }
     /* Past full difficulty the hill used to stop getting harder at all, and
        a good player could ride on for many minutes. The rows keep doubling
        up a little more often over the next stretch instead. Same single
        draw as before, so the dice are not disturbed — only the odds. */
     var past = clamp((at - HARD_OVER) / HARD_OVER, 0, 1);
-    if (Math.random() < lerp(0, 0.3, hard) + 0.14 * past) step *= 0.62;    // rows doubling up
+    if (Math.random() < lerp(0, 0.3, hard) + 0.14 * past && !onBend) step *= 0.62;    // rows doubling up (never on a bend)
     W.lastStep = step;
     W.nextRowD += step;
+    /* on a bend the run moves under him between rows: where he can be
+       against it is shifted back by as much as it moved, its own winding
+       with it (off a bend that winding is slight enough for the reach's
+       margin to carry) */
     var lo = Math.max(-CHUTE + gapW / 2, W.lastGap - reach);
     var hi = Math.min(CHUTE - gapW / 2, W.lastGap + reach);
+    if (onBend) {
+      /* On a bend the run moves under him between rows, less what it
+         carries him, and is wider across the screen. Every place across
+         is tried against what he can reach from the last opening (the
+         row's own record: where it really is), and the opening is laid
+         within those he can. */
+      var lr = W.rows.length ? W.rows[W.rows.length - 1] : { d: d - prevStep, gap: W.lastGap };
+      var X1 = chuteAt(lr.d) + lr.gap, D1 = lr.d, glo = -CHUTE + gapW / 2, ghi = CHUTE - gapW / 2;
+      var fLo = null, fHi = null, best = 0, bestMiss = 1e9;
+      var tryAt = function (gc) {
+        var op = bendOpen(gc, d), dd2 = op.d - D1;
+        var own = op.x - X1 - carryBy(D1, op.d, lr.gap, op.x - chuteAt(op.d));
+        var miss = Math.max(0, Math.abs(own) - reachOver(dd2, hard, d)) + Math.max(0, prevStep * 0.5 - dd2) * 4;
+        if (miss <= 0) { if (fLo === null || gc < fLo) fLo = gc; if (fHi === null || gc > fHi) fHi = gc; }
+        if (miss < bestMiss) { bestMiss = miss; best = gc; }
+      };
+      for (var gi = 0; gi <= 24; gi++) tryAt(lerp(glo, ghi, gi / 24));
+      /* none on the coarse look: a closer one about the nearest miss (the
+         places he can reach may lie between two of the first) */
+      if (fLo === null) {
+        var gs = (ghi - glo) / 24, b0 = best;
+        for (gi = -12; gi <= 12; gi++) tryAt(clamp(b0 + gi * gs / 12, glo, ghi));
+      }
+      if (fLo === null) lo = hi = best;
+      else { lo = fLo; hi = fHi; }
+      W.bendMiss = fLo === null ? bestMiss : 0;
+    }
     if (lo > hi) lo = hi = clamp(W.lastGap, -CHUTE + gapW / 2, CHUTE - gapW / 2);
     var gap = rnd(lo, hi);
     /* Coming off a fork the two ways have to become one again, and which
@@ -794,7 +878,12 @@ var Game = (function () {
       W.forceGap = null; W.forceGapW = 0;
     }
     W.lastGap = gap;
-    W.rows.push({ d: d, gap: gap, gapW: gapW, reach: reach, step: prevStep });
+    /* the row's record says where its opening really is: on a bend, turned
+       with the row (an aiming player, or a test, goes for that) */
+    var opn = onBend ? bendOpen(gap, d) : null;
+    W.rows.push(opn ? { d: opn.d, gap: opn.x - chuteAt(opn.d), gapW: gapW * runK(opn.d), reach: reach, step: prevStep, at: d, miss: W.bendMiss }
+                    : { d: d, gap: gap, gapW: gapW, reach: reach, step: prevStep });
+    if (onBend) { W.layAt = d; W.layGap = gap; }
     while (W.rows.length && W.rows[0].d < W.dist - BEHIND - 80) W.rows.shift();
 
     /* Rows reason in chute-relative space, but every object is stored in
@@ -804,7 +893,7 @@ var Game = (function () {
     /* Now and then the row is a crevasse instead. Nothing else is placed on
        it, and the stretch beyond stays clear so nobody lands on a boulder
        they were never given the chance to avoid. */
-    if (d > 1500 && d > W.clearUntil && Math.random() < lerp(0.05, 0.17, hard)) {
+    if (d > 1500 && d > W.clearUntil && !onBend && Math.random() < lerp(0.05, 0.17, hard)) {
       W.crevs++;
       var crv = { t: 'crevasse', x: place(0, d), d: d, span: CREV_SPAN, passed: false };
       /* The way over is one of two (1.3.5, the owner: either the span or the
@@ -830,6 +919,13 @@ var Game = (function () {
        skip the whole row, fish included, which left long dead stretches and
        quietly made the run a good deal easier than it was meant to be. */
     var clearLane = d < W.clearUntil;
+    /* the steepest part of a bend: only fish (the run slips off the side of
+       a phone's screen there, and he is busy keeping up) */
+    if (onBend && Math.abs(bendSlant(d)) > lerp(BEND_STEEP, BEND_STEEP1, hard)) clearLane = true;
+    /* and a bend row whose opening could not be laid quite within his
+       reach (a hair out, now and then, hard by the bank on a bend's
+       outside): nothing on it that hurts either */
+    if (onBend && W.bendMiss > 0) clearLane = true;
 
     spawnScenery(d);
 
@@ -1157,9 +1253,23 @@ var Game = (function () {
       y = scrY(d);
       if (y < -500 || y > VIEW_H + 200) continue;
       h = Math.abs(Math.sin(d * 0.0131));
-      cx = scrX(chuteAt(d) + (h * 2 - 1) * CHUTE * 0.8);
+      cx = scrX(chuteAt(d) + (h * 2 - 1) * CHUTE * 0.8 * runK(d));
       ctx.globalAlpha = ink * (0.34 + h * 0.26);
       ctx.lineWidth = 2 + h * 2;
+      if (W.bends.length) {                           // on a bend the pair follows the run's curve
+        var gr = (h * 2 - 1) * CHUTE * 0.8;
+        for (k = 0; k < 2; k++) {
+          ctx.beginPath();
+          for (var gq = 0; gq <= 14; gq++) {
+            var gu = gq / 14, gdd = d + 300 - gu * 560, gm = bendSlant(gdd), gk2 = Math.sqrt(1 + gm * gm);
+            var gw = Math.sin(gu * 3.1416) * 10 * (1 - 2 * gu) + k * 13;
+            var gx = scrX(chuteAt(gdd) + (gr + gw) / gk2), gy = scrY(gdd - (gr + gw) * gm / gk2);
+            if (gq) ctx.lineTo(gx, gy); else ctx.moveTo(gx, gy);
+          }
+          ctx.stroke();
+        }
+        continue;
+      }
       for (k = 0; k < 2; k++) {                       // a pair, like runners
         ctx.beginPath();
         ctx.moveTo(cx + k * 13, y - 300);
@@ -1176,23 +1286,23 @@ var Game = (function () {
       y = scrY(d);
       if (y < -260 || y > VIEW_H + 160) continue;
       h = Math.abs(Math.sin(d * 0.0217 + 1.3));
-      cx = scrX(chuteAt(d) + (Math.sin(d * 0.0091) * CHUTE * 0.86));
-      var len = 40 + h * 110, wob = (h * 2 - 1);
+      cx = scrX(chuteAt(d) + (Math.sin(d * 0.0091) * CHUTE * 0.86 * runK(d)));
+      var len = 40 + h * 110, wob = (h * 2 - 1), cm = W.bends.length ? bendSlant(d) : 0;   // on a bend it runs along the run
       ctx.globalAlpha = ink * (0.52 + h * 0.46);
       ctx.lineWidth = 1.4 + h * 1.2;
       ctx.beginPath();
       ctx.moveTo(cx, y);
       var px2 = cx, py2 = y;
       for (k = 1; k <= 4; k++) {                      // a few kinked segments
-        px2 += Math.sin(d * 0.03 + k * 2.1) * 22 + wob * 8;
+        px2 += Math.sin(d * 0.03 + k * 2.1) * 22 + wob * 8 - cm * len / 4;
         py2 += len / 4;
         ctx.lineTo(px2, py2);
       }
       ctx.stroke();
       if (h > 0.62) {                                 // a branch off the main one
         ctx.beginPath();
-        ctx.moveTo(cx, y + len * 0.5);
-        ctx.lineTo(cx + wob * 46, y + len * 0.5 + 34);
+        ctx.moveTo(cx - cm * len * 0.5, y + len * 0.5);
+        ctx.lineTo(cx + wob * 46 - cm * (len * 0.5 + 34), y + len * 0.5 + 34);
         ctx.stroke();
       }
     }
@@ -1205,7 +1315,7 @@ var Game = (function () {
       if (y < -200 || y > VIEW_H + 140) continue;
       h = Math.abs(Math.sin(d * 0.0331 + 2.7));
       if (h < 0.34) continue;
-      cx = scrX(chuteAt(d) + Math.sin(d * 0.0073 + 2.1) * CHUTE * 0.88);
+      cx = scrX(chuteAt(d) + Math.sin(d * 0.0073 + 2.1) * CHUTE * 0.88 * runK(d));
       for (k = 0; k < 5; k++) {
         var a2 = k * 1.9 + d * 0.01;
         var rr2 = 2 + ((k * 7 + i * 3) % 4);
@@ -1222,6 +1332,115 @@ var Game = (function () {
     ctx.globalAlpha = 1;
   }
 
+  /* A bend from d: its length at the hill's pace there, which way, its
+     angle, and how much of its way the run carries him (c); now and then a
+     second one the other way, turning in as the first turns straight.
+     Nothing else special may sit on it. */
+  function oneBend(d0, len, dir) {
+    var sl = Math.tan(rnd(BEND_A0, BEND_A1) * Math.PI / 180), cap = ownCap(d0, len);
+    return { d0: d0, len: len, dir: dir, s: sl, c: sl > cap ? 1 - cap / sl : 0 };
+  }
+  /* How much of a bend he can be asked to make himself: never more than
+     BEND_OWN, and on glare ice at full pace, where he turns slowly, no more
+     than half of what he can be sure to reach between two rows (the worst
+     case reachOver promises), so the run never slides out from under him
+     faster than he can follow it and still leaves room to lay an opening
+     either side. Taken at the worst point of the bend's whole length. */
+  function ownCap(d0, len) {
+    var cap = BEND_OWN;
+    for (var q = 0; q <= 8; q++) {
+      var dd = d0 + len * q / 8, hd = hardAt(dd), st = lerp(ROW_GAP0, ROW_GAP1, hd) * lerp(BEND_SPACE, 1, hd);
+      cap = Math.min(cap, 0.5 * reachOver(st, hd, dd) / st);
+    }
+    return Math.max(0.1, cap);
+  }
+  function startBend(d) {
+    var len = Math.round(speedAt(d) * BEND_FR), dir = Math.random() < 0.5 ? -1 : 1, end = d + len;
+    W.bends.push(oneBend(d, len, dir));
+    if (Math.random() < BEND_DOUBLE) {
+      var d2 = d + len * (1 - BEND_EASE);
+      var b2 = oneBend(d2, len, -dir);
+      b2.second = true;
+      W.bends.push(b2);
+      end = d2 + len;
+    }
+    W.bendN++;
+    W.bendTo = end;
+    W.tunnelTo = Math.max(W.tunnelTo, W.bendTo);
+    W.forkTo = Math.max(W.forkTo, W.bendTo + 200);
+    W.bendNext = W.bendTo + bendGap(W.bendTo, rnd(BEND_SEC0, BEND_SEC1));
+  }
+  /* how far the hill runs in `sec` seconds from d, at its own pace */
+  function bendGap(d, sec) {
+    var x = d;
+    for (var t = 0; t < sec; t++) x += speedAt(x) * 60 * Math.min(1, sec - t);
+    return x - d;
+  }
+  /* How far the bends have carried the run sideways by d (carried: the
+     part of it that carries him along too): the slant eases in on a
+     smootherstep and out again (no jolt at either end), and this is its
+     integral, F(t) = t^6 - 3t^5 + 2.5t^4. A bend wholly behind everything
+     still drawn is folded into bendBase. */
+  function bendF(t) { return t * t * t * t * (t * (t - 3) + 2.5); }
+  function bendX(d, carried) {
+    var x = carried ? W.bendBaseC || 0 : W.bendBase || 0;
+    for (var i = 0; i < W.bends.length; i++) {
+      var b = W.bends[i], u = (d - b.d0) / b.len, e = BEND_EASE, k = b.dir * b.s * b.len * (carried ? b.c : 1);
+      if (u <= 0 || !k) continue;
+      if (u >= 1) x += k * (1 - e);
+      else if (u < e) x += k * e * bendF(u / e);
+      else if (u < 1 - e) x += k * (e * 0.5 + u - e);
+      else { var t = (u - 1 + e) / e; x += k * (e * 0.5 + 1 - 2 * e + e * (t - bendF(t))); }
+    }
+    return x;
+  }
+  /* the bends' slant at d, sideways per unit down (carried: the part that
+     carries him) */
+  function bendSlant(d, carried) { return (bendX(d + 1, carried) - bendX(d - 1, carried)) / 2; }
+  /* The run is CHUTE wide each side square to its own way; across the
+     screen, on a bend, that is wider by k = sqrt(1 + slant^2). */
+  function runK(d) {
+    if (!W || !W.bends || !W.bends.length) return 1;
+    var m = bendSlant(d);
+    return Math.sqrt(1 + m * m);
+  }
+  /* What a row on a bend laid as if the run went straight on (W.objects
+     from `from`, the row at d, its opening g out), turned to stand square
+     across the run there. It turns about its opening, which stays where
+     the spawner proved he can reach it: a thing `rel` out goes as far from
+     the opening along the run's own crossways, and what lay ahead of the
+     row goes ahead along the run. (Turned about the middle of the run
+     instead, two rows on a sharply changing bend closed up on its inside,
+     and an opening there came nearer the last one than he can turn.)
+     Turned things (the fish, the gates, the drifts, the finds) are drawn
+     turned with it (o.a), a gate is crossed along its own slant (o.m, o.kw). */
+  var TURNED = { gate: 1, fish: 1, gold: 1, gift: 1, clock: 1, rush: 1, find: 1, chill: 1, twin: 1, call: 1, koi: 1, drift: 1, bubble: 1 };
+  function bendLay(from, d, g) {
+    var m = bendSlant(d), k = Math.sqrt(1 + m * m);
+    if (Math.abs(m) < 1e-4) return;
+    for (var i = from; i < W.objects.length; i++) {
+      var o = W.objects[i], L = o.x - chuteAt(o.d) - g, dd = d + (o.d - d) / k;
+      o.d = dd - L * m / k;
+      o.x = chuteAt(dd) + g * k + L / k;
+      o.m = m; o.kw = k;               // (not o.k: a gift's k says which it is, a sun or a lantern)
+      if (TURNED[o.t]) o.a = Math.atan(m);
+    }
+  }
+  /* where a row's opening (g out, the row at d) is on a bend: as far out
+     square to the run, so wider across the screen */
+  function bendOpen(g, d) { return { x: chuteAt(d) + g * runK(d), d: d }; }
+  /* What the bends carry him from d0 to d1, h0 and h1 his offsets from the
+     middle of the run (across the screen) at the two ends: the carried part
+     of their slant, and as much of the run's widening or narrowing across
+     the screen where he is (as a bend eases straight the run narrows again,
+     and one hard by the bank on its outside would otherwise have to come in
+     faster than he can follow). stepCore carries him by it frame by frame. */
+  function carryBy(d0, d1, h0, h1) {
+    if (!W.bends.length) return 0;
+    var k0 = runK(d0), k1 = runK(d1), dm = (d0 + d1) / 2, sT = bendSlant(dm);
+    var ce = Math.abs(sT) > 1e-6 ? bendSlant(dm, true) / sT : 0;
+    return bendX(d1, true) - bendX(d0, true) + ce * ((h0 / k0 + h1 / k1) / 2) * (k1 - k0);
+  }
   /* Trees and boulders standing off the run itself. They never collide —
      they are there because on a wide screen the banks are most of the
      picture, and an empty field of snow reads as a bar rather than a place.
@@ -1373,7 +1592,17 @@ var Game = (function () {
     W.speed = Math.min(SPEED_MAX, SPEED0 + W.dist * SPEED_RAMP * rampOf())
               * slowmo() * bogged() * tutPace();
     if (W.bog > 0) W.bog--;
+    var distWas = W.dist, hWas = W.bends.length ? W.px - chuteAt(W.dist) : 0;
     W.dist += W.speed;
+    W.carryV = 0;
+    if (W.bends.length) {
+      W.carryV = carryBy(distWas, W.dist, hWas, hWas);  // a steep bend carries him part of its way
+      W.px += W.carryV;
+      if (W.bends[0].d0 + W.bends[0].len < W.dist - BEHIND - 400) {
+        var ob = W.bends.shift(), ok = ob.dir * ob.s * ob.len * (1 - BEND_EASE);   // long behind: its sideways kept, the bend let go
+        W.bendBase += ok; W.bendBaseC += ok * ob.c;
+      }
+    }
     stretchStep();
     /* The dragon opens his wings every kilometre and flies over everything
        for three seconds. He comes down in a moment's grace, as after a life,
@@ -1560,9 +1789,9 @@ var Game = (function () {
           } else { crash(o); continue; }
         }
       }
-      if (o.t === 'gate' && !o.passed && o.d < W.dist) {
+      if (o.t === 'gate' && !o.passed && o.d - (o.m || 0) * (W.px - o.x) < W.dist) {   // a gate on a bend stands along its slant
         o.passed = true;
-        if (Math.abs(dx) < o.w / 2) {
+        if (Math.abs(dx) * (o.kw || 1) < o.w / 2) {
           var gb = perk().gateBonus || 1;
           o.scored = true; o.passT = W.t;    // green means you took it,
           W.gates++;                         // not merely that it is behind you
@@ -1775,11 +2004,17 @@ var Game = (function () {
       /* with where he is in his stride and which way he faces, so an
          animal that runs can leave its footprints where its feet came down */
       tr.push({ x: W.px, d: W.dist, rush: W.rushT > 0, g: W.gait || 0,
-                a: Math.atan2(W.vx, Math.max(W.speed, 3)) * 0.85 });
+                a: Math.atan2(W.vx + (W.carryV || 0), Math.max(W.speed, 3)) * 0.85 });
     while (tr.length && tr[0].d < W.dist - BEHIND - 40) tr.shift();
     /* the camera draws back with pace (7% at full speed), and leans in a
        little on a close call */
     var zt = 1 - 0.07 * pace();
+    /* and on a steep bend, a little more, so more of the turn is on the
+       screen; never so far that the top of it shows what is not laid yet */
+    if (W.bends.length) {
+      var steepK = clamp((Math.abs(bendSlant(W.dist + 260)) - 0.5) / 1.0, 0, 1);
+      if (steepK > 0) zt = Math.max(Math.min(zt, 1 - 0.07 * pace() - 0.2 * steepK), Math.min(zt, PLAYER_Y / (LOOK - 30)));
+    }
     if (W.closeT > 0 || W.perfT > 30) zt = Math.min(1, zt + 0.04);
     W.zoom += (zt - W.zoom) * ((W.closeT > 0 || W.perfT > 30) ? 0.12 : 0.025);
     if (W.penT > 0) W.penT--;
@@ -2334,7 +2569,7 @@ var Game = (function () {
   function hh(n, k) { var v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }
   function bankX(d, side) {
     var wob = Math.sin(d * 0.011 + side * 2.1) * 9 + Math.sin(d * 0.03) * 4;
-    return VIEW_W / 2 + (chuteAt(d) - chuteHere()) + side * (CHUTE + wob);
+    return VIEW_W / 2 + (chuteAt(d) - chuteHere()) + side * (CHUTE + wob) * runK(d);
   }
   /* The ice: deeper and clearer in patches, darker there; frost dulling it
      in others; old bubbles caught in it; the left bank's shadow lying
@@ -2348,7 +2583,7 @@ var Game = (function () {
     for (cell = Math.floor(dBot / 170); cell <= Math.floor(dTop / 170); cell++) {
       for (k = 0; k < 1; k++) {
         d = cell * 170 + hh(cell, k) * 170;
-        x = scrX(chuteAt(d) + (hh(cell, k + 7) - 0.5) * CHUTE * 1.7); y = scrY(d);
+        x = scrX(chuteAt(d) + (hh(cell, k + 7) - 0.5) * CHUTE * 1.7 * runK(d)); y = scrY(d);
         r = 40 + hh(cell, k + 13) * 60;
         var deep = hh(cell, k + 19) < 0.55, blob = iceBlob(deep);
         if (blob) ctx.drawImage(blob, x - r * 1.3, y - r * 0.8, r * 2.6, r * 1.6);   // unrotated: a turned image is dear to paint
@@ -2356,7 +2591,7 @@ var Game = (function () {
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;          // bubbles held in it
       for (k = 0; k < 4; k++) {
         d = cell * 170 + hh(cell, k + 30) * 170;
-        x = scrX(chuteAt(d) + (hh(cell, k + 40) - 0.5) * CHUTE * 1.8); y = scrY(d);
+        x = scrX(chuteAt(d) + (hh(cell, k + 40) - 0.5) * CHUTE * 1.8 * runK(d)); y = scrY(d);
         ctx.beginPath(); ctx.arc(x, y, 1.5 + hh(cell, k + 50) * 2.5, 0, 6.2832); ctx.stroke();
       }
     }
@@ -2457,12 +2692,12 @@ var Game = (function () {
     for (y = -40; y <= VIEW_H + 40; y += 10) {
       d = W.dist + (PLAYER_Y - y);
       c = chuteAt(d) - chuteHere();
-      ctx.lineTo(VIEW_W / 2 + c - CHUTE, y);
+      ctx.lineTo(VIEW_W / 2 + c - CHUTE * runK(d), y);
     }
     for (y = VIEW_H + 40; y >= -40; y -= 10) {        // back up the right edge
       d = W.dist + (PLAYER_Y - y);
       c = chuteAt(d) - chuteHere();
-      ctx.lineTo(VIEW_W / 2 + c + CHUTE, y);
+      ctx.lineTo(VIEW_W / 2 + c + CHUTE * runK(d), y);
     }
     ctx.closePath();
     ctx.fillStyle = ice; ctx.fill();
@@ -2479,7 +2714,7 @@ var Game = (function () {
        used to look exactly as quick as at 76m. The streaks carry it: they
        stretch, thin and brighten as he picks up, so the floor is visibly
        tearing past by the end. */
-    var sp = pace(), s, sy, sx;
+    var sp = pace(), s, sy, sx, bendy = W.bends.length > 0;
     ctx.strokeStyle = B.streak || 'rgba(255,255,255,.5)';   // streaks of polished ice
     ctx.lineWidth = 5 - 2.4 * sp;                    // a little bolder (the owner, 23 Nov 2026: 4 to 1.8 before)
     for (i = 0; i < W.streaks.length; i++) {          // the ones gone below come round again
@@ -2496,9 +2731,17 @@ var Game = (function () {
         if (Math.min(5, ((s.a - 0.05) / 0.17 * 6) | 0) !== sb) continue;
         sy = scrY(s.d);
         if (sy < -320 || sy > VIEW_H + 320) continue;
+        var sL = s.len * (1 + 4.2 * sp);
+        if (bendy) {                                  // on a bend: square to the run, and along it
+          var sm = bendSlant(s.d), sk = Math.sqrt(1 + sm * sm);
+          sx = scrX(chuteAt(s.d) + s.x / sk); sy = scrY(s.d - s.x * sm / sk);
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + (6 - sm * sL) / sk, sy + (sL + 6 * sm) / sk);
+          continue;
+        }
         sx = scrX(chuteAt(s.d) + s.x);
         ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + 6, sy + s.len * (1 + 4.2 * sp));
+        ctx.lineTo(sx + 6, sy + sL);
       }
       ctx.stroke();
     }
@@ -2520,7 +2763,7 @@ var Game = (function () {
           c = chuteAt(d) - chuteHere();
           var wob = Math.sin(d * 0.011 + side * 2.1) * 9 + Math.sin(d * 0.03) * 4;
           if (cover && wob > 0) wob = 0;
-          ctx.lineTo(VIEW_W / 2 + c + side * (CHUTE + wob), y);
+          ctx.lineTo(VIEW_W / 2 + c + side * (CHUTE + wob) * runK(d), y);
         }
         ctx.lineTo(side < 0 ? -60 : VIEW_W + 60, VIEW_H + 40);
         ctx.lineTo(side < 0 ? -60 : VIEW_W + 60, -40);
@@ -2553,15 +2796,16 @@ var Game = (function () {
         if (fy < -160 || fy > VIEW_H + 160) continue;
         var fc = chuteAt(fd) - chuteHere();
         var wob2 = Math.sin(fd * 0.011 + side * 2.1) * 9 + Math.sin(fd * 0.03) * 4;
-        var ex = VIEW_W / 2 + fc + side * (CHUTE + wob2);
+        var ex = VIEW_W / 2 + fc + side * (CHUTE + wob2) * runK(fd);
         var off = 10 + ((fi * 29) % 26);
         var len = 34 + ((fi * 37) % 44);
         var lean = side * (2 + ((fi * 13) % 7));
+        var fm = W.bends.length ? bendSlant(fd) * len / 2 : 0;      // along the run on a bend
         ctx.globalAlpha = 0.13 + ((fi * 7) % 5) * 0.022;
         ctx.lineWidth = 3 + ((fi * 11) % 3);
         ctx.beginPath();
-        ctx.moveTo(ex + side * off, fy - len / 2);
-        ctx.lineTo(ex + side * off + lean, fy + len / 2);
+        ctx.moveTo(ex + side * off + fm, fy - len / 2);
+        ctx.lineTo(ex + side * off + lean - fm, fy + len / 2);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -2617,6 +2861,8 @@ var Game = (function () {
     var B = pal();
     for (var i = 0; i < list.length; i++) {
       var o = list[i], x = scrX(o.x), y = scrY(o.d);
+      /* turned with a bend (never a tunnel: none is laid on one) */
+      if (o.a) { ctx.save(); ctx.translate(x, y); ctx.rotate(o.a); ctx.translate(-x, -y); }
       if (o.t === 'tunnel')      continue;               // drawn in its own pass
       else if (o.t === 'finish')  drawFinish(y, o, B);
       else if (o.t === 'crevasse') drawCrevasse(y, o, B);
@@ -2644,6 +2890,7 @@ var Game = (function () {
       else if (o.t === 'drift')  drawDrift(x, y, o, B);
       else if (o.t === 'geyser') drawGeyser(x, y, o, B);
       else if (o.t === 'nunatak') drawNunatak(o, B);
+      if (o.a) ctx.restore();
     }
     prepAhead();
     for (i = 0; i < W.puffs.length; i++) {
@@ -2982,7 +3229,7 @@ var Game = (function () {
          2026: the creature's shape showed under a bridge mid-rush) */
       var rm = rollMorph();
       if (rm > 0.5) ballShade(pxx, py, rollRadius(skin || SKINS[0]) * (0.62 + 0.38 * rm));
-      else creatureShade(pxx, py, Math.atan2(W.vx, Math.max(W.speed, 3)) * 0.85);
+      else creatureShade(pxx, py, Math.atan2(W.vx + (W.carryV || 0), Math.max(W.speed, 3)) * 0.85);
     }
     ctx.restore();
   }
@@ -3895,19 +4142,30 @@ var Game = (function () {
      with the ground under it: the grain comes over the top towards the
      way he is going, a turn of the ball for every 2πR of hill. The light
      stays where the sun is whatever the heading. */
-  function drawRollBall(x, y, head, m) {
+  function drawRollBall(x, y, head, m, lift) {
     var R = rollRadius(skin || SKINS[0]);
-    var r = R * (0.62 + 0.38 * m), roll = W.dist / R, k;
+    lift = lift || 0;
+    /* In the air it comes up toward the eye as he does in a leap
+       (paintCreature's 1 + 0.5 lift; the owner, 12 Dec 2026: the snowball
+       over the river "mai aproape de camera", off a ramp or carried over
+       by its own rush): bigger, and its shadow left on the hill below,
+       smaller, fainter and further off toward the sun's side. */
+    var r0 = R * (0.62 + 0.38 * m), r = r0 * (1 + 0.5 * lift), roll = W.dist / R, k;
     var ch = Math.cos(head), sh = Math.sin(head);
     ctx.save();
     ctx.translate(x, y);
     ctx.globalAlpha = Math.min(1, m * 1.4);
-    findShadow(r, 1.15);
-    /* powder thrown off behind as it turns */
-    for (k = 0; k < 7; k++) {
+    if (lift > 0.01) {
+      ctx.fillStyle = 'rgba(46,98,146,' + (0.276 * (1 - 0.55 * lift)).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.ellipse(r0 * 0.3 + lift * 14, -y + r0 * 0.42 + lift * 34, r0 * (0.95 - 0.3 * lift), r0 * (0.82 - 0.26 * lift), 0, 0, 6.2832);
+      ctx.fill();
+    } else findShadow(r, 1.15);
+    /* powder thrown off behind as it turns (none in the air) */
+    for (k = 0; k < 7 && lift < 0.98; k++) {
       var u = (W.t * 0.045 + k / 7) % 1, sd = k % 2 ? 1 : -1;
       var bx = sd * r * (0.35 + 0.25 * u) + Math.sin(k * 2.7) * 4, by = r * (0.75 + 1.3 * u);
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.8 * (1 - u) * m).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.8 * (1 - u) * m * (1 - lift)).toFixed(3) + ')';
       ctx.beginPath(); ctx.arc(bx * ch - by * sh, bx * sh + by * ch, r * (0.07 + 0.08 * (1 - u)), 0, 6.2832); ctx.fill();
     }
     ctx.beginPath();                                   // never quite round
@@ -6966,7 +7224,10 @@ var Game = (function () {
       if (o.t !== 'gate') continue;
       var y = scrY(o.d);
       if (y < -80 || y > VIEW_H + 60) continue;
-      drawGate(scrX(o.x), y, o, 'front');
+      var gx3 = scrX(o.x);
+      if (o.a) { ctx.save(); ctx.translate(gx3, y); ctx.rotate(o.a); ctx.translate(-gx3, -y); }
+      drawGate(gx3, y, o, 'front');
+      if (o.a) ctx.restore();
     }
   }
 
@@ -13228,7 +13489,7 @@ var Game = (function () {
        the hill slowed nearly to a stop the slightest sideways drift turned
        him almost side-on, and each tap swung him across — the shiver a new
        player saw in the tutorial's first seconds. */
-    var ang = Math.atan2(W.vx, Math.max(W.speed, 3)) * 0.85;
+    var ang = Math.atan2(W.vx + (W.carryV || 0), Math.max(W.speed, 3)) * 0.85;   // the way he really goes, a bend's carry with it
     var crashed = W.state !== 'run';
     /* The eyes: a blink every few seconds (a little irregular, never in
        the same rhythm twice running), a glance at the nearest fish ahead,
@@ -13337,7 +13598,7 @@ var Game = (function () {
     if (roll > 0) {
       ctx.save();
       ctx.rotate(-(crashed && W.crashAt ? W.crashAt.spin : ang));   // back to the hill's own frame
-      drawRollBall(0, -lift * 18, ang, roll);
+      drawRollBall(0, -lift * 18, ang, roll, lift);
       ctx.restore();
     }
 
@@ -13453,7 +13714,7 @@ var Game = (function () {
   function bankX(d, side) {
     var c = chuteAt(d) - chuteHere();
     var wob = Math.sin(d * 0.011 + side * 2.1) * 9 + Math.sin(d * 0.03) * 4;
-    return VIEW_W / 2 + c + side * (CHUTE + wob);
+    return VIEW_W / 2 + c + side * (CHUTE + wob) * runK(d);
   }
   /* Everything pinned to world distance rather than to the screen, so it
      scrolls past with the hill instead of swimming on top of it. */
@@ -14781,6 +15042,7 @@ var Game = (function () {
       var keepS = Sfx; Sfx = silentSfx();
       try { newRun(); } finally { Sfx = keepS; }
       W.demo = true; W.hold = false; W.invuln = 1e9; W.grace = 1e9; W.lives = 0;
+      W.bendsOn = false;                                 // the hill behind the menu does not turn
       paused = false; lastT = 0; accT = 0;
       if (rafId == null && !suspended) rafId = requestAnimationFrame(loop);
     },
@@ -14836,6 +15098,14 @@ var Game = (function () {
 
     debug: function () { return W; },
     _fading: function () { return !!FADING; },       // a fade between stretches is on (test.html's bench)
+    /* the bends (12 Dec 2026): the slant where he is, where the next one
+       starts, how many so far; _bendSoon starts one at the next row */
+    _bend: function () { return W ? { slant: bendSlant(W.dist), own: bendSlant(W.dist) - bendSlant(W.dist, true), x: bendX(W.dist),
+                                      next: W.bendNext, to: W.bendTo, n: W.bendN, on: W.bendsOn } : null; },
+    _bendX: function (d, carried) { return W ? bendX(d, !!carried) : 0; },
+    _carryBy: function (d0, d1, h0, h1) { return W ? carryBy(d0, d1, h0, h1) : 0; },
+    _bendSoon: function () { if (W && W.bendsOn) { W.bendWait = false; W.bendNext = W.bendNext < 0 ? W.nextRowD : Math.min(W.bendNext, W.nextRowD); } },
+    _runK: function (d) { return runK(d); },
     _pics: function () { return PICS; },
     _bridgeKinds: function () { return BRIDGE_KINDS.filter(function (k, i, a) { return a.indexOf(k) === i; }); },   // the bench's five bridges
     _skip: function (o) { SKIP = o || {}; },
