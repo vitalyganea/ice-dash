@@ -162,7 +162,7 @@ var FAKE_NATIVE = "(function(){var L={};" +
   "  if(p==='/v1/score'){__srv.scores.push(b);return res({ok:true,taken:true});}" +
   "  if(p==='/v1/card'){__srv.cards.push(b);return res({ok:true});}" +
   "  __srv.gets.push(p);" +
-  "  if(p.indexOf('/v1/top')===0)return res({rows:[{rank:1,name:'Ana',score:70000,card:'x21mlmr',plat:'ios',k:'kA'}," +
+  "  if(p.indexOf('/v1/top')===0)return res({rows:[{rank:1,name:'Ana',score:70000,card:'x21mlmr',plat:'ios',k:'kA',taps:1234}," +
   "    {rank:2,name:'Vitalie',score:65000,plat:'android',k:'kME'},{rank:3,name:'Ion',score:1000,plat:'ios',k:'kI'}]});" +
   "  if(p.indexOf('/v1/me')===0)return res({all:{rank:2,score:65000},day:null,week:null,k:'kME'});" +
   "  if(p.indexOf('/v1/cards')===0)return res({rows:[{name:'Ana',card:'x21mlmr',plat:'ios',k:'kA'}]});" +
@@ -932,6 +932,39 @@ async function walk(cdp, sid, P) {
     ok(sb.n === 3 && sb.names.join() === 'Ana,Vitalie,Ion' && sb.me.join() === 'Vitalie' && sb.plat === 0,
        'the rows come from the shared board: both phones on it, no mark of whose phone (the owner, 23 Nov 2026), the player\'s own row marked (' + JSON.stringify(sb) + ')');
     await shot('a9-shared-board');
+    /* opened again within the half minute: fetched afresh all the same,
+       past the server's cache (the owner, 12 Dec 2026) */
+    var g0 = await ev("__srv.gets.filter(function(g){return /^\\/v1\\/top\\?span=all/.test(g);})");
+    await ev("(function(){var b=document.querySelector('[data-action=board]');b.click();return 1;})()");
+    await sleep(1200);
+    var g1 = await ev("__srv.gets.filter(function(g){return /^\\/v1\\/top\\?span=all/.test(g);})");
+    ok(g1.length > g0.length && g1[g1.length - 1] !== g0[g0.length - 1] && /[?&]t=\d+/.test(g1[g1.length - 1]),
+       'the board opened again at once: its rows fetched afresh, past the server\'s cache (' + g1.slice(-2).join(' ') + ')');
+    /* the taps on another player's card (the owner, 12 Dec 2026): from the
+       shared board; a row with none (an older app) shows none */
+    var cardStats = "(function(){var s=document.querySelectorAll('#sheet-prof .pcard-stats > span');return {n:s.length," +
+      "four:document.querySelector('#sheet-prof .pcard-stats').classList.contains('four')," +
+      "last:s.length?s[s.length-1].querySelector('small').textContent+'='+s[s.length-1].querySelector('b').textContent:''};})()";
+    await click('#board-list .board-row');
+    await waitFor('#sheet-prof', 2000);
+    var ts = await ev(cardStats);
+    ok(ts.n === 4 && ts.four && ts.last === 'Taps=1.2k', 'another player\'s card shows their taps from the shared board, the four in two rows (' + JSON.stringify(ts) + ')');
+    await shot('a9b-taps-card');
+    await click('#sheet-prof .sheet-x');
+    await sleep(300);
+    await ev("document.querySelectorAll('#board-list .board-row')[2].click();1");
+    await waitFor('#sheet-prof', 2000);
+    ts = await ev(cardStats);
+    ok(ts.n === 3 && !ts.four && !/Taps/.test(ts.last), 'one the board has no taps for shows none (' + JSON.stringify(ts) + ')');
+    await click('#sheet-prof .sheet-x');
+    await sleep(300);
+    await ev("document.querySelector('#board-list .board-row.me').click();1");
+    await waitFor('#sheet-prof', 2000);
+    ts = await ev(cardStats);
+    var myTaps = await ev("ICEDASH_PLATFORM.boardTaps()");
+    ok(ts.n === 4 && ts.last === 'Taps=' + (myTaps < 1000 ? String(myTaps) : (Math.floor(myTaps / 100) / 10).toFixed(1).replace(/\.0$/, '') + 'k'), 'the player\'s own row shows their own, from the save (' + JSON.stringify(ts) + ', ' + myTaps + ')');
+    await click('#sheet-prof .sheet-x');
+    await sleep(300);
     var gets = await ev("__srv.gets.slice()");
     ok(gets.some(function (g) { return /^\/v1\/top\?span=all&t=\d+$/.test(g); }) && gets.indexOf('/v1/me') >= 0 && gets.some(function (g) { return /^\/v1\/cards/.test(g); }),
        'the top past the cache once the player has sent something, the place and the cards from it too (' + gets.join(' ') + ')');
@@ -941,6 +974,13 @@ async function walk(cdp, sid, P) {
     ok(last && last.score === 4321 && last.dist === 1500 && last.secs === 61.5 && !last.kind && /^[0-9a-z]+$/.test(last.card || ''),
        'a run goes up with its metres, its seconds and the card (' + JSON.stringify(last) + ')');
     ok(await ev("__board.submits.indexOf(4321)>=0"), 'and to Play Games as before');
+    ok(last && last.taps === await ev("ICEDASH_PLATFORM.boardTaps()"), 'and the player\'s taps (' + (last && last.taps) + ')');
+    var tq = await ev("(function(){var P=ICEDASH_PLATFORM,n0=__srv.cards.length,keep=P.boardTaps,D0=Date.now;" +
+      "P.tapsSend();var same=__srv.cards.length===n0;P.boardTaps=function(){return 98765;};P.tapsSend();var soon=__srv.cards.length===n0;" +
+      "Date.now=function(){return D0()+130000;};P.tapsSend();Date.now=D0;P.boardTaps=keep;" +
+      "return new Promise(function(r){setTimeout(function(){r({same:same,soon:soon,sent:__srv.cards.slice(n0)});},300);});})()");
+    ok(tq.same && tq.soon && tq.sent.length === 1 && tq.sent[0].taps === 98765 && !tq.sent[0].card,
+       'taps grown with no score go up alone, never sooner than two minutes after the last (' + JSON.stringify(tq) + ')');
     /* opened before the first proof has gone through (it takes a moment
        after the start): the board waits for it, and shows the shared rows
        with no tap on Today and back (the owner, 23 Nov 2026) */
@@ -1577,7 +1617,10 @@ async function walk(cdp, sid, P) {
   await sleep(500);
   await shot('06c-aurora-riding');
   /* far down the hill and flat out, the camera has drawn back */
-  await ev("(function(){var W=Game.debug();W.dist=26000;W.objects.length=0;W.invuln=99999;W.grace=99999;})();1");
+  /* (no bend of the run under the staged close call below: it would
+     carry him off the line he is held to) */
+  await ev("(function(){var W=Game.debug();W.dist=26000;W.objects.length=0;W.invuln=99999;W.grace=99999;" +
+    "W.bendsOn=false;W.bends.length=0;W.bendBase=0;W.bendBaseC=0;})();1");
   /* kept clear while the camera settles: with her reach she will otherwise
      sweep up a cold draught on the way, and the hill slows under it */
   for (var cl = 0; cl < 14; cl++) {

@@ -156,6 +156,25 @@ function fakeCert(spki) {
   let c = await call('GET', '/v1/cards');
   ok(c.j.rows[0].card === 'new42' && c.j.rows[0].k === kA, 'the newest card comes first');
 
+  console.log('\n--- taps (1.3.13) ---');
+  ok(!('taps' in c.j.rows[0]), 'a player who never sent taps has none on their row (an older app)');
+  clock += 5000;
+  ok((await call('POST', '/v1/score', { score: 800, dist: 300, secs: 30, taps: 1234 }, tA)).s === 200, 'a run goes up with the taps');
+  ok((await call('POST', '/v1/card', { taps: 1500 }, tA)).s === 200, 'the taps alone can go up, with no card');
+  ok((await call('POST', '/v1/card', { taps: 900 }, tA)).s === 200 && db.prepare("SELECT taps FROM players WHERE plat = 'android'").get().taps === 1500,
+     'a late send with fewer never lowers them');
+  ok((await call('POST', '/v1/card', {}, tA)).s === 400 && (await call('POST', '/v1/card', { taps: -5 }, tA)).s === 400 &&
+     (await call('POST', '/v1/card', { taps: 2e9 }, tA)).s === 400, 'no card and no sensible taps: 400');
+  c = await call('GET', '/v1/cards?t=taps');
+  ok(c.j.rows[0].card === 'new42' && c.j.rows[0].k === kA && c.j.rows[0].taps === 1500,
+     'the taps alone leave the card as it was, and come back with it (' + JSON.stringify(c.j.rows[0]) + ')');
+  t = await call('GET', '/v1/top?span=all&t=taps');
+  ok(t.j.rows.find((x) => x.k === kA).taps === 1500 && !('taps' in t.j.rows.find((x) => x.k === kI)),
+     'and on the board\'s rows, only for those who have some (' + JSON.stringify(t.j.rows.map((x) => x.taps)) + ')');
+  clock += 5000;
+  ok((await call('POST', '/v1/score', { score: 20, kind: 'best', taps: 77 }, tI)).s === 200 &&
+     db.prepare("SELECT taps FROM players WHERE plat = 'ios'").get().taps === 0, 'the old best, already taken, does not take taps either');
+
   console.log('\n--- a cheat: banned, reset ---');
   db.prepare("UPDATE players SET banned = 1 WHERE id = (SELECT id FROM players WHERE plat = 'android')").run();
   t = await call('GET', '/v1/top?span=all&b=1');

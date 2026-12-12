@@ -16,12 +16,16 @@
    Routes (JSON; CORS for the apps' own pages):
      POST   /v1/auth   {plat:'android', code} | {plat:'ios', id, bundle, url, sig, salt, ts, name}
                        -> {token, k, name}
-     POST   /v1/score  {score, dist, secs, card?}  a Freeride run
-                       {score, kind:'best', card?} the save's old best, once
-     POST   /v1/card   {card}                      the profile card as it is now
-     GET    /v1/top?span=all|day|week -> {span, rows:[{rank, name, score, card, plat, k}]}
+     POST   /v1/score  {score, dist, secs, card?, taps?}  a Freeride run
+                       {score, kind:'best', card?, taps?} the save's old best, once
+     POST   /v1/card   {card?, taps?}              the profile card as it is now,
+                                                   and/or the taps (one of them)
+     GET    /v1/top?span=all|day|week -> {span, rows:[{rank, name, score, card, plat, k, taps?}]}
      GET    /v1/me     -> {all:{rank,score}, day:{...}, week:{...}}
-     GET    /v1/cards  -> {rows:[{name, card, plat, k}]} the hundred newest cards
+     GET    /v1/cards  -> {rows:[{name, card, plat, k, taps?}]} the hundred newest cards
+   taps (1.3.13, the owner, 12 Dec 2026): every tap of the player's in every
+   mode, all their life (save.totTaps), shown on their card when another
+   player opens it. Only ever grows here (a late send never lowers it).
      DELETE /v1/me     the player's row is removed
    A cheat is dealt with from the owner's own machine, never over the web:
    admin.mjs runs SQL on the database through wrangler (ban, unban, reset).
@@ -36,6 +40,7 @@ const TOKEN_MS = 30 * 86400000;
 const MIN_GAP_MS = 3000;            // a run takes longer than this
 const MAX_SCORE = 5000000;          // nothing near it has been seen
 const TOP_CACHE_S = 30;
+const MAX_TAPS = 1000000000;        // a tap a second for thirty years is a billion
 /* A run's score against its length, from the game's own numbers
    (js/game.js): the slide pays a quarter of the speed each frame, which
    is 2 points a metre, and a metre's pickups never come near 30 more;
@@ -220,15 +225,16 @@ async function score(req, env, id) {
   if (!Number.isFinite(n) || n <= 0 || n > MAX_SCORE) throw new HttpError(400, 'score');
   const row = await env.DB.prepare('SELECT * FROM players WHERE id = ?1').bind(id).first();
   if (!row) throw new HttpError(401, 'no player');
-  const now = Date.now(), cd = cleanCard(b.card);
+  const now = Date.now(), cd = cleanCard(b.card), tp = cleanTaps(b.taps);
   if (row.banned) return json({ ok: true, taken: false, best: row.best });
   if (b.kind === 'best') {
     /* the best kept in the save from before this board, once a player */
     if (row.imported) return json({ ok: true, taken: false, best: row.best });
     await env.DB.prepare(
       'UPDATE players SET best = MAX(best, ?2), best_t = CASE WHEN ?2 > best THEN ?3 ELSE best_t END, imported = 1, ' +
-      'card = CASE WHEN ?4 <> \'\' THEN ?4 ELSE card END, card_t = CASE WHEN ?4 <> \'\' AND ?4 <> card THEN ?3 ELSE card_t END WHERE id = ?1'
-    ).bind(id, n, now, cd).run();
+      'card = CASE WHEN ?4 <> \'\' THEN ?4 ELSE card END, card_t = CASE WHEN ?4 <> \'\' AND ?4 <> card THEN ?3 ELSE card_t END, ' +
+      'taps = MAX(taps, ?5) WHERE id = ?1'
+    ).bind(id, n, now, cd, tp).run();
     return json({ ok: true, taken: true, best: Math.max(row.best, n) });
   }
   const dist = Math.floor(Number(b.dist)), secs = Number(b.secs);
@@ -241,16 +247,21 @@ async function score(req, env, id) {
     'best = MAX(best, ?2), best_t = CASE WHEN ?2 > best THEN ?3 ELSE best_t END, ' +
     'day_best = CASE WHEN day = ?4 THEN MAX(day_best, ?2) ELSE ?2 END, day = ?4, ' +
     'week_best = CASE WHEN week = ?5 THEN MAX(week_best, ?2) ELSE ?2 END, week = ?5, last_t = ?3, ' +
-    'card = CASE WHEN ?6 <> \'\' THEN ?6 ELSE card END, card_t = CASE WHEN ?6 <> \'\' AND ?6 <> card THEN ?3 ELSE card_t END ' +
-    'WHERE id = ?1'
-  ).bind(id, n, now, day, week, cd).run();
+    'card = CASE WHEN ?6 <> \'\' THEN ?6 ELSE card END, card_t = CASE WHEN ?6 <> \'\' AND ?6 <> card THEN ?3 ELSE card_t END, ' +
+    'taps = MAX(taps, ?7) WHERE id = ?1'
+  ).bind(id, n, now, day, week, cd, tp).run();
   return json({ ok: true, taken: true, best: Math.max(row.best, n) });
 }
 
 async function card(req, env, id) {
-  const b = await body(req), cd = cleanCard(b.card);
-  if (!cd) throw new HttpError(400, 'card');
-  const r = await env.DB.prepare('UPDATE players SET card = ?2, card_t = ?3 WHERE id = ?1').bind(id, cd, Date.now()).run();
+  const b = await body(req), cd = cleanCard(b.card), tp = cleanTaps(b.taps);
+  if (!cd && !tp) throw new HttpError(400, 'card');
+  /* the taps alone (they grew in a run that sent no score) leave the card
+     and its time as they are: the cards board is the newest cards */
+  const r = await env.DB.prepare(
+    'UPDATE players SET card = CASE WHEN ?2 <> \'\' THEN ?2 ELSE card END, card_t = CASE WHEN ?2 <> \'\' THEN ?3 ELSE card_t END, ' +
+    'taps = MAX(taps, ?4) WHERE id = ?1'
+  ).bind(id, cd, Date.now(), tp).run();
   if (!r.meta || !r.meta.changes) throw new HttpError(401, 'no player');
   return json({ ok: true });
 }
@@ -276,12 +287,12 @@ async function top(req, env, ctx, span) {
   const s = spanSql(span, Date.now());
   return cached(req, ctx, async () => {
     const r = await env.DB.prepare(
-      'SELECT id, plat, name, card, ' + s.col + ' AS score FROM players WHERE ' + s.where +
+      'SELECT id, plat, name, card, taps, ' + s.col + ' AS score FROM players WHERE ' + s.where +
       ' ORDER BY ' + s.col + ' DESC, best_t ASC LIMIT ' + TOP_N
     ).bind(s.arg).all();
     const rows = [];
     for (const [i, x] of (r.results || []).entries())
-      rows.push({ rank: i + 1, name: x.name, score: x.score, card: x.card, plat: x.plat, k: await keyOf(x.id, env) });
+      rows.push(withTaps({ rank: i + 1, name: x.name, score: x.score, card: x.card, plat: x.plat, k: await keyOf(x.id, env) }, x));
     return json({ span, rows });
   });
 }
@@ -289,10 +300,10 @@ async function top(req, env, ctx, span) {
 async function cards(req, env, ctx) {
   return cached(req, ctx, async () => {
     const r = await env.DB.prepare(
-      'SELECT id, plat, name, card FROM players WHERE card <> \'\' AND banned = 0 ORDER BY card_t DESC LIMIT ' + TOP_N
+      'SELECT id, plat, name, card, taps FROM players WHERE card <> \'\' AND banned = 0 ORDER BY card_t DESC LIMIT ' + TOP_N
     ).all();
     const rows = [];
-    for (const x of r.results || []) rows.push({ name: x.name, card: x.card, plat: x.plat, k: await keyOf(x.id, env) });
+    for (const x of r.results || []) rows.push(withTaps({ name: x.name, card: x.card, plat: x.plat, k: await keyOf(x.id, env) }, x));
     return json({ rows });
   });
 }
@@ -341,6 +352,13 @@ async function body(req) {
 export function cleanName(s) {
   return String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 24).trim();
 }
+/* taps sent: a whole number from 1 to MAX_TAPS; anything else is none (0) */
+function cleanTaps(v) {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 && n <= MAX_TAPS ? n : 0;
+}
+/* a row's taps only when there are some: a player on an older app has none */
+function withTaps(o, x) { if (x.taps > 0) o.taps = x.taps; return o; }
 function cleanCard(c) {
   const s = String(c == null ? '' : c).toLowerCase();
   return /^[0-9a-z]{1,16}$/.test(s) ? s : '';

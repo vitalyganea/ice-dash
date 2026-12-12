@@ -525,6 +525,7 @@
     srvTried = 'busy';
     srvLogging = PG.serverAuth().then(function (proof) { return srvReq('POST', '/v1/auth', proof); }).then(function (r) {
       srvLogging = null;
+      if (r.k !== srv.k) srv.taps = 0;              // another player: the server has none of theirs yet
       srv.token = r.token; srv.k = r.k; srv.name = r.name || ''; srv.at = Date.now();
       srvKeep();
       srvSettle('ok');
@@ -540,19 +541,27 @@
     });
   }
   function srvCard() { var c = PLAT.boardCard ? PLAT.boardCard() : 0; return c > 0 ? c.toString(36) : ''; }
+  /* the player's taps, all their life (ui.js save.totTaps): they go up with
+     every score and card, and are shown on the card when another player
+     opens it (the owner, 12 Dec 2026). Play Games and Game Center have no
+     room for them: only the shared board knows them. */
+  var tapsAt = 0, tapsGoing = false;               // srv.taps: what the server last took
+  function srvTaps() { var n = PLAT.boardTaps ? Math.floor(PLAT.boardTaps()) : 0; return n > 0 ? n : 0; }
+  function tapsTaken(n) { if (n > (srv.taps || 0)) srv.taps = n; tapsAt = Date.now(); }
   function srvSend() {
     if (!srvOn) return Promise.resolve();
     if (srvSending) return srvSending;
     var job = Promise.resolve(), sent = false;
     if (srvBest > 0 && !srv.imported) {
       var b = srvBest;
-      job = job.then(function () { return srvAuthed('POST', '/v1/score', { score: b, kind: 'best', card: srvCard() }); })
+      job = job.then(function () { return srvAuthed('POST', '/v1/score', { score: b, kind: 'best', card: srvCard(), taps: srvTaps() }); })
         .then(function () { srv.imported = true; sent = true; srvKeep(); });
     }
     if (srvRun) {
       var run = srvRun;
-      job = job.then(function () { return srvAuthed('POST', '/v1/score', { score: run.score, dist: run.dist, secs: run.secs, card: srvCard() }); })
-        .then(function () { sent = true; if (srvRun === run) { srvRun = null; srvKeepRun(); } }, function (e) {
+      var tp = srvTaps();
+      job = job.then(function () { return srvAuthed('POST', '/v1/score', { score: run.score, dist: run.dist, secs: run.secs, card: srvCard(), taps: tp }); })
+        .then(function () { sent = true; tapsTaken(tp); if (srvRun === run) { srvRun = null; srvKeepRun(); } }, function (e) {
           /* refused for good (not a run the game could make): let go;
              no network, or too soon after the last: it waits */
           if (e && (e.status === 400 || e.status === 422)) { if (srvRun === run) { srvRun = null; srvKeepRun(); } }
@@ -569,10 +578,14 @@
     return (rows || []).map(function (x) {
       var r = { rank: x.rank, name: x.name, score: x.score, plat: x.plat, me: !!(srv.k && x.k === srv.k) };
       if (x.card) r.tag = x.card;
+      if (x.taps > 0) r.taps = x.taps;
       return r;
     });
   }
-  function srvFresh() { return srv.posted ? '&t=' + srv.posted : ''; }
+  /* past the server's half-minute cache: once the player has sent
+     something, and every time the board is opened (srvBust, PLAT.boardFresh) */
+  var srvBust = 0;
+  function srvFresh() { var t = Math.max(srv.posted || 0, srvBust); return t ? '&t=' + t : ''; }
   if (srvOn) {
     var nativeScore = PLAT.boardScore, nativeTop = PLAT.boardTop, nativeMine = PLAT.boardMine,
         nativeCardTop = PLAT.cardTop, nativeCardSend = PLAT.cardSend;
@@ -586,6 +599,11 @@
        kept: the board opens on them at once, and asks again after half a
        minute, or once the player has sent something since. */
     var srvTops = {};
+    /* The board opened (the owner, 12 Dec 2026: "cand dai click pe
+       leaderboard sa se faca fetch, totul sa fie up to date"): the rows
+       kept here are let go and every list it asks for (each span, the
+       cards) is fetched past the server's cache too. */
+    PLAT.boardFresh = function () { srvTops = {}; srvBust = Date.now(); };
     function srvTop(span) {
       var c = srvTops[span];
       if (c && Date.now() - c.at < 30000 && c.at >= (srv.posted || 0)) return Promise.resolve(c.out);
@@ -621,8 +639,20 @@
     PLAT.cardSend = function (code) {
       var p = nativeCardSend ? nativeCardSend(code) : Promise.resolve(false);
       /* one that cannot go now goes with the next score, which carries the card */
-      if (code > 0 && srvUse()) srvAuthed('POST', '/v1/card', { card: code.toString(36) }).then(function () { srv.posted = Date.now(); srvKeep(); }, function () {});
+      if (code > 0 && srvUse()) {
+        var tp = srvTaps();
+        srvAuthed('POST', '/v1/card', { card: code.toString(36), taps: tp }).then(function () { tapsTaken(tp); srv.posted = Date.now(); srvKeep(); }, function () {});
+      }
       return p;
+    };
+    /* taps grown in runs that sent nothing up (any mode but Freeride, or a
+       Freeride run of no score): they go alone, at most every two minutes */
+    PLAT.tapsSend = function () {
+      var tp = srvTaps();
+      if (!srvUse() || tapsGoing || tp <= (srv.taps || 0) || Date.now() - tapsAt < 120000) return;
+      tapsGoing = true;
+      srvAuthed('POST', '/v1/card', { taps: tp }).then(function () { tapsGoing = false; tapsTaken(tp); srv.posted = Date.now(); srvKeep(); },
+                                                         function () { tapsGoing = false; tapsAt = Date.now(); });
     };
     /* the proof once the platform has signed the player in: at the start,
        and on the iPhone whenever Game Center says so */

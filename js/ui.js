@@ -333,6 +333,7 @@
       cardT = null;
       var c = profileCode(myCard());
       if (c > 0 && c !== save.cardSent) PLAT.cardSend(c);
+      else if (PLAT.tapsSend) PLAT.tapsSend();          // the taps, for the card others open (native.js)
     }, 1200);
   }
   PLAT.cardSent = function (c) { if (c !== save.cardSent) { save.cardSent = c; store(); } };
@@ -1049,8 +1050,12 @@
     Sfx.click();
     var box = $('sheet-prof-card');
     box.textContent = '';
+    /* the taps (the owner, 12 Dec 2026): the player's own from the save,
+       anyone else's from the shared board, none from Play Games or Game
+       Center or an older app */
     box.appendChild(profileCard(card || { skin: 'snowcap', frame: 'ice', title: 'rookie', trophies: 0 },
-                                { name: x.me ? t('prof.you') : (x.name || '—'), best: x.score, rank: x.rank, size: 118, hero: true }));
+                                { name: x.me ? t('prof.you') : (x.name || '—'), best: x.score, rank: x.rank, size: 118, hero: true,
+                                  taps: x.me ? (save.totTaps || 0) : x.taps > 0 ? x.taps : null }));
     $('sheet-prof-note').textContent = card ? '' : t('prof.nocard');
     $('sheet-prof').classList.remove('hidden');
   });
@@ -1577,6 +1582,7 @@
       case 'ad-double':  Sfx.click(); adDouble(); break;
       case 'board':
         Sfx.click();
+        if (PLAT.boardFresh) PLAT.boardFresh();         // opened: everything on it fetched afresh
         if (PLAT.boardTop) { shopBack = currentScreen; show('board'); }
         else if (PLAT.boardShow) PLAT.boardShow();
         break;
@@ -1981,6 +1987,7 @@
   /* what native.js sends up with a best (a tag on Play Games, the context
      on Game Center) */
   PLAT.boardCard = function () { return profileCode(myCard()); };
+  PLAT.boardTaps = function () { return save.totTaps || 0; };
   PLAT.boardSent = function (n) { if (n > (save.boardBest || 0)) { save.boardBest = n; store(); } };
 
   /* The Market is the creatures; the profile has a screen of its own, My
@@ -2223,7 +2230,8 @@
     stat(t('prof.best'), num(o.best || 0));
     stat(t('prof.trophies'), o.hero && typeof ACHIEVEMENTS !== 'undefined' ? (p.trophies || 0) + '/' + ACHIEVEMENTS.length : String(p.trophies || 0));
     if (o.hero && o.mine) stat(t('prof.creatures'), save.owned.length + '/' + SKINS.length);
-    if (o.hero && o.mine) stat(t('prof.taps'), shortNum(save.totTaps || 0));
+    var taps = o.mine ? (save.totTaps || 0) : o.taps;
+    if (o.hero && taps != null) stat(t('prof.taps'), shortNum(taps));
     st.classList.toggle('four', st.children.length === 4);
     mid.appendChild(st);
     el.appendChild(mid);

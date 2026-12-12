@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS players (
   -- out (admin.mjs ban; the owner, 23 Nov 2026). On the live database it
   -- came with ALTER TABLE players ADD COLUMN banned INTEGER NOT NULL DEFAULT 0
   banned    INTEGER NOT NULL DEFAULT 0,
+  -- every tap of the player's, all their life (1.3.13; save.totTaps), shown
+  -- on their card. On the live database it came with
+  -- ALTER TABLE players ADD COLUMN taps INTEGER NOT NULL DEFAULT 0
+  taps      INTEGER NOT NULL DEFAULT 0,
   created   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS players_best ON players (best DESC, best_t);
