@@ -238,7 +238,8 @@ var HUDCHECK = async function (L) {
        against the hill's width (10 Dec 2026; against the screen's they
        failed at 320 px while they fit with room to spare) */
     var VW = (typeof Game !== 'undefined' && Game._consts && Game._consts().VIEW_W) || CW;
-    [['hud.perfect', ' \u00d79', 30 * 1.4], ['hud.close', ' \u00d72', 26]].forEach(function (k) {
+    /* RAZOR! (1.3.14): 29, popping to 1.35 times as it comes */
+    [['hud.perfect', ' \u00d79', 30 * 1.4], ['hud.close', ' \u00d72', 26], ['hud.razor', ' \u00d72', 29 * 1.35]].forEach(function (k) {
       var s = t(k[0]) + k[1]; if (m(s, k[2]) > VW - 16) out.push({ why: 'wider than the hill (' + Math.round(m(s, k[2])) + ' > ' + (VW - 16) + ')', text: s });
     });
   } finally { setLang(keep); }
