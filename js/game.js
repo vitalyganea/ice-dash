@@ -118,6 +118,21 @@ var Game = (function () {
      every one. Free runs only: a marked run (and the day's line) holds the
      same fish for everyone, and its stars count the fish laid on it. */
   var SMASH_FISH = 0.7, SMASH_GOLD = 0.047, SMASH_LEAP = 28;      // gold a third rarer (1.3.5; was 0.07)
+  /* The rolling boulder (1.3.14; the owner, 13 Dec 2026: a boulder that
+     rolls across the run, smashing what stands in its way, with fish out
+     of everything it breaks, and touching it ends the run). It rolls along
+     one row, from the bank on one side to the bank on the other. Where it
+     is goes by how far down the hill HE has come, not by the frame count
+     (as a geyser's cycle does): however a chill or deep snow slows him, it
+     is at the one place the spawner chose for it when he reaches its row,
+     off the opening by more than it can sweep while it is beside him. */
+  var ROLL_V = 0.45;           // across the run, for each unit of hill he covers
+  var ROLL_R = 38;             // its radius: bigger than any standing stone
+  var ROLL_CLEAR = 112;        // past the opening's edge, where it is when he meets its row
+  var ROLL_FROM = 2400;        // none in the first 300 m
+  var ROLL_EVERY = 4000;       // at least this much hill between two
+  var ROLL_P = 0.08;           // the chance on a row where one may go
+  var RAZOR_GAP = 6;           // a close call nearer than this is RAZOR! (1.3.14)
   /* The breathing space after spending a life. Separate from the ordinary
      invulnerability because it has to cover a crevasse too, and ordinary
      invulnerability deliberately does not — a shield save and a landing
@@ -339,7 +354,8 @@ var Game = (function () {
       mode: 'free', timeT: 0, clocks: 0, penT: 0, avGap: 0, avPush: 0, avPushN: 0, zoom: 1, trail: [],
       lastTapT: -999, tapPrev: -999, tapX: 0, tapD: -1e9, tapDir: 0, perfects: 0, perfT: 0, perfX: 0, perfD: 0,
       perfChain: 0, perfChainBest: 0, lastPerfT: -1e9,
-      combo: 0, comboBest: 0, closes: 0, closeT: 0, closeX: 0,
+      combo: 0, comboBest: 0, closes: 0, closeT: 0, closeX: 0, closeK: 1, razors: 0,
+      rollsOn: false, rollNext: ROLL_FROM, tracks: [], rolls: 0, rollSmashed: 0,
       bends: [], bendNext: -1, bendWait: false, bendsOn: false, bendBase: 0, bendBaseC: 0, bendTo: -1e9, bendN: 0,
       lives: 0, revives: 0, finds: 0, gifts: 0, giftsOn: false, nextGiftD: 0, suns: 0, sunsOn: false, nextSunD: 0, lanterns: 0, lanternsOn: false, nextLanternD: 0, kois: 0, koiOn: false
     };
@@ -373,6 +389,7 @@ var Game = (function () {
     /* the dragon's event (1.3.4): the Sakura Garden second, and koi in it */
     w.koiOn = pendingKoi && w.mode === 'free' && !!w.course && !!w.course.koi;   // the Sakura line only
     w.bendsOn = !w.course && w.mode === 'free';          // the bends: the open hill in Freeride
+    w.rollsOn = !w.course;                               // the rolling boulder: the open hill, in every mode
     w.nextGiftD = GIFT_FROM;
     w.nextSunD = GIFT_FROM + GIFT_EVERY * 0.5;          // half a gap after, so with both on they take turns
     w.nextLanternD = GIFT_FROM + GIFT_EVERY * 0.25;     // and the lanterns between
@@ -1223,6 +1240,136 @@ var Game = (function () {
         spawnScenery(fd0 + fspan * 0.85);
       }
     }
+    layRoll(d, gap, gapW, clearLane, onBend);
+  }
+
+  /* ---- the rolling boulder ------------------------------------------
+     Laid last, on a finished ordinary row, off its own hash and never the
+     dice, so a seed lays the same hill with it or without it (the rows,
+     their openings, every stone the same: it only takes stones away). */
+  var ROLL_BIG = { crevasse: 1, tunnel: 1, nunatak: 1, ramp: 1, geyser: 1, finish: 1 };
+  function rollX(o, dist) { return o.xm + o.dir * ROLL_V * (dist - o.d); }
+  function layRoll(d, gap, gapW, clear, onBend) {
+    if (!W.rollsOn || clear || onBend || d < ROLL_FROM || d < W.rollNext) return;
+    var key = Math.round(d);
+    if (hh(key, 41) >= ROLL_P) return;
+    /* nothing big on its row or beside it: it rolls along open ice */
+    for (var i = 0; i < W.objects.length; i++) {
+      var b = W.objects[i];
+      if (ROLL_BIG[b.t] && b.d - 80 < d && b.d + (b.span || 0) + 80 > d) return;
+    }
+    var dir = hh(key, 43) < 0.5 ? -1 : 1, edge = CHUTE - 24, clr = gapW / 2 + ROLL_CLEAR;
+    /* where it is when he meets the row: past the opening on its far side
+       (it has rolled through in front of him) or short of it (it rolls on
+       through behind him), whichever has room; neither, and no boulder */
+    var farLo = gap + dir * clr, farRoom = edge - farLo * dir;
+    var nearHi = gap - dir * clr, nearRoom = nearHi * dir + edge;
+    var rel;
+    if (farRoom > 0 && (nearRoom <= 0 || hh(key, 45) < 0.6)) rel = farLo + dir * farRoom * hh(key, 47);
+    else if (nearRoom > 0) rel = nearHi - dir * nearRoom * hh(key, 47);
+    else return;
+    var c = chuteAt(d);
+    var o = { t: 'roll', d: d, xm: c + rel, dir: dir, r: ROLL_R, x: 0, spin: hh(key, 49) * 6.28,
+              seed: hh(key, 51), on: false, heard: false };
+    o.x = rollX(o, W.dist);
+    o.track = { d: d, x0: c - dir * (CHUTE + ROLL_R * 2), x1: o.x };
+    /* what it has already rolled through, out of sight up the hill */
+    for (i = W.objects.length - 1; i >= 0; i--) {
+      var s = W.objects[i];
+      if (!solid(s) || Math.abs(s.d - d) > ROLL_R * 0.9 + s.r * 0.75) continue;
+      if ((s.x - o.x) * dir < ROLL_R * 0.9 && (s.x - o.track.x0) * dir > 0) { freeAll(s); W.objects.splice(i, 1); }
+    }
+    W.objects.push(o); W.tracks.push(o.track);
+    W.rolls++;
+    W.rollNext = d + ROLL_EVERY;
+  }
+  /* Each step: on along its row, through whatever stands there. */
+  function rollPass() {
+    var rolls = [], i, j;
+    for (i = 0; i < W.objects.length; i++) if (W.objects[i].t === 'roll') rolls.push(W.objects[i]);
+    for (i = W.tracks.length - 1; i >= 0; i--) if (W.tracks[i].d < W.dist - BEHIND - 60) W.tracks.splice(i, 1);
+    for (var k = 0; k < rolls.length; k++) {
+      var b = rolls[k], nx = rollX(b, W.dist), mv = nx - b.x;
+      b.x = nx; b.spin += Math.abs(mv) / b.r; b.track.x1 = nx;
+      var c = chuteAt(b.d), across = (nx - c) * b.dir + CHUTE;     // in from its own bank
+      var sy = scrY(b.d), seen = sy > -b.r * 2 && sy < VIEW_H + b.r * 2;
+      if (seen && !b.heard) { b.heard = true; Sfx.rumble(0.55); }
+      if (!b.on && across > -b.r) {                                 // off the bank and onto the ice
+        b.on = true;
+        if (!SPARE) for (j = 0; j < 10; j++)
+          W.puffs.push({ x: nx + frnd(-b.r, b.r), d: b.d + frnd(-b.r * 0.6, b.r * 0.6), life: 24, max: 24, s: frnd(5, 12) });
+      }
+      if (across > 2 * CHUTE + b.r * 2) {                           // into the far bank, and gone
+        b.track.x1 = c + b.dir * (CHUTE + b.r);
+        if (seen) for (j = 0; j < 12; j++)
+          W.puffs.push({ x: c + b.dir * CHUTE + frnd(-14, 14), d: b.d + frnd(-b.r, b.r), life: 28, max: 28, s: frnd(6, 14) });
+        freeAll(b); W.objects.splice(W.objects.indexOf(b), 1);
+        continue;
+      }
+      for (j = W.objects.length - 1; j >= 0; j--) {
+        var s = W.objects[j];
+        if (!solid(s) || s.leap) continue;
+        var reachR = b.r * 0.9 + s.r * 0.75;
+        if (Math.abs(s.d - b.d) > reachR || Math.abs(s.x - nx) > reachR) continue;
+        rollSmash(s, b, seen);
+        freeAll(s); W.objects.splice(j, 1);
+      }
+      if (seen && !SPARE && b.on && W.t % 3 === 0)                  // snow thrown up behind it
+        W.puffs.push({ x: nx - b.dir * b.r * 0.7, d: b.d + frnd(-b.r * 0.5, b.r * 0.5), life: 18, max: 18, s: frnd(4, 9) });
+    }
+  }
+  /* A stone or a pine broken by the boulder: in pieces, and fish out of it */
+  function rollSmash(s, b, seen) {
+    W.rollSmashed++;
+    if (seen) {
+      Sfx.crunch();
+      W.shake = Math.max(W.shake, Math.abs(s.d - W.dist) < 300 ? 6 : 3);
+      for (var p = 0; p < 12; p++)
+        W.puffs.push({ x: s.x + frnd(-s.r, s.r), d: s.d + frnd(-s.r, s.r), life: 26, max: 26, s: frnd(5, 13),
+                       tint: s.t === 'tree' ? (p % 3 ? null : '#6f8f72') : (p % 3 ? null : '#b9ada0') });
+      if (!W.chips) W.chips = [];
+      for (var q = 0; q < (SPARE ? 6 : 12); q++) {
+        var ca = frnd(-1.2, 1.2) + (b.dir > 0 ? 0 : Math.PI), cv = frnd(3, 8);
+        W.chips.push({ x: s.x, d: s.d, vx: Math.cos(ca) * cv, vd: Math.sin(ca) * cv * 0.8,
+                       a: frnd(0, 6.28), va: frnd(-0.3, 0.3), s: frnd(4, 10), life: 34, max: 34, dark: q % 3 === 0 });
+      }
+    }
+    rollFish(s);
+  }
+  function landFree(x, d, r, except) {
+    for (var i = 0; i < W.objects.length; i++) {
+      var q = W.objects[i];
+      if (q === except || q._gone) continue;
+      if (q.t === 'rock' || q.t === 'tree' || q.t === 'geyser' || q.t === 'drift') {
+        var need = laidReach(q) + (q.t === 'drift' ? PR * 0.6 : r * 0.6) + 4;
+        if ((q.x - x) * (q.x - x) + (q.d - d) * (q.d - d) < need * need) return false;
+      } else if (q.t === 'tunnel') { if (d + r > q.d - 14 && d - r < q.d + q.span + 24) return false; }
+      else if (q.t === 'crevasse') { if (d + r > q.d - 16 && d - r < q.d + q.span + 16) return false; }
+      else if (q.t === 'nunatak') { if (d > q.d - 14 && d < q.d + q.span + 14 && Math.abs(x - q.x) < q.w / 2 + r) return false; }
+      else if (q.t === 'finish') { if (d + r > q.d - 14) return false; }
+    }
+    return true;
+  }
+  /* One or two fish out of each, leaping on down the hill from it; none in
+     a marked run (there is no boulder there anyway), none that would come
+     down behind him. Effects' numbers (frand), never the hill's. */
+  function rollFish(s) {
+    if (W.course || s.d < W.dist + 60) return;
+    var nf = 1 + (frand() < 0.5 ? 1 : 0);
+    for (var k = 0; k < nf; k++) {
+      /* a few tries for a place it may land: not in another stone or pine,
+         under a snow bridge, over a crack, on a nunatak or in deep snow
+         (none free, no fish) */
+      var fg = frand() < SMASH_GOLD, fr = fg ? 19 : 15, ld = 0, lx = 0, tr;
+      for (tr = 0; tr < 6; tr++) {
+        ld = s.d + frnd(50, 150);
+        lx = clamp(s.x + frnd(-50, 50), chuteAt(ld) - CHUTE + 30, chuteAt(ld) + CHUTE - 30);
+        if (landFree(lx, ld, fr, s)) break;
+      }
+      if (tr === 6) continue;
+      W.objects.push({ t: fg ? 'gold' : 'fish', x: lx, d: ld, r: fr, got: false, ph: frnd(0, 6.28), bonus: true,
+                       leap: { x0: s.x, d0: s.d, t: -k * 3, dur: SMASH_LEAP + k * 4 } });
+    }
   }
 
   /* What is actually ON the ice. Long stretches of the run were a flat
@@ -1637,6 +1784,7 @@ var Game = (function () {
     if (W.px > c + wr) { W.px = c + wr; W.dir = -1; bank(); }
     W.tilt = lerp(W.tilt, clamp(W.vx / Math.max(1, W.speed), -1.1, 1.1), 0.18);
 
+    if (W.rolls) rollPass();
     for (var i = W.objects.length - 1; i >= 0; i--) {
       var o = W.objects[i];
       /* A tunnel or a crevasse is not a point: its body reaches BACK up the
@@ -1856,6 +2004,32 @@ var Game = (function () {
         }
         continue;
       }
+      /* The rolling boulder: like a standing one, but where it is now. The
+         rush breaks it, a jump clears it, the mammoth tramples it, the
+         bubble saves him once; anything else, and the run is over. A close
+         pass is a close call like any other (below). */
+      if (o.t === 'roll' && !airborne() && dx * dx + dy * dy < hitR(o) * hitR(o)) {
+        if (rushing() || (perk().smash && W.invuln <= 0)) {
+          if (rushing()) { W.smashed++; W.score += 20; } else W.tramples = (W.tramples || 0) + 1;
+          W.shake = Math.max(W.shake, 10);
+          Sfx.crash();
+          for (var rb = 0; rb < 16; rb++)
+            W.puffs.push({ x: o.x + frnd(-o.r, o.r), d: o.d + frnd(-o.r, o.r),
+                           life: 28, max: 28, s: frnd(5, 14), tint: rb % 3 ? null : '#b9ada0' });
+          smashFish(o, true);
+          freeAll(o); W.objects.splice(i, 1);
+          continue;
+        }
+        if (W.invuln <= 0) {
+          if (W.shield > 0) {
+            W.shield = 0; W.saved++; W.invuln = 80; W.shake = 16; W.tapFlash = 12;
+            Sfx.pop(); fx('save');
+            for (var rq = 0; rq < 20; rq++)
+              W.puffs.push({ x: W.px + frnd(-16, 16), d: W.dist + frnd(-12, 12),
+                             life: 26, max: 26, s: frnd(5, 13), tint: '#9fe8ff' });
+          } else crash(o);
+        }
+      }
       /* Rushing, he goes through it. The boulder is removed rather than
          merely ignored, so it cannot come back round and kill him at the
          moment the rush runs out. */
@@ -1874,7 +2048,7 @@ var Game = (function () {
       }
       /* A close call: how near he came, kept while the thing is beside
          him, and paid out once it is behind him untouched. */
-      if (solid(o) && !o.nearDone) {
+      if ((solid(o) || o.t === 'roll') && !o.nearDone) {
         if (Math.abs(dy) < 70) {
           var nd = Math.sqrt(dx * dx + dy * dy) - hitR(o);
           if (o.near === undefined || nd < o.near) o.near = nd;
@@ -1904,8 +2078,16 @@ var Game = (function () {
               W.tapD = -1e9;                       // one PERFECT per tap
               Sfx.perfect(W.perfChain); fx('perfect');
             } else {
-              W.closeT = 55; W.closeX = o.x;
-              fx('close');
+              /* how close: within a few pixels of the edge it is RAZOR!,
+                 its own word, colour and sound, and worth a little more
+                 (1.3.14; the owner chose steps by distance, 13 Dec 2026) */
+              /* (the same few pixels for every creature: the leopard's wider
+                 close calls would have made hers 18, wider than anyone's
+                 CLOSE!; her double points are still paid on it) */
+              var razor = o.near < RAZOR_GAP;
+              W.closeT = 55; W.closeX = o.x; W.closeK = razor ? 2 : 1;
+              if (razor) { W.razors++; W.score += Math.round(10 * (perk().closeBonus || 1)) * comboMult(); Sfx.razor(); fx('razor'); }
+              else { Sfx.close(); fx('close'); }
             }
           }
         }
@@ -2161,21 +2343,43 @@ var Game = (function () {
     var m = 8 + w / 2;
     return m * 2 >= VIEW_W ? VIEW_W / 2 : clamp(x, m, VIEW_W - m);
   }
+  /* Two steps by how near (1.3.14): CLOSE! in yellow, and nearer still
+     RAZOR!, a size up, ice-white into blue, with a pop as it comes and a
+     cut of light either side of it. PERFECT! (the tap that made it) is the
+     step above both, drawn by itself below. */
   function drawCloseCall() {
     if (!W.closeT) return;
+    var razor = W.closeK === 2;
     var a = Math.min(1, W.closeT / 18), rise = (55 - W.closeT) * 0.9;
+    var pop = razor ? 1 + Math.max(0, W.closeT - 45) * 0.035 : 1;
     ctx.save();
     ctx.globalAlpha = a;
     ctx.textAlign = 'center';
-    ctx.font = '800 26px "Baloo 2", "Comic Sans MS", system-ui, sans-serif';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#062a78';
+    ctx.font = '800 ' + (razor ? 29 : 26) + 'px "Baloo 2", "Comic Sans MS", system-ui, sans-serif';
     var tx = scrX(W.px), ty = PLAYER_Y - 62 - rise;
-    var word = tr('hud.close', 'CLOSE!');
+    var word = razor ? tr('hud.razor', 'RAZOR!') : tr('hud.close', 'CLOSE!');
     if ((perk().closeBonus || 1) > 1) word += ' \u00d7' + perk().closeBonus;   // the leopard's double, said
-    tx = onScreenX(tx, ctx.measureText(word).width + 6);
-    ctx.strokeText(word, tx, ty);
-    ctx.fillStyle = '#ffe066';
-    ctx.fillText(word, tx, ty);
+    var ww = ctx.measureText(word).width;
+    tx = onScreenX(tx, (ww + 6) * pop);
+    ctx.translate(tx, ty); ctx.scale(pop, pop);
+    ctx.lineWidth = razor ? 7 : 6; ctx.strokeStyle = '#062a78';
+    ctx.strokeText(word, 0, 0);
+    if (razor) {
+      var g = ctx.createLinearGradient(0, -22, 0, 4);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#6fd8ff');
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = '#ffe066';
+    ctx.fillText(word, 0, 0);
+    if (razor) {                                    // the cut of light, either side
+      var cl = 1 - W.closeT / 55;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 * (1 - cl)).toFixed(3) + ')';
+      ctx.lineCap = 'round'; ctx.lineWidth = 2.6;
+      for (var sd = -1; sd <= 1; sd += 2) {
+        var x0 = sd * (ww / 2 + 8), x1 = sd * (ww / 2 + 8 + 12 + cl * 16);
+        ctx.beginPath(); ctx.moveTo(x0, -6); ctx.lineTo(x1, -14); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0, 2); ctx.lineTo(x1 + sd * 4, 2); ctx.stroke();
+      }
+    }
     ctx.restore();
   }
   /* The PERFECT: a spark where he scraped past the obstacle, and the word
@@ -2449,7 +2653,7 @@ var Game = (function () {
       var o = W.objects[i];
       var far = o.d + (o.t === 'crevasse' ? (o.span || 0) : 0);
       if (far < from || o.d > to) continue;
-      if (o.t === 'rock' || o.t === 'tree' || o.t === 'crevasse' || o.t === 'ramp') {
+      if (o.t === 'rock' || o.t === 'tree' || o.t === 'crevasse' || o.t === 'ramp' || o.t === 'roll') {
         freeAll(o); W.objects.splice(i, 1); n++;
       }
     }
@@ -2532,6 +2736,7 @@ var Game = (function () {
     if (!SKIP.ground) drawGround();
     if (!SKIP.ember) drawEmberGlow();
     if (!SKIP.neon) drawNeon();
+    if (!SKIP.objects) drawRollTracks();
     if (!OFF && !SKIP.trail) drawTrail();
     if (!SKIP.objects) drawObjects();
     /* the lens's path of light over the things on the hill: under them, a
@@ -2869,6 +3074,7 @@ var Game = (function () {
       else if (o.t === 'ramp')   drawRamp(x, y, o, B);
       else if (o.t === 'rock')   drawRock(x, y, o, B);
       else if (o.t === 'tree')   drawTree(x, y, o, B);
+      else if (o.t === 'roll')   drawRoller(x, y, o, B);
       else if (o.t === 'deco') {                       // never a hazard, so it sits back
         ctx.globalAlpha = 0.82;
         if (o.kind === 'tree') drawTree(x, y, o, B); else drawRock(x, y, o, B);
@@ -5758,6 +5964,215 @@ var Game = (function () {
     if (look === 'ice') return o.r * 0.8;
     return o.r * (formOf(o, 4) === 2 ? 0.45 : formOf(o, 4) === 1 ? 1.0 : 0.7);
   }
+  /* The rolling boulder. Round, or it would not roll; the light stays put
+     (upper left) and its face turns under it: its marks, a fleck of lichen,
+     a crack, snow packed into a hollow, sit on a ball and are carried over
+     the top along its way, foreshortened as they go round. A hop as it
+     drops off the bank, a small bounce now and then after. */
+  /* The rolling boulder. Round, or it would not roll; the light stays put
+     (upper left) and its face turns under it: its marks sit on a ball and
+     are carried over the top along its way, foreshortened as they go
+     round, and a seam right round it sweeps across the face, which is what
+     says rolling at a glance. Each one its own (its outline, its tone, where
+     its marks are, off its row's hash), and of the stone of the stretch it
+     came down in (the stretch's own kinds, `rocks` in biomes.js; owner,
+     13 Dec 2026): plain granite, lichened, split, banded, a ball of the
+     glacier's ice, or lava rock with its cracks still glowing. A hop as it
+     drops off the bank, a small bounce now and then after. */
+  var ROLL_LOOKS = { stone: 1, moss: 1, split: 1, banded: 1, ice: 1, lava: 1 };
+  var ROLL_LICHEN = ['rgba(204,186,84,.9)', 'rgba(222,132,52,.85)', 'rgba(166,186,150,.9)', 'rgba(190,200,92,.88)'];
+  function rollLook(o, B) {
+    if (!o.look) {
+      var list = (B.rocks || ['stone']).filter(function (l) { return ROLL_LOOKS[l]; });
+      o.look = list.length ? list[Math.floor(o.seed * 7919) % list.length] : 'stone';
+    }
+    return o.look;
+  }
+  function drawRoller(x, y, o, B) {
+    var r = o.r, k, c = chuteAt(o.d), fromWall = (o.x - c) * o.dir + CHUTE, look = rollLook(o, B);
+    var ice = look === 'ice', lava = look === 'lava', sd = Math.round(o.seed * 997);
+    var hop = fromWall > -r && fromWall < 80 ? Math.sin(clamp((fromWall + r) / (80 + r), 0, 1) * Math.PI) * 16
+                                              : Math.abs(Math.sin(o.spin * 0.55)) * 2.5;
+    ctx.save();
+    ctx.translate(x, y);
+    castShadow(r * (1 - hop / 70), r * 0.7 + hop * 0.6, ice ? 'rgba(26,88,150,.24)' : (B.shadow || 'rgba(86,132,176,.26)'));
+    ctx.translate(0, -hop);
+    var n = ice ? 8 : 11, pt = [];
+    for (k = 0; k < n; k++) {
+      var a = k / n * 6.2832 + o.spin * o.dir * 0.12, rr = r * ((ice ? 0.9 : 0.87) + (ice ? 0.1 : 0.13) * hh(sd + k, 3));
+      pt.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
+    function body() {
+      ctx.beginPath();
+      if (ice) {                                                      // ice breaks in faces: corners kept
+        ctx.moveTo(pt[0][0], pt[0][1]);
+        for (var m = 1; m < n; m++) ctx.lineTo(pt[m][0], pt[m][1]);
+      } else {
+        ctx.moveTo((pt[n - 1][0] + pt[0][0]) / 2, (pt[n - 1][1] + pt[0][1]) / 2);
+        for (var q = 0; q < n; q++) {
+          var nx = pt[(q + 1) % n];
+          ctx.quadraticCurveTo(pt[q][0], pt[q][1], (pt[q][0] + nx[0]) / 2, (pt[q][1] + nx[1]) / 2);
+        }
+      }
+      ctx.closePath();
+    }
+    var dark = ice ? '#7cc3e8' : lava ? '#2a2422' : B.rockDark, lit = ice ? '#dff4fd' : lava ? '#4a3f3a' : B.rock;
+    body();
+    ctx.strokeStyle = ice ? 'rgba(30,96,150,.55)' : 'rgba(30,44,62,.62)'; ctx.lineWidth = 4.5; ctx.stroke();
+    ctx.fillStyle = dark; ctx.fill();
+    ctx.save();
+    body(); ctx.clip();
+    ctx.fillStyle = lit;                                             // the lit side
+    ctx.beginPath(); ctx.ellipse(-r * 0.24, -r * 0.26, r * 0.9, r * 0.84, -0.4, 0, 6.2832); ctx.fill();
+    var tone = (o.seed * 7.7) % 1;                                    // a warmer or a colder grey
+    if (!ice && !lava && (tone < 0.33 || tone > 0.66)) {
+      ctx.fillStyle = tone < 0.33 ? 'rgba(130,96,60,.14)' : 'rgba(50,80,120,.13)';
+      ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+    }
+    /* a point on the ball, carried round: where it shows, how square it
+       faces us (0 at the rim), or null on the far side */
+    function onBall(th, ph) {
+      var face = Math.cos(th);
+      if (face <= 0.05) return null;
+      return { x: o.dir * r * 0.94 * Math.sin(th) * Math.cos(ph), y: r * 0.94 * Math.sin(ph), f: face, g: Math.cos(ph) };
+    }
+    /* the seam, square to the axis it turns on; banded stone has its bands
+       all round it the same way, so they sweep across together */
+    var seams = look === 'banded' ? 6 : 2;
+    for (var sm = 0; sm < seams; sm++) {
+      var sth = o.spin + sm * 6.2832 / seams, sface = Math.cos(sth);
+      if (sface <= 0) continue;
+      ctx.save();
+      ctx.translate(o.dir * r * 0.94 * Math.sin(sth), 0);
+      if (look === 'banded') {
+        ctx.fillStyle = sm % 2 ? 'rgba(255,232,194,.55)' : 'rgba(84,42,16,.46)';
+        ctx.beginPath(); ctx.ellipse(0, 0, Math.max(1.5, r * 0.26 * sface), r * 0.99, 0, 0, 6.2832); ctx.fill();
+      } else if (ice) {
+        ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.4;  // a fracture plane, catching the light
+        ctx.beginPath(); ctx.ellipse(0, 0, Math.max(1, r * 0.2 * sface), r * 0.95, 0, -1.4, 1.4); ctx.stroke();
+      } else {
+        var deep = look === 'split';
+        if (!lava) {
+          ctx.fillStyle = deep ? 'rgba(255,255,255,.3)' : 'rgba(40,50,64,.22)';
+          ctx.beginPath(); ctx.ellipse(deep ? -o.dir * r * 0.05 : 0, 0, Math.max(1.5, r * (deep ? 0.12 : 0.22) * sface), r * 0.98, 0, 0, 6.2832); ctx.fill();
+        }
+        var crackW = lava ? [[r * 0.2, 'rgba(255,96,24,.3)'], [r * 0.08, '#ff7a26'], [r * 0.03, 'rgba(255,236,160,.95)']]
+                   : deep ? [[r * 0.13, 'rgba(14,20,32,.78)'], [r * 0.035, colA(B.cap || '#ffffff', 0.7)]]
+                          : [[1.3, 'rgba(24,32,46,.4)']];
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (var cw = 0; cw < crackW.length; cw++) {
+          ctx.strokeStyle = crackW[cw][1]; ctx.lineWidth = crackW[cw][0];
+          ctx.beginPath();
+          for (var sq = -4; sq <= 4; sq++) {
+            var syy = sq / 4 * r * 0.9, sxx = Math.sin(sq * 1.9 + o.seed * 9) * r * 0.06 * sface;
+            if (sq === -4 || (!deep && !lava && sq === 1)) ctx.moveTo(sxx, syy); else ctx.lineTo(sxx, syy);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    /* the marks */
+    var marks = SPARE ? 14 : 24;                 // (at low effects fewer, but enough to tell its stone)
+    for (k = 0; k < marks; k++) {
+      /* spread round it by the golden angle, so whichever way it has turned
+         about half of them face us (by the hash alone, some faces were bare) */
+      var P = onBall(k * 2.39996 + hh(sd + k, 7) * 0.8 + o.spin, (hh(sd + k, 9) - 0.5) * 2.3);
+      if (!P) continue;
+      var kind = k % 4 === 3 ? 3 : k % 3, sz = r * (0.13 + 0.13 * hh(sd + k, 11));
+      if (look === 'moss' && kind) { kind = 1; sz *= 1.45; }         // lichened all over
+      ctx.save();
+      ctx.translate(P.x, P.y);
+      ctx.scale(Math.max(0.15, P.f), Math.max(0.3, P.g));
+      if (ice) {
+        if (kind === 1 || kind === 3) {                               // air frozen into it
+          ctx.fillStyle = 'rgba(255,255,255,.7)';
+          ctx.beginPath(); ctx.arc(0, 0, sz * (kind === 3 ? 0.35 : 0.55), 0, 6.2832); ctx.fill();
+        } else if (kind === 2) {
+          ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(-sz, -sz * 0.3); ctx.lineTo(sz * 0.2, sz * 0.25); ctx.lineTo(sz, -sz * 0.1); ctx.stroke();
+        } else {                                                      // a deeper blue in it
+          ctx.fillStyle = 'rgba(40,130,200,.22)';
+          ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.4, sz, 0.4, 0, 6.2832); ctx.fill();
+        }
+      } else if (lava) {
+        if (kind === 0 || kind === 3) {                               // its pores
+          ctx.fillStyle = 'rgba(0,0,0,.42)';
+          ctx.beginPath(); ctx.arc(0, 0, sz * 0.45, 0, 6.2832); ctx.fill();
+        } else if (kind === 1 || kind === 2) {                        // a crack still glowing
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(-sz * 1.3, -sz * 0.4); ctx.lineTo(-sz * 0.2, sz * 0.3); ctx.lineTo(sz * 0.5, -sz * 0.05); ctx.lineTo(sz * 1.3, sz * 0.2);
+          ctx.strokeStyle = 'rgba(255,96,24,.32)'; ctx.lineWidth = 7; ctx.stroke();
+          ctx.strokeStyle = '#ff7a26'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,236,160,.95)'; ctx.lineWidth = 1.1; ctx.stroke();
+        }
+      } else if (kind === 0) {                                        // snow packed in a hollow
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.4, sz * 1.1, 0.3, 0, 6.2832); ctx.fill();
+      } else if (kind === 1) {                                        // lichen: dark, or the stretch's colours
+        if (look === 'moss') {                                        // a crust of it, lobed, its rim pale
+          ctx.fillStyle = ROLL_LICHEN[k % ROLL_LICHEN.length];
+          ctx.beginPath();
+          for (var lb = 0; lb < 4; lb++) { var la = lb * 1.57 + k; ctx.moveTo(Math.cos(la) * sz * 0.45 + sz * 0.6, Math.sin(la) * sz * 0.45); ctx.arc(Math.cos(la) * sz * 0.45, Math.sin(la) * sz * 0.45, sz * 0.6, 0, 6.2832); }
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,230,.35)'; ctx.lineWidth = 0.8; ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(30,40,36,.42)';
+          ctx.beginPath(); ctx.ellipse(0, 0, sz * 0.9, sz * 0.7, 0, 0, 6.2832); ctx.fill();
+        }
+      } else if (kind === 3) {                                        // grain: a pale fleck
+        ctx.fillStyle = look === 'moss' ? ROLL_LICHEN[(k + 1) % ROLL_LICHEN.length] : 'rgba(236,242,248,.5)';
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.07, 0, 6.2832); ctx.fill();
+      } else {                                                        // a crack
+        ctx.strokeStyle = 'rgba(24,32,46,.55)'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(-sz, -sz * 0.4); ctx.lineTo(-sz * 0.1, sz * 0.2); ctx.lineTo(sz * 0.9, sz * 0.05); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    /* turned away from the sun: the lower right falls into shade, round;
+       ice is lit through, a bright edge on the far side */
+    var sg = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.15, 0, 0, r * 1.08);
+    sg.addColorStop(0, ice ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.18)');
+    sg.addColorStop(0.55, 'rgba(255,255,255,0)');
+    sg.addColorStop(1, ice ? 'rgba(20,80,140,.38)' : 'rgba(18,28,44,.42)');
+    ctx.fillStyle = sg; ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+    if (ice) {
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(r * 0.1, r * 0.1, r * 0.78, 0.2, 1.4); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* Where a boulder has rolled: a pressed groove along its row from the
+     bank it came off, dented where it bounced. Under everything. */
+  function drawRollTracks() {
+    if (!W.tracks || !W.tracks.length) return;
+    for (var i = 0; i < W.tracks.length; i++) {
+      var t = W.tracks[i], y = scrY(t.d);
+      if (y < -40 || y > VIEW_H + 40) continue;
+      var c = chuteAt(t.d), lim = CHUTE + 6;
+      var a = clamp(t.x0, c - lim, c + lim), b = clamp(t.x1, c - lim, c + lim);
+      if (Math.abs(b - a) < 2) continue;
+      var xa = scrX(Math.min(a, b)), xb = scrX(Math.max(a, b)), h = ROLL_R * 0.55;
+      ctx.save();
+      ctx.fillStyle = 'rgba(70,112,156,.22)';                     // pressed into the snow
+      ctx.beginPath(); ctx.ellipse((xa + xb) / 2, y, (xb - xa) / 2 + h * 0.6, h, 0, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.6;  // the lit lip on the far side
+      ctx.beginPath(); ctx.moveTo(xa, y - h * 0.82); ctx.lineTo(xb, y - h * 0.82); ctx.stroke();
+      ctx.strokeStyle = 'rgba(56,96,140,.2)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(xa, y + h * 0.78); ctx.lineTo(xb, y + h * 0.78); ctx.stroke();
+      if (!SPARE) {                                                 // dents where it came down
+        ctx.fillStyle = 'rgba(60,100,146,.14)';
+        for (var q = xa + 18; q < xb - 8; q += 46) {
+          var w = 9 + hh(Math.round(q - scrX(c)), 13) * 7;
+          ctx.beginPath(); ctx.ellipse(q, y + (hh(Math.round(q - scrX(c)), 17) - 0.5) * 6, w, h * 0.55, 0, 0, 6.2832); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
   function drawRock(x, y, o, B, bare) {
     var r = o.r, k, a, rad;
     if (!bare && drawPictured(o, x, y, B, rockKey, function (P) {
@@ -15043,6 +15458,7 @@ var Game = (function () {
       try { newRun(); } finally { Sfx = keepS; }
       W.demo = true; W.hold = false; W.invuln = 1e9; W.grace = 1e9; W.lives = 0;
       W.bendsOn = false;                                 // the hill behind the menu does not turn
+      W.rollsOn = false;                                 // and nothing rolls down it
       paused = false; lastT = 0; accT = 0;
       if (rafId == null && !suspended) rafId = requestAnimationFrame(loop);
     },
@@ -15581,6 +15997,7 @@ var Game = (function () {
        a word. */
     _buildPal: function () { return buildPal(); },
     _consts: function () { return { CHUTE: CHUTE, PR: PR, LOOK: LOOK,
+                                    ROLL_V: ROLL_V, ROLL_R: ROLL_R, ROLL_CLEAR: ROLL_CLEAR, ROLL_EVERY: ROLL_EVERY, ROLL_FROM: ROLL_FROM, RAZOR_GAP: RAZOR_GAP,
                                     PLAYER_Y: PLAYER_Y, VIEW_W: VIEW_W, VIEW_H: VIEW_H,
                                     SPEED_MAX: SPEED_MAX, HARD_OVER: HARD_OVER,
                                     ROW_GAP0: ROW_GAP0, ROW_GAP1: ROW_GAP1,

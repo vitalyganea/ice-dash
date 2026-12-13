@@ -29,7 +29,7 @@ function hold(n) {                                  // ride straight for n frame
   var x0 = G.debug().px;
   for (var f = 0; f < n; f++) { var w = G.debug(); if (!w) return; w.px = x0; w.vx = 0; H.frames(1); }
 }
-var HAZARD = { rock: 1, tree: 1, crevasse: 1, ramp: 1, geyser: 1, nunatak: 1, drift: 1 };
+var HAZARD = { rock: 1, tree: 1, crevasse: 1, ramp: 1, geyser: 1, nunatak: 1, drift: 1, roll: 1 };   // (roll: the boulder, 1.3.14)
 /* The open hill as the spawner lays it, with every hazard lifted off so
    nothing ends the ride; `see` is shown every object once. */
 function hill(id, frames, see, seed, keep) {
@@ -150,7 +150,9 @@ function closeCall(id, gap) {
   var w = G.debug(), out = { n: w.closes, score: w.score - s0, alive: w.state === 'run' };
   G.stop(); return out;
 }
-var lc = closeCall('leopard', 6), sc = closeCall('snowcap', 6);
+/* (10 px: CLOSE! for both; under RAZOR_GAP it would be RAZOR! for both,
+   which pays a little more, 1.3.14) */
+var lc = closeCall('leopard', 10), sc = closeCall('snowcap', 10);
 ok(lc.n === 1 && sc.n === 1 && lc.alive && sc.alive, 'a near pass is a close call for both');
 ok(Math.round(lc.score - sc.score) === 15, 'and pays her 15 points more on the same pass (' + (lc.score - sc.score).toFixed(1) + ')');
 ok(closeCall('leopard', 18).n === 1 && closeCall('snowcap', 18).n === 0, 'a wider pass counts only for her');

@@ -100,6 +100,16 @@ var Sfx = (function () {
                          [988,1318,1976].forEach(function(f,i){
                            tone({ freq:f * up, dur:0.12, type:'sine', vol:0.2, delay:i*0.035 }); });
                          noise(0.22, 0.08, 2400); },
+    /* a close call: a soft whoosh going by (1.3.14) */
+    close:  function(){ noise(0.16, 0.07, 1700);
+                        tone({ freq:520, to:760, dur:0.12, type:'sine', vol:0.08 }); },
+    /* RAZOR!: a sharper hiss, a quick bright cut and a tick on top */
+    razor:  function(){ noise(0.12, 0.1, 3400);
+                        tone({ freq:1250, to:1900, dur:0.08, type:'triangle', vol:0.12 });
+                        tone({ freq:2640, dur:0.05, type:'sine', vol:0.08, delay:0.06 }); },
+    /* the rolling boulder breaking a stone or a pine: a thump and grit */
+    crunch: function(){ tone({ freq:130, to:48, dur:0.26, type:'sine', vol:0.2 });
+                        noise(0.22, 0.16, 650); },
     zone:   function(){ [523,659,784,1046].forEach(function(f,i){
                           tone({ freq:f, dur:0.22, type:'sine', vol:0.2, delay:i*0.09 }); }); },
     bank:   function(){ noise(0.12, 0.12, 500); },

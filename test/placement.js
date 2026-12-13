@@ -110,6 +110,7 @@ Object.keys(bySeed).forEach(function (s) {
     var rel = o.x - e.chute, sd2 = rel > 0 ? 1 : -1;
     var edge = (CHUTE + wob(o.d, sd2)) * e.k;
     var HW0 = o.w / 2 + 24 * 0.95, hl = o.hl || HW0, hr = o.hr || HW0;   // the arc's holes, where they were drawn
+    if (o.t === 'roll') return;      // the rolling boulder (1.3.14) comes in off the bank on purpose: roll.js keeps it fair
     if (o.t === 'rock' || o.t === 'tree') { if (Math.abs(rel) > edge - 2) bad.offRun.push(e); }   // a boulder may lean on the bank, not stand on it
     else if (o.t === 'gate') {
       var gk = o.kw || 1;      // a gate turned with a bend reaches across the screen 1/k as far

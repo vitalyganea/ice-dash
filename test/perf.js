@@ -88,6 +88,20 @@ async function main() {
     var res = [];
     res.push(await scene('title (the hill behind the menu)', "1"));
     res.push(await scene('Freeride, Snowcap', ride + "('snowcap',null);1"));
+    /* the rolling boulder (1.3.14): one always on the screen, rolling
+       through the rows and breaking them, of each stone it can be made of
+       (the lava one's glowing cracks and the lichened one's crusts are the
+       most drawn) */
+    var boulder = function (look) {
+      return "clearInterval(window.__boul);window.__boul=setInterval(function(){var W=Game.debug();if(!W||W.state!=='run')return;var K=Game._consts();" +
+        "if(W.objects.some(function(o){return o.t==='roll'&&o.d>W.dist-120&&o.d<W.dist+K.PLAYER_Y;}))return;" +
+        "var d=W.dist+K.PLAYER_Y-40,c=Game._chuteAt(d),dir=Math.random()<0.5?1:-1;" +
+        "var b={t:'roll',d:d,dir:dir,r:K.ROLL_R,x:c-dir*250,spin:0,seed:Math.random(),on:true,heard:true,look:'" + look + "',track:{d:d,x0:c-dir*320,x1:c-dir*250}};" +
+        "b.xm=b.x-dir*K.ROLL_V*(W.dist-d);W.objects.push(b);W.tracks.push(b.track);W.rolls++;},250);1";
+    };
+    for (var bl of ['stone', 'moss', 'lava', 'ice'])
+      res.push(await scene('Freeride, a boulder rolling (' + bl + ')', ride + "('snowcap',null);" + boulder(bl)));
+    await ev("clearInterval(window.__boul);1");
     res.push(await scene('Freeride, the dragon', ride + "('dragon',null);1"));
     res.push(await scene('the dragon in flight', ride + "('dragon',null);clearInterval(window.__soar);window.__soar=setInterval(function(){var W=Game.debug();if(W&&W.state==='run')W.soarNext=W.dist+5;},200);1"));
     await ev("clearInterval(window.__soar);1");
