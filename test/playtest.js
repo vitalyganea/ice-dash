@@ -274,7 +274,7 @@ async function walk(cdp, sid, P) {
       best: 4200, boardBest: 0, runs: 9, sfx: false, music: false, fish: 3000, gold: 4,   // a best the board has never taken
       owned: ['snowcap', 'mitten', 'seal'], equipped: 'seal', lang: 'en',
       ach: ['first'], totFish: 900, totGold: 4, totGates: 20, totJumps: 3,
-      totSaves: 1, bestDist: 980, bestRunFish: 60, lives: P.android ? 0 : 2, finds: 2,
+      totSaves: 1, bestDist: 980, bestRunFish: 60, lives: P.android ? 0 : 2, finds: 3,
       totRevives: 0, totFinds: 0, totRushes: 0, totSmashed: 0, totForks: 0,
       courses: { firstlight: 2 }
     })) + ")}catch(e){}" }, sid);
@@ -1379,7 +1379,9 @@ async function walk(cdp, sid, P) {
   ok(goals.length > 0, 'and what to go back for (' + goals + ')');
   await shot('12-over');
 
-  /* ---- the finds: the save is seeded with two, and BOTH must open ----
+  /* ---- the finds: the save is seeded with three, and ALL must open:
+     the first left to play out, the second skipped with its button, the
+     third with a tap on the cube (Skip, 14 Dec 2026) ----
      Opening one used to leave the button disabled for good, so the second
      find sat there and could never be cracked. Opening only one would not
      have seen it. */
@@ -1395,12 +1397,17 @@ async function walk(cdp, sid, P) {
   var pr0 = await paidNow();
   ok(pr0.df === pr0.lf, 'the fish on the results are one number: the detail line says what the line under it does (' + pr0.df + ' and +' + pr0.lf + ')');
   if (await visible('#over-finds')) {
-    var opened = 0, prize = '', lineOk = 0, lineBad = [];
-    for (var round = 0; round < 2 && await visible('#over-finds'); round++) {
+    var opened = 0, prize = '', lineOk = 0, lineBad = [], skipLbl = '', skipMs = [], againLbl = '';
+    for (var round = 0; round < 3 && await visible('#over-finds'); round++) {
       var before = await finds();
       if (before <= 0) break;
       var p0 = await paidNow();
+      var cube = await ev("(function(){var r=document.getElementById('find-art').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()");
       await click('[data-action="open-find"]');
+      if (round === 0) skipLbl = await ev("document.querySelector('[data-action=\"open-find\"]').textContent");
+      var tSkip = Date.now();
+      if (round === 1) await click('[data-action="open-find"]');
+      else if (round === 2) await tapAt(cube.x, cube.y);
       /* The words are held back until the shell breaks, so wait for the
          prize line to come back rather than for a fixed moment. */
       var shown = false;
@@ -1410,6 +1417,8 @@ async function walk(cdp, sid, P) {
         if (!shown) await sleep(100);
       }
       if (!shown) break;
+      if (round > 0) skipMs.push(Date.now() - tSkip);
+      if (round === 1) againLbl = await ev("document.querySelector('[data-action=\"open-find\"]').textContent");
       prize = await ev("document.querySelector('#find-prize').textContent.trim()");
       opened++;
       /* the fish or gold it held reach the line under the score as well as
@@ -1422,6 +1431,9 @@ async function walk(cdp, sid, P) {
     ok(opened >= 1, 'a frozen find opens and pays out (' + (prize || 'nothing') + ')');
     ok(opened >= 1 && lineOk === opened, 'and what it held is added to the line under the score, as it is to the purse (' + (lineBad.join(' ') || lineOk + ' of ' + opened) + ')');
     ok(opened >= 2, 'and the second one opens too, not just the first (' + opened + ' opened)');
+    ok(skipLbl === await ev("t('find.skip')"), 'while one cracks open its button says Skip (' + skipLbl + ')');
+    ok(opened === 3 && skipMs.length === 2 && skipMs.every(function (m) { return m < 1000; }) && againLbl === await ev("t('find.again')"),
+       'and Skip, or a tap on the cube, goes straight to the prize; then it says Open another (' + opened + ' opened, ' + skipMs.join(' and ') + ' ms, ' + againLbl + ')');
     /* The last one took its box with it: the prize was written into a box
        that vanished on the same frame. Its class said shown all along, so
        the check above could not see it; this one looks at the screen. */
@@ -1830,7 +1842,12 @@ async function walk(cdp, sid, P) {
       ok(await waitFor('#sheet-gift', 2000) && (g1.fish > g0.fish || g1.gold > g0.gold || (g1.lives || 0) > (g0.lives || 0)) &&
          g1.gift > 0 && !(await visible('#btn-gift')),
          'the free gift opens, pays (' + (await ev("document.getElementById('gift-prize').textContent")) + ') and is gone until the next');
-      ok(await waitFor('#sheet-gift.gift-done', 4000), 'and after the opening, the words and the button');
+      /* a tap on it while it shakes opens it at once (14 Dec 2026): the
+         words come long before the 1.6 s it takes when left alone */
+      var gt0 = Date.now(), early = !(await visible('#sheet-gift.gift-done'));
+      await click('#gift-art');
+      ok(early && await waitFor('#sheet-gift.gift-done', 4000) && Date.now() - gt0 < 1100,
+         'and a tap while it shakes opens it at once, the words and the button with it (' + (Date.now() - gt0) + ' ms)');
       await click('#sheet-gift [data-action="close-sheet"]');
     } else ok(false, 'the free gift is on the title for a save that never opened one');
     await clickFor('[data-action="profile"]', '#screen-profile');

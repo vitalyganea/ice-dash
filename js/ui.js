@@ -1474,11 +1474,11 @@
     $('find-count').textContent = t('find.have', { n: n });
     var btn = box.querySelector('[data-action="open-find"]');
     btn.classList.toggle('hidden', n <= 0);
-    btn.textContent = t(reset ? 'find.open' : 'find.again');
-    /* openFind() disables the button for the length of the animation and
-       nothing ever turned it back on, so with two or more finds the second
-       could never be opened. */
-    btn.disabled = opening;
+    btn.textContent = t(opening ? 'find.skip' : reset ? 'find.open' : 'find.again');
+    /* It was disabled for the length of the opening (and once never turned
+       back on, so the second could not be opened); since 14 Dec 2026 it
+       says Skip then instead, and skips. */
+    btn.disabled = false;
     /* with none left, the broken one stays as it fell */
     /* and while one lies broken with its prize, the next waits off stage
        (1.3.4: drawn at once in its place, the prize seemed to come out of
@@ -1486,17 +1486,28 @@
     if (n > 0 && Game.drawFindPreview && !findBroken) Game.drawFindPreview($('find-art'), 200);
   }
 
-  var opening = false, findBroken = false;
+  var opening = false, findBroken = false, findAnim = null, findDrop = null, findSkipAt = 0;
+  /* While one is being cracked open its button says Skip, and skips (the
+     owner, 14 Dec 2026). */
+  function findBtnSkip() {
+    var b = $('over-finds').querySelector('[data-action="open-find"]');
+    if (b) { b.textContent = t('find.skip'); b.disabled = false; }
+  }
   function openFind() {
-    if ((save.finds || 0) <= 0 || opening) return;
+    if (opening) { skipFind(); return; }
+    if ((save.finds || 0) <= 0) return;
+    /* a second tap just after a skip is the same hurry, not a wish for the
+       next one: the prize is read first */
+    if (Date.now() - findSkipAt < 450) return;
     if (findBroken) {                                 // the next one drops into the place of the broken one first
       findBroken = false; opening = true;
+      findBtnSkip();
       var art = $('find-art');
       $('find-prize').classList.add('hidden'); sellButton('find-sell');
       if (Game.drawFindPreview) Game.drawFindPreview(art, 200);
       art.classList.remove('find-drop'); void art.offsetWidth; art.classList.add('find-drop');
       Sfx.click();
-      setTimeout(function () { opening = false; openFind(); }, 460);
+      findDrop = setTimeout(function () { findDrop = null; opening = false; openFind(); }, 460);
       return;
     }
     save.finds--;
@@ -1525,7 +1536,7 @@
     var p = $('find-prize'), btn = $('over-finds').querySelector('[data-action="open-find"]');
     p.classList.add('hidden');
     opening = true;
-    if (btn) btn.disabled = true;
+    findBtnSkip();
     achCheck(save);
     store();
     var kind = pick.kind;
@@ -1540,11 +1551,11 @@
       var fb = $('over-finds'); fb.classList.remove('find-shake'); void fb.offsetWidth; fb.classList.add('find-shake');
     }
     if (Game.playFindOpen) {
-      Game.playFindOpen($('find-art'), 200, kind, function () { finish(); }, onBreak);
+      findAnim = Game.playFindOpen($('find-art'), 200, kind, function () { finish(); }, onBreak);
     } else { onBreak(); finish(); }
 
     function finish() {
-      opening = false; findBroken = true;
+      opening = false; findBroken = true; findAnim = null;
       p.textContent = msg;
       p.classList.remove('hidden');
       sellButton('find-sell');
@@ -1558,6 +1569,24 @@
       if (kind !== 'life') setTimeout(showEarned, 760);
     }
   }
+
+  /* Skip, or a tap on the results while one is being cracked open, goes
+     straight to what was inside (the owner, 14 Dec 2026). The tap is taken
+     anywhere but on a button, which has its own say. One still dropping
+     into place is cracked at once. */
+  function skipFind() {
+    if (!opening) return;
+    if (findDrop) {
+      clearTimeout(findDrop); findDrop = null; opening = false;
+      $('find-art').classList.remove('find-drop');
+      openFind();
+    }
+    if (findAnim && findAnim.skip) findAnim.skip();
+    findSkipAt = Date.now();
+  }
+  $('screen-over').addEventListener('pointerdown', function (e) {
+    if (opening && !(e.target.closest && e.target.closest('button, a'))) skipFind();
+  });
 
   /* -------------------------- actions ------------------------ */
   function act(name, el) {
@@ -2419,7 +2448,10 @@
      with confetti; then the words and the button. Without motion, the end
      at once. */
   var GIFT_RAYS = { fish: ['#bfe8ff', '#4fb0ea'], gold: ['#fff1a8', '#f0b020'], life: ['#ffd0dc', '#ff5a8a'] };
-  var giftRaf = null;
+  var giftRaf = null, giftSkip = null;
+  /* a tap on the card while the box shakes opens it at once (the owner,
+     14 Dec 2026), and the words come with it */
+  document.querySelector('#sheet-gift .gift-card').addEventListener('pointerdown', function () { if (giftSkip) giftSkip(); });
   function giftStage(kind, look) {
     var cv = $('gift-art'), S = 220;
     if (!cv.getContext) return;
@@ -2446,7 +2478,8 @@
     function lidPath(g) { g.beginPath(); g.rect(-5, -5, GS + 10, cut + 5); }
     var col = GIFT_RAYS[kind] || GIFT_RAYS.fish;
     var sparks = [], t0 = performance.now(), popped = false, still = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var OPEN = 1150;
+    var OPEN = 1150, skipped = false;
+    giftSkip = function () { if (popped || still) return; skipped = true; t0 = performance.now() - OPEN - 20; };
     function spark(x, y, sp, life, big) {
       var a = Math.random() * 6.283;
       sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - sp * 0.3, life: life, t: life, r: big ? 3 + Math.random() * 3 : 1.5 + Math.random() * 2,
@@ -2500,7 +2533,7 @@
           if (!still) screenBurst(kind, r.left + r.width / 2, r.top + r.height / 2);
           if (Sfx.boom) Sfx.boom();
           Sfx.gold(); buzz(kind === 'fish' ? [40, 30, 60] : [60, 30, 100]);
-          setTimeout(function () { sh.classList.add('gift-done'); }, still ? 0 : 450);
+          setTimeout(function () { sh.classList.add('gift-done'); }, still || skipped ? 0 : 450);
         }
         /* the box: drops a little and fades; the lid: flies up, turning */
         if (o < 650) {

@@ -16413,7 +16413,21 @@ var Game = (function () {
         else if (done) done();
       }
       frame();
-      return function () { if (raf != null) cancelAnimationFrame(raf); };
+      var stop = function () { if (raf != null) cancelAnimationFrame(raf); };
+      /* A tap while it plays goes straight to what was inside (the owner,
+         14 Dec 2026): it gives at once if it has not yet, the shards and
+         the powder are swept away, and the last frame is drawn and handed
+         back as if it had run its length. */
+      stop.skip = function () {
+        if (T >= DUR) return;
+        if (raf != null) cancelAnimationFrame(raf);
+        raf = null;
+        if (!broke) { broke = true; if (onBreak) onBreak(); }
+        for (i = 0; i < pieces.length; i++) pieces[i].life = 0;
+        bits.length = 0; puffs.length = 0;
+        T = DUR - 1; frame();
+      };
+      return stop;
     },
     /* One thing off the hill, painted into a little canvas for the How to
        play panel. It borrows the game's OWN painters rather than drawing
