@@ -3051,9 +3051,19 @@ PORTRAIT_ALT.magic = function (c, S) {
    side, its tails hanging, two sword hilts over her shoulders */
 PORTRAIT_ALT.ninja = function (c, S) {
   var N = ptWith(S, { body: ['#7a7f8c', '#4c505c', '#262932'], flipper: ['#6f7480', '#454954', '#23262e'] });
-  /* the hilts behind her, over each shoulder */
+  /* the swords behind her, over each shoulder: the hilt, the guard, and
+     the black scabbard running on down behind her back (her body hides
+     the rest). Only the hilts were drawn, and they hung beside her with a
+     gap to her back (the owner, 14 Dec 2026: "ar trebui sa fie afisate
+     sabiile") */
   [-1, 1].forEach(function (s) {
     c.save(); c.translate(50 + s * 30, 70); c.rotate(s * 0.45);
+    c.fillStyle = 'rgba(15,22,40,.3)'; c.fillRect(-2.4 + 1, -5 + 1.4, 4.8, 29);
+    var sg = c.createLinearGradient(-2.6, 0, 2.6, 0); sg.addColorStop(0, '#2c2226'); sg.addColorStop(0.45, '#0e0a0c'); sg.addColorStop(1, '#241a1e');
+    c.fillStyle = sg; c.beginPath(); c.moveTo(-2.6, -5); c.lineTo(2.6, -5); c.lineTo(2.4, 24); c.lineTo(-2.4, 24); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-1.5, -4); c.lineTo(-1.4, 23); c.stroke();
+    c.fillStyle = '#b8902e'; c.fillRect(-2.8, -5, 5.6, 2.2);                 // the mouth's fitting
+    c.fillStyle = '#8a1c26'; c.fillRect(-2.7, 3.4, 5.4, 1.6); c.fillRect(-2.7, 6.2, 5.4, 1.2);   // the cord wound round it
     c.fillStyle = 'rgba(15,22,40,.3)'; c.fillRect(-1.6 + 1, -26 + 1.4, 3.2, 22);
     c.fillStyle = '#e8e2d0'; c.fillRect(-1.7, -26, 3.4, 20);
     c.strokeStyle = '#1a1c22'; c.lineWidth = 0.6; c.beginPath(); for (var q = 0; q < 6; q++) { c.moveTo(-1.7, -24 + q * 3); c.lineTo(1.7, -22.4 + q * 3); c.moveTo(1.7, -24 + q * 3); c.lineTo(-1.7, -22.4 + q * 3); } c.stroke();
