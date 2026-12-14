@@ -543,6 +543,17 @@
     <!-- The language in use, flag and name; a tap opens the list. -->
     <div class="btn-row lang-pick"><button id="lang-open" class="lang-btn" data-action="lang"></button></div>
 
+    <!-- The transfer code (1.3.15; the apps only, shown when native.js
+         offers it): progress from Android to an iPhone or back. -->
+    <div id="set-xfer" class="hidden">
+      <h3 class="set-head" data-i18n="xfer.head">Another phone</h3>
+      <p class="q-note" data-i18n="xfer.note">Moving to an iPhone or an Android phone? A code takes your progress with you.</p>
+      <div class="btn-row xfer-btns">
+        <button class="btn btn-sm" data-action="xfer-out" data-i18n="xfer.out">Get a code</button>
+        <button class="btn btn-sm btn-green" data-action="xfer-in" data-i18n="xfer.in">Enter a code</button>
+      </div>
+    </div>
+
   </div>
 </section>
 
@@ -658,6 +669,31 @@
     <div class="btn-row"><button id="gift-sell" class="btn btn-gold hidden" data-action="sell-life"></button></div>
     <p class="shop-note" data-i18n="gift.next">The next one comes in 12 hours.</p>
     <div class="btn-row"><button class="btn btn-green" data-action="close-sheet" data-i18n="gift.ok">Great!</button></div>
+  </div>
+</div>
+
+<!-- The transfer code (1.3.15): "out" makes a code of this phone's
+     progress; "in" takes a code, shows what it holds, and replaces this
+     phone's progress only once the player says so. ui.js shows one part. -->
+<div id="sheet-xfer" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="xfer-title">
+  <div class="panel sheet-card xfer-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <h3 id="xfer-title" class="sheet-name"></h3>
+    <div id="xfer-outbox" class="hidden">
+      <p id="xfer-code" class="xfer-code"></p>
+      <p class="xfer-how" data-i18n="xfer.how">On the other phone, open Settings and tap Enter a code. The code works once, for 24 hours.</p>
+    </div>
+    <div id="xfer-inbox" class="hidden">
+      <input id="xfer-input" class="xfer-input" type="text" maxlength="9" autocomplete="off" autocorrect="off"
+             autocapitalize="characters" spellcheck="false" placeholder="ABC-DEFG" data-i18n-aria="xfer.in" aria-label="Enter a code">
+      <div class="btn-row"><button id="xfer-check" class="btn btn-green" data-i18n="xfer.check">Check</button></div>
+    </div>
+    <div id="xfer-sure" class="hidden">
+      <p id="xfer-holds" class="xfer-holds"></p>
+      <p class="xfer-warn" data-i18n="xfer.warn">It replaces the progress on this phone, which cannot be brought back.</p>
+      <div class="btn-row"><button id="xfer-take" class="btn btn-gold" data-i18n="xfer.take">Replace</button></div>
+    </div>
+    <p id="xfer-msg" class="xfer-msg" role="status" aria-live="polite"></p>
   </div>
 </div>
 

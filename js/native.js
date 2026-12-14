@@ -700,12 +700,40 @@
     PLAT.cloudLoad = function () {
       return PG.cloudLoad().then(function (r) { return r || {}; }, function () { return {}; });
     };
-    PLAT.cloudSave = function (data, progress) {
-      cloudNext = { data: data, progress: progress };
+    /* force (1.3.15): a save brought by a transfer code, or kept over the
+       cloud's because of one, is written even where the cloud holds more
+       (the iPhone's iCloud keeps the one with more otherwise), and at once */
+    PLAT.cloudSave = function (data, progress, force) {
+      cloudNext = { data: data, progress: progress, force: !!(force || (cloudNext && cloudNext.force)) };
       clearTimeout(cloudTimer);
-      cloudTimer = setTimeout(flushCloud, 4000);
+      cloudTimer = setTimeout(flushCloud, cloudNext.force ? 0 : 4000);
     };
     if (P.App && P.App.addListener) P.App.addListener('pause', flushCloud);
+  }
+
+  /* ---- the transfer code: Android to iPhone and back (1.3.15) ----
+     The save goes to the board's server and a short code comes back; on
+     the other phone the code brings it down, and once it is taken in, the
+     code is spent. No account and no sign-in: the code is the key, good
+     for 24 hours. Errors come back as 'net' (no network or no answer),
+     'code' (wrong, old or spent) or 'busy' (too many tries). */
+  if (window.fetch) {
+    var xferErr = function (e) { var s = e && e.status; return s === 404 ? 'code' : s === 429 ? 'busy' : 'net'; };
+    PLAT.transferOut = function (data) {
+      return srvReq('POST', '/v1/transfer', { save: data }).then(function (j) {
+        if (!j || !j.code) throw { status: 0 };
+        return { code: j.code, until: j.until };
+      }).catch(function (e) { throw xferErr(e); });
+    };
+    PLAT.transferIn = function (code) {
+      return srvReq('POST', '/v1/transfer/take', { code: code }).then(function (j) {
+        if (!j || typeof j.save !== 'string') throw { status: 404 };
+        return j.save;
+      }).catch(function (e) { throw xferErr(e); });
+    };
+    PLAT.transferDone = function (code) {
+      return srvReq('POST', '/v1/transfer/done', { code: code }).catch(function () {});
+    };
   }
 
   /* ---- asking for a review (the store's own card) ---- */

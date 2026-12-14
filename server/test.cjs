@@ -14,13 +14,23 @@ function ok(c, msg) { console.log((c ? '  ok   ' : '  FAIL ') + msg); if (!c) fa
 /* D1 over node:sqlite: prepare().bind().first()/all()/run() */
 function d1(db) {
   return {
-    prepare(sql) {
+    prepare(sql0) {
+      /* D1's numbered ?1 ?2 as named :p1 :p2, which every node:sqlite takes
+         (Node 22.15's refuses ?NNN: "column index out of range") */
+      const sql = sql0.replace(/\?(\d+)/g, ':p$1');
+      const used = new Set((sql.match(/:p\d+/g) || []).map((s) => s.slice(1)));
       let args = [];
+      const named = () => {
+        if (!used.size) return args;
+        const o = {};
+        args.forEach((v, i) => { if (used.has('p' + (i + 1))) o['p' + (i + 1)] = v; });
+        return [o];
+      };
       const st = {
         bind(...a) { args = a; return st; },
-        async first() { return db.prepare(sql).get(...args) || null; },
-        async all() { return { results: db.prepare(sql).all(...args) }; },
-        async run() { const r = db.prepare(sql).run(...args); return { meta: { changes: r.changes } }; }
+        async first() { return db.prepare(sql).get(...named()) || null; },
+        async all() { return { results: db.prepare(sql).all(...named()) }; },
+        async run() { const r = db.prepare(sql).run(...named()); return { meta: { changes: r.changes } }; }
       };
       return st;
     }
@@ -42,7 +52,7 @@ function fakeCert(spki) {
 }
 
 (async () => {
-  const mod = await import(path.join(__dirname, 'src', 'index.js'));
+  const mod = await import(require('url').pathToFileURL(path.join(__dirname, 'src', 'index.js')).href);
   const W = mod.default;
   const db = new DatabaseSync(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
@@ -214,6 +224,44 @@ function fakeCert(spki) {
   t = await call('GET', '/v1/top?span=all');
   ok(t.j.rows.length === 1 && t.j.rows[0].plat === 'android', 'and is gone from the board');
   ok((await call('POST', '/v1/score', { score: 100, dist: 100, secs: 20 }, tI)).s === 401, 'their token no longer scores');
+
+  console.log('\n--- the transfer code ---');
+  const playersBefore = db.prepare('SELECT COUNT(*) AS n, SUM(best) AS b FROM players').get();
+  const saveA = JSON.stringify({ best: 41000, runs: 300, fish: 9000, owned: ['snowcap', 'mitten'], lv: { mitten: 4 }, up: { rush: 7 } });
+  let x = await call('POST', '/v1/transfer', { save: saveA });
+  ok(x.s === 200 && /^[2-9A-HJKMNP-Z]{3}-[2-9A-HJKMNP-Z]{4}$/.test(x.j.code) && x.j.until === clock + 24 * 3600000,
+     'a save in, a code out, good for 24 hours, no 0/O/1/I/L in it (' + x.j.code + ')');
+  ok(x.h.get('access-control-allow-origin') === 'https://localhost', 'with CORS for the app\'s page, and no token asked');
+  const codeA = x.j.code;
+  let tk = await call('POST', '/v1/transfer/take', { code: codeA.toLowerCase().replace('-', ' ') });
+  ok(tk.s === 200 && tk.j.save === saveA, 'the code, typed small with a space, gives the very save back');
+  ok((await call('POST', '/v1/transfer/take', { code: codeA })).s === 200, 'and again (the player looked and came back), until it is spent');
+  ok((await call('POST', '/v1/transfer/done', { code: codeA })).s === 200 &&
+     (await call('POST', '/v1/transfer/take', { code: codeA })).s === 404, 'spent: the code gives nothing any more');
+  ok((await call('POST', '/v1/transfer/take', { code: 'O0I-1LXX' })).s === 404 &&
+     (await call('POST', '/v1/transfer/take', { code: '' })).s === 404, 'a code that cannot be: 404');
+  ok((await call('POST', '/v1/transfer', { save: '[1,2]' })).s === 400 && (await call('POST', '/v1/transfer', { save: 'nope' })).s === 400 &&
+     (await call('POST', '/v1/transfer', {})).s === 400, 'only a save (a JSON object) is taken');
+  ok((await call('POST', '/v1/transfer', { save: JSON.stringify({ s: 'x'.repeat(270000) }) })).s === 413, 'and not one far too big');
+  const big = JSON.stringify({ runs: 1, s: 'x'.repeat(60000) });
+  x = await call('POST', '/v1/transfer', { save: big });
+  ok(x.s === 200 && (await call('POST', '/v1/transfer/take', { code: x.j.code })).j.save === big, 'a save of 60 KB goes through whole');
+  const codeB = (await call('POST', '/v1/transfer', { save: saveA })).j.code;
+  for (let n = 0; n < 10; n++) await call('POST', '/v1/transfer/take', { code: codeB });
+  ok((await call('POST', '/v1/transfer/take', { code: codeB })).s === 404, 'read ten times, a code is gone');
+  const codeC = (await call('POST', '/v1/transfer', { save: saveA })).j.code;
+  clock += 24 * 3600000 + 1000;
+  ok((await call('POST', '/v1/transfer/take', { code: codeC })).s === 404, 'a day later, a code is gone');
+  await call('POST', '/v1/transfer', { save: saveA });
+  ok(db.prepare('SELECT COUNT(*) AS n FROM transfers WHERE until < ?').get(clock).n === 0, 'and codes past their time are cleared when a new one is made');
+  const playersAfter = db.prepare('SELECT COUNT(*) AS n, SUM(best) AS b FROM players').get();
+  ok(playersAfter.n === playersBefore.n && playersAfter.b === playersBefore.b, 'the board knows nothing of it');
+  const seen = new Set();
+  for (let n = 0; n < 300; n++) {
+    const c = mod.xferCode((await call('POST', '/v1/transfer', { save: '{}' })).j.code);
+    if (c) seen.add(c);
+  }
+  ok(seen.size === 300, 'three hundred codes, all different and all readable back');
 
   console.log('\n--- small things ---');
   ok(mod.weekOf(Date.UTC(2026, 10, 29, 23, 0)) === '2026-11-23' && mod.weekOf(Date.UTC(2026, 10, 30, 0, 1)) === '2026-11-30', 'the week starts on Monday, UTC');

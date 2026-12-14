@@ -161,6 +161,12 @@ var FAKE_NATIVE = "(function(){var L={};" +
   "  if(p==='/v1/auth'){__srv.auths++;__srv.proof=b;return res({token:'tok',k:'kME',name:'Vitalie'});}" +
   "  if(p==='/v1/score'){__srv.scores.push(b);return res({ok:true,taken:true});}" +
   "  if(p==='/v1/card'){__srv.cards.push(b);return res({ok:true});}" +
+  /* the transfer code (1.3.15): a save sent up is kept in __srv.xferUp; the
+     code K7M-4QXP brings down the tab's 'xferSave', any other is unknown */
+  "  if(p==='/v1/transfer'){__srv.xferUp=b.save;return res({code:'K7M-4QXP',until:Date.now()+864e5});}" +
+  "  if(p==='/v1/transfer/take'){__srv.takes=(__srv.takes||0)+1;var xs=null;try{xs=sessionStorage.getItem('xferSave');}catch(e){}" +
+  "    return b.code==='K7M4QXP'&&xs?res({save:xs,until:Date.now()+864e5}):res({error:'no such code'},404);}" +
+  "  if(p==='/v1/transfer/done'){__srv.xferDone=b.code;return res({ok:true});}" +
   "  __srv.gets.push(p);" +
   "  if(p.indexOf('/v1/top')===0)return res({rows:[{rank:1,name:'Ana',score:70000,card:'x21mlmr',plat:'ios',k:'kA',taps:1234}," +
   "    {rank:2,name:'Vitalie',score:65000,plat:'android',k:'kME'},{rank:3,name:'Ion',score:1000,plat:'ios',k:'kI'}]});" +
@@ -836,6 +842,59 @@ async function walk(cdp, sid, P) {
     ok(back.gfx.fx === 2 && back.gfx.res === 2 && await ev("(function(){var q=Game.qualityNow();return q.res+','+q.fx;})()") === '2,2',
        'the graphics stay this phone\'s own, Low and Low');
     await ev("sessionStorage.removeItem('cloud');sessionStorage.removeItem('fresh');1");
+
+    /* The transfer code (1.3.15): this phone's progress out as a code, and
+       an iPhone's in by its code, shown first and taken only on Replace. */
+    await clickFor('#screen-title [data-action="settings"]', '#screen-settings');
+    ok(await visible('#set-xfer'), 'Settings offers the transfer code');
+    await clickFor('[data-action="xfer-out"]', '#sheet-xfer');
+    await sleep(300);
+    var up = await ev("__srv.xferUp?JSON.parse(__srv.xferUp):null");
+    ok(up && up.runs === 120 && up.fish === 7777 && await ev("document.getElementById('xfer-code').textContent") === 'K7M-4QXP',
+       'Get a code: the whole save goes up, and its code is shown (' + await ev("document.getElementById('xfer-code').textContent") + ')');
+    await shot('xfer-out');
+    await click('#sheet-xfer .sheet-x');
+    var fromIos = JSON.stringify({ best: 88000, runs: 40, fish: 123, gold: 456, owned: ['snowcap', 'mitten', 'aurora'], equipped: 'aurora',
+      lang: 'en', tutDone: true, lv: { mitten: 6 }, up: { rush: 9 }, since: Date.UTC(2026, 10, 2), boardBest: 88000, cardSent: 99, gfx: { fx: 0, res: 0 } });
+    await ev("sessionStorage.setItem('xferSave'," + JSON.stringify(fromIos) + ");__cloud.saves=[];1");
+    await clickFor('[data-action="xfer-in"]', '#xfer-inbox');
+    await ev("(function(){var i=document.getElementById('xfer-input');i.value='zzz-zzzz';})()");
+    await click('#xfer-check');
+    await sleep(300);
+    ok(/wrong/.test(await ev("document.getElementById('xfer-msg').textContent")) && (await readSave()).runs === 120,
+       'a wrong code says so, and nothing changes');
+    await click('#xfer-input');
+    await ev("document.getElementById('xfer-input').value='';1");
+    await cdp.send('Input.insertText', { text: 'k7m 4qxp' }, sid);
+    ok(await ev("document.getElementById('xfer-input').value") === 'k7m 4qxp', 'the code can be typed, W and space and all, without a tap reaching the hill');
+    await click('#xfer-check');
+    await sleep(300);
+    var holds = await ev("document.getElementById('xfer-holds').textContent");
+    ok(await visible('#xfer-sure') && /88 000/.test(holds) && /Creatures: 3/.test(holds) && (await readSave()).runs === 120,
+       'the right code shows what it holds before anything changes (' + holds + ')');
+    await shot('xfer-sure');
+    await click('#xfer-take');
+    await sleep(600);
+    var moved = await readSave();
+    ok(moved.runs === 40 && moved.best === 88000 && moved.equipped === 'aurora' && moved.lv.mitten === 6 && moved.up.rush === 9,
+       'Replace: the iPhone\'s progress is here, creature levels and Market upgrades too');
+    ok(moved.gfx.fx === 2 && moved.gfx.res === 2 && moved.since === Date.UTC(2026, 9, 30) && moved.xfer > 0,
+       'this phone keeps its graphics and the earlier first day, and the save is marked as brought by a code');
+    ok((await ev("__board.submits")).indexOf(88000) >= 0, 'and its best goes up to this phone\'s board afresh');
+    var cl = await ev("__cloud.saves.length?__cloud.saves[__cloud.saves.length-1]:null");
+    ok(cl && cl.force === true && JSON.parse(cl.data).runs === 40 && await ev("__srv.xferDone") === 'K7M4QXP',
+       'it goes to this phone\'s cloud at once, over the bigger save there, and the code is spent');
+    await click('#sheet-xfer .sheet-x');
+    /* the cloud still holding the old save with more runs does not take it back */
+    var oldCloud = JSON.stringify({ best: 31000, runs: 120, fish: 7777, owned: ['snowcap'], tutDone: true });
+    await ev("sessionStorage.setItem('fresh','1');sessionStorage.setItem('cloud'," + JSON.stringify(oldCloud) + ");Game.stop&&Game.stop();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
+    await sleep(2000);
+    var after = await readSave();
+    ok(after.runs === 40 && after.best === 88000, 'started again with the old save in the cloud: the moved progress stays (' + after.runs + ' runs)');
+    ok(await ev("__cloud.saves.length?JSON.parse(__cloud.saves[__cloud.saves.length-1].data).runs:0") === 40 &&
+       await ev("__cloud.saves[__cloud.saves.length-1].force") === true, 'and goes back over the cloud\'s, written all the same');
+    await ev("sessionStorage.removeItem('cloud');sessionStorage.removeItem('xferSave');sessionStorage.removeItem('fresh');1");
 
     /* Place 123 456 on a phone 320 px across: the plaque stays one line,
        the word "points" giving way; at place 345 it keeps the word. */

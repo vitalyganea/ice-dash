@@ -179,6 +179,10 @@
          only a moment between the game's first days and now is believed */
       var since = parseInt(o.since, 10) || 0;
       save.since = since >= SINCE_MIN && since <= Date.now() ? since : 0;
+      /* when a transfer code last brought this save to a phone (1.3.15):
+         the newest such save wins over the cloud's, see cloudTake */
+      var xf = parseInt(o.xfer, 10) || 0;
+      save.xfer = xf >= SINCE_MIN && xf <= Date.now() ? xf : 0;
       save.adDbl = (o.adDbl && typeof o.adDbl.key === 'string')
                  ? { key: o.adDbl.key, n: Math.max(0, Math.min(AD_DOUBLES, parseInt(o.adDbl.n, 10) || 0)) }
                  : { key: '', n: 0 };
@@ -281,6 +285,9 @@
      an empty save over a full one. The graphics stay this phone's own. */
   var CLOUD_WAIT = 5000;
   var cloudKnown = false;
+  /* the next save goes to the cloud even where the cloud holds more: one
+     brought by a transfer code (1.3.15), which the player chose */
+  var cloudForce = false;
   function cloudProgress(o) {
     if (!o) return -1;
     return Math.max(0, parseInt(o.runs, 10) || 0) * 100000 + Math.max(0, parseInt(o.totFish, 10) || 0);
@@ -294,8 +301,14 @@
     /* whichever save wins, the earlier first day is kept: two phones of one
        player started apart */
     var oSince = o && parseInt(o.since, 10) || 0;
-    if (!o || typeof o !== 'object' || cloudProgress(o) <= cloudProgress(save)) {
+    /* A save brought by a transfer code wins over one the cloud kept from
+       before it (an old phone's, with more runs), and the newest transfer
+       over an older one; otherwise the one with more in it. */
+    var oX = o && typeof o === 'object' ? parseInt(o.xfer, 10) || 0 : 0, mX = save.xfer || 0;
+    var theirs = !!o && typeof o === 'object' && (oX !== mX ? oX > mX : cloudProgress(o) > cloudProgress(save));
+    if (!theirs) {
       if (oSince >= SINCE_MIN && oSince <= Date.now() && (!save.since || oSince < save.since)) save.since = oSince;
+      if (mX > oX) cloudForce = true;
       return false;
     }
     var gfx = save.gfx, since0 = save.since;
@@ -305,7 +318,9 @@
     return true;
   }
   function pushCloud(data) {
-    if (cloudKnown && PLAT.cloudSave) PLAT.cloudSave(data || JSON.stringify(save), cloudProgress(save));
+    if (!cloudKnown || !PLAT.cloudSave) return;
+    PLAT.cloudSave(data || JSON.stringify(save), cloudProgress(save), cloudForce);
+    cloudForce = false;
   }
   /* an answer that came after the game had started */
   function cloudLate(r) {
@@ -1664,6 +1679,8 @@
       case 'retry':      Sfx.click(); ride(lastCourse, lastMode); break;
       case 'next-line':  Sfx.click(); ride($('over-next').getAttribute('data-run')); break;
       case 'close-sheet': Sfx.click(); closeSheet(); break;
+      case 'xfer-out':   Sfx.click(); xferOut(); break;
+      case 'xfer-in':    Sfx.click(); xferIn(); break;
       case 'gift':       openGift(); break;
       case 'sell-life':  if (el) sellLife(el); break;
       case 'swap':       if (el) doSwap(el); break;
@@ -3285,6 +3302,90 @@
       box.appendChild(row);
     }
   }
+  /* ---- the transfer code (1.3.15): Android to iPhone and back ----
+     The owner (11 Nov 2026): a code, no account. Out: this phone's save goes
+     to the server (native.js) and its code is shown big. In: the code is
+     typed, what it holds is shown, and only Replace takes it in, keeping
+     this phone's graphics and the earlier first day; the board then takes
+     its best and card afresh, as a new platform's player, and the cloud of
+     this phone's own account is given it even where it holds more. */
+  var xferCode = '', xferRaw = '', xferBusy = false;
+  function xferPart(part, title) {
+    ['xfer-outbox', 'xfer-inbox', 'xfer-sure'].forEach(function (id) { $(id).classList.toggle('hidden', id !== part); });
+    $('xfer-title').textContent = t(title);
+    xferSay('');
+    $('sheet-xfer').classList.remove('hidden');
+  }
+  function xferSay(key, bad) {
+    var m = $('xfer-msg');
+    m.textContent = key ? t(key) : '';
+    m.classList.toggle('bad', !!bad);
+  }
+  function xferFail(e) { xferSay(e === 'code' ? 'xfer.badcode' : e === 'busy' ? 'xfer.busy' : 'xfer.net', true); }
+  function xferOut() {
+    if (xferBusy || !PLAT.transferOut) return;
+    xferPart('xfer-outbox', 'xfer.out');
+    $('xfer-code').textContent = '';
+    xferSay('xfer.making');
+    xferBusy = true;
+    store();
+    PLAT.transferOut(JSON.stringify(save)).then(function (r) {
+      xferBusy = false;
+      $('xfer-code').textContent = r.code;
+      xferSay('');
+    }, function (e) { xferBusy = false; xferFail(e); });
+  }
+  function xferIn() {
+    if (!PLAT.transferIn) return;
+    xferCode = ''; xferRaw = '';
+    xferPart('xfer-inbox', 'xfer.in');
+    var inp = $('xfer-input');
+    inp.value = '';
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
+  }
+  function xferCheck() {
+    var code = $('xfer-input').value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (xferBusy) return;
+    if (code.length !== 7) { xferSay('xfer.badcode', true); return; }
+    xferSay('xfer.looking');
+    xferBusy = true;
+    PLAT.transferIn(code).then(function (raw) {
+      xferBusy = false;
+      var o = null;
+      try { o = JSON.parse(raw); } catch (e) {}
+      if (!o || typeof o !== 'object') { xferSay('xfer.badcode', true); return; }
+      xferCode = code; xferRaw = raw;
+      var n = 0;
+      if (Object.prototype.toString.call(o.owned) === '[object Array]')
+        o.owned.forEach(function (id) { if (SKIN_BY_ID[id]) n++; });
+      xferPart('xfer-sure', 'xfer.found');
+      $('xfer-holds').textContent = t('xfer.holds', { best: num(Math.max(0, parseInt(o.best, 10) || 0)),
+        fish: num(Math.max(0, parseInt(o.fish, 10) || 0)), gold: num(Math.max(0, parseInt(o.gold, 10) || 0)),
+        n: Math.max(1, n), runs: num(Math.max(0, parseInt(o.runs, 10) || 0)) });
+    }, function (e) { xferBusy = false; xferFail(e); });
+  }
+  function xferTake() {
+    if (!xferRaw || Game.isRunning()) return;
+    var gfx = save.gfx, since0 = save.since, code = xferCode;
+    adopt(xferRaw);
+    save.gfx = gfx;
+    if (since0 && (!save.since || since0 < save.since)) save.since = since0;
+    save.xfer = Date.now();
+    /* a new platform's board and cards: the best and the card go up afresh */
+    save.boardBest = 0; save.cardSent = 0;
+    xferRaw = ''; xferCode = '';
+    cloudForce = true;
+    settle();
+    store();
+    if (PLAT.transferDone) PLAT.transferDone(code);
+    Sfx.click();
+    xferPart('', 'xfer.done');
+    xferSay('xfer.doneline');
+  }
+  $('xfer-check').addEventListener('click', function () { Sfx.click(); xferCheck(); });
+  $('xfer-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); xferCheck(); } });
+  $('xfer-take').addEventListener('click', xferTake);
+
   function closeSheet() {
     settleLifeSale();
     var open = false;
@@ -4501,6 +4602,9 @@
   }
 
   function buildSettings() {
+    /* the transfer code: the apps only, and not while a run waits behind
+       the pause (a save brought in would land under it) */
+    $('set-xfer').classList.toggle('hidden', !PLAT.transferOut || Game.isRunning());
     var open = $('lang-open');
     open.textContent = '';
     open.appendChild(flag(getLang()));
@@ -4576,6 +4680,8 @@
   /* ------------------------- keyboard ------------------------ */
   /* Esc is never swallowed: Design req. 2 forbids preventDefault() on it. */
   window.addEventListener('keydown', function (e) {
+    /* typing a transfer code: its W and space are letters, not taps */
+    if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
     if (e.key === 'Escape') {
       if (closeSheet()) { Sfx.click(); return; }
       /* the comic has its own Skip where the back arrow would sit */

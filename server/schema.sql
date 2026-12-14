@@ -37,3 +37,16 @@ CREATE INDEX IF NOT EXISTS players_best ON players (best DESC, best_t);
 CREATE INDEX IF NOT EXISTS players_day  ON players (day, day_best DESC, best_t);
 CREATE INDEX IF NOT EXISTS players_week ON players (week, week_best DESC, best_t);
 CREATE INDEX IF NOT EXISTS players_card ON players (card_t DESC);
+
+-- The transfer code (1.3.15): a save on its way from one phone to another,
+-- Android to iPhone or back. The code is the key (7 characters, kept
+-- without its dash); a row lives 24 hours (until, ms), is read at most ten
+-- times (takes) and goes once the other phone has taken the save in.
+-- Rows past their time are cleared whenever a new code is made.
+CREATE TABLE IF NOT EXISTS transfers (
+  code    TEXT PRIMARY KEY,
+  data    TEXT    NOT NULL,
+  created INTEGER NOT NULL,
+  until   INTEGER NOT NULL,
+  takes   INTEGER NOT NULL DEFAULT 0
+);

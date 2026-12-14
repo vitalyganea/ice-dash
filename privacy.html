@@ -117,11 +117,20 @@ app's settings.</p>
 <p>On the iPhone, if you are signed in to iCloud, the copy is kept in your
 own iCloud account instead (iCloud key-value storage, stored by Apple), for
 the same reason; it can be removed in your iCloud storage settings.</p>
+<p><strong>Moving to another phone with a code</strong> (from version 1.3.15).
+Play Games and iCloud do not reach each other, so to move from Android to an
+iPhone or back, Settings → Another phone → Get a code sends a copy of your
+progress (the same game data as above, nothing else: no name, account,
+contact or device identifier) to the game's own server on Cloudflare, and
+shows a short code. Entering that code on the other phone brings the copy
+down. The copy is deleted as soon as the other phone has taken it, and in any
+case after 24 hours. Nobody can read it without the code. Nothing is sent
+unless you tap Get a code.</p>
 
 <h2>Internet</h2>
 <p>The game itself works fully offline. Only the ads, the leaderboard, the
 copy of your progress in Play Games (on the iPhone: Game Center and iCloud),
-the store's rating card, the shared leaderboard and the crash reports use
+the store's rating card, the shared leaderboard, the transfer code and the crash reports use
 the internet. The Daily Line and the daily tasks are worked out on the device
 from its own date.</p>
 <p>From version 1.3.3, when the app starts it reads a small file on this
@@ -254,11 +263,20 @@ setările aplicației Play Games.</p>
 <p>Pe iPhone, dacă ești conectat la iCloud, copia se păstrează în schimb în
 propriul tău cont iCloud (stocarea cheie-valoare iCloud, păstrată de Apple),
 din același motiv; o poți șterge din setările spațiului iCloud.</p>
+<p><strong>Mutarea pe alt telefon cu un cod</strong> (din versiunea 1.3.15).
+Play Games și iCloud nu comunică între ele, așa că pentru a trece de pe
+Android pe iPhone sau invers, Setări → Alt telefon → Ia un cod trimite o
+copie a progresului tău (aceleași date de joc de mai sus, nimic altceva:
+niciun nume, cont, contact sau identificator al dispozitivului) pe serverul
+jocului, la Cloudflare, și îți arată un cod scurt. Introducând codul pe
+celălalt telefon, copia este adusă acolo. Copia se șterge imediat ce celălalt
+telefon a preluat-o și, oricum, după 24 de ore. Nimeni nu o poate citi fără
+cod. Nu se trimite nimic dacă nu apeși Ia un cod.</p>
 
 <h2>Internet</h2>
 <p>Jocul în sine funcționează complet offline. Doar reclamele, clasamentul,
 copia progresului în Play Games (pe iPhone: Game Center și iCloud),
-fereastra de evaluare a magazinului, clasamentul comun și rapoartele de erori
+fereastra de evaluare a magazinului, clasamentul comun, codul de transfer și rapoartele de erori
 folosesc internetul. Linia zilei și sarcinile zilnice sunt calculate pe
 dispozitiv, din data acestuia.</p>
 <p>Din versiunea 1.3.3, la pornire aplicația citește un fișier mic de pe acest

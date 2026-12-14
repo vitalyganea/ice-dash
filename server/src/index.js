@@ -33,6 +33,17 @@
    players. Kept as the last sent, read only from the owner's machine
    (admin.mjs stats), never in any answer here.
      DELETE /v1/me     the player's row is removed
+   The transfer code (1.3.15, TODO "Move progress between Android and
+   iPhone"; the owner, 11 Nov and 14 Dec 2026): no account and no proof, the
+   code is the key. The whole save goes up and a short code comes back; on
+   the other phone the code fetches it, and once that phone has taken it in,
+   the code is spent. A code lives 24 hours, is read at most TAKE_MAX times,
+   and is made of 31 characters that cannot be mistaken for each other
+   (no 0/O, 1/I/L), 7 of them: 27 billion codes against twelve guesses a
+   minute from one address.
+     POST /v1/transfer       {save}  -> {code: 'K7M-4QXP', until}
+     POST /v1/transfer/take  {code}  -> {save, until}   (404: wrong, old or spent)
+     POST /v1/transfer/done  {code}  -> {ok}            the code is spent
    A cheat is dealt with from the owner's own machine, never over the web:
    admin.mjs runs SQL on the database through wrangler (ban, unban, reset).
    A banned player is off every board and the cards, and a score of theirs
@@ -53,7 +64,10 @@ const MAX_TAPS = 1000000000;        // a tap a second for thirty years is a bill
    SPEED_MAX 6.4 units a frame, 8 units a metre, is 48 m/s at 60 frames. */
 const SCORE_PER_M = 32, SCORE_FREE = 3000, MAX_MPS = 60;
 
-const ORIGINS = ['https://localhost', 'capacitor://localhost', 'http://localhost', 'ionic://localhost'];
+const XFER_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const XFER_LEN = 7, XFER_MS = 24 * 3600000, XFER_MAX = 262144, TAKE_MAX = 10;
+
+const ORIGINS =['https://localhost', 'capacitor://localhost', 'http://localhost', 'ionic://localhost'];
 
 export default {
   async fetch(req, env, ctx) {
@@ -81,6 +95,9 @@ async function route(req, env, ctx) {
   if (p === '/v1/card' && m === 'POST') return card(req, env, await who(req, env));
   if (p === '/v1/me' && m === 'GET') return mine(env, await who(req, env));
   if (p === '/v1/me' && m === 'DELETE') return forget(env, await who(req, env));
+  if (p === '/v1/transfer' && m === 'POST') return xferPut(req, env);
+  if (p === '/v1/transfer/take' && m === 'POST') return xferTake(req, env);
+  if (p === '/v1/transfer/done' && m === 'POST') return xferDone(req, env);
   throw new HttpError(404, 'no such route');
 }
 
@@ -337,6 +354,71 @@ async function forget(env, id) {
   return json({ ok: true });
 }
 
+/* ---------------- the transfer code ---------------- */
+
+async function xferLimited(req, env) {
+  if (env.XFER_RL) {
+    const { success } = await env.XFER_RL.limit({ key: req.headers.get('cf-connecting-ip') || 'x' });
+    if (!success) throw new HttpError(429, 'too many');
+  }
+}
+/* what the player typed, as the code is kept: capitals, no dash or space */
+export function xferCode(v) {
+  const s = String(v == null ? '' : v).toUpperCase().replace(/[\s-]/g, '');
+  if (s.length !== XFER_LEN) return '';
+  for (const ch of s) if (XFER_ABC.indexOf(ch) < 0) return '';
+  return s;
+}
+function newCode() {
+  const b = crypto.getRandomValues(new Uint8Array(XFER_LEN * 2));
+  let s = '';
+  for (let i = 0; s.length < XFER_LEN && i < b.length; i++)
+    if (b[i] < 248) s += XFER_ABC[b[i] % 31];        // 248 = 8 * 31: every character as likely
+  return s.length === XFER_LEN ? s : newCode();
+}
+const shown = (c) => c.slice(0, 3) + '-' + c.slice(3);
+
+async function xferPut(req, env) {
+  await xferLimited(req, env);
+  const b = await body(req, XFER_MAX + 1024);
+  const data = typeof b.save === 'string' ? b.save : '';
+  if (!data || data.length > XFER_MAX) throw new HttpError(400, 'save');
+  let o = null;
+  try { o = JSON.parse(data); } catch (e) {}
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new HttpError(400, 'save');
+  const now = Date.now(), until = now + XFER_MS;
+  await env.DB.prepare('DELETE FROM transfers WHERE until < ?1').bind(now).run();
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    const r = await env.DB.prepare(
+      'INSERT INTO transfers (code, data, created, until, takes) VALUES (?1, ?2, ?3, ?4, 0) ON CONFLICT (code) DO NOTHING'
+    ).bind(code, data, now, until).run();
+    if (r.meta && r.meta.changes) return json({ code: shown(code), until });
+  }
+  throw new HttpError(503, 'no code');
+}
+
+async function xferTake(req, env) {
+  await xferLimited(req, env);
+  const code = xferCode((await body(req)).code);
+  if (!code) throw new HttpError(404, 'no such code');
+  const now = Date.now();
+  const row = await env.DB.prepare('SELECT * FROM transfers WHERE code = ?1').bind(code).first();
+  if (!row || row.until < now || row.takes >= TAKE_MAX) {
+    if (row) await env.DB.prepare('DELETE FROM transfers WHERE code = ?1').bind(code).run();
+    throw new HttpError(404, 'no such code');
+  }
+  await env.DB.prepare('UPDATE transfers SET takes = takes + 1 WHERE code = ?1').bind(code).run();
+  return json({ save: row.data, until: row.until });
+}
+
+async function xferDone(req, env) {
+  await xferLimited(req, env);
+  const code = xferCode((await body(req)).code);
+  if (code) await env.DB.prepare('DELETE FROM transfers WHERE code = ?1').bind(code).run();
+  return json({ ok: true });
+}
+
 /* ---------------- small things ---------------- */
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -350,9 +432,9 @@ function corsFor(req) {
 function json(o, status, extra) {
   return new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ 'content-type': 'application/json' }, extra || {}) });
 }
-async function body(req) {
+async function body(req, max) {
   const t = await req.text();
-  if (t.length > 4096) throw new HttpError(413, 'too big');
+  if (t.length > (max || 4096)) throw new HttpError(413, 'too big');
   try { const o = JSON.parse(t || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { throw new HttpError(400, 'json'); }
 }
 export function cleanName(s) {

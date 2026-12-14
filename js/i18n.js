@@ -1202,7 +1202,25 @@ var STRINGS = {
   'story.mammoth.1': { en: 'The first run. Every boulder on the hill heard him coming.', ru: 'Первый заезд. Каждый валун на склоне слышал, как он идёт.' },
   'story.mammoth.2': { en: 'Two kilometres, and the hill a little flatter behind him.', ru: 'Два километра — и склон за ним стал чуть ровнее.' },
   'story.mammoth.3': { en: 'Forty boulders broken, and fish out of every one.', ru: 'Сорок разбитых валунов, и в каждом была рыба.' },
-  'album.g.boulders': { en: '{n} boulders smashed together', ru: { one: '{n} валун разбит вместе', few: '{n} валуна разбиты вместе', many: '{n} валунов разбито вместе' } }
+  'album.g.boulders': { en: '{n} boulders smashed together', ru: { one: '{n} валун разбит вместе', few: '{n} валуна разбиты вместе', many: '{n} валунов разбито вместе' } },
+  /* the transfer code (1.3.15) */
+  'xfer.head': { en: 'Another phone', ru: 'Другой телефон' },
+  'xfer.note': { en: 'Moving to an iPhone or an Android phone? A code takes your progress with you.', ru: 'Переходишь на iPhone или Android? Код перенесёт весь твой прогресс.' },
+  'xfer.out': { en: 'Get a code', ru: 'Получить код' },
+  'xfer.in': { en: 'Enter a code', ru: 'Ввести код' },
+  'xfer.how': { en: 'On the other phone, open Settings and tap Enter a code. The code works once, for 24 hours.', ru: 'На другом телефоне открой Настройки и нажми «Ввести код». Код работает один раз, 24 часа.' },
+  'xfer.check': { en: 'Check', ru: 'Проверить' },
+  'xfer.warn': { en: 'It replaces the progress on this phone, which cannot be brought back.', ru: 'Он заменит прогресс на этом телефоне, вернуть его будет нельзя.' },
+  'xfer.take': { en: 'Replace', ru: 'Заменить' },
+  'xfer.found': { en: 'Progress found', ru: 'Прогресс найден' },
+  'xfer.holds': { en: 'Best: {best} · Runs: {runs} · Fish: {fish} · Golden fish: {gold} · Creatures: {n}', ru: 'Рекорд: {best} · Заезды: {runs} · Рыба: {fish} · Золотые рыбы: {gold} · Друзья: {n}' },
+  'xfer.making': { en: 'Making your code…', ru: 'Создаём код…' },
+  'xfer.looking': { en: 'Looking…', ru: 'Ищем…' },
+  'xfer.badcode': { en: 'That code is wrong, used or more than a day old.', ru: 'Код неверный, уже использован или старше суток.' },
+  'xfer.busy': { en: 'Too many tries. Wait a minute and try again.', ru: 'Слишком много попыток. Подожди минуту и попробуй снова.' },
+  'xfer.net': { en: 'No connection. Check the internet and try again.', ru: 'Нет связи. Проверь интернет и попробуй снова.' },
+  'xfer.done': { en: 'Progress moved!', ru: 'Прогресс перенесён!' },
+  'xfer.doneline': { en: 'Everything from your other phone is here.', ru: 'Всё с твоего другого телефона теперь здесь.' }
 };
 
 /* ---- Română ----
@@ -2173,7 +2191,25 @@ var RO = {
   'story.mammoth.1': 'Prima cursă. Fiecare bolovan de pe pârtie l-a auzit venind.',
   'story.mammoth.2': 'Doi kilometri, iar pârtia din urma lui e ceva mai netedă.',
   'story.mammoth.3': 'Patruzeci de bolovani sparți și pești din fiecare.',
-  'album.g.boulders': { one: '{n} bolovan spart împreună', few: '{n} bolovani sparți împreună', other: '{n} de bolovani sparți împreună' }
+  'album.g.boulders': { one: '{n} bolovan spart împreună', few: '{n} bolovani sparți împreună', other: '{n} de bolovani sparți împreună' },
+  /* the transfer code (1.3.15) */
+  'xfer.head': 'Alt telefon',
+  'xfer.note': 'Treci pe iPhone sau pe Android? Un cod îți mută tot progresul.',
+  'xfer.out': 'Ia un cod',
+  'xfer.in': 'Introdu un cod',
+  'xfer.how': 'Pe celălalt telefon, deschide Setări și apasă Introdu un cod. Codul merge o singură dată, timp de 24 de ore.',
+  'xfer.check': 'Verifică',
+  'xfer.warn': 'Înlocuiește progresul de pe acest telefon, care nu mai poate fi adus înapoi.',
+  'xfer.take': 'Înlocuiește',
+  'xfer.found': 'Progres găsit',
+  'xfer.holds': 'Record: {best} · Curse: {runs} · Pești: {fish} · Pești aurii: {gold} · Creaturi: {n}',
+  'xfer.making': 'Se face codul…',
+  'xfer.looking': 'Se caută…',
+  'xfer.badcode': 'Codul e greșit, folosit deja sau mai vechi de o zi.',
+  'xfer.busy': 'Prea multe încercări. Așteaptă un minut și încearcă din nou.',
+  'xfer.net': 'Fără conexiune. Verifică internetul și încearcă din nou.',
+  'xfer.done': 'Progres mutat!',
+  'xfer.doneline': 'Tot ce aveai pe celălalt telefon e acum aici.'
 };
 for (var roKey in RO) if (STRINGS[roKey]) STRINGS[roKey].ro = RO[roKey];
 
@@ -3140,7 +3176,25 @@ var ES = {
   'story.mammoth.1': 'La primera bajada. Cada roca de la ladera lo oyó llegar.',
   'story.mammoth.2': 'Dos kilómetros, y la ladera un poco más llana tras él.',
   'story.mammoth.3': 'Cuarenta rocas rotas, y peces de cada una.',
-  'album.g.boulders': '{n} rocas rotas juntos'
+  'album.g.boulders': '{n} rocas rotas juntos',
+  /* the transfer code (1.3.15) */
+  'xfer.head': 'Otro teléfono',
+  'xfer.note': '¿Te pasas a un iPhone o a un Android? Un código se lleva tu progreso contigo.',
+  'xfer.out': 'Obtener un código',
+  'xfer.in': 'Introducir un código',
+  'xfer.how': 'En el otro teléfono, abre Ajustes y toca Introducir un código. El código sirve una vez, durante 24 horas.',
+  'xfer.check': 'Comprobar',
+  'xfer.warn': 'Sustituye el progreso de este teléfono, que no se podrá recuperar.',
+  'xfer.take': 'Sustituir',
+  'xfer.found': 'Progreso encontrado',
+  'xfer.holds': 'Récord: {best} · Carreras: {runs} · Peces: {fish} · Peces dorados: {gold} · Criaturas: {n}',
+  'xfer.making': 'Creando tu código…',
+  'xfer.looking': 'Buscando…',
+  'xfer.badcode': 'Ese código es incorrecto, ya se usó o tiene más de un día.',
+  'xfer.busy': 'Demasiados intentos. Espera un minuto y vuelve a probar.',
+  'xfer.net': 'Sin conexión. Revisa internet y vuelve a probar.',
+  'xfer.done': '¡Progreso trasladado!',
+  'xfer.doneline': 'Todo lo de tu otro teléfono ya está aquí.'
 };
 for (var esKey in ES) if (STRINGS[esKey]) STRINGS[esKey].es = ES[esKey];
 
@@ -4107,7 +4161,25 @@ var PT = {
   'story.mammoth.1': 'A primeira descida. Cada pedregulho da encosta ouviu ele chegando.',
   'story.mammoth.2': 'Dois quilômetros, e a encosta um pouco mais plana atrás dele.',
   'story.mammoth.3': 'Quarenta pedregulhos quebrados, e peixes em cada um.',
-  'album.g.boulders': '{n} pedregulhos quebrados juntos'
+  'album.g.boulders': '{n} pedregulhos quebrados juntos',
+  /* the transfer code (1.3.15) */
+  'xfer.head': 'Outro celular',
+  'xfer.note': 'Vai trocar para um iPhone ou um Android? Um código leva seu progresso junto.',
+  'xfer.out': 'Gerar um código',
+  'xfer.in': 'Digitar um código',
+  'xfer.how': 'No outro celular, abra Configurações e toque em Digitar um código. O código vale uma vez, por 24 horas.',
+  'xfer.check': 'Verificar',
+  'xfer.warn': 'Ele substitui o progresso deste celular, que não poderá ser recuperado.',
+  'xfer.take': 'Substituir',
+  'xfer.found': 'Progresso encontrado',
+  'xfer.holds': 'Recorde: {best} · Corridas: {runs} · Peixes: {fish} · Peixes dourados: {gold} · Criaturas: {n}',
+  'xfer.making': 'Gerando seu código…',
+  'xfer.looking': 'Procurando…',
+  'xfer.badcode': 'Esse código está errado, já foi usado ou tem mais de um dia.',
+  'xfer.busy': 'Tentativas demais. Espere um minuto e tente de novo.',
+  'xfer.net': 'Sem conexão. Confira a internet e tente de novo.',
+  'xfer.done': 'Progresso transferido!',
+  'xfer.doneline': 'Tudo do seu outro celular já está aqui.'
 };
 for (var ptKey in PT) if (STRINGS[ptKey]) STRINGS[ptKey].pt = PT[ptKey];
 
@@ -5074,7 +5146,25 @@ var DE = {
   'story.mammoth.1': 'Die erste Fahrt. Jeder Felsbrocken am Hang hörte ihn kommen.',
   'story.mammoth.2': 'Zwei Kilometer, und hinter ihm ist der Hang ein bisschen flacher.',
   'story.mammoth.3': 'Vierzig Felsbrocken zertrümmert, und aus jedem kamen Fische.',
-  'album.g.boulders': '{n} Felsbrocken zertrümmert zusammen'
+  'album.g.boulders': '{n} Felsbrocken zertrümmert zusammen',
+  /* the transfer code (1.3.15) */
+  'xfer.head': 'Anderes Handy',
+  'xfer.note': 'Wechselst du zu einem iPhone oder Android-Handy? Ein Code nimmt deinen Fortschritt mit.',
+  'xfer.out': 'Code holen',
+  'xfer.in': 'Code eingeben',
+  'xfer.how': 'Öffne auf dem anderen Handy die Einstellungen und tippe auf Code eingeben. Der Code gilt einmal, 24 Stunden lang.',
+  'xfer.check': 'Prüfen',
+  'xfer.warn': 'Er ersetzt den Fortschritt auf diesem Handy, der dann nicht zurückgeholt werden kann.',
+  'xfer.take': 'Ersetzen',
+  'xfer.found': 'Fortschritt gefunden',
+  'xfer.holds': 'Rekord: {best} · Fahrten: {runs} · Fische: {fish} · Goldfische: {gold} · Tiere: {n}',
+  'xfer.making': 'Dein Code wird erstellt …',
+  'xfer.looking': 'Suche …',
+  'xfer.badcode': 'Dieser Code ist falsch, schon benutzt oder älter als einen Tag.',
+  'xfer.busy': 'Zu viele Versuche. Warte eine Minute und versuch es noch mal.',
+  'xfer.net': 'Keine Verbindung. Prüf das Internet und versuch es noch mal.',
+  'xfer.done': 'Fortschritt umgezogen!',
+  'xfer.doneline': 'Alles von deinem anderen Handy ist jetzt hier.'
 };
 for (var deKey in DE) if (STRINGS[deKey]) STRINGS[deKey].de = DE[deKey];
 

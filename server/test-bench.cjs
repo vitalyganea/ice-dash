@@ -6,12 +6,14 @@ const fs = require('fs'), path = require('path');
 let fails = 0;
 function ok(c, msg) { console.log((c ? '  ok   ' : '  FAIL ') + msg); if (!c) fails++; }
 function d1(db) {
-  return { prepare(sql) { let args = []; const st = {
-    bind(...a) { args = a; return st; },
+  /* D1's numbered ?1 as :p1, which every node:sqlite takes (Node 22.15 refuses ?NNN) */
+  return { prepare(sql0) { const sql = sql0.replace(/\?(\d+)/g, ':p$1'); const used = new Set((sql.match(/:p\d+/g) || []).map((x) => x.slice(1)));
+    let args = []; const st = {
+    bind(...a) { const o = {}; a.forEach((v, i) => { if (used.has('p' + (i + 1))) o['p' + (i + 1)] = v; }); args = used.size ? [o] : a; return st; },
     async run() { const r = db.prepare(sql).run(...args); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; } }; return st; } };
 }
 (async () => {
-  const W = (await import(path.join(__dirname, 'src', 'bench.js'))).default;
+  const W = (await import(require('url').pathToFileURL(path.join(__dirname, 'src', 'bench.js')).href)).default;
   const db = new DatabaseSync(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, 'bench-schema.sql'), 'utf8'));
   const env = { DB: d1(db) };

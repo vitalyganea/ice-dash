@@ -295,21 +295,24 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
         }
     }
 
-    /* cloudSave({ data, progress }): { saved }. Of two saves that disagree
-       (two phones) the one with more in it is kept, as Google keeps it. */
+    /* cloudSave({ data, progress, force }): { saved }. Of two saves that
+       disagree (two phones) the one with more in it is kept, as Google keeps
+       it; force (1.3.15) writes it all the same: a save the player brought
+       from another phone with a transfer code, which they chose over this one. */
     @objc func cloudSave(_ call: CAPPluginCall) {
         guard let data = call.getString("data") else {
             call.resolve(["saved": false])
             return
         }
         let progress = Int64(GameCenterPlugin.number(call, "progress"))
+        let force = call.getBool("force") ?? false
         DispatchQueue.main.async {
             if FileManager.default.ubiquityIdentityToken == nil {
                 call.resolve(["saved": false])
                 return
             }
             let kv = NSUbiquitousKeyValueStore.default
-            if kv.object(forKey: GameCenterPlugin.progressKey) != nil && kv.longLong(forKey: GameCenterPlugin.progressKey) > progress {
+            if !force && kv.object(forKey: GameCenterPlugin.progressKey) != nil && kv.longLong(forKey: GameCenterPlugin.progressKey) > progress {
                 self.log("cloud save kept: it has more than this one (\(progress))")
                 call.resolve(["saved": false])
                 return
