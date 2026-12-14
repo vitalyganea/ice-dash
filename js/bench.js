@@ -16,7 +16,7 @@
         ramp, geysers, the fork rock, deep snow, fish arcs, rocks, trees, and
         every bonus). Whatever the game lays tomorrow is in the test without
         a line of this file changing;
-     2. a real player's run to 50,000 points: the tests' casual player,
+     2. a real player's run to 80,000 points: the tests' casual player,
         imprecise and late, taking bonuses now and then, crashing and
         spending a life; on the way, at 400 m (slow) and 4,000 m (medium),
         an OBSTACLE COURSE: the stretch ahead cleared and the kinds from the
@@ -85,15 +85,16 @@
   var SEED = 20271;
   /* which game the report is of: changed with every change made for speed,
      so two reports of one phone can be told apart (and compared) */
-  var GAME_BUILD = 'pics-3';   // + no canvas thrown away (EMPTY_CV, SYSTEMS 207)   // 24 Nov 2026: pictures kept and made ahead, the creatures' beads from pictures (SYSTEMS 207)
+  var GAME_BUILD = 'hud-pics';   // 14 Dec 2026: the HUD's text from pictures (SYSTEMS 242), the run to 80,000 points
+                                // before: 'pics-3', no canvas thrown away (EMPTY_CV, SYSTEMS 207); pictures kept and made ahead (24 Nov 2026)
   var SEND_URL = 'https://bench.icedasher.workers.dev/v1/bench';
-  var LIMIT_MS = (QUICK ? 3.5 : 15) * 60000;           // the whole test, at most
+  var LIMIT_MS = (QUICK ? 3.5 : 25) * 60000;           // the whole test, at most
   var PLAN = QUICK ? { surveyM: 4000, runMs: 60000, scoreGoal: 50000, slowAt: 300, midAt: 0, gfx: 2, creatureMs: 1500, creatures: 4, control: 2000 }
-                   : { surveyM: 15000, runMs: 390000, scoreGoal: 50000, slowAt: 400, midAt: 4000, gfx: 5, creatureMs: 5000, creatures: 0, control: 5000 };
+                   : { surveyM: 15000, runMs: 960000, scoreGoal: 80000, slowAt: 400, midAt: 4000, gfx: 5, creatureMs: 5000, creatures: 0, control: 5000 };
   var RO = /^ro/i.test(navigator.language || '');
   var TXT = RO ? {
     title: 'Ice Dasher — test de performanță',
-    intro: 'Un bot joacă singur cam ' + (QUICK ? 3 : 15) + ' minute: o cursă ca un jucător real, piste cu toate obstacolele și bonusurile, toate tipurile de grafică și fiecare creatură cu fiecare costum. Pagina măsoară cât de fluid merge jocul pe ecranul tău. Nu se salvează nimic în joc. Ține pagina deschisă; ecranul rămâne aprins.',
+    intro: 'Un bot joacă singur cam ' + (QUICK ? 3 : 25) + ' minute: o cursă ca un jucător real, piste cu toate obstacolele și bonusurile, toate tipurile de grafică și fiecare creatură cu fiecare costum. Pagina măsoară cât de fluid merge jocul pe ecranul tău. Nu se salvează nimic în joc. Ține pagina deschisă; ecranul rămâne aprins.',
     note: 'Raportul se trimite singur pe parcurs și la final: tipul de telefon și browser, ecranul, numele plăcii grafice și timpii măsurați. Nimic personal.',
     start: 'Testează', stop: 'Oprește', send: 'Încearcă din nou', copy: 'Copiază', again: 'Din nou',
     hz: 'Ecran', fps: 'Cadre/s', late: 'Cadre întârziate', dist: 'Distanță', time: 'Timp', tier: 'Grafică',
@@ -104,7 +105,7 @@
     phase: ['Pregătesc pârtia…', 'Cursă ca un jucător', 'Pistă de obstacole', 'Grafică: ', 'Creaturi și costume', 'Gata.']
   } : {
     title: 'Ice Dasher — performance test',
-    intro: 'A bot plays by itself for about ' + (QUICK ? 3 : 15) + ' minutes: a run like a real player\'s, courses with every obstacle and bonus, every graphics setting and every creature in every skin. The page measures how smoothly the game runs on your screen. Nothing is saved in the game. Keep this page open; the screen stays on.',
+    intro: 'A bot plays by itself for about ' + (QUICK ? 3 : 25) + ' minutes: a run like a real player\'s, courses with every obstacle and bonus, every graphics setting and every creature in every skin. The page measures how smoothly the game runs on your screen. Nothing is saved in the game. Keep this page open; the screen stays on.',
     note: 'The report is sent by itself along the way and at the end: the kind of phone and browser, the screen, the graphics chip\'s name and the timings. Nothing personal.',
     start: 'Test', stop: 'Stop', send: 'Try again', copy: 'Copy', again: 'Again',
     hz: 'Screen', fps: 'Frames/s', late: 'Late frames', dist: 'Distance', time: 'Time', tier: 'Graphics',

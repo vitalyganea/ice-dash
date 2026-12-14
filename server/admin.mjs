@@ -21,6 +21,7 @@
    <id> as `top` and `find` show it: a:<Play Games id> or i:<Game Center id>.
    Add --local to work on the wrangler dev database instead. */
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -33,7 +34,11 @@ const [cmd, arg] = args;
 function sql(q, bench) {
   const a = ['wrangler', 'd1', 'execute', bench ? 'icedasher-bench' : 'icedasher-board', where, '--json', '--command', q];
   if (bench) a.push('-c', 'bench.toml');
-  const out = execFileSync('npx', a,
+  /* the local wrangler run by node itself: on Windows 'npx' is npx.cmd, which
+     execFileSync cannot start without a shell (and a shell would mangle the SQL's quotes) */
+  const local = path.join(here, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+  const [exe, argv] = existsSync(local) ? [process.execPath, [local, ...a.slice(1)]] : ['npx', a];
+  const out = execFileSync(exe, argv,
                            { cwd: here, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
   const j = JSON.parse(out);
   return (j[0] && j[0].results) || [];
