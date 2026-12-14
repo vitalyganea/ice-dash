@@ -343,7 +343,6 @@
     </div>
     <div id="shop-pane-frames" class="shop-pane hidden" data-spane="fr">
       <div id="shop-frames" class="look-grid"></div>
-      <div id="shop-frame-buy" class="look-buy hidden"><span id="shop-frame-name" class="look-buy-name"></span><button id="shop-frame-btn" class="btn"></button></div>
     </div>
   </div>
 </section>
@@ -630,6 +629,19 @@
     <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
     <div id="sheet-prof-card" class="prof-preview"></div>
     <p id="sheet-prof-note" class="shop-note"></p>
+  </div>
+</div>
+
+<!-- A frame (from the Market or My profile) or an avatar (from My
+     profile), on the player's own card: how it would look, and Buy, or
+     Choose if it is had (the owner, 14 Dec 2026: the Buy at the foot of the
+     list was not where the eye was, and in My profile a tap chose at once) -->
+<div id="sheet-frame" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-frame-name">
+  <div class="panel sheet-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <h3 id="sheet-frame-name" class="sheet-name"></h3>
+    <div id="sheet-frame-card" class="prof-preview"></div>
+    <div class="btn-row"><button id="sheet-frame-btn" class="btn"></button><span id="sheet-frame-tag" class="chosen-tag hidden"></span></div>
   </div>
 </div>
 

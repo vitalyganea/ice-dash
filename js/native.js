@@ -541,6 +541,16 @@
     });
   }
   function srvCard() { var c = PLAT.boardCard ? PLAT.boardCard() : 0; return c > 0 ? c.toString(36) : ''; }
+  /* how the player's economy stands (ui.js PLAT.boardStats; the owner, 14
+     Dec 2026): sent with every score and card, kept by the server for the
+     owner's own reading (admin.mjs stats), never shown on any board */
+  function srvStats() {
+    try {
+      var o = PLAT.boardStats ? PLAT.boardStats() : null;
+      if (o && appVer) o.v = appVer.split(' ')[0];
+      return o || undefined;
+    } catch (e) { return undefined; }
+  }
   /* the player's taps, all their life (ui.js save.totTaps): they go up with
      every score and card, and are shown on the card when another player
      opens it (the owner, 12 Dec 2026). Play Games and Game Center have no
@@ -554,13 +564,13 @@
     var job = Promise.resolve(), sent = false;
     if (srvBest > 0 && !srv.imported) {
       var b = srvBest;
-      job = job.then(function () { return srvAuthed('POST', '/v1/score', { score: b, kind: 'best', card: srvCard(), taps: srvTaps() }); })
+      job = job.then(function () { return srvAuthed('POST', '/v1/score', { score: b, kind: 'best', card: srvCard(), taps: srvTaps(), stats: srvStats() }); })
         .then(function () { srv.imported = true; sent = true; srvKeep(); });
     }
     if (srvRun) {
       var run = srvRun;
       var tp = srvTaps();
-      job = job.then(function () { return srvAuthed('POST', '/v1/score', { score: run.score, dist: run.dist, secs: run.secs, card: srvCard(), taps: tp }); })
+      job = job.then(function () { return srvAuthed('POST', '/v1/score', { score: run.score, dist: run.dist, secs: run.secs, card: srvCard(), taps: tp, stats: srvStats() }); })
         .then(function () { sent = true; tapsTaken(tp); if (srvRun === run) { srvRun = null; srvKeepRun(); } }, function (e) {
           /* refused for good (not a run the game could make): let go;
              no network, or too soon after the last: it waits */
@@ -641,7 +651,7 @@
       /* one that cannot go now goes with the next score, which carries the card */
       if (code > 0 && srvUse()) {
         var tp = srvTaps();
-        srvAuthed('POST', '/v1/card', { card: code.toString(36), taps: tp }).then(function () { tapsTaken(tp); srv.posted = Date.now(); srvKeep(); }, function () {});
+        srvAuthed('POST', '/v1/card', { card: code.toString(36), taps: tp, stats: srvStats() }).then(function () { tapsTaken(tp); srv.posted = Date.now(); srvKeep(); }, function () {});
       }
       return p;
     };
@@ -651,7 +661,7 @@
       var tp = srvTaps();
       if (!srvUse() || tapsGoing || tp <= (srv.taps || 0) || Date.now() - tapsAt < 120000) return;
       tapsGoing = true;
-      srvAuthed('POST', '/v1/card', { taps: tp }).then(function () { tapsGoing = false; tapsTaken(tp); srv.posted = Date.now(); srvKeep(); },
+      srvAuthed('POST', '/v1/card', { taps: tp, stats: srvStats() }).then(function () { tapsGoing = false; tapsTaken(tp); srv.posted = Date.now(); srvKeep(); },
                                                          function () { tapsGoing = false; tapsAt = Date.now(); });
     };
     /* the proof once the platform has signed the player in: at the start,

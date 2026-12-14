@@ -1724,6 +1724,7 @@ PORTRAIT.monkey = function (c, S, o) {
   c.save(); ptClip(c);
   [-1, 1].forEach(function (s) {
     var A = [[50 + s * 30, 104], [50 + s * 33, 92], [50 + s * 25, 84.4], [50 + s * 13.6, 84], [50 + s * 10.6, 90.6], [50 + s * 16, 96], [50 + s * 20, 104]];
+    if (o.sleeve) { o.sleeve(c, A, s); return; }            // a skin's sleeve over the arm (1.3.14)
     c.fillStyle = ptRound(c, 50 + s * 22, 92, 13, 12, [ptLit(b[0], 0.1), b[1], b[2]], 0.4, 0.5); ptCurve(c, A); c.fill();
     c.save(); ptCurve(c, A); c.clip();
     ptCoat(c, 50 + s * 22, 93, 13, 11, 50 + s * 34, 82, tipL, 120, 3.2, 0.4, 0.5, 211 + s, 0.6);
@@ -1732,7 +1733,10 @@ PORTRAIT.monkey = function (c, S, o) {
     c.restore();
     ptTufts(c, ptWalk(A, 0.7), b[1], 2.4, 0.6, 0.9, 215 + s, function (x, y) { return y < 90; }, 0.5);
   });
-  /* the snowball: packed snow, grainy, lit from the top left */
+  /* the snowball: packed snow, grainy, lit from the top left (or, in a
+     skin, what she holds instead: o.held, 1.3.14) */
+  if (o.held) o.held(c, bx, by);
+  else {
   ptShade(c, bx + 1.4, by + br + 1, br, 2, 0.3);
   var sg = c.createRadialGradient(bx - 3, by - 3.4, 0.5, bx, by, br * 1.05);
   sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.55, '#e8f1f8'); sg.addColorStop(1, '#a9bfd2');
@@ -1745,6 +1749,7 @@ PORTRAIT.monkey = function (c, S, o) {
   }
   c.restore();
   c.strokeStyle = 'rgba(90,120,150,.45)'; c.lineWidth = 0.4; c.beginPath(); c.arc(bx, by, br, 0, 6.2832); c.stroke();
+  }
   [-1, 1].forEach(function (s) {                   // the hands round its sides: dark skin, the fingers curled over it
     var hx = bx + s * 7.4, hy = by + 0.8;
     c.fillStyle = ptRound(c, hx, hy, 4, 5.6, [ptLit(HAND, 0.25), HAND, ptLit(HAND, -0.4)], 0.4, 0.5);
@@ -1866,7 +1871,9 @@ PORTRAIT.monkey = function (c, S, o) {
   c.stroke();
 
   /* the snow: a lump of it settled on her head, the fur showing through
-     its edge, and a little more caught on her shoulders */
+     its edge, and a little more caught on her shoulders (none in a skin
+     that puts something on her head: o.noSnow) */
+  if (o.noSnow) return;
   var lumps = [[50, 21.4, 9.4, 3.6], [43.4, 22.6, 4.6, 2.6], [56.6, 22.2, 5, 2.8], [47, 19.8, 4.6, 2.4], [53.6, 20, 3.8, 2.2],
     [32.4, 76.6, 4, 1.6], [29.6, 78, 2.4, 1.2], [68.6, 76.4, 3.4, 1.5]];
   ptShade(c, 51, 24.4, 11, 2, 0.3);
@@ -3315,6 +3322,351 @@ PORTRAIT_ALT.galaxy = function (c, S) {
   /* a ringed planet by her */
   c.fillStyle = '#f0a860'; ptEll(c, 84, 74, 4.4, 4.4); c.fill();
   c.strokeStyle = 'rgba(255,230,190,.85)'; c.lineWidth = 1; ptEll(c, 84, 74, 8, 2.2, -0.35); c.stroke();
+};
+
+/* ---- 1.3.14: the five of 1.3.8 in their skins (the owner, 14 Dec 2026) ---- */
+
+/* the husky, a pilot: a leather flying helmet over his crown, the flaps
+   down his cheeks with the chin straps loose, the goggles pushed up on
+   it; a brown leather jacket with a curly sheepskin collar, and a white
+   silk scarf round his neck, its end flying out to the side */
+PORTRAIT_ALT.aviator = function (c, S) {
+  PORTRAIT.husky(c, S, { chest: function (cc) {
+    [-1, 1].forEach(function (s) {                    // the jacket, open over his white chest
+      var P = [[50 + s * 42, 104], [50 + s * 40, 86], [50 + s * 30, 75], [50 + s * 17, 71], [50 + s * 8, 84], [50 + s * 5, 104]];
+      cc.fillStyle = 'rgba(20,10,4,.3)'; ptCurve(cc, P.map(function (q) { return [q[0] + 1.2, q[1] + 1.6]; })); cc.fill();
+      var jg = cc.createLinearGradient(50 + s * 40, 76, 50 + s * 8, 100); jg.addColorStop(0, s < 0 ? '#b47c48' : '#8a5428'); jg.addColorStop(1, '#4a2810');
+      cc.fillStyle = jg; ptCurve(cc, P); cc.fill();
+      cc.strokeStyle = 'rgba(40,18,4,.45)'; cc.lineWidth = 0.5; cc.beginPath();
+      cc.moveTo(50 + s * 36, 88); cc.quadraticCurveTo(50 + s * 30, 90, 50 + s * 26, 86); cc.moveTo(50 + s * 34, 96); cc.quadraticCurveTo(50 + s * 28, 98, 50 + s * 22, 95); cc.stroke();
+      /* the sheepskin lapel along its edge */
+      var L = [[50 + s * 27, 72.6], [50 + s * 17, 69.6], [50 + s * 8.6, 80], [50 + s * 6.4, 104], [50 + s * 13, 104], [50 + s * 15, 86], [50 + s * 22, 78]];
+      var lg = cc.createLinearGradient(50 + s * 8, 70, 50 + s * 24, 100); lg.addColorStop(0, '#fff8ea'); lg.addColorStop(1, '#c9b38c');
+      cc.fillStyle = lg; ptCurve(cc, L); cc.fill();
+      cc.fillStyle = 'rgba(150,118,76,.4)';
+      for (var k = 0; k < 14; k++) { var t = k / 13; ptEll(cc, 50 + s * (20 - t * 9 + ptH(k) * 3), 74 + t * 28, 0.9, 0.8); cc.fill(); }
+    });
+    /* the scarf round his neck, knotted at his left, its end flying out */
+    cc.fillStyle = 'rgba(30,40,60,.25)'; ptEll(cc, 51.4, 75.6, 18, 4.6, 0); cc.fill();
+    var sg = cc.createLinearGradient(34, 70, 66, 80); sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.7, '#ece6da'); sg.addColorStop(1, '#bdb4a2');
+    cc.fillStyle = sg; cc.beginPath(); cc.moveTo(32, 70.6); cc.quadraticCurveTo(50, 80, 68, 70.6); cc.lineTo(67.4, 76.4); cc.quadraticCurveTo(50, 85, 32.6, 76.4); cc.closePath(); cc.fill();
+    cc.strokeStyle = 'rgba(120,110,95,.35)'; cc.lineWidth = 0.4; cc.beginPath(); cc.moveTo(36, 74.6); cc.quadraticCurveTo(50, 81, 64, 74.6); cc.stroke();
+    cc.fillStyle = '#f6f2ea'; cc.beginPath(); cc.moveTo(58, 79); cc.quadraticCurveTo(70, 80, 80, 86); cc.quadraticCurveTo(86, 90, 90, 89); cc.lineTo(88, 95);
+    cc.quadraticCurveTo(82, 95, 76, 91); cc.quadraticCurveTo(68, 86, 58, 85); cc.closePath(); cc.fill();
+    cc.strokeStyle = 'rgba(140,128,110,.45)'; cc.lineWidth = 0.4; cc.stroke();
+    cc.strokeStyle = '#e4ded0'; cc.lineWidth = 0.5; cc.beginPath(); for (var q = 0; q < 5; q++) { cc.moveTo(89 - q * 0.4, 89.6 + q * 1.1); cc.lineTo(92 - q * 0.3, 90.6 + q * 1.1); } cc.stroke();
+    cc.fillStyle = '#f2eee4'; ptEll(cc, 58.6, 80.6, 4.4, 3.4, 0.3); cc.fill(); cc.strokeStyle = 'rgba(120,110,95,.45)'; cc.stroke();
+  } });
+  /* the helmet's flaps down his cheeks, and their loose straps */
+  [-1, 1].forEach(function (s) {
+    var F = [[50 + s * 25.6, 36], [50 + s * 28.2, 46], [50 + s * 28.6, 57], [50 + s * 25, 63.6], [50 + s * 20, 62], [50 + s * 19.4, 50], [50 + s * 20.6, 38]];
+    c.fillStyle = 'rgba(20,10,4,.3)'; ptCurve(c, F.map(function (q) { return [q[0] + 1, q[1] + 1.4]; })); c.fill();
+    c.fillStyle = ptRound(c, 50 + s * 24, 48, 6, 14, ['#a86c3a', '#7a4620', '#3e200a'], 0.35, 0.3); ptCurve(c, F); c.fill();
+    c.strokeStyle = '#ece0c6'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(50 + s * 27.6, 50); c.quadraticCurveTo(50 + s * 27.4, 60, 50 + s * 22.4, 63); c.stroke();
+    c.strokeStyle = '#3a2010'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(50 + s * 23, 63); c.quadraticCurveTo(50 + s * 22, 69, 50 + s * 24.4, 74); c.stroke();
+    c.fillStyle = '#c9a040'; ptEll(c, 50 + s * 24.6, 74.6, 1.4, 1.2); c.fill();
+  });
+  /* the cap over his crown, seamed, behind his eyes */
+  var C = [[24.6, 42], [25.4, 34], [30, 27.4], [38, 23.4], [50, 22], [62, 23.4], [70, 27.4], [74.6, 34], [75.4, 42], [68, 36.4], [59, 33.6], [50, 33], [41, 33.6], [32, 36.4]];
+  c.fillStyle = 'rgba(20,10,4,.3)'; ptCurve(c, C.map(function (q) { return [q[0] + 1, q[1] + 1.4]; })); c.fill();
+  c.fillStyle = ptRound(c, 46, 28, 28, 12, ['#c8925a', '#8c5628', '#4a2610'], 0.35, 0.3); ptCurve(c, C); c.fill();
+  c.strokeStyle = 'rgba(40,18,4,.5)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(50, 22.2); c.lineTo(50, 33); c.moveTo(36, 24.8); c.quadraticCurveTo(33, 30, 32.4, 36); c.moveTo(64, 24.8); c.quadraticCurveTo(67, 30, 67.6, 36); c.stroke();
+  c.strokeStyle = 'rgba(255,230,190,.55)'; c.lineWidth = 0.35; c.setLineDash([0.8, 0.8]);
+  c.beginPath(); c.moveTo(51, 22.6); c.lineTo(51, 32.6); c.moveTo(26.4, 41); c.quadraticCurveTo(38, 33.6, 50, 33.8); c.quadraticCurveTo(62, 33.6, 73.6, 41); c.stroke(); c.setLineDash([]);
+  c.fillStyle = 'rgba(255,236,204,.35)'; ptEll(c, 38, 26.4, 6, 2.2, -0.3); c.fill();
+  /* the goggles, pushed up on it: the strap, the brass rims, the glass */
+  c.strokeStyle = '#2a1a10'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(25.2, 37); c.quadraticCurveTo(30, 30.6, 35, 29.4); c.moveTo(74.8, 37); c.quadraticCurveTo(70, 30.6, 65, 29.4); c.stroke();
+  [-1, 1].forEach(function (s) {
+    var gx = 50 + s * 8.6, gy = 28.6;
+    c.fillStyle = 'rgba(20,10,4,.35)'; ptEll(c, gx + 1, gy + 1.4, 6.6, 6.2); c.fill();
+    var rg = c.createLinearGradient(gx - 6, gy - 6, gx + 6, gy + 6); rg.addColorStop(0, '#f2d68a'); rg.addColorStop(0.5, '#b8902e'); rg.addColorStop(1, '#6a4a10');
+    c.fillStyle = rg; ptEll(c, gx, gy, 6.6, 6.2); c.fill();
+    var lg = c.createLinearGradient(gx - 4.6, gy - 4.6, gx + 4.6, gy + 4.6); lg.addColorStop(0, '#eefaff'); lg.addColorStop(0.45, '#7cbce4'); lg.addColorStop(1, '#173e64');
+    c.fillStyle = lg; ptEll(c, gx, gy, 4.9, 4.6); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.85)'; ptEll(c, gx - 1.8, gy - 1.8, 1.6, 0.8, -0.7); c.fill();
+    c.strokeStyle = 'rgba(60,40,6,.6)'; c.lineWidth = 0.4; ptEll(c, gx, gy, 6.6, 6.2); c.stroke();
+  });
+  c.fillStyle = '#8a6a22'; c.fillRect(47, 27.4, 6, 2.2);
+};
+
+/* the wolverine, a lumberjack: a knitted cap with a turned-up brim and a
+   bobble, a red and black checked flannel shirt with its collar and
+   buttons, and his axe over his shoulder behind him */
+PORTRAIT_ALT.lumberjack = function (c, S) {
+  /* the axe, behind him: the haft up past his shoulder, the head at the top */
+  c.save(); ptClip(c);
+  c.save(); c.translate(84, 64); c.rotate(0.18);
+  c.fillStyle = 'rgba(20,10,4,.3)'; c.fillRect(-1.6 + 1, -30 + 1.4, 3.2, 70);
+  var hg = c.createLinearGradient(-1.6, 0, 1.6, 0); hg.addColorStop(0, '#e6bc7c'); hg.addColorStop(0.5, '#b07c40'); hg.addColorStop(1, '#6a4418');
+  c.fillStyle = hg; c.fillRect(-1.6, -30, 3.2, 70);
+  var ah = function (dx, dy) { c.beginPath(); c.moveTo(-2.4 + dx, -33 + dy); c.lineTo(2.4 + dx, -33 + dy); c.quadraticCurveTo(9 + dx, -34 + dy, 12 + dx, -40 + dy);
+    c.quadraticCurveTo(14 + dx, -31 + dy, 12 + dx, -22 + dy); c.quadraticCurveTo(8 + dx, -27 + dy, 2.4 + dx, -26 + dy); c.lineTo(-2.4 + dx, -26 + dy); c.lineTo(-4.4 + dx, -29.5 + dy); c.closePath(); };
+  c.fillStyle = 'rgba(20,10,4,.3)'; ah(1.2, 1.6); c.fill();
+  c.fillStyle = '#c62c32'; ah(0, 0); c.fill();
+  c.save(); ah(0, 0); c.clip();
+  var eg = c.createLinearGradient(7, 0, 14, 0); eg.addColorStop(0, 'rgba(200,206,214,0)'); eg.addColorStop(0.4, '#c8ced6'); eg.addColorStop(1, '#f6f8fb');
+  c.fillStyle = eg; c.fillRect(7, -42, 8, 22);
+  c.restore();
+  c.strokeStyle = 'rgba(40,10,10,.55)'; c.lineWidth = 0.5; ah(0, 0); c.stroke();
+  c.restore(); c.restore();
+  PORTRAIT.wolverine(c, S, { chest: function (cc) {
+    cc.save(); cc.beginPath(); cc.ellipse(50, 101, 44, 34, 0, 0, 6.2832); cc.clip();
+    cc.fillStyle = '#c62c32'; cc.fillRect(0, 60, 100, 44);
+    cc.fillStyle = 'rgba(22,6,8,.55)';
+    for (var x = 2; x < 100; x += 12) cc.fillRect(x, 60, 6, 44);
+    for (var y = 66; y < 104; y += 12) cc.fillRect(0, y, 100, 6);
+    cc.strokeStyle = 'rgba(255,190,180,.13)'; cc.lineWidth = 0.4; cc.beginPath();
+    for (x = 0; x < 100; x += 2) { cc.moveTo(x, 60); cc.lineTo(x, 104); }
+    cc.stroke();
+    var sh = cc.createRadialGradient(36, 80, 4, 50, 92, 46); sh.addColorStop(0, 'rgba(255,220,210,.18)'); sh.addColorStop(1, 'rgba(20,0,0,.4)');
+    cc.fillStyle = sh; cc.fillRect(0, 60, 100, 44);
+    cc.restore();
+    cc.fillStyle = '#8a1c22'; cc.fillRect(48.6, 74, 2.8, 30);                    // the placket and its buttons
+    cc.fillStyle = '#f2e6d0'; [80, 89, 98].forEach(function (by) { ptEll(cc, 50, by, 1.2, 1.2); cc.fill(); });
+    [-1, 1].forEach(function (s) {                                             // the collar
+      var P = [[50 + s * 1, 72], [50 + s * 14, 68], [50 + s * 18, 72], [50 + s * 9, 82]];
+      cc.fillStyle = 'rgba(20,0,0,.35)'; ptCurve(cc, P.map(function (q) { return [q[0] + 1, q[1] + 1.4]; })); cc.fill();
+      cc.fillStyle = '#b4262e'; ptCurve(cc, P); cc.fill();
+      cc.save(); ptCurve(cc, P); cc.clip(); cc.fillStyle = 'rgba(22,6,8,.5)'; cc.fillRect(50 + s * 8 - 2.5, 60, 5, 30); cc.restore();
+      cc.strokeStyle = 'rgba(30,4,6,.6)'; cc.lineWidth = 0.4; ptCurve(cc, P); cc.stroke();
+    });
+  } });
+  /* the knitted cap: rows of stitches, the brim turned up, the bobble */
+  var CAP = [[21.2, 43], [21.6, 33], [26, 24], [34, 17.6], [44, 14.6], [50, 14.2], [56, 14.6], [66, 17.6], [74, 24], [78.4, 33], [78.8, 43]];
+  c.fillStyle = 'rgba(20,10,4,.3)'; ptCurve(c, CAP.map(function (q) { return [q[0] + 1, q[1] + 1.4]; })); c.fill();
+  c.fillStyle = ptRound(c, 44, 24, 30, 16, ['#f2b85e', '#d0802a', '#8a4a10'], 0.35, 0.3); ptCurve(c, CAP); c.fill();
+  c.save(); ptCurve(c, CAP); c.clip();
+  for (var r = 0; r < 6; r++) {
+    var ry = 17 + r * 3.4;
+    for (var sx = 18; sx <= 82; sx += 2.4) {
+      var yy = ry + Math.pow((sx - 50) / 30, 2) * 4;
+      c.strokeStyle = 'rgba(110,56,8,.5)'; c.lineWidth = 0.55; c.beginPath(); c.moveTo(sx - 1, yy - 1); c.lineTo(sx, yy + 0.6); c.lineTo(sx + 1, yy - 1); c.stroke();
+    }
+  }
+  c.restore();
+  var BR = [[20.6, 44], [20.8, 35], [35, 32.4], [50, 31.8], [65, 32.4], [79.2, 35], [79.4, 44], [65, 41.6], [50, 41], [35, 41.6]];
+  c.fillStyle = 'rgba(20,10,4,.3)'; ptCurve(c, BR.map(function (q) { return [q[0], q[1] + 1.4]; })); c.fill();
+  c.fillStyle = ptRound(c, 40, 36, 30, 6, ['#c87424', '#a85a14', '#6a3404'], 0.35, 0.3); ptCurve(c, BR); c.fill();
+  c.save(); ptCurve(c, BR); c.clip();
+  c.lineWidth = 0.7;
+  for (var bx = 19; bx < 82; bx += 1.8) { c.strokeStyle = (Math.round(bx / 1.8) % 2) ? 'rgba(60,24,2,.5)' : 'rgba(255,200,130,.3)'; c.beginPath(); c.moveTo(bx, 30); c.lineTo(bx, 46); c.stroke(); }
+  c.restore();
+  ptShade(c, 51, 15.6, 7, 2, 0.3);
+  for (var k = 0; k < 16; k++) {
+    var a = k / 16 * 6.2832, rr = k % 2 ? 4.4 : 2.4;
+    c.fillStyle = k % 3 ? '#fbf6ea' : '#e2d6ba';
+    ptEll(c, 50 + Math.cos(a) * rr, 11.4 + Math.sin(a) * rr, 3, 3); c.fill();
+  }
+  c.fillStyle = '#ffffff'; ptEll(c, 48, 9.4, 2, 1.6); c.fill();
+};
+
+/* the snow monkey, a painter: a navy beret tipped on her head, a brush
+   tucked behind her ear, a black jumper with her stained mustard apron
+   over it, and the palette in her hands where the snowball was */
+PORTRAIT_ALT.painter = function (c, S) {
+  /* the brush behind her ear, drawn first so her head is over its end */
+  c.save(); c.translate(74, 32); c.rotate(0.7);
+  c.fillStyle = '#2a5a9a'; c.fillRect(-1.1, -2, 2.2, 22);
+  c.fillStyle = '#c8ccd4'; c.fillRect(-1.3, -6, 2.6, 4.4);
+  c.fillStyle = '#5a3a1e'; c.beginPath(); c.moveTo(-1.4, -6); c.quadraticCurveTo(-1.6, -11, 0, -13.4); c.quadraticCurveTo(1.6, -11, 1.4, -6); c.closePath(); c.fill();
+  c.fillStyle = '#e2443a'; c.beginPath(); c.moveTo(-1, -10.4); c.quadraticCurveTo(0, -14, 1, -10.4); c.closePath(); c.fill();
+  c.restore();
+  PORTRAIT.monkey(c, S, { noSnow: true,
+    chest: function (cc) {
+      /* a black jumper with a rolled neck, ribbed; over it her mustard
+         painter's apron, stained with every colour, its strap round her
+         neck and brushes standing in its pocket (the owner, 14 Dec 2026,
+         chose this over the smock and the bow) */
+      cc.save(); cc.beginPath(); cc.ellipse(50, 101, 42, 33, 0, 0, 6.2832); cc.clip();
+      var jg = cc.createLinearGradient(14, 70, 86, 104); jg.addColorStop(0, '#4c4c56'); jg.addColorStop(0.55, '#24242c'); jg.addColorStop(1, '#08080c');
+      cc.fillStyle = jg; cc.fillRect(0, 62, 100, 42);
+      cc.strokeStyle = 'rgba(160,160,180,.13)'; cc.lineWidth = 0.5; cc.beginPath();
+      for (var k = 4; k < 100; k += 1.6) { cc.moveTo(k, 66); cc.quadraticCurveTo(50 + (k - 50) * 1.08, 86, 50 + (k - 50) * 1.16, 104); }
+      cc.stroke();
+      cc.restore();
+      /* the rolled neck */
+      cc.fillStyle = 'rgba(0,0,0,.35)'; ptEll(cc, 51, 76.4, 15, 4.4); cc.fill();
+      var ng = cc.createLinearGradient(0, 70, 0, 80); ng.addColorStop(0, '#3a3a44'); ng.addColorStop(1, '#101016');
+      cc.fillStyle = ng; cc.beginPath(); cc.moveTo(35, 72); cc.quadraticCurveTo(50, 80.6, 65, 72); cc.lineTo(64.4, 77); cc.quadraticCurveTo(50, 84.4, 35.6, 77); cc.closePath(); cc.fill();
+      cc.strokeStyle = 'rgba(170,170,190,.25)'; cc.lineWidth = 0.45; cc.beginPath();
+      for (k = 0; k <= 14; k++) { var t = k / 14, nx = 36 + t * 28, ny = 74.4 + Math.sin(t * Math.PI) * 4.6; cc.moveTo(nx, ny - 2); cc.lineTo(nx, ny + 2.2); }
+      cc.stroke();
+      /* the apron's strap round her neck */
+      cc.strokeStyle = '#a8741c'; cc.lineWidth = 2; cc.beginPath(); cc.moveTo(37.6, 82); cc.quadraticCurveTo(36.6, 78, 37.4, 75.6); cc.moveTo(62.4, 82); cc.quadraticCurveTo(63.4, 78, 62.6, 75.6); cc.stroke();
+      /* the bib of the apron */
+      var A = [[36.4, 80.6], [63.6, 80.6], [64.6, 94], [71, 97], [73, 106], [27, 106], [29, 97], [35.4, 94]];
+      cc.fillStyle = 'rgba(0,0,0,.35)'; ptCurve(cc, A.map(function (q) { return [q[0] + 1.2, q[1] + 1.6]; })); cc.fill();
+      var ag = cc.createLinearGradient(36, 84, 64, 106); ag.addColorStop(0, '#f6cc5c'); ag.addColorStop(0.55, '#e0a830'); ag.addColorStop(1, '#a8741c');
+      cc.fillStyle = ag; ptCurve(cc, A); cc.fill();
+      cc.save(); ptCurve(cc, A); cc.clip();
+      cc.strokeStyle = 'rgba(120,80,10,.28)'; cc.lineWidth = 0.4; cc.beginPath(); for (k = 28; k <= 72; k += 1.2) { cc.moveTo(k, 84); cc.lineTo(k, 106); } cc.stroke();
+      [[55.6, 83.4, 1.5, '#e2443a', 2.4], [40.6, 84, 1.2, '#2f74c8', 1.8], [32, 101, 1.6, '#3aa65a', 0], [67.6, 101.6, 1.5, '#9a4ac8', 0], [36.4, 98, 1, '#ffffff', 0], [64.6, 96.6, 1.2, '#f08a2a', 1.6], [50, 103, 1.3, '#f2c230', 0]].forEach(function (d, i) {
+        cc.fillStyle = d[3]; cc.beginPath();
+        for (var q = 0; q < 9; q++) { var a = q / 9 * 6.2832, rr = d[2] * (q % 2 ? 0.65 : 1.2) * (0.85 + ptH(i * 9 + q) * 0.3); cc.lineTo(d[0] + Math.cos(a) * rr, d[1] + Math.sin(a) * rr); }
+        cc.closePath(); cc.fill();
+        if (d[4]) { cc.fillRect(d[0] - 0.35, d[1], 0.7, d[4]); ptEll(cc, d[0], d[1] + d[4], 0.6, 0.6); cc.fill(); }
+      });
+      cc.restore();
+      cc.strokeStyle = 'rgba(110,70,8,.55)'; cc.lineWidth = 0.45; ptCurve(cc, A); cc.stroke();
+      cc.strokeStyle = 'rgba(255,240,200,.55)'; cc.lineWidth = 0.35; cc.setLineDash([0.8, 0.8]); cc.beginPath(); cc.moveTo(37.4, 82); cc.lineTo(62.6, 82); cc.stroke(); cc.setLineDash([]);
+      /* the brushes in its breast pocket, and the pocket */
+      [[59.6, '#c8283a', 79.6], [61.6, '#f2e6c8', 78.2], [63.6, '#2a5a9a', 79.2]].forEach(function (b) {
+        cc.fillStyle = b[1]; cc.fillRect(b[0] - 0.6, b[2], 1.2, 9);
+        cc.fillStyle = '#c8ccd4'; cc.fillRect(b[0] - 0.7, b[2] - 1.6, 1.4, 1.8);
+        cc.fillStyle = '#4a2e14'; cc.beginPath(); cc.moveTo(b[0] - 0.7, b[2] - 1.6); cc.quadraticCurveTo(b[0], b[2] - 4.4, b[0] + 0.7, b[2] - 1.6); cc.fill();
+      });
+      cc.fillStyle = 'rgba(60,36,4,.3)'; cc.fillRect(57.4, 85.8, 9, 1);
+      cc.fillStyle = '#d29a26'; cc.fillRect(57.4, 85, 9, 6);
+      cc.strokeStyle = 'rgba(255,240,200,.6)'; cc.lineWidth = 0.35; cc.setLineDash([0.6, 0.6]); cc.strokeRect(57.9, 85.5, 8, 5); cc.setLineDash([]);
+    },
+    sleeve: function (cc, A, s) {                                             // her jumper's sleeves, ribbed at the cuff
+      cc.fillStyle = 'rgba(0,0,0,.3)'; ptCurve(cc, A.map(function (q) { return [q[0] + 1, q[1] + 1.2]; })); cc.fill();
+      var sg = cc.createLinearGradient(50 + s * 34, 84, 50 + s * 12, 100); sg.addColorStop(0, s < 0 ? '#55555f' : '#34343c'); sg.addColorStop(0.6, '#1e1e26'); sg.addColorStop(1, '#0a0a0e');
+      cc.fillStyle = sg; ptCurve(cc, A); cc.fill();
+      cc.save(); ptCurve(cc, A); cc.clip();
+      cc.strokeStyle = 'rgba(160,160,180,.16)'; cc.lineWidth = 0.45; cc.beginPath();
+      for (var k = 0; k < 9; k++) { var x = 50 + s * (14 + k * 2.2); cc.moveTo(x, 82); cc.quadraticCurveTo(x + s * 2, 94, x + s * 1, 106); }
+      cc.stroke();
+      cc.strokeStyle = '#121218'; cc.lineWidth = 3.4; cc.beginPath(); cc.moveTo(50 + s * 16.4, 83); cc.lineTo(50 + s * 13.2, 92); cc.stroke();
+      cc.strokeStyle = 'rgba(170,170,190,.28)'; cc.lineWidth = 0.4; cc.beginPath();
+      for (k = 0; k <= 6; k++) { var t = k / 6, px = 50 + s * (16.4 - 3.2 * t), py = 83 + 9 * t; cc.moveTo(px - s * 1.6, py - 0.5); cc.lineTo(px + s * 1.6, py + 0.5); }
+      cc.stroke();
+      cc.restore();
+      cc.strokeStyle = 'rgba(0,0,0,.5)'; cc.lineWidth = 0.4; ptCurve(cc, A); cc.stroke();
+    },
+    held: function (cc, bx, by) {                                             // the palette, the thumb hole at her right, the colours on it
+      var P = [[bx - 12, by - 2], [bx - 8, by - 8], [bx, by - 9.4], [bx + 9, by - 7.6], [bx + 12.6, by - 1], [bx + 10, by + 6.6], [bx, by + 8.4], [bx - 9.6, by + 6.6]];
+      cc.fillStyle = 'rgba(30,20,10,.3)'; ptCurve(cc, P.map(function (q) { return [q[0] + 1.2, q[1] + 1.6]; })); cc.fill();
+      var pg = cc.createLinearGradient(bx - 12, by - 9, bx + 12, by + 8); pg.addColorStop(0, '#eccb92'); pg.addColorStop(1, '#a8743a');
+      cc.fillStyle = pg; ptCurve(cc, P); cc.fill();
+      cc.strokeStyle = 'rgba(90,50,16,.5)'; cc.lineWidth = 0.4; ptCurve(cc, P); cc.stroke();
+      cc.strokeStyle = 'rgba(130,80,30,.3)'; cc.lineWidth = 0.35; cc.beginPath(); for (var k = 0; k < 4; k++) { cc.moveTo(bx - 10, by - 4 + k * 3); cc.quadraticCurveTo(bx, by - 5 + k * 3.2, bx + 10, by - 3 + k * 3); } cc.stroke();
+      [[bx - 4.6, by - 5, '#e2443a'], [bx + 1, by - 6, '#f2c230'], [bx + 6.4, by - 4, '#3aa65a'], [bx + 8, by + 1.6, '#2f74c8'], [bx + 3, by + 4.6, '#ffffff'], [bx - 3.4, by + 4, '#9a4ac8']].forEach(function (d) {
+        cc.fillStyle = 'rgba(0,0,0,.15)'; ptEll(cc, d[0] + 0.4, d[1] + 0.5, 1.8, 1.5); cc.fill();
+        cc.fillStyle = d[2]; ptEll(cc, d[0], d[1], 1.8, 1.5); cc.fill();
+        cc.fillStyle = 'rgba(255,255,255,.5)'; ptEll(cc, d[0] - 0.5, d[1] - 0.5, 0.6, 0.4); cc.fill();
+      });
+    } });
+  /* the beret, tipped to her left, the band round its edge, the stalk on top */
+  c.save(); c.translate(54, 21); c.rotate(0.14);
+  c.fillStyle = 'rgba(10,14,30,.3)'; ptEll(c, 1.2, 2.4, 22, 8, 0); c.fill();
+  var bg = c.createRadialGradient(-8, -4, 1, 0, 0, 24); bg.addColorStop(0, '#56669a'); bg.addColorStop(0.6, '#26304e'); bg.addColorStop(1, '#10162a');
+  c.fillStyle = bg; c.beginPath(); c.moveTo(-22, 2); c.quadraticCurveTo(-20, -9, 0, -9.6); c.quadraticCurveTo(21, -9, 22, 1); c.quadraticCurveTo(14, 7, 0, 6.6); c.quadraticCurveTo(-15, 7, -22, 2); c.closePath(); c.fill();
+  c.fillStyle = '#0c1020'; c.beginPath(); c.moveTo(-18, 4.4); c.quadraticCurveTo(0, 9.4, 18, 4.4); c.lineTo(17.4, 6.6); c.quadraticCurveTo(0, 11.2, -17.4, 6.6); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(170,190,240,.25)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-14, -4); c.quadraticCurveTo(-4, -7.6, 8, -6.4); c.stroke();
+  c.strokeStyle = '#10162a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -9.4); c.lineTo(1.2, -13); c.stroke();
+  c.restore();
+};
+
+/* the raven, a detective: a brown felt fedora, the crown pinched and
+   banded, the brim snapped down at the front; a trench coat with its
+   collar turned up round his neck; the magnifying glass in his wing */
+PORTRAIT_ALT.detective = function (c, S) {
+  PORTRAIT.raven(c, S, { chest: function (cc) {
+    cc.save(); cc.beginPath(); cc.ellipse(50, 104, 44, 36, 0, 0, 6.2832); cc.clip();
+    var cg = cc.createLinearGradient(14, 70, 86, 104); cg.addColorStop(0, '#e6cc9a'); cg.addColorStop(0.6, '#bc9a64'); cg.addColorStop(1, '#7a5a30');
+    cc.fillStyle = cg; cc.fillRect(0, 66, 100, 40);
+    cc.strokeStyle = 'rgba(80,56,24,.45)'; cc.lineWidth = 0.6; cc.beginPath();
+    cc.moveTo(20, 84); cc.quadraticCurveTo(30, 82, 38, 88); cc.moveTo(80, 84); cc.quadraticCurveTo(70, 82, 62, 88); cc.stroke();
+    cc.fillStyle = '#3a2a14'; [[44, 92], [56, 92], [44, 100], [56, 100]].forEach(function (b) { ptEll(cc, b[0], b[1], 1.3, 1.3); cc.fill(); });
+    cc.restore();
+    [-1, 1].forEach(function (s) {                                             // the lapels and the collar turned up
+      var L = [[50 + s * 4, 104], [50 + s * 3, 86], [50 + s * 12, 74], [50 + s * 22, 66], [50 + s * 27, 70], [50 + s * 20, 80], [50 + s * 12, 104]];
+      cc.fillStyle = 'rgba(40,24,8,.3)'; ptCurve(cc, L.map(function (q) { return [q[0] + 1, q[1] + 1.4]; })); cc.fill();
+      cc.fillStyle = s < 0 ? '#d8bc88' : '#a8844c'; ptCurve(cc, L); cc.fill();
+      cc.strokeStyle = 'rgba(80,56,24,.55)'; cc.lineWidth = 0.45; ptCurve(cc, L); cc.stroke();
+    });
+  } });
+  /* the magnifying glass, held up at the bottom right */
+  c.save(); ptClip(c);
+  c.save(); c.translate(78, 84); c.rotate(-0.6);
+  c.fillStyle = '#3a2414'; c.fillRect(-1.8, 8, 3.6, 16);
+  c.fillStyle = '#c9a040'; c.fillRect(-2.2, 6.6, 4.4, 2.4);
+  c.strokeStyle = 'rgba(20,10,4,.35)'; c.lineWidth = 2.6; c.beginPath(); c.arc(0.8, 1.2, 8, 0, 6.2832); c.stroke();
+  var gl = c.createRadialGradient(-3, -2.4, 0.4, 0, 0, 8); gl.addColorStop(0, 'rgba(255,255,255,.95)'); gl.addColorStop(0.5, 'rgba(200,232,250,.55)'); gl.addColorStop(1, 'rgba(120,180,220,.6)');
+  c.fillStyle = gl; c.beginPath(); c.arc(0, 0, 7.2, 0, 6.2832); c.fill();
+  var rg = c.createLinearGradient(-8, -8, 8, 8); rg.addColorStop(0, '#f4d88c'); rg.addColorStop(0.5, '#c09434'); rg.addColorStop(1, '#6a4a10');
+  c.strokeStyle = rg; c.lineWidth = 2.2; c.beginPath(); c.arc(0, 0, 7.6, 0, 6.2832); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.8; c.beginPath(); c.arc(0, 0, 5, 3.6, 4.6); c.stroke();
+  c.restore(); c.restore();
+  /* the fedora: the back of the brim, the crown, the band, the front of the brim */
+  c.save(); c.translate(57, 27); c.rotate(-0.08);
+  c.fillStyle = 'rgba(20,10,4,.3)'; ptEll(c, 1.2, 1.8, 23, 6.4, 0); c.fill();
+  var br = c.createLinearGradient(0, -6, 0, 6); br.addColorStop(0, '#5a3e24'); br.addColorStop(1, '#2e1e10');
+  c.fillStyle = br; c.beginPath(); c.ellipse(0, 0, 23, 6.2, 0, Math.PI, 2 * Math.PI); c.fill();
+  var crown = function () { c.beginPath(); c.moveTo(-14.6, 0.6); c.quadraticCurveTo(-15.4, -10, -11, -15.6); c.quadraticCurveTo(-5, -19.4, -1, -16.4);
+    c.quadraticCurveTo(0, -14.6, 1.6, -16.4); c.quadraticCurveTo(6, -19.6, 11, -15.6); c.quadraticCurveTo(15.4, -10, 14.6, 0.6); c.quadraticCurveTo(0, 3.6, -14.6, 0.6); c.closePath(); };
+  c.fillStyle = ptRound(c, -5, -10, 16, 12, ['#b08c64', '#7a5a38', '#3e2a16'], 0.35, 0.3); crown(); c.fill();
+  c.save(); crown(); c.clip();
+  c.strokeStyle = 'rgba(40,24,10,.55)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(0.4, -15.6); c.quadraticCurveTo(-0.6, -9, 0.6, -4); c.stroke();
+  c.fillStyle = 'rgba(40,24,10,.3)'; ptEll(c, -6.6, -11, 2.2, 4.6, 0.2); c.fill(); ptEll(c, 7, -11, 2.2, 4.6, -0.2); c.fill();
+  c.fillStyle = '#1e140c'; c.fillRect(-16, -5.4, 32, 5.2);
+  c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-16, -5.4, 32, 1);
+  c.restore();
+  c.fillStyle = '#1e140c'; c.beginPath(); c.moveTo(10, -4); c.lineTo(15.4, -7); c.lineTo(15.4, -1.4); c.closePath(); c.fill();   // the bow of the band
+  var bf = c.createLinearGradient(0, 0, 0, 7); bf.addColorStop(0, '#7a5a38'); bf.addColorStop(1, '#3a2614');
+  c.fillStyle = bf; c.beginPath(); c.moveTo(-23, 0); c.quadraticCurveTo(-12, 9.4, 0, 8.6); c.quadraticCurveTo(12, 9.4, 23, 0); c.quadraticCurveTo(0, 5, -23, 0); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(255,230,200,.25)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(-20, 1.6); c.quadraticCurveTo(-8, 7.6, 4, 7.6); c.stroke();
+  c.restore();
+};
+
+/* the polar bear, a hockey player: a navy helmet with a white stripe and
+   a clear visor over his eyes, his team's red jersey with the stripes on
+   the shoulders and laces at the neck, a star on the crest, and his stick
+   over his shoulder behind him */
+PORTRAIT_ALT.hockey = function (c, S) {
+  /* the stick, behind him: over his right shoulder, the blade up at the top */
+  c.save(); ptClip(c);
+  c.save(); c.translate(84, 60); c.rotate(0.2);
+  c.fillStyle = 'rgba(20,10,4,.3)'; c.fillRect(-1.8 + 1, -34 + 1.4, 3.6, 76);
+  var sg = c.createLinearGradient(-1.8, 0, 1.8, 0); sg.addColorStop(0, '#ecc894'); sg.addColorStop(0.5, '#c89a5a'); sg.addColorStop(1, '#8a6030');
+  c.fillStyle = sg; c.fillRect(-1.8, -34, 3.6, 76);
+  c.fillStyle = '#1c2c66'; c.fillRect(-1.9, -4, 3.8, 9);
+  c.fillStyle = '#1e2026'; c.beginPath(); c.moveTo(-1.8, -34); c.quadraticCurveTo(-3, -40, -12, -42); c.lineTo(-12.6, -37.4); c.quadraticCurveTo(-4, -36, 1.8, -30); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(240,240,240,.5)'; c.lineWidth = 0.5; c.beginPath(); for (var q = 0; q < 4; q++) { c.moveTo(-4 - q * 2, -39.6 + q * 0.3); c.lineTo(-4.6 - q * 2, -36.2 + q * 0.4); } c.stroke();
+  c.restore(); c.restore();
+  PORTRAIT.bear(c, S, { chest: function (cc) {
+    cc.save(); cc.beginPath(); cc.ellipse(50, 104, 46, 36, 0, 0, 6.2832); cc.clip();
+    var jg = cc.createLinearGradient(14, 70, 86, 104); jg.addColorStop(0, '#ee4a54'); jg.addColorStop(0.6, '#c42634'); jg.addColorStop(1, '#7a101c');
+    cc.fillStyle = jg; cc.fillRect(0, 66, 100, 40);
+    [-1, 1].forEach(function (s) {                                             // the stripes over the shoulders
+      cc.save(); cc.translate(50 + s * 34, 86); cc.rotate(s * 0.55);
+      cc.fillStyle = '#ffffff'; cc.fillRect(-12, -3.4, 24, 2.6); cc.fillRect(-12, 2.2, 24, 1.8);
+      cc.fillStyle = '#1c2c66'; cc.fillRect(-12, -0.8, 24, 3);
+      cc.restore();
+    });
+    var sh = cc.createRadialGradient(36, 80, 4, 50, 92, 48); sh.addColorStop(0, 'rgba(255,220,220,.2)'); sh.addColorStop(1, 'rgba(30,0,6,.35)');
+    cc.fillStyle = sh; cc.fillRect(0, 66, 100, 40);
+    cc.restore();
+    cc.fillStyle = '#1c2c66'; cc.beginPath(); cc.moveTo(42, 74); cc.lineTo(50, 88); cc.lineTo(58, 74); cc.lineTo(55, 74); cc.lineTo(50, 83); cc.lineTo(45, 74); cc.closePath(); cc.fill();
+    cc.strokeStyle = '#ffffff'; cc.lineWidth = 0.6; cc.beginPath(); for (var k = 0; k < 3; k++) { cc.moveTo(47.4 + k * 0.4, 77 + k * 2.6); cc.lineTo(52.6 - k * 0.4, 78.4 + k * 2.6); cc.moveTo(52.6 - k * 0.4, 77 + k * 2.6); cc.lineTo(47.4 + k * 0.4, 78.4 + k * 2.6); } cc.stroke();
+    cc.fillStyle = '#ffffff'; ptEll(cc, 50, 96, 6.6, 6.6); cc.fill();                 // the crest: a star in a ring
+    cc.strokeStyle = '#1c2c66'; cc.lineWidth = 1; ptEll(cc, 50, 96, 6.6, 6.6); cc.stroke();
+    cc.fillStyle = '#1c2c66'; cc.beginPath();
+    for (var p = 0; p < 10; p++) { var a = p / 10 * 6.2832 - Math.PI / 2, rr = p % 2 ? 2.1 : 4.6; cc.lineTo(50 + Math.cos(a) * rr, 96 + Math.sin(a) * rr); }
+    cc.closePath(); cc.fill();
+  } });
+  /* the helmet over his head and ears, the white stripe, the vents */
+  var Hm = [[22.4, 34], [23.6, 24], [29, 15.6], [38, 9.6], [50, 7.6], [62, 9.6], [71, 15.6], [76.4, 24], [77.6, 34], [70, 30.4], [60, 28.8], [50, 28.4], [40, 28.8], [30, 30.4]];
+  c.fillStyle = 'rgba(10,14,30,.3)'; ptCurve(c, Hm.map(function (q) { return [q[0] + 1, q[1] + 1.6]; })); c.fill();
+  c.fillStyle = ptRound(c, 42, 16, 30, 16, ['#4a64b2', '#20347a', '#0e1a44'], 0.35, 0.3); ptCurve(c, Hm); c.fill();
+  c.save(); ptCurve(c, Hm); c.clip();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(46.6, 6); c.quadraticCurveTo(48, 18, 46.8, 30); c.lineTo(53.2, 30); c.quadraticCurveTo(52, 18, 53.4, 6); c.closePath(); c.fill();
+  c.fillStyle = '#0a1230';
+  [[34, 18, -0.5], [66, 18, 0.5], [40, 12.6, -0.3], [60, 12.6, 0.3]].forEach(function (v) { ptEll(c, v[0], v[1], 1.2, 3.4, v[2]); c.fill(); });
+  c.fillStyle = 'rgba(255,255,255,.3)'; ptEll(c, 34, 14, 6, 2.2, -0.6); c.fill();
+  c.restore();
+  [-1, 1].forEach(function (s) {                                               // the ear guards and the visor's screws
+    c.fillStyle = '#16245a'; ptEll(c, 50 + s * 25.4, 36.6, 4.6, 6.4); c.fill();
+    c.fillStyle = '#0a1230'; ptEll(c, 50 + s * 25.4, 36.6, 1.6, 2.4); c.fill();
+    c.fillStyle = '#c8ccd6'; ptEll(c, 50 + s * 25, 30.6, 1.3, 1.3); c.fill();
+  });
+  /* the visor, clear, over his eyes: its rim, the light on it */
+  var V = [[25, 30.4], [50, 28], [75, 30.4], [74, 43], [62, 47.6], [50, 48.6], [38, 47.6], [26, 43]];
+  c.fillStyle = 'rgba(200,232,250,.28)'; ptCurve(c, V); c.fill();
+  c.strokeStyle = 'rgba(240,250,255,.85)'; c.lineWidth = 0.7; ptCurve(c, V); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(31, 33.4); c.quadraticCurveTo(38, 31, 46, 31.4); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(66, 44); c.quadraticCurveTo(70, 42, 72, 38); c.stroke();
 };
 
 

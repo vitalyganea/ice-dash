@@ -14,6 +14,16 @@
    early — a strong run collects about eighteen times as many fish as
    a first attempt, and without it the first skin is out of reach for
    the people who most want one.
+
+   Prices (1.3.14, the owner, 14 Dec 2026): creatures for fish, every
+   skin for golden fish. Simulated day by day for riders of 10 minutes to
+   3 hours a day, from the engine's own measured income (fish ~3,800 an
+   hour, golden fish ~44, plus trophies, tasks, gifts and finds): the
+   first five creatures stay cheap (a new player buys the first in two
+   minutes, ~15 things in the first hour), the rest climb steeply so
+   that fish and golden fish run out at about the same time (at an hour
+   a day, every creature by day ~61, everything by day ~79), not the
+   creatures half way and fish left with nothing to buy.
    =========================================================== */
 
 var FIRST_CATCH = 20;         // fish this early in a run pay double
@@ -44,7 +54,7 @@ var SKINS = [
   {
     /* Black back, white face, a beak far too big for him: the one sea bird
        that reads from straight above at this size. */
-    id: 'puffin', name: 'Puffin', price: 1400, currency: 'fish',
+    id: 'puffin', name: 'Puffin', price: 2000, currency: 'fish',
     blurb: 'All beak, and in no hurry to explain it.',
     perkText: 'Shrugs off one missed fish without losing the run of catches.',
     perk: { comboKeep: 1 },
@@ -54,7 +64,7 @@ var SKINS = [
     shape: 'penguin', accent: '#ff5a1f', accessory: 'puffin'
   },
   {
-    id: 'seal', name: 'Seal', price: 1500, currency: 'fish',
+    id: 'seal', name: 'Seal', price: 2500, currency: 'fish',
     blurb: 'Spent her whole life under this ice.',
     perkText: 'Sniffs out the golden fish, far more of them.',
     perk: { goldRate: 2.4 },
@@ -68,7 +78,7 @@ var SKINS = [
   {
     /* Small and orange-brown with a dark stripe down the back: the summer
        coat, for the same reason as the hare's. */
-    id: 'lemming', name: 'Lemming', price: 1750, currency: 'fish',
+    id: 'lemming', name: 'Lemming', price: 3000, currency: 'fish',
     blurb: 'Comes back every single day, whatever the hill does.',
     perkText: 'Every star on the Daily Line pays 25 fish more.',
     perk: { dailyStar: 25 },
@@ -83,7 +93,7 @@ var SKINS = [
   {
     /* Dark shaggy brown with pale horns, built low and wide: deep snow is
        where a musk ox lives, not something it wades through. */
-    id: 'muskox', name: 'Musk Ox', price: 2000, currency: 'fish',
+    id: 'muskox', name: 'Musk Ox', price: 3750, currency: 'fish',
     blurb: 'Deep snow is just the floor to him.',
     perkText: 'Deep snow does not slow him down at all.',
     perk: { bogImmune: 1 },
@@ -98,7 +108,7 @@ var SKINS = [
     accent: null, accessory: null
   },
   {
-    id: 'bubbles', name: 'Bubbles', price: 2400, currency: 'fish',
+    id: 'bubbles', name: 'Bubbles', price: 4500, currency: 'fish',
     blurb: 'Never leaves home unwrapped.',
     perkText: 'Starts every run already inside a bubble.',
     perk: { startShield: 1 },
@@ -111,7 +121,7 @@ var SKINS = [
   {
     /* Warm brown with a pale face, flat on her back on the water usually;
        on the ice she simply never wastes a moment. */
-    id: 'otter', name: 'Sea Otter', price: 2750, currency: 'fish',
+    id: 'otter', name: 'Sea Otter', price: 5500, currency: 'fish',
     blurb: 'Always knows exactly how long she has left.',
     perkText: 'Time bubbles give her four seconds instead of three.',
     perk: { clockGain: 1.34 },
@@ -127,7 +137,7 @@ var SKINS = [
     /* A perk nobody else has: it changes the SHAPE of a run rather than one
        interaction in it. The gentler the ramp, the longer the hill stays
        readable — which is exactly what a beginner is short of. */
-    id: 'hare', name: 'Arctic Hare', price: 3100, currency: 'fish',
+    id: 'hare', name: 'Arctic Hare', price: 6500, currency: 'fish',
     blurb: 'Paces herself. The hill never gets away from her.',
     perkText: 'The run speeds up far more gently.',
     perk: { slowRamp: 0.72 },
@@ -145,7 +155,7 @@ var SKINS = [
   {
     /* Grey, not white, with dark rosettes and a tail as long as she is:
        the pale cat on pale ice would have been the fox all over again. */
-    id: 'leopard', name: 'Snow Leopard', price: 3750, currency: 'fish',
+    id: 'leopard', name: 'Snow Leopard', price: 8000, currency: 'fish',
     blurb: 'Lives on the edge of things, and likes it there.',
     perkText: 'Close calls score double points, and count from further away.',
     perk: { closeBonus: 2, closeWide: 3 },
@@ -158,7 +168,7 @@ var SKINS = [
     accent: null, accessory: null
   },
   {
-    id: 'compass', name: 'Compass', price: 4400, currency: 'fish',
+    id: 'compass', name: 'Compass', price: 10000, currency: 'fish',
     blurb: 'Knows where the shoals are.',
     perkText: 'Finds far more shoals, and bigger ones.',
     perk: { shoal: 1.6 },
@@ -169,7 +179,7 @@ var SKINS = [
     accent: '#f0b429', accessory: 'cap'
   },
   {
-    id: 'owl', name: 'Snowy Owl', price: 5750, currency: 'fish',
+    id: 'owl', name: 'Snowy Owl', price: 12500, currency: 'fish',
     blurb: 'Sees the line before the line is there.',
     perkText: 'Always knows where the next opening is.',
     perk: { foresight: 1 },
@@ -185,7 +195,7 @@ var SKINS = [
     accent: '#f2b733', accessory: null
   },
   {
-    id: 'walrus', name: 'Walrus', price: 6750, currency: 'fish',
+    id: 'walrus', name: 'Walrus', price: 15000, currency: 'fish',
     blurb: 'Goes through things, not round them.',
     perkText: 'Reads the crystal rings — they open wider for him, and pay triple.',
     perk: { gateBonus: 3, gateWide: 1.55 },
@@ -199,7 +209,7 @@ var SKINS = [
   {
     /* Same lesson the walrus taught: make the risky thing less risky, not
        just better paid. The ramp over a crevasse is simply wider for him. */
-    id: 'narwhal', name: 'Narwhal', price: 8500, currency: 'fish',
+    id: 'narwhal', name: 'Narwhal', price: 18000, currency: 'fish',
     blurb: 'Knows every hole in this ice, and how to clear it.',
     perkText: 'The ramp over a crevasse runs much wider for him.',
     perk: { rampWide: 1.6 },
@@ -213,7 +223,7 @@ var SKINS = [
     accent: '#f0e6d2', accessory: 'tusk'
   },
   {
-    id: 'reindeer', name: 'Reindeer', price: 9500, currency: 'fish',
+    id: 'reindeer', name: 'Reindeer', price: 21000, currency: 'fish',
     blurb: 'Knows every inch of this hill.',
     perkText: 'Sure-footed — tucks in tight, and the glacier cannot swing him wide.',
     /* The grip alone was worth nothing, and measurably so: the spawner
@@ -234,8 +244,9 @@ var SKINS = [
   },
   {
     /* The largest penguin there is, black with a blaze of gold at the neck.
-       Gold-priced, like the orca: something for the golden fish to buy. */
-    id: 'emperor', name: 'Emperor Penguin', price: 12, currency: 'gold',
+       Gold-priced, like the orca, until 1.3.14: creatures are for fish and
+       every skin for golden fish since (the owner, 14 Dec 2026). */
+    id: 'emperor', name: 'Emperor Penguin', price: 24000, currency: 'fish',
     blurb: 'Starts every run as if he had already been at it a while.',
     perkText: 'Every run starts with the points combo already at x2.',
     perk: { comboStart: 10 },
@@ -246,7 +257,7 @@ var SKINS = [
     accessory: 'collar'
   },
   {
-    id: 'orca', name: 'Orca', price: 16, currency: 'gold',
+    id: 'orca', name: 'Orca', price: 27000, currency: 'fish',
     blurb: 'Should not be up here at all, and does not care.',
     perkText: 'Hits a ramp so hard she clears half the hill — and starts shielded.',
     perk: { rampBoost: 1.8, startShield: 1 },
@@ -294,7 +305,7 @@ var SKINS = [
      At the END of the list, as profileCode wants (the Market sorts by
      price anyway): fish-priced, past the reindeer. */
   {
-    id: 'husky', name: 'Husky', price: 10500, currency: 'fish',
+    id: 'husky', name: 'Husky', price: 30000, currency: 'fish',
     /* A sled dog: bred to run for hours in a blizzard. */
     blurb: 'Born to run in harness all day, through any storm.',
     perkText: 'In Avalanche the snow gains on him far more slowly.',
@@ -308,7 +319,7 @@ var SKINS = [
     accent: null, accessory: null
   },
   {
-    id: 'wolverine', name: 'Wolverine', price: 11250, currency: 'fish',
+    id: 'wolverine', name: 'Wolverine', price: 34000, currency: 'fish',
     /* The wolverine smells food under metres of snow and digs it out. */
     blurb: 'Can smell a meal under six feet of snow, and dig it out.',
     perkText: 'Her nose finds far more ice cubes with something frozen inside.',
@@ -322,7 +333,7 @@ var SKINS = [
     accent: null, accessory: null
   },
   {
-    id: 'monkey', name: 'Snow Monkey', price: 12000, currency: 'fish',
+    id: 'monkey', name: 'Snow Monkey', price: 38000, currency: 'fish',
     /* Japan's snow monkeys sit out the winter in the hot springs. */
     blurb: 'Spends the winter in the hot springs, and loves warm water.',
     perkText: 'Geysers stay up twice as long for her, and catch her from further away.',
@@ -336,7 +347,7 @@ var SKINS = [
     accent: null, accessory: null
   },
   {
-    id: 'raven', name: 'Raven', price: 13000, currency: 'fish',
+    id: 'raven', name: 'Raven', price: 42000, currency: 'fish',
     /* A bird: there is no hole in the ice he can fall into. */
     blurb: 'A crack in the ice is nothing to a bird.',
     perkText: 'Never falls into a crevasse: he glides over it.',
@@ -350,7 +361,7 @@ var SKINS = [
     accent: null, accessory: null
   },
   {
-    id: 'bear', name: 'Polar Bear', price: 14000, currency: 'fish',
+    id: 'bear', name: 'Polar Bear', price: 46000, currency: 'fish',
     /* On thin sea ice a polar bear spreads his weight and walks on. */
     blurb: 'Walks on ice that would not hold anyone else.',
     perkText: 'Bridges of ice over a crevasse run much wider for him.',
@@ -422,34 +433,50 @@ function coinsFor(fishCount) {
    a player's card travels with the score as indexes into these lists
    (profileCode). Only ever add at the end. */
 var ALT_SKINS = [
-  { id: 'zombie',    of: 'snowcap',  price: 2000,  currency: 'fish' },
-  { id: 'elf',       of: 'mitten',   price: 2250,  currency: 'fish' },
-  { id: 'pirate',    of: 'puffin',   price: 3000, currency: 'fish' },
-  { id: 'circus',    of: 'seal',     price: 3000, currency: 'fish' },
-  { id: 'miner',     of: 'lemming',  price: 3250, currency: 'fish' },
-  { id: 'viking',    of: 'muskox',   price: 3750, currency: 'fish' },
-  { id: 'astro',     of: 'bubbles',  price: 4000, currency: 'fish' },
-  { id: 'lifeguard', of: 'otter',    price: 4250, currency: 'fish' },
-  { id: 'magic',     of: 'hare',     price: 4500, currency: 'fish' },
-  { id: 'ninja',     of: 'leopard',  price: 5000, currency: 'fish' },
-  { id: 'captain',   of: 'compass',  price: 5500, currency: 'fish' },
-  { id: 'wizard',    of: 'owl',      price: 6500, currency: 'fish' },
-  { id: 'gent',      of: 'walrus',   price: 7500, currency: 'fish' },
-  { id: 'unicorn',   of: 'narwhal',  price: 9000, currency: 'fish' },
-  { id: 'santa',     of: 'reindeer', price: 12,    currency: 'gold' },
-  { id: 'king',      of: 'emperor',  price: 16,    currency: 'gold' },
-  { id: 'robot',     of: 'orca',     price: 20,   currency: 'gold' },
-  { id: 'galaxy',    of: 'aurora',   price: 24,   currency: 'gold' }
+  /* Every skin is for golden fish since 1.3.14 (the owner, 14 Dec 2026:
+     creatures for fish, their skins for golden fish), and dearer: a good
+     run of half an hour brought in 30-60 golden fish and bought several
+     skins at once (the owner). Golden fish come at about 53 an hour of
+     play whoever rides (a better rider rides longer, not richer), so the
+     prices are hours: the first three a quarter to half an hour, so a new
+     player has some soon (the owner: "skinuri usor de cumparat pentru
+     unele creaturi de la inceput"), then up to some eight hours each. */
+  { id: 'zombie',    of: 'snowcap',  price: 15,     currency: 'gold' },
+  { id: 'elf',       of: 'mitten',   price: 20,     currency: 'gold' },
+  { id: 'pirate',    of: 'puffin',   price: 30,     currency: 'gold' },
+  { id: 'circus',    of: 'seal',     price: 45,     currency: 'gold' },
+  { id: 'miner',     of: 'lemming',  price: 60,     currency: 'gold' },
+  { id: 'viking',    of: 'muskox',   price: 75,     currency: 'gold' },
+  { id: 'astro',     of: 'bubbles',  price: 90,     currency: 'gold' },
+  { id: 'lifeguard', of: 'otter',    price: 105,     currency: 'gold' },
+  { id: 'magic',     of: 'hare',     price: 120,     currency: 'gold' },
+  { id: 'ninja',     of: 'leopard',  price: 140,     currency: 'gold' },
+  { id: 'captain',   of: 'compass',  price: 160,     currency: 'gold' },
+  { id: 'wizard',    of: 'owl',      price: 180,     currency: 'gold' },
+  { id: 'gent',      of: 'walrus',   price: 200,    currency: 'gold' },
+  { id: 'unicorn',   of: 'narwhal',  price: 225,    currency: 'gold' },
+  { id: 'santa',     of: 'reindeer', price: 250,    currency: 'gold' },
+  { id: 'king',      of: 'emperor',  price: 275,    currency: 'gold' },
+  { id: 'robot',     of: 'orca',     price: 300,   currency: 'gold' },
+  { id: 'galaxy',    of: 'aurora',   price: 330,   currency: 'gold' },
+  /* 1.3.14: the five of 1.3.8 (the owner chose the themes, 14 Dec 2026),
+     the dearest, a little above santa..galaxy (the owner, 14 Dec 2026) */
+  { id: 'aviator',    of: 'husky',     price: 360,    currency: 'gold' },
+  { id: 'lumberjack', of: 'wolverine', price: 380,    currency: 'gold' },
+  { id: 'painter',    of: 'monkey',    price: 400,    currency: 'gold' },
+  { id: 'detective',  of: 'raven',     price: 425,    currency: 'gold' },
+  { id: 'hockey',     of: 'bear',      price: 450,    currency: 'gold' }
 ];
 var ALT_BY_ID = {}, ALT_OF = {};
 for (var _a = 0; _a < ALT_SKINS.length; _a++) { ALT_BY_ID[ALT_SKINS[_a].id] = ALT_SKINS[_a]; ALT_OF[ALT_SKINS[_a].of] = ALT_SKINS[_a]; }
 
 var FRAMES = [
   { id: 'ice',    price: 0,    currency: 'fish' },
+  /* snow stays 1,000 fish (1.3.14): the frame a new player can buy at once */
   { id: 'snow',   price: 1000,  currency: 'fish' },
-  { id: 'neon',   price: 3000, currency: 'fish' },
-  { id: 'aurora', price: 4500, currency: 'fish' },
-  { id: 'gold',   price: 10,    currency: 'gold' },
+  { id: 'neon',   price: 6000, currency: 'fish' },
+  { id: 'aurora', price: 10000, currency: 'fish' },
+  { id: 'gold',   price: 50,    currency: 'gold' },
   /* won, not bought: the New Year event's last step (events.js). Last in
      the list, as profileCode wants; an older game reads it as Ice */
   { id: 'wreath', price: 0,    currency: 'event', event: 'ny2027' },
@@ -458,23 +485,27 @@ var FRAMES = [
   /* each in a style of its own, not a colour (the owner, 10 Dec 2026:
      "ramele sa fie in diferite stiluri, nu doar culoare, de exemplu
      japonez, din pesti"), all for golden fish ("fa-le toate de pesti
-     aurii"); the pictures are in style.css */
-  { id: 'japan',    price: 14, currency: 'gold' },
-  { id: 'fishring', price: 10, currency: 'gold' },
-  { id: 'wheel',    price: 12, currency: 'gold' },
-  { id: 'gear',     price: 16, currency: 'gold' },
-  { id: 'pixel',    price: 10, currency: 'gold' },
-  { id: 'comic',    price: 12, currency: 'gold' },
-  { id: 'shield',   price: 14, currency: 'gold' },
-  { id: 'space',    price: 14, currency: 'gold' },
-  { id: 'jungle',   price: 8, currency: 'gold' },
-  { id: 'fire',     price: 14, currency: 'gold' },
-  { id: 'icicle',   price: 10, currency: 'gold' },
-  { id: 'laurel',   price: 18, currency: 'gold' },
-  { id: 'buoy',     price: 8, currency: 'gold' },
-  { id: 'crystal',  price: 16, currency: 'gold' },
-  { id: 'web',      price: 12, currency: 'gold' },
-  { id: 'royal',    price: 20, currency: 'gold' },
+     aurii"); the pictures are in style.css. Priced again in 1.3.14 with
+     the skins (the owner, 14 Dec 2026: some hard to buy, but something a
+     new player can afford at once): the plain ones from 15 golden fish, a
+     quarter of an hour, the most worked up to 250, near five hours (golden
+     fish come at about 53 an hour; skins.js ALT_SKINS) */
+  { id: 'japan',    price: 140, currency: 'gold' },
+  { id: 'fishring', price: 40, currency: 'gold' },
+  { id: 'wheel',    price: 80, currency: 'gold' },
+  { id: 'gear',     price: 180, currency: 'gold' },
+  { id: 'pixel',    price: 25, currency: 'gold' },
+  { id: 'comic',    price: 70, currency: 'gold' },
+  { id: 'shield',   price: 100, currency: 'gold' },
+  { id: 'space',    price: 120, currency: 'gold' },
+  { id: 'jungle',   price: 20, currency: 'gold' },
+  { id: 'fire',     price: 160, currency: 'gold' },
+  { id: 'icicle',   price: 30, currency: 'gold' },
+  { id: 'laurel',   price: 225, currency: 'gold' },
+  { id: 'buoy',     price: 15, currency: 'gold' },
+  { id: 'crystal',  price: 200, currency: 'gold' },
+  { id: 'web',      price: 60, currency: 'gold' },
+  { id: 'royal',    price: 250, currency: 'gold' },
   /* the ANIME frames (the owner, 10 Dec 2026): on the big card they move
      (anim, ui.js profileCard); won in an ANIME event, its shape still to
      be settled with the owner */

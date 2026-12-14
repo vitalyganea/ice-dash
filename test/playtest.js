@@ -1760,8 +1760,10 @@ async function walk(cdp, sid, P) {
     /* 1.3.0: a creature's own skin, in its window. Not bought, it is tried
        on in the big picture with its price; bought, the creature wears it
        and the save keeps it; My profile shows the card and the avatars. */
-    /* the runs above spent the purse: 3000 fish put back before a reload */
-    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.fish=3000;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    /* the runs above spent the purse: 3000 fish put back before a reload,
+       and 60 golden fish for a skin and a frame (every skin is golden fish
+       since 1.3.14) */
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.fish=3000;s.gold=(s.gold||0)+60;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
     await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
     for (var lt = 0; lt < 60 && !(await visible('#screen-title')); lt++) await sleep(200);
     await clickFor('[data-action="shop"]', '#screen-shop');
@@ -1769,13 +1771,16 @@ async function walk(cdp, sid, P) {
     await clickFor('#shop-grid [data-pick="snowcap"]', '#sheet-skin');
     ok(await ev("document.querySelectorAll('#sheet-alts .look-tile').length") === 2,
        'a creature\'s window shows its skins: its own coat and its skin');
-    var f0l = (await readSave()).fish, ALT_PRICE_ZOMBIE = await ev("ALT_SKINS.filter(function(A){return A.id==='zombie';})[0].price");
+    var sv0 = await readSave(), f0l = sv0.fish, g0l = sv0.gold,
+        ALT_PRICE_ZOMBIE = await ev("ALT_SKINS.filter(function(A){return A.id==='zombie';})[0].price");
+    ok(await ev("ALT_SKINS.every(function(A){return A.currency==='gold';})"), 'every skin is for golden fish (1.3.14)');
     await click('#sheet-alts [data-alt="zombie"]');
-    ok(await visible('#sheet-alt-buy') && (await readSave()).fish === f0l, 'its skin not bought is tried on, with its price, and nothing is paid');
+    var svt = await readSave();
+    ok(await visible('#sheet-alt-buy') && svt.fish === f0l && svt.gold === g0l, 'its skin not bought is tried on, with its price, and nothing is paid');
     await click('#sheet-alt-btn');
     var svl = await readSave();
-    ok(svl.fish === f0l - ALT_PRICE_ZOMBIE && svl.alts.own.indexOf('zombie') >= 0 && svl.alts.on.snowcap === 'zombie',
-       'Buy pays for it and the creature wears it (' + f0l + ' fish -> ' + svl.fish + ', ' + JSON.stringify(svl.alts) + ')');
+    ok(svl.gold === g0l - ALT_PRICE_ZOMBIE && svl.fish === f0l && svl.alts.own.indexOf('zombie') >= 0 && svl.alts.on.snowcap === 'zombie',
+       'Buy pays for it in golden fish and the creature wears it (' + g0l + ' golden fish -> ' + svl.gold + ', ' + JSON.stringify(svl.alts) + ')');
     /* a creature not yet bought: its skin can be neither tried on nor bought */
     await ev("document.querySelector('#sheet-skin [data-action=close-sheet]').click();1");
     await sleep(200);
@@ -1789,6 +1794,32 @@ async function walk(cdp, sid, P) {
     await clickFor('#shop-grid [data-pick="snowcap"]', '#sheet-skin');
     await shot('16e-skin');
     await click('#sheet-skin .sheet-x');
+    /* the frames (the owner, 14 Dec 2026): a tap on one opens the player's
+       own card in it; one not had shows its price and nothing is paid, Buy
+       pays and puts it on and the window says so; one had offers Choose */
+    await click('#screen-shop [data-stab="fr"]');
+    var fNot = await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));var F=FRAMES.filter(function(F){return F.currency==='gold'&&F.price<=s.gold&&s.prof.own.indexOf(F.id)<0;})[0];return F?F.id+':'+F.price:'';})()");
+    ok(!!fNot, 'a frame not had, for golden fish (' + fNot + ')');
+    if (fNot) {
+      var fId = fNot.split(':')[0], fPrice = +fNot.split(':')[1], fs0 = await readSave();
+      await click('#shop-frames [data-frame="' + fId + '"]');
+      ok(await waitFor('#sheet-frame', 2000) && await ev("!!document.querySelector('#sheet-frame .pcard.hero .pcard-av.pf-" + fId + "') && document.querySelector('#sheet-frame .pcard-name').textContent === t('prof.you') && document.getElementById('sheet-frame-tag').classList.contains('hidden') && document.getElementById('sheet-frame-btn').textContent.indexOf('" + fPrice + "') >= 0") &&
+         JSON.stringify(await readSave()) === JSON.stringify(fs0),
+         'a tap on a frame not had opens the player\'s own card in it, with Buy and its price, and pays nothing');
+      await shot('16e-frame');
+      await click('#sheet-frame-btn');
+      var fs1 = await readSave();
+      ok(fs1.gold === fs0.gold - fPrice && fs1.prof.own.indexOf(fId) >= 0 && fs1.prof.frame === fId &&
+         await ev("!document.getElementById('sheet-frame-tag').classList.contains('hidden') && document.getElementById('sheet-frame-btn').classList.contains('hidden')"),
+         'Buy pays for it, puts it on, and the window says it is chosen (' + fs0.gold + ' -> ' + fs1.gold + ' golden fish)');
+      await click('#sheet-frame .sheet-x');
+      await click('#shop-frames [data-frame="ice"]');
+      ok(await ev("!document.getElementById('sheet-frame').classList.contains('hidden') && document.getElementById('sheet-frame-btn').textContent === t('shop.wear')"),
+         'a frame had opens with Choose');
+      await click('#sheet-frame-btn');
+      ok((await readSave()).prof.frame === 'ice', 'and Choose puts it on');
+      await click('#sheet-frame .sheet-x');
+    }
     await clickFor('#btn-back', '#screen-title');
     /* the free gift beside the Market (1.3.3): there on the title, a tap
        pays fish, a golden fish or a life, and it is gone for 12 hours */
@@ -1827,9 +1858,35 @@ async function walk(cdp, sid, P) {
            'and the card sent to the board carries them');
     }
     await click('#screen-profile [data-ptab="av"]');
+    /* a tap on an avatar or a frame shows it on the card first; Choose puts
+       it on (the owner, 14 Dec 2026: a tap chose at once) */
+    var av0 = JSON.stringify((await readSave()).prof);
+    /* the zombie bought above is worn, so it is the avatar already: shown
+       as worn, with no Choose beside it */
     await click('#prof-avatars [data-av="snowcap:zombie"]');
+    ok(await waitFor('#sheet-frame', 2000) && JSON.stringify((await readSave()).prof) === av0 &&
+       await ev("document.getElementById('sheet-frame-name').textContent === t('alt.zombie') && !document.getElementById('sheet-frame-tag').classList.contains('hidden') && document.getElementById('sheet-frame-btn').classList.contains('hidden')"),
+       'a tap on the avatar it is now shows it as worn, with no Choose');
+    await click('#sheet-frame .sheet-x');
+    await click('#prof-avatars [data-av="snowcap:"]');
+    ok(await waitFor('#sheet-frame', 2000) && JSON.stringify((await readSave()).prof) === av0 &&
+       await ev("document.getElementById('sheet-frame-btn').textContent === t('shop.wear') && !document.getElementById('sheet-frame-btn').classList.contains('hidden') && document.getElementById('sheet-frame-tag').classList.contains('hidden')"),
+       'a tap on another avatar opens it on the card with Choose, and nothing is chosen yet');
+    await click('#sheet-frame-btn');
     var avl = (await readSave()).prof.av;
-    ok(avl && avl.skin === 'snowcap' && avl.alt === 'zombie', 'the zombie picked as the avatar is kept (' + JSON.stringify(avl) + ')');
+    ok(avl && avl.skin === 'snowcap' && avl.alt === '' && await ev("!document.getElementById('sheet-frame-tag').classList.contains('hidden') && document.getElementById('sheet-frame-btn').classList.contains('hidden')"),
+       'Choose makes it the avatar, and it is kept, Choose gone (' + JSON.stringify(avl) + ')');
+    await click('#sheet-frame .sheet-x');
+    await click('#screen-profile [data-ptab="fr"]');
+    var pf0 = (await readSave()).prof, pfOther = pf0.own.filter(function (id) { return id !== pf0.frame; })[0];
+    if (pfOther) {
+      await click('#prof-frames [data-frame="' + pfOther + '"]');
+      ok(await waitFor('#sheet-frame', 2000) && (await readSave()).prof.frame === pf0.frame, 'a tap on a frame in My profile shows it first (' + pfOther + ')');
+      await click('#sheet-frame-btn');
+      ok((await readSave()).prof.frame === pfOther, 'and Choose puts it on');
+      await click('#sheet-frame .sheet-x');
+    }
+    await click('#screen-profile [data-ptab="av"]');
     await shot('16f-profile');
     await clickFor('#btn-back', '#screen-title');
 

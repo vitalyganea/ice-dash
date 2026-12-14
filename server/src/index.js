@@ -16,16 +16,22 @@
    Routes (JSON; CORS for the apps' own pages):
      POST   /v1/auth   {plat:'android', code} | {plat:'ios', id, bundle, url, sig, salt, ts, name}
                        -> {token, k, name}
-     POST   /v1/score  {score, dist, secs, card?, taps?}  a Freeride run
-                       {score, kind:'best', card?, taps?} the save's old best, once
-     POST   /v1/card   {card?, taps?}              the profile card as it is now,
-                                                   and/or the taps (one of them)
+     POST   /v1/score  {score, dist, secs, card?, taps?, stats?}  a Freeride run
+                       {score, kind:'best', card?, taps?, stats?} the save's old best, once
+     POST   /v1/card   {card?, taps?, stats?}      the profile card as it is now,
+                                                   and/or the taps, the stats (one of them)
      GET    /v1/top?span=all|day|week -> {span, rows:[{rank, name, score, card, plat, k, taps?}]}
      GET    /v1/me     -> {all:{rank,score}, day:{...}, week:{...}}
      GET    /v1/cards  -> {rows:[{name, card, plat, k, taps?}]} the hundred newest cards
    taps (1.3.13, the owner, 12 Dec 2026): every tap of the player's in every
    mode, all their life (save.totTaps), shown on their card when another
    player opens it. Only ever grows here (a late send never lowers it).
+   stats (1.3.14, the owner, 14 Dec 2026): how the player's economy stands,
+   a few whole numbers sent with a score or a card (runs, fish and golden
+   fish earned and in the purse, what they own, days since the first run,
+   the app's version), so the owner can see how the economy goes for real
+   players. Kept as the last sent, read only from the owner's machine
+   (admin.mjs stats), never in any answer here.
      DELETE /v1/me     the player's row is removed
    A cheat is dealt with from the owner's own machine, never over the web:
    admin.mjs runs SQL on the database through wrangler (ban, unban, reset).
@@ -225,7 +231,7 @@ async function score(req, env, id) {
   if (!Number.isFinite(n) || n <= 0 || n > MAX_SCORE) throw new HttpError(400, 'score');
   const row = await env.DB.prepare('SELECT * FROM players WHERE id = ?1').bind(id).first();
   if (!row) throw new HttpError(401, 'no player');
-  const now = Date.now(), cd = cleanCard(b.card), tp = cleanTaps(b.taps);
+  const now = Date.now(), cd = cleanCard(b.card), tp = cleanTaps(b.taps), st = cleanStats(b.stats);
   if (row.banned) return json({ ok: true, taken: false, best: row.best });
   if (b.kind === 'best') {
     /* the best kept in the save from before this board, once a player */
@@ -233,8 +239,8 @@ async function score(req, env, id) {
     await env.DB.prepare(
       'UPDATE players SET best = MAX(best, ?2), best_t = CASE WHEN ?2 > best THEN ?3 ELSE best_t END, imported = 1, ' +
       'card = CASE WHEN ?4 <> \'\' THEN ?4 ELSE card END, card_t = CASE WHEN ?4 <> \'\' AND ?4 <> card THEN ?3 ELSE card_t END, ' +
-      'taps = MAX(taps, ?5) WHERE id = ?1'
-    ).bind(id, n, now, cd, tp).run();
+      'taps = MAX(taps, ?5), stats = CASE WHEN ?6 <> \'\' THEN ?6 ELSE stats END, stats_t = CASE WHEN ?6 <> \'\' THEN ?3 ELSE stats_t END WHERE id = ?1'
+    ).bind(id, n, now, cd, tp, st).run();
     return json({ ok: true, taken: true, best: Math.max(row.best, n) });
   }
   const dist = Math.floor(Number(b.dist)), secs = Number(b.secs);
@@ -248,20 +254,20 @@ async function score(req, env, id) {
     'day_best = CASE WHEN day = ?4 THEN MAX(day_best, ?2) ELSE ?2 END, day = ?4, ' +
     'week_best = CASE WHEN week = ?5 THEN MAX(week_best, ?2) ELSE ?2 END, week = ?5, last_t = ?3, ' +
     'card = CASE WHEN ?6 <> \'\' THEN ?6 ELSE card END, card_t = CASE WHEN ?6 <> \'\' AND ?6 <> card THEN ?3 ELSE card_t END, ' +
-    'taps = MAX(taps, ?7) WHERE id = ?1'
-  ).bind(id, n, now, day, week, cd, tp).run();
+    'taps = MAX(taps, ?7), stats = CASE WHEN ?8 <> \'\' THEN ?8 ELSE stats END, stats_t = CASE WHEN ?8 <> \'\' THEN ?3 ELSE stats_t END WHERE id = ?1'
+  ).bind(id, n, now, day, week, cd, tp, st).run();
   return json({ ok: true, taken: true, best: Math.max(row.best, n) });
 }
 
 async function card(req, env, id) {
-  const b = await body(req), cd = cleanCard(b.card), tp = cleanTaps(b.taps);
-  if (!cd && !tp) throw new HttpError(400, 'card');
+  const b = await body(req), cd = cleanCard(b.card), tp = cleanTaps(b.taps), st = cleanStats(b.stats);
+  if (!cd && !tp && !st) throw new HttpError(400, 'card');
   /* the taps alone (they grew in a run that sent no score) leave the card
      and its time as they are: the cards board is the newest cards */
   const r = await env.DB.prepare(
     'UPDATE players SET card = CASE WHEN ?2 <> \'\' THEN ?2 ELSE card END, card_t = CASE WHEN ?2 <> \'\' THEN ?3 ELSE card_t END, ' +
-    'taps = MAX(taps, ?4) WHERE id = ?1'
-  ).bind(id, cd, Date.now(), tp).run();
+    'taps = MAX(taps, ?4), stats = CASE WHEN ?5 <> \'\' THEN ?5 ELSE stats END, stats_t = CASE WHEN ?5 <> \'\' THEN ?3 ELSE stats_t END WHERE id = ?1'
+  ).bind(id, cd, Date.now(), tp, st).run();
   if (!r.meta || !r.meta.changes) throw new HttpError(401, 'no player');
   return json({ ok: true });
 }
@@ -356,6 +362,21 @@ export function cleanName(s) {
 function cleanTaps(v) {
   const n = Math.floor(Number(v));
   return Number.isFinite(n) && n > 0 && n <= MAX_TAPS ? n : 0;
+}
+/* the stats sent: only the names known here, each a whole number in its
+   range, and the version as x.y.z; anything else is dropped. Kept as JSON,
+   '' when nothing is left (an older app sends none). */
+const STATS = { runs: 1e7, tfish: 1e10, tgold: 1e8, fish: 1e10, gold: 1e8, owned: 200, alts: 200,
+                frames: 200, ups: 10000, ach: 1000, days: 20000 };
+export function cleanStats(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return '';
+  const out = {};
+  for (const k of Object.keys(STATS)) {
+    const n = Math.floor(Number(o[k]));
+    if (Number.isFinite(n) && n >= 0 && n <= STATS[k]) out[k] = n;
+  }
+  if (typeof o.v === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(o.v)) out.v = o.v;
+  return Object.keys(out).length ? JSON.stringify(out) : '';
 }
 /* a row's taps only when there are some: a player on an older app has none */
 function withTaps(o, x) { if (x.taps > 0) o.taps = x.taps; return o; }

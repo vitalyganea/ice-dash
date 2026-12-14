@@ -14,6 +14,9 @@
      node admin.mjs bench [n]        the newest performance tests (test.html; their own
                                      database, icedasher-bench, not the board's)
      node admin.mjs bench-show <no>  one of them in full (JSON)
+     node admin.mjs stats [days]     how the economy stands for real players (1.3.14),
+                                     sent in the last [days] (all if none): spread
+                                     of each number, never a name
 
    <id> as `top` and `find` show it: a:<Play Games id> or i:<Game Center id>.
    Add --local to work on the wrangler dev database instead. */
@@ -95,6 +98,30 @@ switch (cmd) {
     console.log(r.length ? JSON.stringify(JSON.parse(r[0].data), null, 1) : '(no such test)');
     break;
   }
+  case 'stats': {
+    /* the economy as real players have it (the owner, 14 Dec 2026): each
+       number's spread across them, no names and no ids */
+    const days = parseInt(arg, 10) || 0;
+    const rows = sql("SELECT plat, stats FROM players WHERE stats <> '' AND banned = 0" +
+                     (days > 0 ? ' AND stats_t > ' + (Date.now() - days * 86400000) : ''));
+    if (!rows.length) { console.log('(none yet: the stats come with 1.3.14)'); break; }
+    const all = rows.map((r) => JSON.parse(r.stats));
+    const pick = (k) => all.map((o) => o[k]).filter((n) => typeof n === 'number').sort((a, b) => a - b);
+    const at = (v, f) => v[Math.min(v.length - 1, Math.floor(f * v.length))];
+    console.log(rows.length + ' players (' + rows.filter((r) => r.plat === 'ios').length + ' iPhone, ' +
+                rows.filter((r) => r.plat === 'android').length + ' Android)' + (days ? ', sent in the last ' + days + ' days' : ''));
+    console.log('              n     min     25%  median     75%     90%     max');
+    for (const k of ['runs', 'days', 'tfish', 'tgold', 'fish', 'gold', 'owned', 'alts', 'frames', 'ups', 'ach']) {
+      const v = pick(k);
+      if (!v.length) continue;
+      console.log(k.padEnd(9) + String(v.length).padStart(6) + [v[0], at(v, .25), at(v, .5), at(v, .75), at(v, .9), v[v.length - 1]]
+        .map((n) => String(n).padStart(8)).join(''));
+    }
+    const vs = {};
+    for (const o of all) if (o.v) vs[o.v] = (vs[o.v] || 0) + 1;
+    console.log('versions: ' + Object.entries(vs).sort().map(([v, n]) => v + ' x' + n).join(', '));
+    break;
+  }
   default:
-    console.log('node admin.mjs top [n] | find <name> | reset <id> | ban <id> | unban <id> | banned | bench [n] | bench-show <no>   [--local]');
+    console.log('node admin.mjs top [n] | find <name> | reset <id> | ban <id> | unban <id> | banned | bench [n] | bench-show <no> | stats [days]   [--local]');
 }

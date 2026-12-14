@@ -175,6 +175,22 @@ function fakeCert(spki) {
   ok((await call('POST', '/v1/score', { score: 20, kind: 'best', taps: 77 }, tI)).s === 200 &&
      db.prepare("SELECT taps FROM players WHERE plat = 'ios'").get().taps === 0, 'the old best, already taken, does not take taps either');
 
+  console.log('\n--- stats (1.3.14) ---');
+  const st = () => db.prepare("SELECT stats, stats_t FROM players WHERE plat = 'android'").get();
+  ok((await call('POST', '/v1/score', { score: 900, dist: 330, secs: 33, stats: { runs: 12, tfish: 3400.6, gold: 7, v: '1.3.14' } }, tA)).s === 200 &&
+     st().stats === '{"runs":12,"tfish":3400,"gold":7,"v":"1.3.14"}' && st().stats_t > 0,
+     'a run goes up with the stats, whole numbers kept (' + st().stats + ')');
+  ok((await call('POST', '/v1/card', { stats: { runs: 13, fish: -4, owned: 999, evil: 'x', v: '1; DROP' } }, tA)).s === 200 &&
+     st().stats === '{"runs":13}', 'the stats alone can go up; anything out of range or unknown is dropped (' + st().stats + ')');
+  ok((await call('POST', '/v1/card', { taps: 1600 }, tA)).s === 200 && st().stats === '{"runs":13}',
+     'a send with no stats leaves the last ones as they were');
+  ok((await call('POST', '/v1/card', { stats: { evil: 1 } }, tA)).s === 400 && (await call('POST', '/v1/card', { stats: 'x' }, tA)).s === 400,
+     'nothing sensible at all: 400');
+  t = await call('GET', '/v1/top?span=all&t=stats'); c = await call('GET', '/v1/cards?t=stats');
+  ok(!JSON.stringify(t.j).includes('runs') && !JSON.stringify(c.j).includes('runs') &&
+     !JSON.stringify((await call('GET', '/v1/me', null, tA)).j).includes('runs'),
+     'and they are never in any answer: the board, the cards, the player\'s own place');
+
   console.log('\n--- a cheat: banned, reset ---');
   db.prepare("UPDATE players SET banned = 1 WHERE id = (SELECT id FROM players WHERE plat = 'android')").run();
   t = await call('GET', '/v1/top?span=all&b=1');

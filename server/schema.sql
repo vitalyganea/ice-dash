@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS players (
   -- on their card. On the live database it came with
   -- ALTER TABLE players ADD COLUMN taps INTEGER NOT NULL DEFAULT 0
   taps      INTEGER NOT NULL DEFAULT 0,
+  -- how the player's economy stands (1.3.14; ui.js PLAT.boardStats), JSON of
+  -- whole numbers, the last sent; read only with admin.mjs stats. On the
+  -- live database it came with
+  -- ALTER TABLE players ADD COLUMN stats TEXT NOT NULL DEFAULT '' and
+  -- ALTER TABLE players ADD COLUMN stats_t INTEGER NOT NULL DEFAULT 0
+  stats     TEXT    NOT NULL DEFAULT '',
+  stats_t   INTEGER NOT NULL DEFAULT 0,
   created   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS players_best ON players (best DESC, best_t);

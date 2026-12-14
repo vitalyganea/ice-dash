@@ -76,6 +76,8 @@ var SCREENS = [
   ['title'], ['help', 'help'], ['modes', 'modes'], ['runs', 'runs'],
   ['shop-creatures', 'shop', '[data-stab="cr"]'], ['shop-frames', 'shop', '[data-stab="fr"]'],
   ['shop-upgrades', 'shop', '[data-stab="up"]'],
+  /* a frame tapped in the Market: the player's card in it, its name over it (14 Dec 2026) */
+  ['frame-sheet', 'shop', ['[data-stab="fr"]', '#shop-frames [data-frame="fishring"]']],
   ['skin-sheet-owned', 'shop', '#shop-grid [data-pick="mitten"]'],
   ['skin-sheet-locked', 'shop', '#shop-grid [data-pick="reindeer"]'],
   ['trophies', 'trophies'], ['settings', 'settings'], ['lang-sheet', 'settings', '#lang-open'],

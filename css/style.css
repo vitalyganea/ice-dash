@@ -1898,6 +1898,9 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .sheet-card .shop-note{ margin-top:12px; }
 /* a player's card from the board: clear of the close cross */
 #sheet-prof .pcard.hero{ margin-top:26px; }
+/* a frame from the Market: its name clear of the cross, the card under it, the button under that */
+#sheet-frame .sheet-name{ padding:0 40px; text-align:center; }
+#sheet-frame .btn-row{ margin-top:12px; justify-content:center; }
 
 /* ---- the language: flag and name, the list in a window ---- */
 .flag{

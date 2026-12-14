@@ -1988,11 +1988,24 @@
      on Game Center) */
   PLAT.boardCard = function () { return profileCode(myCard()); };
   PLAT.boardTaps = function () { return save.totTaps || 0; };
+  /* how the player's economy stands, a few whole numbers sent with the
+     scores to the shared board, never shown to anyone (the owner, 14 Dec
+     2026: to know how the economy goes for real players). Nothing about the
+     player but their game: runs, fish and golden fish earned all their life
+     and in the purse now, what they own, the days since their first run. */
+  PLAT.boardStats = function () {
+    var ups = 0;
+    Object.keys(save.up || {}).forEach(function (k) { ups += save.up[k] || 0; });
+    return { runs: save.runs || 0, tfish: save.totFish || 0, tgold: save.totGold || 0,
+             fish: save.fish || 0, gold: save.gold || 0, owned: save.owned.length,
+             alts: (save.alts && save.alts.own || []).length, frames: save.prof.own.length, ups: ups,
+             ach: save.ach.length, days: save.since ? Math.floor((Date.now() - save.since) / 864e5) : 0 };
+  };
   PLAT.boardSent = function (n) { if (n > (save.boardBest || 0)) { save.boardBest = n; store(); } };
 
   /* The Market is the creatures; the profile has a screen of its own, My
      profile, off the title (the owner, 18 Nov 2026) */
-  var framePick = '';
+  var sheetLook = null;
   function buildShop() {
     wallet();
     buildCreatures();
@@ -2051,7 +2064,9 @@
   });
   /* The frames for the card, in the Market (1.3.3): bought here, worn from
      My profile, which shows only what the player has. The event's frame is
-     won, not bought, and is not here. */
+     won, not bought, and is not here. A tap on one opens the player's own
+     card in it, with Buy, or Choose if it is had (the owner, 14 Dec 2026:
+     openLookSheet). */
   function buildShopFrames() {
     var fr = $('shop-frames');
     if (!fr) return;
@@ -2060,7 +2075,7 @@
       if (F.currency === 'event') return;
       var own = save.prof.own.indexOf(F.id) >= 0;
       var el = document.createElement('button');
-      el.className = 'look-tile frame-tile' + (own ? ' owned' : '') + (framePick === F.id ? ' picked' : '');
+      el.className = 'look-tile frame-tile' + (own ? ' owned' : '') + (save.prof.frame === F.id ? ' on' : '');
       el.setAttribute('data-frame', F.id);
       var sw = document.createElement('span'); sw.className = 'pf-swatch pf-' + F.id; el.appendChild(sw);
       var nm = document.createElement('span'); nm.className = 'look-name'; nm.textContent = t('prof.f.' + F.id); el.appendChild(nm);
@@ -2068,12 +2083,39 @@
       else el.appendChild(priceTag(F, 'skin-tag tag-price'));
       fr.appendChild(el);
     });
-    var bar = $('shop-frame-buy'), pick = framePick && save.prof.own.indexOf(framePick) < 0 ? framePick : '';
-    bar.classList.toggle('hidden', !pick);
-    if (pick) {
-      $('shop-frame-name').textContent = t('prof.f.' + pick);
-      buyButton($('shop-frame-btn'), FRAMES[idxOf(FRAMES, pick)]);
+  }
+  /* The window a frame or an avatar opens (14 Dec 2026, the owner: in the
+     Market a tap should show the frame on the player's own card, and in My
+     profile a tap chose at once; first show it, then let it be chosen).
+     look: { frame: id } or { av: { skin, alt } }. */
+  function openLookSheet(look) {
+    var card = myCard(), name, own = true, on, F = null;
+    if (look.frame) {
+      F = FRAMES[idxOf(FRAMES, look.frame)];
+      if (!F) return;
+      card.frame = look.frame; name = t('prof.f.' + look.frame);
+      own = save.prof.own.indexOf(look.frame) >= 0; on = save.prof.frame === look.frame;
+    } else {
+      var S = SKIN_BY_ID[look.av.skin], cur = avatarOf();
+      if (!S) return;
+      card.skin = look.av.skin; card.alt = look.av.alt || '';
+      name = card.alt ? t('alt.' + card.alt, null, card.alt) : t('skin.' + S.id + '.name', null, S.name);
+      on = cur.skin === card.skin && cur.alt === card.alt;
     }
+    sheetLook = look;
+    $('sheet-frame-name').textContent = name;
+    var box = $('sheet-frame-card');
+    box.textContent = '';
+    box.appendChild(profileCard(card, { best: save.best, size: 118, hero: true, mine: true }));
+    var b = $('sheet-frame-btn'), tag = $('sheet-frame-tag');
+    tag.textContent = t('shop.wearing');
+    tag.classList.toggle('hidden', !on);
+    if (!own) buyButton(b, F);
+    else { b.textContent = t('shop.wear'); b.disabled = false; b.className = 'btn btn-green'; }
+    /* after the class is set: buyButton and the line above write the whole
+       className, which took 'hidden' off, and Choose stood beside Worn */
+    b.classList.toggle('hidden', on);
+    $('sheet-frame').classList.remove('hidden');
   }
 
   /* a price: the currency's fish and the sum */
@@ -2525,14 +2567,15 @@
     if (!b || b.getAttribute('data-ptab') === profTab) return;
     Sfx.click(); profTabTo(b.getAttribute('data-ptab'));
   });
+  /* My profile's avatars and frames: a tap shows it on the card first, in
+     the window, and Choose there puts it on (the owner, 14 Dec 2026: a tap
+     chose at once) */
   $('prof-avatars').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-av]') : null;
     if (!b) return;
     var v = b.getAttribute('data-av').split(':');
     Sfx.click();
-    save.prof.av = { skin: v[0], alt: v[1] || '' };
-    store();
-    buildProfile();
+    openLookSheet({ av: { skin: v[0], alt: v[1] || '' } });
   });
   $('prof-frames').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-frame]') : null;
@@ -2540,28 +2583,39 @@
     var id = b.getAttribute('data-frame');
     if (save.prof.own.indexOf(id) < 0) return;
     Sfx.click();
-    save.prof.frame = id; store();
-    buildProfile();
+    openLookSheet({ frame: id });
   });
-  /* the Market's frames: a tap on one not had offers it, Buy pays and puts it on */
+  /* the Market's frames: a tap on one opens the player's card in it; Buy
+     pays and puts it on, Choose puts on one had */
   $('shop-frames').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-frame]') : null;
     if (!b) return;
-    var id = b.getAttribute('data-frame');
-    if (save.prof.own.indexOf(id) >= 0) return;
     Sfx.click();
-    framePick = framePick === id ? '' : id;
-    buildShopFrames();
+    openLookSheet({ frame: b.getAttribute('data-frame') });
   });
-  $('shop-frame-btn').addEventListener('click', function () {
-    var F = FRAMES[idxOf(FRAMES, framePick)];
-    if (!F || save.prof.own.indexOf(F.id) >= 0 || !pay(F)) return;
-    save.prof.own.push(F.id); save.prof.frame = F.id; framePick = '';
-    Sfx.gold(); buzz(28);
-    var r = this.getBoundingClientRect();
-    screenBurst('gold', r.left + r.width / 2, r.top + r.height / 2);
+  $('sheet-frame-btn').addEventListener('click', function () {
+    var L = sheetLook;
+    if (!L) return;
+    if (L.frame) {
+      var F = FRAMES[idxOf(FRAMES, L.frame)];
+      if (!F) return;
+      if (save.prof.own.indexOf(F.id) < 0) {
+        if (!pay(F)) return;
+        save.prof.own.push(F.id);
+        Sfx.gold(); buzz(28);
+        var r = this.getBoundingClientRect();
+        screenBurst('gold', r.left + r.width / 2, r.top + r.height / 2);
+      } else Sfx.click();
+      save.prof.frame = F.id;
+    } else {
+      if (save.owned.indexOf(L.av.skin) < 0 || (L.av.alt && !ownsAlt(L.av.alt))) return;
+      Sfx.click();
+      save.prof.av = { skin: L.av.skin, alt: L.av.alt || '' };
+    }
     store();
-    buildShop();
+    if (!$('screen-shop').classList.contains('hidden')) buildShop();
+    if (!$('screen-profile').classList.contains('hidden')) buildProfile();
+    openLookSheet(L);
   });
   $('prof-medals').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-medal]') : null;
