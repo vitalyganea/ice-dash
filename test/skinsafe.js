@@ -22,7 +22,7 @@ var ALLOWED = { reach: 'up', shoal: 'up', startShield: 'flag',
                 rampBoost: 'up', gateWide: 'up', rampWide: 'up',
                 foresight: 'flag',
                 /* the newest six: each only ever adds, or forgives */
-                comboKeep: 'flag', bogImmune: 'flag', clockGain: 'up',
+                comboKeep: 'more', bogImmune: 'flag', clockGain: 'up',
                 closeBonus: 'up', closeWide: 'up', dailyStar: 'up', comboStart: 'up',
                 /* the ramp is GENTLER, so smaller is the generous way */
                 slowRamp: 'down',
@@ -38,7 +38,17 @@ var ALLOWED = { reach: 'up', shoal: 'up', startShield: 'flag',
                 avSlow: 'down',
                 /* the woolly mammoth breaks a boulder instead of crashing on
                    it: only ever one crash fewer */
-                smash: 'flag' };
+                smash: 'flag',
+                /* the levels (1.3.14, skins.js LEVELS): what grows, each only
+                   ever more generous level by level. 'more' a count that may
+                   only grow (0 = none), 'fewer' a count that may only shrink
+                   and stays above 0 (Puffin's catches to win a miss back),
+                   'look' a share of how strongly something is shown */
+                fishPay: 'up', goldReach: 'up', comboEvery: 'fewer', bogScore: 'more',
+                grace: 'up', shieldBack: 'more', shieldAfter: 'more', sightRows: 'more',
+                sightAlpha: 'look', soarLen: 'more', glideLen: 'up', smashMore: 'more' };
+/* how the levels' perks move, from one level to the next */
+var GROWS = { up: 1, more: 1, down: -1, fewer: -1 };
 
 console.log('A. every perk is declared and points the generous way');
 SKINS.forEach(function (sk) {
@@ -53,6 +63,31 @@ SKINS.forEach(function (sk) {
       sk.id + ': ' + k + ' = ' + sk.perk[k] + ' is generous (0 < x <= 1)');
   });
   if (!keys.length) ok(true, sk.id + ': no perk');
+});
+
+console.log('\nA2. at every level, the same, and each level at least as generous as the one before');
+SKINS.forEach(function (sk) {
+  if (!LEVELS[sk.id]) { ok(true, sk.id + ': no levels'); return; }
+  var bad = [], prev = null, keys = {};
+  for (var lv = 1; lv <= LV_MAX; lv++) {
+    var p = perkAt(sk.id, lv);
+    Object.keys(p).forEach(function (k) {
+      keys[k] = 1;
+      var rule = ALLOWED[k], v = p[k];
+      if (!rule) { bad.push('L' + lv + ' ' + k + ' undeclared'); return; }
+      if (rule === 'up' && !(v >= 1)) bad.push('L' + lv + ' ' + k + '=' + v + ' under 1');
+      if (rule === 'down' && !(v <= 1 && v > 0)) bad.push('L' + lv + ' ' + k + '=' + v + ' not in (0, 1]');
+      if (rule === 'more' && !(v >= 0)) bad.push('L' + lv + ' ' + k + '=' + v + ' under 0');
+      if (rule === 'fewer' && !(v > 0)) bad.push('L' + lv + ' ' + k + '=' + v + ' not above 0');
+      if (rule === 'look' && !(v > 0 && v <= 1)) bad.push('L' + lv + ' ' + k + '=' + v + ' not in (0, 1]');
+      /* Bubbles' regrowth distance shrinks once it exists: 0 is "never" */
+      var was = prev ? prev[k] : undefined, way = GROWS[rule];
+      if (k === 'shieldAfter') way = was ? -1 : 0;
+      if (prev && way && was !== undefined && (v - was) * way < 0) bad.push('L' + lv + ' ' + k + ' ' + was + '->' + v + ' the wrong way');
+    });
+    prev = p;
+  }
+  ok(!bad.length, sk.id + ': ' + Object.keys(keys).join(', ') + ' generous at every level' + (bad.length ? ' — ' + bad.join('; ') : ''));
 });
 
 console.log('\nB. no skin can make an opening unreachable');
@@ -82,8 +117,19 @@ function achievable(step, speed, grip) {
   return x;
 }
 
+/* each creature as bought, and at level 10 those whose levels touch how he
+   moves or how the hill is laid */
+var MOVE = { grip: 1, slim: 1, slowRamp: 1, rampBoost: 1, rampWide: 1, avSlow: 1, spanWide: 1, glideLen: 1,
+             soarLen: 1, geyserLong: 1, geyserWide: 1, gateWide: 1, closeWide: 1 };
+var RUNS = [];
 SKINS.forEach(function (sk) {
-  var pairs = 0, bad = 0, over = 0, tight = 1e9;
+  RUNS.push({ sk: sk, lv: 1 });
+  if (LEVELS[sk.id] && Object.keys(LEVELS[sk.id]).some(function (k) { return MOVE[k]; })) RUNS.push({ sk: sk, lv: LV_MAX });
+});
+RUNS.forEach(function (run) {
+  var sk = run.sk, pairs = 0, bad = 0, over = 0, tight = 1e9;
+  var lvs = {}; if (run.lv > 1) lvs[sk.id] = run.lv;
+  G.setLevels(lvs);
   [7, 555, 90210].forEach(function (seed) {
     H.setSeed(seed); G.start(0, {}, sk.id);
     var rows = [], byD = {};
@@ -121,8 +167,9 @@ SKINS.forEach(function (sk) {
       tight = Math.min(tight, can - need);
     }
   });
+  G.setLevels({});
   ok(bad === 0 && over === 0,
-     sk.id.padEnd(8) + ' ' + pairs + ' pairs, ' + bad + ' impossible, ' +
+     (sk.id + (run.lv > 1 ? ' L' + run.lv : '')).padEnd(12) + ' ' + pairs + ' pairs, ' + bad + ' impossible, ' +
      over.toFixed(1) + 'px overreach, tightest ' + tight.toFixed(1) + 'px');
 });
 

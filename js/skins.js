@@ -405,10 +405,105 @@ for (var _s = 0; _s < SKINS.length; _s++) SKIN_BY_ID[SKINS[_s].id] = SKINS[_s];
 
 function skinById(id) { return SKIN_BY_ID[id] || SKINS[0]; }
 
+/* ---- every creature grows, ten levels (1.3.14) ----
+   The owner (14 Dec 2026): "putem face cumva upgrade pentru fiecare
+   creatura?", "5 sau 10 niveluri", "upgrade-urile intradevar sa fie
+   simtite pentru utilizator". Level 1 is the creature as bought, exactly
+   as it was; level 10 is about half as strong again in its own thing, and
+   every level changes something you can read in its window. A pair is a
+   straight line from level 1 to level 10; ten numbers are the levels one
+   by one (whole numbers, and the steps where something new comes: the
+   bubble that comes back at 5, the puffin's second and third forgiveness).
+   Paid in fish: the nine steps together cost about 60% of the creature's
+   price (LV_SHARE), so fish have somewhere to go once everything is
+   bought (the 18 days at an hour a day with nothing to buy are gone) and
+   a favourite or two is a long goal, while owning it all takes some two
+   weeks more at an hour a day, not six (the simulation, 14 Dec 2026: day
+   96 against 79; at the creature's whole price, day 119).
+   Only what a perk did before grows: a hill more forgiving, never one
+   with a row that cannot be got through. The keys new here are read in
+   game.js (fishPay in ui.js): fishPay, goldReach, comboEvery, bogScore,
+   grace, shieldBack, shieldAfter, sightRows, sightAlpha, soarLen,
+   glideLen, smashMore. */
+var LV_MAX = 10;
+var LEVELS = {
+  /* the one with nothing: a little more for every fish, +2% a level */
+  snowcap:   { fishPay: [1, 1.18] },
+  /* her reach is for blue fish (30 Nov 2026); from level 5 a little of it
+     reaches golden fish too, to 1.3x at 10, under Seal's 1.4x and with none
+     of Seal's extra golden fish (the owner, 14 Dec 2026, of the two ways
+     to make her levels felt: "go 2") */
+  mitten:    { reach: [2.1, 2.8], goldReach: [1, 1, 1, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3] },
+  /* the token comes back sooner; a second at 5, a third at 10 */
+  puffin:    { comboEvery: [10, 9, 8, 7, 7, 6, 5, 4, 3, 3], comboKeep: [1, 1, 1, 1, 2, 2, 2, 2, 2, 3] },
+  /* a little more gold, not a lot (it buys the skins); and the golden fish
+     come to her from further off, which is where it is felt */
+  /* golden fish come to her from 1.4x out at 10; 1.8x made 360 an hour of
+     a casual rider's against 104 at level 1, for 2,700 fish of levels
+     (levelrates, 14 Dec 2026) */
+  seal:      { goldRate: [2.4, 2.8], goldReach: [1, 1.4] },
+  lemming:   { dailyStar: [25, 31, 36, 42, 47, 53, 58, 64, 69, 75] },
+  /* he ploughs deep snow untouched, and from level 2 it scores for him */
+  muskox:    { bogScore: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45] },
+  /* a longer moment of safety after the bubble bursts; from 5 the bubble
+     comes back once, from 10 twice, sooner with each level */
+  bubbles:   { grace: [1, 2], shieldBack: [0, 0, 0, 0, 1, 1, 1, 1, 1, 2],
+               shieldAfter: [0, 0, 0, 0, 4000, 3600, 3200, 2800, 2400, 2000] },
+  otter:     { clockGain: [1.34, 2] },
+  hare:      { slowRamp: [0.72, 0.55] },
+  leopard:   { closeBonus: [2, 4], closeWide: [3, 3.6] },
+  compass:   { shoal: [1.6, 2.2] },
+  /* the line through the openings, further ahead and plainer */
+  owl:       { sightRows: [3, 3, 3, 4, 4, 4, 4, 5, 5, 5], sightAlpha: [0.42, 0.8] },
+  walrus:    { gateBonus: [3, 5], gateWide: [1.55, 1.8] },
+  narwhal:   { rampWide: [1.6, 2] },
+  reindeer:  { grip: [1.62, 1.85], slim: [0.78, 0.7] },
+  /* 10 is x2 and 20 is x3, the most there is: x3 sooner each level */
+  emperor:   { comboStart: [10, 11, 12, 13, 14, 16, 17, 18, 19, 20] },
+  orca:      { rampBoost: [1.8, 2.3] },
+  aurora:    { reach: [1.8, 2.4] },
+  /* three seconds in the air, five at the top */
+  dragon:    { soarLen: [180, 193, 207, 220, 233, 247, 260, 273, 287, 300] },
+  husky:     { avSlow: [0.65, 0.4] },
+  wolverine: { findRate: [2, 2.6] },
+  monkey:    { geyserLong: [2, 2.6], geyserWide: [1.4, 1.7] },
+  raven:     { glideLen: [1, 1.35] },
+  bear:      { spanWide: [1.7, 2.2] },
+  mammoth:   { smashMore: [0, 0.5] }
+};
+/* what each of the nine steps costs, as a share of the creature's price
+   (0.6 in all, each dearer than the one before) */
+var LV_SHARE = [0.036, 0.042, 0.048, 0.054, 0.066, 0.072, 0.084, 0.096, 0.102];
+/* the ones not sold for fish are priced as if they were */
+var LV_BASE = { snowcap: 3000, aurora: 30000, dragon: 30000, mammoth: 30000 };
+
+function lvOf(save, id) {
+  var n = save && save.lv ? parseInt(save.lv[id], 10) || 1 : 1;
+  return Math.max(1, Math.min(LV_MAX, n));
+}
+/* fish to go from level lv-1 to lv (2..10) */
+function lvCost(id, lv) {
+  var s = skinById(id), base = LV_BASE[id] || (s.currency === 'fish' ? s.price : 30000);
+  return Math.max(300, Math.round(base * LV_SHARE[lv - 2] / 50) * 50);
+}
+/* the creature's perk at a level: its own, with what grows set to that level */
+function perkAt(id, lv) {
+  var s = skinById(id), base = s.perk || {}, L = LEVELS[s.id], o = {}, k;
+  for (k in base) o[k] = base[k];
+  if (!L) return o;
+  lv = Math.max(1, Math.min(LV_MAX, lv | 0 || 1));
+  for (k in L) {
+    var g = L[k];
+    o[k] = g.length === LV_MAX ? g[lv - 1]
+         : Math.round((g[0] + (g[1] - g[0]) * (lv - 1) / (LV_MAX - 1)) * 1000) / 1000;
+  }
+  return o;
+}
+
 /* The lemming's perk, here rather than in the UI so a test can read it:
    fish paid on top for each star of a finished Daily Line. */
-function dailyStarPay(skinId, stars, finished) {
-  var per = (skinById(skinId).perk || {}).dailyStar || 0;
+function dailyStarPay(skinId, stars, finished, lv) {
+  var per = perkAt(skinId, lv || 1).dailyStar || 0;
   return finished ? per * (stars || 0) : 0;
 }
 

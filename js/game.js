@@ -182,7 +182,19 @@ var Game = (function () {
   var canvas, ctx, stage, W = null;
   var skin = (typeof SKINS !== 'undefined') ? SKINS[0] : null;
   var pendingCourse = null;
-  function perk() { return (skin && skin.perk) || {}; }
+  /* the creature's perk at its level (1.3.14: every creature grows, ten
+     levels, skins.js LEVELS): worked out once for a creature and level,
+     not on every one of the many calls a frame */
+  var LV = {}, perkMemo = null, perkFor = null, perkLv = 0;
+  function perk() {
+    if (!skin) return {};
+    var lv = LV[skin.id] || 1;
+    if (perkFor !== skin || perkLv !== lv) {
+      perkFor = skin; perkLv = lv;
+      perkMemo = typeof perkAt === 'function' ? perkAt(skin.id, lv) : (skin.perk || {});
+    }
+    return perkMemo;
+  }
   var rafId = null, lastT = 0, accT = 0, paused = false, suspended = false;
   var drawnW = null;                                  // the world the canvas last showed (loop)
   var hooks = { hud: null, over: null, fx: null };
@@ -340,7 +352,7 @@ var Game = (function () {
   function newRun() {
     var w = {
       t: 0, dist: 0, speed: SPEED0, score: 0, fish: 0, gold: 0, gates: 0, coins: 0,
-      shield: 0, invuln: 0, saved: 0,
+      shield: 0, invuln: 0, saved: 0, shieldAt: 0, shieldBacks: 0, lvGain: 0, keepRun: 0,
       rushT: 0, lastRush: -1e9, smashed: 0, rushes: 0, grace: 0,
       chillT: 0, sightT: 0, twinT: 0, callT: 0, bog: 0,
       px: 0, vx: 0, dir: 1, tilt: 0,
@@ -405,7 +417,7 @@ var Game = (function () {
     /* The combo perks: one starts the run of catches already at ten (x2),
        the other carries a token that forgives a single missed fish. */
     w.combo = perk().comboStart || 0;
-    w.comboKeep = perk().comboKeep ? 1 : 0;
+    w.comboKeep = perk().comboKeep ? (perk().comboKeep | 0) : 0;
     /* the multiplier as the HUD last showed it: a rise or a loss is said
        in words (1.3.5: a bare x2 seemed to come from nowhere) */
     w.multWas = 1; w.multT = 0; w.multUp = 0;
@@ -1758,9 +1770,10 @@ var Game = (function () {
       if (W.dist >= W.soarNext) {
         W.soarNext = W.dist + SOAR_EVERY;
         if (!airborne() && !rushing()) {
-          W.airSpan = W.speed * SOAR_FRAMES; W.airTo = W.dist + W.airSpan;
-          W.soarT = SOAR_FRAMES; W.soars++;
-          W.grace = Math.max(W.grace, SOAR_FRAMES + 50);
+          var sl = perk().soarLen || SOAR_FRAMES;
+          W.airSpan = W.speed * sl; W.airTo = W.dist + W.airSpan;
+          W.soarT = sl; W.soarLen = sl; W.soars++;
+          W.grace = Math.max(W.grace, sl + 50);
           W.shake = Math.max(W.shake, 6); W.tapFlash = 12;
           Sfx.jump();
           for (var sw = 0; sw < 22; sw++)
@@ -1825,7 +1838,8 @@ var Game = (function () {
          creature, brings in (the economy audit, 25 Nov 2026; the owner,
          30 Nov: fish only). Golden fish, finds and the power-ups are taken
          at the plain grab, the same for every creature. */
-      var grab = (o.t === 'fish' || o.t === 'koi') ? (o.r + PR) * (perk().reach || 1) : o.r + PR;
+      var grab = (o.t === 'fish' || o.t === 'koi') ? (o.r + PR) * (perk().reach || 1)
+               : o.t === 'gold' ? (o.r + PR) * (perk().goldReach || 1) : o.r + PR;
       if ((o.t === 'fish' || o.t === 'gold' || o.t === 'bubble' || o.t === 'find' ||
            o.t === 'rush' || o.t === 'chill' || o.t === 'twin' || o.t === 'call' ||
            o.t === 'clock' || o.t === 'gift' || o.t === 'koi') && !o.got &&
@@ -1839,14 +1853,14 @@ var Game = (function () {
            22 Nov 2026). */
         var plain = o.r + PR, steered = Math.abs(dy) < plain && Math.abs(dx) < plain;
         if (o.t === 'fish')      {
-          if (steered) comboUp();
+          if (steered) comboUp(); else W.lvGain++;
           var tw = W.twinT > 0 ? 2 : 1;                    // the twin fish: every catch counts twice
           W.fish++; W.score += 25 * comboMult() * tw; W.fishFrom = W.dist;
           W.coins += ((W.fish <= FIRST_CATCH) ? 2 : 1) * tw;   // early catch pays double
           Sfx.berry();
         }
         else if (o.t === 'gold') {
-          if (steered) comboUp(); W.gold++; W.fishFrom = W.dist; W.score += 150 * comboMult(); Sfx.gold(); tone = '#ffd83d'; W.tapFlash = 12;
+          if (steered) comboUp(); else W.lvGain++; W.gold++; W.fishFrom = W.dist; W.score += 150 * comboMult(); Sfx.gold(); tone = '#ffd83d'; W.tapFlash = 12;
           fx('gold');
         }
         else if (o.t === 'find') { W.finds++; W.score += 60; Sfx.gold(); tone = '#fff0b0'; W.tapFlash = 16; fx('find'); }
@@ -1858,7 +1872,7 @@ var Game = (function () {
           tone = sunny ? '#ffd86a' : lit ? '#ffb48a' : '#ffb3b3'; W.tapFlash = 8; fx('gift');
         }
         else if (o.t === 'clock') {
-          W.timeT += clockGain(); W.clocks++; Sfx.gold(); tone = '#d8ffb0'; W.tapFlash = 10; fx('clock');
+          W.timeT += clockGain(); W.clocks++; W.lvGain += clockGain() - Math.round(CLOCK_GAIN * boost('clock')); Sfx.gold(); tone = '#d8ffb0'; W.tapFlash = 10; fx('clock');
         }
         else if (o.t === 'chill') {
           W.chillT = lasts('chill', CHILL_FRAMES); Sfx.bubble(); tone = '#bfe4ff'; W.tapFlash = 14;
@@ -1912,7 +1926,7 @@ var Game = (function () {
            with a touchdown's moment of safety as from any jump. Not counted
            as a jump (the tasks and trophies stay what they were). */
         if (perk().glide && !airborne()) {
-          W.airSpan = AIR_DIST; W.airTo = W.dist + W.airSpan;
+          W.airSpan = AIR_DIST * (perk().glideLen || 1); W.airTo = W.dist + W.airSpan;
           W.glides = (W.glides || 0) + 1;
           Sfx.jump();
           for (var rq = 0; rq < 10; rq++)
@@ -1926,7 +1940,7 @@ var Game = (function () {
              paid to be protected from. It carries you across rather than
              putting you back on ice that is not there. */
           if (W.shield > 0) {
-            W.shield = 0; W.saved++; W.invuln = 80;
+            shieldBurst();
             W.airSpan = AIR_DIST * (perk().rampBoost || 1);
             W.airTo = W.dist + W.airSpan;
             W.shake = 14; W.tapFlash = 12;
@@ -1945,6 +1959,7 @@ var Game = (function () {
           W.gates++;                         // not merely that it is behind you
           comboUp();
           W.score += Math.round(50 * gb) * comboMult();
+          W.lvGain += (Math.round(50 * gb) - 50) * comboMult();
           W.coins += Math.round(2 * gb);       // gates pay the shop as well
           Sfx.gate(); W.tapFlash = 10; fx('ring');
           if (W.mode === 'avalanche') {
@@ -1964,6 +1979,10 @@ var Game = (function () {
           /* the musk ox ploughs: a bow wave of snow thrown both ways, every
              frame, where anyone else only wades */
           if (perk().bogImmune) {
+            if (!o.ploughed && perk().bogScore) {
+              o.ploughed = true;
+              W.score += perk().bogScore * comboMult(); W.lvGain += perk().bogScore * comboMult();
+            }
             for (var pw = 0; pw < 2; pw++)
               W.puffs.push({ x: W.px + (pw ? 1 : -1) * frnd(10, 26), d: W.dist + frnd(0, 14),
                              life: 24, max: 24, s: frnd(6, 13), tint: '#ffffff' });
@@ -1981,7 +2000,7 @@ var Game = (function () {
           var nnx = chuteHere() + o.rel, nrel = W.px - nnx;
           if (nrel > -(nunEdge(o, W.dist, -1) + PR * 0.74) &&
               nrel <  (nunEdge(o, W.dist,  1) + PR * 0.74)) {
-            if (W.shield > 0) { W.shield = 0; W.saved++; W.invuln = 80; W.shake = 16; }
+            if (W.shield > 0) { shieldBurst(); W.shake = 16; }
             else { crash({ x: nnx, d: W.dist, r: 40 }); continue; }
           }
         }
@@ -2022,7 +2041,7 @@ var Game = (function () {
         }
         if (W.invuln <= 0) {
           if (W.shield > 0) {
-            W.shield = 0; W.saved++; W.invuln = 80; W.shake = 16; W.tapFlash = 12;
+            shieldBurst(); W.shake = 16; W.tapFlash = 12;
             Sfx.pop(); fx('save');
             for (var rq = 0; rq < 20; rq++)
               W.puffs.push({ x: W.px + frnd(-16, 16), d: W.dist + frnd(-12, 12),
@@ -2058,6 +2077,7 @@ var Game = (function () {
           if (o.near !== undefined && o.near >= 0 && o.near < CLOSE_GAP * (perk().closeWide || 1) &&
               W.state === 'run' && !airborne() && !rushing() && W.grace <= 0) {
             W.closes++; W.score += Math.round(15 * (perk().closeBonus || 1)) * comboMult();
+            W.lvGain += (Math.round(15 * (perk().closeBonus || 1)) - 15) * comboMult();
             /* A PERFECT is a close call he made himself: the tap that turned
                him away from this very obstacle came in the last moment —
                within about half a second before he reached it, or while he
@@ -2098,7 +2118,7 @@ var Game = (function () {
         /* (only a run of catches is worth keeping: with none, the shrug
            waited for one, rather than being spent on nothing) */
         if (W.comboKeep > 0 && W.combo > 0) {         // the puffin shrugs one off,
-          W.comboKeep = 0; W.keepT = 40;              // and the combo pill shows it
+          W.comboKeep--; W.keepT = 40; W.lvGain++;    // and the combo pill shows it
           Sfx.bubble();
           for (var kp = 0; kp < 12; kp++)
             W.puffs.push({ x: W.px + frnd(-20, 20), d: W.dist + frnd(-10, 16), life: 24, max: 24,
@@ -2133,7 +2153,7 @@ var Game = (function () {
           continue;
         }
         if (W.shield > 0) {
-          W.shield = 0; W.saved++; W.invuln = 80; W.shake = 16; W.tapFlash = 12;
+          shieldBurst(); W.shake = 16; W.tapFlash = 12;
           Sfx.pop(); fx('save');
           for (var q = 0; q < 20; q++)
             W.puffs.push({ x: W.px + frnd(-16, 16), d: W.dist + frnd(-12, 12),
@@ -2213,6 +2233,7 @@ var Game = (function () {
     if (W.multT > 0) W.multT--;
     if (W.zoneT > 0) W.zoneT--;
     if (W.invuln > 0) W.invuln--;
+    shieldBack();
     if (W.rushT > 0) {
       /* As the ball breaks he comes out of it in a hop, over whatever the
          ball was rolling through, and lands with the touchdown's moment of
@@ -2358,7 +2379,7 @@ var Game = (function () {
     ctx.font = '800 ' + (razor ? 29 : 26) + 'px "Baloo 2", "Comic Sans MS", system-ui, sans-serif';
     var tx = scrX(W.px), ty = PLAYER_Y - 62 - rise;
     var word = razor ? tr('hud.razor', 'RAZOR!') : tr('hud.close', 'CLOSE!');
-    if ((perk().closeBonus || 1) > 1) word += ' \u00d7' + perk().closeBonus;   // the leopard's double, said
+    if ((perk().closeBonus || 1) > 1) word += ' \u00d7' + Math.round(perk().closeBonus * 10) / 10;   // the leopard's double, said
     var ww = ctx.measureText(word).width;
     tx = onScreenX(tx, (ww + 6) * pop);
     ctx.translate(tx, ty); ctx.scale(pop, pop);
@@ -2428,8 +2449,9 @@ var Game = (function () {
      exactly as before. A missed fish or a crash starts it again. */
   function comboUp() {
     W.combo++; if (W.combo > W.comboBest) W.comboBest = W.combo;
-    /* a spent forgiveness comes back after ten more catches */
-    if (perk().comboKeep && !W.comboKeep && W.combo % 10 === 0) W.comboKeep = 1;
+    /* a spent forgiveness comes back at every tenth in the run of catches;
+       sooner with the puffin's level, and with more than one to carry */
+    if (perk().comboKeep && W.comboKeep < perk().comboKeep && W.combo % (perk().comboEvery || 10) === 0) W.comboKeep++;
   }
   /* What a time bubble gives, for whoever is wearing what. */
   /* The snow comes down at a fixed share faster than the pace a clean
@@ -2462,6 +2484,22 @@ var Game = (function () {
       W.avGap = 0; W.state = 'caught'; W.endT = 0; W.rushT = 0; W.shake = 18;
       Sfx.excite(false); Sfx.crash(); fx('caught');
     }
+  }
+  /* The bubble bursts, whoever is wearing it: a moment of safety after,
+     longer with the bubbles creature's level, and from its fifth level the
+     bubble grows back some way further down (1.3.14) */
+  function shieldBurst() {
+    W.shield = 0; W.saved++; W.invuln = Math.round(80 * (perk().grace || 1));
+    if (W.shieldBacks < (perk().shieldBack || 0)) W.shieldAt = W.dist + (perk().shieldAfter || 4000);
+  }
+  function shieldBack() {
+    if (!(W.shieldAt > 0) || W.dist < W.shieldAt) return;
+    W.shieldAt = 0;
+    if (W.shield > 0) return;
+    W.shield = 1; W.shieldBacks++;
+    Sfx.bubble(); W.tapFlash = 12; fx('shield');
+    for (var q = 0; q < 14; q++)
+      W.puffs.push({ x: W.px + frnd(-22, 22), d: W.dist + frnd(-12, 18), life: 26, max: 26, s: frnd(4, 9), tint: '#bff0ff' });
   }
   function clockGain() { return Math.round(CLOCK_GAIN * (perk().clockGain || 1) * boost('clock')); }
   /* The Market's upgrades (1.3.4): each level a timed pickup's 10% longer,
@@ -2497,6 +2535,7 @@ var Game = (function () {
                      course: W.course ? W.course.id : null,
                      fishTotal: W.fishTotal,
                      finds: W.finds, revives: W.revives, lives: W.lives, skin: skin ? skin.id : '',
+                     lvGain: W.lvGain || 0, soars: W.soars || 0, lv: skin ? (LV[skin.id] || 1) : 1,
                      dry: W.dryBest || 0, clean: W.cleanBest || 0, noSnow: W.snowBest || 0,
                      rushes: W.rushes, smashed: W.smashed, forks: W.forks,
                      /* Only a crash, the clock or the snow can be walked
@@ -2516,6 +2555,7 @@ var Game = (function () {
     if (W.course) return;
     if (frand() >= SMASH_FISH && !every) return;
     var nf = 1 + Math.floor(frand() * 3);
+    if (every) nf += Math.round(nf * (perk().smashMore || 0));
     for (var fk = 0; fk < nf; fk++) {
       /* landing ahead of where he will be when it comes down: he would
          pass it while it is in the air and it would land behind him */
@@ -11015,7 +11055,7 @@ var Game = (function () {
   function dragonWings(c, S, o) {
     /* small while he slides; in the air (his own flight, or off a ramp or a
        geyser) they open far wider and beat */
-    var soar = (W && !W.demo && W.soarT > 0 && !o.still) ? Math.min(1, W.soarT / 20, (SOAR_FRAMES - W.soarT + 1) / 14) : 0;
+    var soar = (W && !W.demo && W.soarT > 0 && !o.still) ? Math.min(1, W.soarT / 20, ((W.soarLen || SOAR_FRAMES) - W.soarT + 1) / 14) : 0;
     var fly = Math.max(soar, o.still ? 0 : Math.min(1, (o.lift || 0) * 3));
     var flap = fly ? Math.sin(((W && W.t) || 0) * 0.3) * 0.18 * fly : 0;
     var big = 0.72 + 0.88 * fly;
@@ -15135,9 +15175,9 @@ var Game = (function () {
   function drawSightLine() {
     if (!seeing()) return;
     var full = W.sightT > 0;                          // (the lens is gone from the hill: only the owl's line, faint)
-    var fade = full ? Math.min(1, W.sightT / 45) : 0.42;
-    var rows = [], i;
-    for (i = 0; i < W.rows.length && rows.length < 3; i++)
+    var fade = full ? Math.min(1, W.sightT / 45) : (perk().sightAlpha || 0.42);
+    var rows = [], i, far = full ? 3 : (perk().sightRows || 3);
+    for (i = 0; i < W.rows.length && rows.length < far; i++)
       if (W.rows[i].d > W.dist + 20) rows.push(W.rows[i]);
     if (!rows.length) return;
 
@@ -15293,6 +15333,93 @@ var Game = (function () {
      on every device. Everything below is measured off `u`, which is tied to
      the shorter edge of the screen — that keeps them chunky on a phone and
      stops them swelling to billboards on a desktop. */
+  /* ---- the HUD's words and numbers, from pictures (14 Dec 2026) ----
+     The iPhone stopped for 0.2-0.7 s about every 150 s of a run (SYSTEMS
+     207), the time outside the game's script. stall.html on the owner's
+     iPhone, six minutes each: a blank page, and the hill behind the menu
+     drawn or not (it draws no HUD), never stopped; a real run with
+     nothing drawn but the HUD stopped at 2:48 and 5:22; the same run with
+     the HUD left out too, never. The HUD wrote its numbers as text every
+     frame, and the score is a new number nearly every frame: Safari keeps
+     something for each new string it lays out and, every couple of
+     minutes, clears the lot in one go. Now each digit, and each word
+     between digits, is laid out once per size and colour into a small
+     picture, and the HUD only places pictures: after the first seconds
+     of a run it draws no text at all. Until the game's font is in, the
+     words are written as before (a picture then would keep the stand-in
+     font for good). */
+  var HUDPIC = {}, hudPicN = 0, HUDST = {}, hudFontOk = false;
+  var HUD_FONT = 'px "Baloo 2", "Comic Sans MS", system-ui, sans-serif';
+  function hudStyle(fill, stroke, ow, drop) {
+    var k = fill + '|' + (stroke || '') + '|' + (ow ? Math.round(ow * 100) / 100 : 0) + '|' + (drop || '');
+    return HUDST[k] || (HUDST[k] = { k: k, fill: fill, stroke: stroke, ow: ow || 0, drop: drop || null });
+  }
+  /* the outlined words: a drop under them, the deep blue edge, the fill */
+  function hudOut(fill, ow) { return hudStyle(fill, '#062a78', ow, 'rgba(2,18,52,.35)'); }
+  function hudPic(tok, px, st) {
+    var key = tok + '|' + px + '|' + st.k + '|' + hudK, p = HUDPIC[key];
+    if (p) return p;
+    if (hudPicN > 600) { for (var k in HUDPIC) { if (HUDPIC[k].under) HUDPIC[k].under.width = 0; HUDPIC[k].fill.width = 0; } HUDPIC = {}; hudPicN = 0; }
+    var font = '800 ' + px + HUD_FONT;
+    ctx.save(); ctx.font = font; var w = ctx.measureText(tok).width; ctx.restore();
+    /* room for a capital's accent above (Ă, Ü) and a ș or a g below */
+    var pad = Math.ceil(st.ow / 2 + px * 0.12 + 2), base = Math.ceil(px * 1.2) + pad;
+    var cw = Math.max(1, Math.ceil((Math.ceil(w) + pad * 2) * hudK)), ch = Math.max(1, Math.ceil((base + Math.ceil(px * 0.45) + pad) * hudK));
+    function layer(paint) {
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      var c = cv.getContext('2d');
+      c.setTransform(hudK, 0, 0, hudK, 0, 0);
+      c.font = font; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.miterLimit = 2;
+      paint(c); return cv;
+    }
+    p = { w: w, pad: pad, base: base, W: cw / hudK, H: ch / hudK, under: null, fill: null };
+    if (st.ow) p.under = layer(function (c) {
+      c.lineWidth = st.ow;
+      if (st.drop) { c.strokeStyle = st.drop; c.strokeText(tok, pad, base + px * 0.07); }
+      c.strokeStyle = st.stroke; c.strokeText(tok, pad, base);
+    });
+    p.fill = layer(function (c) { c.fillStyle = st.fill; c.fillText(tok, pad, base); });
+    HUDPIC[key] = p; hudPicN++;
+    return p;
+  }
+  var HUD_TOK = /[0-9]|[^0-9]+/g, hudPics = [];
+  /* one line of the HUD at (x, y), its baseline; align 'left' or 'center' */
+  function hudText(txt, x, y, px, st, align) {
+    txt = String(txt);
+    if (!txt) return;
+    if (!hudFontOk) hudFontOk = !document.fonts || !document.fonts.check || document.fonts.check('800 ' + px + 'px "Baloo 2"');
+    if (!hudFontOk || !ctx.drawImage) {             // as it was: written, not placed
+      ctx.save();
+      ctx.font = '800 ' + px + HUD_FONT; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+      if (st.ow) {
+        ctx.lineWidth = st.ow;
+        if (st.drop) { ctx.strokeStyle = st.drop; ctx.strokeText(txt, x, y + px * 0.07); }
+        ctx.strokeStyle = st.stroke; ctx.strokeText(txt, x, y);
+      }
+      ctx.fillStyle = st.fill; ctx.fillText(txt, x, y);
+      ctx.restore();
+      return;
+    }
+    HUD_TOK.lastIndex = 0;
+    var m, n = 0, tw = 0, i, q, xx;
+    while ((m = HUD_TOK.exec(txt))) { q = hudPic(m[0], px, st); hudPics[n++] = q; tw += q.w; }
+    var x0 = align === 'center' ? x - tw / 2 : x;
+    /* every edge first, then every fill, as one string was drawn: the
+       next digit's edge must not lie over this one's face */
+    if (st.ow) for (i = 0, xx = x0; i < n; i++) {
+      q = hudPics[i];
+      ctx.drawImage(q.under, Math.round((xx - q.pad) * hudK) / hudK, Math.round((y - q.base) * hudK) / hudK, q.W, q.H);
+      xx += q.w;
+    }
+    for (i = 0, xx = x0; i < n; i++) {
+      q = hudPics[i];
+      ctx.drawImage(q.fill, Math.round((xx - q.pad) * hudK) / hudK, Math.round((y - q.base) * hudK) / hudK, q.W, q.H);
+      xx += q.w;
+    }
+    hudPics.length = 0;
+  }
+
   function drawHud() {
     if (W.demo) return;
     ctx.save();
@@ -15343,14 +15470,8 @@ var Game = (function () {
        frame as the numbers ticked over. Now the layout only moves when a
        number gains a digit. */
     function tab(t2) { return String(t2).replace(/[0-9]/g, '8'); }
-    function outlined(txt, x, y, px, fill, ow) {
-      ctx.font = '800 ' + px + FONT;
-      ctx.lineJoin = 'round'; ctx.miterLimit = 2;
-      ctx.lineWidth = ow; ctx.strokeStyle = 'rgba(2,18,52,.35)';
-      ctx.strokeText(txt, x, y + px * 0.07);                       // the drop under it
-      ctx.strokeStyle = '#062a78'; ctx.strokeText(txt, x, y);
-      ctx.fillStyle = fill; ctx.fillText(txt, x, y);
-    }
+    function outlined(txt, x, y, px, fill, ow) { hudText(txt, x, y, px, hudOut(fill, ow)); }
+    var WHITE = hudStyle('#ffffff');
     function pill(x, y, w2, h2) {
       ctx.fillStyle = 'rgba(6,30,74,.5)';
       rr(ctx, x, y, w2, h2, h2 / 2); ctx.fill();
@@ -15392,10 +15513,7 @@ var Game = (function () {
       rr(ctx, mx, y1 - u * 1.25, u * 2.1, u * 1.3, u * 0.65); ctx.fill();
       ctx.strokeStyle = '#062a78'; ctx.lineWidth = Math.max(2, u * 0.14);
       rr(ctx, mx, y1 - u * 1.25, u * 2.1, u * 1.3, u * 0.65); ctx.stroke();
-      ctx.font = '800 ' + Math.round(u * 0.9) + FONT;
-      ctx.fillStyle = '#7a4a00'; ctx.textAlign = 'center';
-      ctx.fillText('x' + mult, mx + u * 1.05, y1 - u * 0.28);
-      ctx.textAlign = 'left';
+      hudText('x' + mult, mx + u * 1.05, y1 - u * 0.28, Math.round(u * 0.9), hudStyle('#7a4a00'), 'center');
       /* how far to the next step: ten catches in a row each */
       if (mult < 3) {
         var cp = (W.combo % 10) / 10;
@@ -15441,8 +15559,7 @@ var Game = (function () {
     ctx.beginPath(); ctx.moveTo(flx, fly); ctx.lineTo(flx, py + ph * 0.78); ctx.stroke();
     ctx.fillStyle = '#ff6b5e';
     ctx.beginPath(); ctx.moveTo(flx, fly); ctx.lineTo(flx + ic * 0.5, fly + ph * 0.13); ctx.lineTo(flx, fly + ph * 0.26); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(distTxt, px1 + pp + ic, tY);
+    hudText(distTxt, px1 + pp + ic, tY, fM, WHITE);
     var fx = px1 + wDist + pp * 2 + u * 0.35;
     pill(fx, py, wFish + pp * 2, ph);
     /* it jumps when you catch one */
@@ -15450,17 +15567,13 @@ var Game = (function () {
     hudCoinsSeen = W.coins;
     if (hudBump > 0) hudBump = Math.max(0, hudBump - 0.06);
     hudFish(fx + pp + ic * 0.48, py + ph / 2, u * 0.47, hudBump > 0 ? 1 - hudBump : 0);
-    ctx.font = '800 ' + fM + FONT;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(fishTxt, fx + pp + ic * 1.08, tY);
+    hudText(fishTxt, fx + pp + ic * 1.08, tY, fM, WHITE);
     var w = fx + wFish + pp * 2 - x0;
     if (lifeTxt) {
       var lx = fx + wFish + pp * 2 + u * 0.35;
       pill(lx, py, wLife + pp * 2, ph);
       drawHeart(lx + pp + ic * 0.4, py + ph / 2 + u * 0.02, u * 0.46);
-      ctx.font = '800 ' + fM + FONT;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(lifeTxt, lx + pp + ic, tY);
+      hudText(lifeTxt, lx + pp + ic, tY, fM, WHITE);
       w = lx + wLife + pp * 2 - x0;
     }
     /* an event's gifts this run, and the Thaw's suns, each in a pill of
@@ -15482,9 +15595,7 @@ var Game = (function () {
       else if (sunny) { ctx.save(); ctx.translate(gcx, gcy); paintSunRays(ctx, ph * 0.34); paintSunFace(ctx, ph * 0.34); ctx.restore(); }
       else if (starry) { ctx.save(); ctx.translate(gcx, gcy); paintLantern(ctx, ph * 0.4); ctx.restore(); }
       else paintGift(ctx, gcx, gcy, ph * 0.3, 0);
-      ctx.font = '800 ' + fM + FONT;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(gTxt, gx + pp + ic * 1.08, rowTY);
+      hudText(gTxt, gx + pp + ic * 1.08, rowTY, fM, WHITE);
       rowW = gx + wG + pp * 2 - x0; w = Math.max(w, rowW);
     });
     /* the koi this run, while the dragon's event runs */
@@ -15492,9 +15603,7 @@ var Game = (function () {
       var kTxt = String(W.kois), wK = ic * 1.08 + measureAt(tab(kTxt), fM), kx = slot(wK + pp * 2);
       pill(kx, rowY, wK + pp * 2, ph);
       drawKoi(ctx, kx + pp + ic * 0.48, rowY + ph / 2, ph * 0.4, 0.6, 0, true);
-      ctx.font = '800 ' + fM + FONT;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(kTxt, kx + pp + ic * 1.08, rowTY);
+      hudText(kTxt, kx + pp + ic * 1.08, rowTY, fM, WHITE);
       rowW = kx + wK + pp * 2 - x0; w = Math.max(w, rowW);
     }
     hudLayout = { w: Math.round(w), fx: Math.round(fx), rows: rowY > py ? 2 : 1, right: Math.round(x0 + w), screen: Math.round(CSS_W - padL), digits: score.length + '|' + distTxt.length + '|' + fishTxt.length };
@@ -15571,10 +15680,7 @@ var Game = (function () {
         ctx.fillStyle = bgr; ctx.strokeStyle = '#3f93cc'; ctx.lineWidth = Math.max(1.2, ir * 0.16);
         ctx.beginPath(); ctx.arc(ix, iy, ir * 0.8, 0, 6.2832); ctx.fill(); ctx.stroke();
       }
-      ctx.textAlign = 'left';
-      ctx.font = '800 ' + Math.round(u * 0.95) + FONT;
-      ctx.fillStyle = '#0b3d7a';
-      ctx.fillText(txt, px2 + u * 1.75, rY + ph2 * 0.66);
+      hudText(txt, px2 + u * 1.75, rY + ph2 * 0.66, Math.round(u * 0.95), hudStyle('#0b3d7a'));
       ctx.restore();
       rY += ph2 + u * 0.45;
     }
@@ -15582,7 +15688,7 @@ var Game = (function () {
     if (W.callT > 0)  timerPill(W.callT, lasts('call', CALL_FRAMES), 'call');
     if (W.chillT > 0) timerPill(W.chillT, lasts('chill', CHILL_FRAMES), 'chill');
     if (W.twinT > 0)  timerPill(W.twinT, lasts('twin', TWIN_FRAMES), 'twin');
-    if (W.soarT > 0)  timerPill(W.soarT, SOAR_FRAMES, 'soar');      // the dragon in flight (1.3.4)
+    if (W.soarT > 0)  timerPill(W.soarT, W.soarLen || SOAR_FRAMES, 'soar');      // the dragon in flight (1.3.4)
 
     if (W.shield > 0) {
       ctx.save();
@@ -15603,13 +15709,8 @@ var Game = (function () {
     if (W.zoneT > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, W.zoneT / 20);
-      ctx.textAlign = 'center';
-      ctx.font = '800 ' + Math.round(u * 1.5) + 'px "Baloo 2", "Comic Sans MS", system-ui, sans-serif';
-      ctx.lineWidth = u * 0.34; ctx.strokeStyle = 'rgba(255,255,255,.92)';
       var zone = tr('biome.' + zoneB(W.biome), biome().name);
-      ctx.strokeText(zone, CSS_W / 2, CSS_H * 0.2);
-      ctx.fillStyle = '#12496f';
-      ctx.fillText(zone, CSS_W / 2, CSS_H * 0.2);
+      hudText(zone, CSS_W / 2, CSS_H * 0.2, Math.round(u * 1.5), hudStyle('#12496f', 'rgba(255,255,255,.92)', u * 0.34), 'center');
       ctx.restore();
     }
     ctx.restore();
@@ -15678,11 +15779,18 @@ var Game = (function () {
 
   /* Measuring at a size other than the one currently set, without leaving
      the font changed behind us. */
+  /* Widths kept, once the game's font is in (see hudText): the HUD
+     measures the same few strings every frame (its numbers with every
+     digit an 8), and every measuring is text laid out by Safari. */
+  var MEASURED = {}, measuredN = 0;
   function measureAt(txt, px) {
+    var key = txt + '|' + px, wd = hudFontOk ? MEASURED[key] : undefined;
+    if (wd !== undefined) return wd;
     var keep = ctx.font;
     ctx.font = '800 ' + px + 'px "Baloo 2", "Comic Sans MS", system-ui, sans-serif';
-    var wd = ctx.measureText(txt).width;
+    wd = ctx.measureText(txt).width;
     ctx.font = keep;
+    if (hudFontOk) { if (measuredN > 400) { MEASURED = {}; measuredN = 0; } MEASURED[key] = wd; measuredN++; }
     return wd;
   }
 
@@ -16457,6 +16565,10 @@ var Game = (function () {
     /* what the player's animal wears: { color, wear } or null (looks) */
     /* the skin the player's animal is in ('' its own coat) */
     setBoosts: function (o) { BOOST = o || {}; },
+    /* every creature's level (1.3.14), from the save; a paused run keeps
+       the levels it set out with, as with the upgrades */
+    setLevels: function (o) { LV = o || {}; perkFor = null; },
+    _perk: function () { return perk(); },
     _skinId: function () { return skin ? skin.id : ''; },    // the creature the run is ridden on (tests)
     _boosts: function () { return BOOST; },
     _drawn: function () { return { n: renders, d: drawnD }; },

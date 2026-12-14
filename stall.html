@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Ice Dasher — blocaje</title>
+<!-- What makes the iPhone stop for 0.4 s about every 2.5 minutes (SYSTEMS
+     rows 207 and 241). Each choice below changes one thing; the page counts
+     every frame over 100 ms and lists them, on the screen, for the owner to
+     read off. The game's files as test.html loads them, without ui.js, the
+     save or the sound. Not in build-android.sh's FILES: it ships nowhere. -->
+<link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .st{ position:fixed; left:50%; top:calc(8px + env(safe-area-inset-top,0px)); transform:translateX(-50%);
+       width:min(94vw,420px); z-index:50; font-family:'Nunito',system-ui,sans-serif; color:#10304f;
+       background:rgba(247,252,255,.94); border-radius:16px; padding:12px 14px; box-shadow:0 6px 20px rgba(6,22,60,.25); }
+  .st h1{ margin:0 0 6px; font-size:16px; font-weight:900; }
+  .st p{ margin:0 0 8px; font-size:13px; font-weight:700; line-height:1.35; }
+  .st button{ display:block; width:100%; text-align:left; font:inherit; font-weight:800; font-size:14px; border:0; border-radius:10px;
+              padding:9px 12px; margin:0 0 6px; color:#fff; background:#2a6db5; }
+  .st button small{ display:block; font-weight:700; font-size:12px; opacity:.85; }
+  .st .big{ font-size:22px; font-weight:900; margin:2px 0 4px; }
+  .st ol{ margin:4px 0 0; padding-left:22px; font-size:14px; font-weight:800; max-height:40vh; overflow:auto; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game"></canvas></div>
+<canvas id="blank" class="hidden" style="position:fixed;inset:0;width:100vw;height:100vh"></canvas>
+<div class="st" id="st">
+  <h1>Blocaje pe iPhone — teste de 6 minute</h1>
+  <div id="st-pick">
+    <p>Alege un test. Ține telefonul deschis, fără să atingi ecranul, până se termină (6 minute). Apoi fă o captură de ecran cu rezultatul.</p>
+    <button data-m="blank">1. Pagina goală<small>doar un pătrat care se mișcă, fără joc</small></button>
+    <button data-m="game">2. O cursă adevărată<small>un bot joacă singur, cu toți copacii, pietrele și peștii</small></button>
+    <button data-m="nodraw">3. Jocul fără desen<small>aceeași cursă, dar nu se desenează nimic</small></button>
+    <button data-m="fps30">4. Jocul la 30 de cadre<small>aceeași cursă, cu timp liber între cadre pentru Safari</small></button>
+    <button data-m="lowres">5. Jocul la rezoluție mică<small>aceeași cursă, cu mai puțini pixeli de desenat</small></button>
+    <button data-m="nohud">6. Fără desen și fără scor<small>ca testul 3, dar nici scorul și textele de sus nu se desenează</small></button>
+  </div>
+  <div id="st-run" class="hidden">
+    <p id="st-what"></p>
+    <div class="big" id="st-time">0:00</div>
+    <p id="st-count"></p>
+    <ol id="st-list"></ol>
+  </div>
+</div>
+<script src="js/i18n.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/biomes.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/courses.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/album.js"></script>
+<script src="js/comic.js"></script>
+<script src="js/game.js"></script>
+<script src="js/portraits.js"></script>
+<script src="js/events.js"></script>
+<script src="js/stall.js"></script>
+</body>
+</html>

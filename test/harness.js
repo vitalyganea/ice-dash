@@ -39,6 +39,7 @@ eval(fs.readFileSync(DIR+'biomes.js','utf8')); global.BIOMES=BIOMES; global.BIOM
 eval(fs.readFileSync(DIR+'skins.js','utf8'));
 global.SKINS=SKINS; global.SKIN_BY_ID=SKIN_BY_ID;
 global.skinById=skinById; global.coinsFor=coinsFor; global.FIRST_CATCH=FIRST_CATCH; global.dailyStarPay=dailyStarPay;
+global.perkAt=perkAt; global.LEVELS=LEVELS; global.lvCost=lvCost; global.lvOf=lvOf; global.LV_MAX=LV_MAX; global.LV_BASE=LV_BASE;   // every creature grows (1.3.14)
 eval(fs.readFileSync(DIR+'courses.js','utf8'));
 global.COURSES=COURSES; global.parseCourse=parseCourse;
 global.courseById=courseById; global.courseStars=courseStars; global.TUTORIAL=TUTORIAL;
