@@ -1,37 +1,43 @@
 {
   "_": "Read by the apps at start (js/native.js PLAT.updateCheck, from 1.3.3). Change a store's version only once that version is live there; min is the oldest version still allowed to play (older ones get the banner with no way to put it away). Notes: the newest version's What's New, one list a language.",
   "android": {
-    "version": "1.3.12",
+    "version": "1.3.13",
     "min": ""
   },
   "ios": {
-    "version": "1.3.12",
+    "version": "1.3.13",
     "min": ""
   },
   "notes": {
     "en": [
-      "My profile shows every tap you have made, kept with your account",
-      "The new-version notice now also comes up when you come back to the game, not only when it starts"
+      "In Freeride the run now bends now and then, left or right, 15 to 60 degrees, like a drift course",
+      "A snowball flying over a crevasse rises toward you",
+      "The leaderboard is always up to date when you open it, and a player's card shows their taps too"
     ],
     "ro": [
-      "Profilul meu arată câte atingeri ai făcut în total, păstrate în contul tău",
-      "Anunțul de versiune nouă apare acum și când revii în joc, nu doar la pornire"
+      "În Freeride pârtia cotește din când în când, la stânga sau la dreapta, între 15 și 60 de grade, ca un traseu de drift",
+      "Bulgărele de zăpadă care zboară peste o crăpătură se ridică spre tine",
+      "Clasamentul e mereu la zi când îl deschizi, iar cardul unui jucător arată și atingerile lui"
     ],
     "ru": [
-      "В «Моём профиле» видно, сколько всего касаний ты сделал, — они хранятся в твоём аккаунте",
-      "Сообщение о новой версии теперь появляется и когда ты возвращаешься в игру, а не только при запуске"
+      "Во «Фрирайде» трасса теперь время от времени поворачивает влево или вправо, на 15–60 градусов, как трасса для дрифта",
+      "Снежный ком, летящий над трещиной, поднимается к тебе",
+      "«Рекорды» всегда свежие, когда их открываешь, а на карточке игрока видны и его касания"
     ],
     "es": [
-      "Mi perfil muestra cuántos toques has hecho en total, guardados con tu cuenta",
-      "El aviso de nueva versión ahora también aparece al volver al juego, no solo al abrirlo"
+      "En Freeride la pista ahora gira de vez en cuando, a izquierda o derecha, de 15 a 60 grados, como un circuito de drift",
+      "La bola de nieve que vuela sobre una grieta se eleva hacia ti",
+      "La clasificación está siempre al día al abrirla, y la tarjeta de un jugador muestra también sus toques"
     ],
     "pt": [
-      "Meu perfil mostra quantos toques você já fez, guardados na sua conta",
-      "O aviso de nova versão agora também aparece quando você volta ao jogo, não só ao abrir"
+      "No Freeride a pista agora faz curvas de vez em quando, para a esquerda ou para a direita, de 15 a 60 graus, como uma pista de drift",
+      "A bola de neve que voa sobre uma fenda sobe na sua direção",
+      "O ranking está sempre atualizado quando você abre, e o cartão de um jogador mostra também os toques dele"
     ],
     "de": [
-      "Mein Profil zeigt, wie oft du insgesamt getippt hast – gespeichert mit deinem Konto",
-      "Der Hinweis auf eine neue Version erscheint jetzt auch, wenn du ins Spiel zurückkehrst, nicht nur beim Start"
+      "In Freeride biegt die Piste jetzt ab und zu ab, nach links oder rechts, 15 bis 60 Grad, wie eine Driftstrecke",
+      "Ein Schneeball, der über eine Gletscherspalte fliegt, steigt dir entgegen",
+      "Die Bestenliste ist beim Öffnen immer aktuell, und die Karte eines Spielers zeigt auch seine Tipps"
     ]
   }
 }

@@ -32,6 +32,58 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.14 (14 Dec 2026)
+
+Creature levels (SYSTEMS 241), the rolling boulder and RAZOR! (231-232), five outfits and frames tried on before buying (234-238), Skip for a find and the gift (240), and the iPhone's short stops mended (242: the HUD's text). The same four lines on both stores, in the game's own words (Fish Market, RAZOR!).
+
+en:
+```
+• Every creature grows now: ten levels each, and the Fish Market shows what every level changes
+• A boulder rolls down the hill, and a pass by a hair is RAZOR!
+• Five new outfits, and frames you can try on before you buy them
+• Skip an ice cube's or the gift's opening with a tap; smoother runs, without the short pauses
+```
+
+ro:
+```
+• Fiecare creatură crește acum: câte zece niveluri, iar Piața de pește arată ce schimbă fiecare nivel
+• Un bolovan se rostogolește pe pârtie, iar o trecere la un fir de păr e LA MILIMETRU!
+• Cinci costume noi și rame pe care le poți încerca înainte să le cumperi
+• Sari peste deschiderea unui cub de gheață sau a cadoului cu o atingere; curse mai fluide, fără opririle scurte
+```
+
+ru:
+```
+• Каждое существо теперь растёт: по десять уровней, а «Рыбный рынок» показывает, что меняет каждый уровень
+• По склону катится валун, а проезд впритирку — это НА ВОЛОСОК!
+• Пять новых костюмов и рамки, которые можно примерить до покупки
+• Открытие ледяного кубика или подарка можно пропустить касанием; заезды плавнее, без коротких остановок
+```
+
+es (Spain and Mexico):
+```
+• Cada criatura crece ahora: diez niveles cada una, y el Mercado de peces muestra qué cambia cada nivel
+• Una roca rueda por la pista, y pasar rozando es ¡POR UN PELO!
+• Cinco trajes nuevos y marcos que puedes probarte antes de comprarlos
+• Salta la apertura de un cubo de hielo o del regalo con un toque; carreras más fluidas, sin las pausas cortas
+```
+
+pt-BR:
+```
+• Cada criatura agora evolui: dez níveis cada uma, e o Mercado de peixes mostra o que cada nível muda
+• Uma pedra rola pela pista, e passar raspando é POR UM FIO!
+• Cinco roupas novas e molduras que você pode experimentar antes de comprar
+• Pule a abertura de um cubo de gelo ou do presente com um toque; corridas mais suaves, sem as pausas curtas
+```
+
+de:
+```
+• Jedes Tier wächst jetzt: je zehn Stufen, und der Fischmarkt zeigt, was jede Stufe ändert
+• Ein Felsbrocken rollt den Hang hinab, und ein Vorbeischrammen ist HAARSCHARF!
+• Fünf neue Outfits und Rahmen, die du vor dem Kauf anprobieren kannst
+• Das Öffnen eines Eiswürfels oder des Geschenks mit einem Tipp überspringen; flüssigere Fahrten ohne die kurzen Stopps
+```
+
 ## What's New in 1.3.13 (12 Dec 2026)
 
 The run bends in Freeride (SYSTEMS 228), the snowball in the air coming toward the eye (229), the board fetched afresh every time it is opened and the taps on another player's card (227; the card's taps need the board server's update). The same three lines on both stores, in the game's own words (Рекорды, Clasament, Clasificación, Ranking, Bestenliste; Касания, Atingeri, Toques, Tipps).
