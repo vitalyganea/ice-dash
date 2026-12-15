@@ -15500,14 +15500,16 @@ var Game = (function () {
        ring of the same light, as far as the line reaches */
     if (!full && perk().sightFish) {
       var toD = rows[rows.length - 1].d + 40;
-      ctx.strokeStyle = 'rgba(255,200,90,' + (0.75 * fade).toFixed(3) + ')';
-      ctx.lineWidth = 2.5;
+      /* outside the fish's own blue glow, and bright enough to be read
+         at a glance (15 inside it was lost, 15 Dec 2026) */
+      ctx.strokeStyle = 'rgba(255,190,60,' + Math.min(1, 0.55 + 0.4 * fade).toFixed(3) + ')';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       for (i = 0; i < W.objects.length; i++) {
         var fo = W.objects[i];
         if ((fo.t !== 'fish' && fo.t !== 'gold') || fo.got || fo.d < W.dist + 20 || fo.d > toD) continue;
         var fx0 = scrX(fo.x), fy0 = scrY(fo.d);
-        ctx.moveTo(fx0 + 15, fy0); ctx.arc(fx0, fy0, 15, 0, 6.2832);
+        ctx.moveTo(fx0 + 25, fy0); ctx.arc(fx0, fy0, 25, 0, 6.2832);
       }
       ctx.stroke();
     }
