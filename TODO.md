@@ -47,8 +47,10 @@ work always starts at the top.
    Play closed-testing track "1.0" (the AD_ID error).
 12. The rest of the brand book (the written book, store art style).
 13. Play Games / Game Center achievements.
-14. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243), for 1.3.15; the server is
-   deployed (checked 15 Dec). Left: Data safety / App Privacy, then a real Android to iPhone move.**
+14. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
+   deployed (checked 15 Dec); ships in 1.3.15 (sent to both stores 15 Dec, on the
+   owner's word). Left: Data safety / App Privacy checked against it, then a real
+   Android to iPhone move once 1.3.15 is live.**
 15. Avatars, second pass.
 
 ## The ×2/×3 that seems to come from nowhere
@@ -155,9 +157,10 @@ Store and the App Store (ASO), on the web (the GitHub Pages site,
 
 ## Move progress between Android and iPhone (transfer code)
 
-**Status (15 Dec 2026):** built (SYSTEMS row 243), for 1.3.15. The server is
-deployed (the `transfers` table is there and `/v1/transfer` answers, checked 15 Dec).
-Left: Play Data safety and Apple's App Privacy, and a real move between the owner's phones.
+**Status (15 Dec 2026):** built (SYSTEMS row 243), ships in 1.3.15 (sent to both
+stores 15 Dec). The server is deployed (the `transfers` table is there and
+`/v1/transfer` answers, checked 15 Dec). Left: Play Data safety and Apple's App
+Privacy checked against it, and a real move between the owner's phones once it is live.
 
 Today the save goes to Play Games saved games on Android and to Game
 Center/iCloud on the iPhone (`js/native.js`). A new phone of the same kind

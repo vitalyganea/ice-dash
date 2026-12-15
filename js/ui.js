@@ -3388,6 +3388,14 @@
 
   function closeSheet() {
     settleLifeSale();
+    /* the update's window put away (Later, the cross, Back, a tap beside
+       it): only now does it count as seen; leaving the game with it up
+       shows it again next time (the owner, 15 Dec 2026) */
+    var upd = $('sheet-update');
+    if (updShown && !upd.classList.contains('hidden') && !upd.classList.contains('upd-must')) {
+      try { localStorage.setItem(UPD_SEEN, updShown + '|' + Date.now()); } catch (e) {}
+      updShown = '';
+    }
     var open = false;
     Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (sh) {
       if (sh.classList.contains('upd-must') && !sh.classList.contains('hidden')) { open = true; return; }   // too old to play on: it stays
@@ -3405,11 +3413,16 @@
      owner: on the iPhone the update's button never came up; an iPhone
      wakes a game from the background for days without starting it again,
      and the ask was only made at a start, then gave up after two minutes
-     away from the title). Once shown, the same version waits a day before
-     it is shown again (it was never again); a version older than the
-     store's "min" gets it every time, with no way to put it away. */
+     away from the title). Once put away (Later, the cross, Back: closeSheet),
+     the same version waits a day before it is shown again (it was never
+     again); merely shown, it comes back (the owner, 15 Dec 2026: seen and
+     the game left, it never came again). A version older than the store's
+     "min" gets it every time, with no way to put it away. No version
+     number on it (the owner, the same day: players do not care to read
+     it); the sheet keeps it in data-ver for the checks. Each note may be
+     "Title: one plain sentence", the title shown above in bold. */
   var UPD_SEEN = 'icedash-update-seen', UPD_AGAIN = 24 * 3600000, UPD_GAP = 10 * 60000;
-  var updInfo = null, updTimer = 0, updAskedAt = 0;
+  var updInfo = null, updTimer = 0, updAskedAt = 0, updShown = '';
   function updSeen(v) {               // shown less than a day ago, this version?
     var s = '';
     try { s = localStorage.getItem(UPD_SEEN) || ''; } catch (e) {}
@@ -3427,15 +3440,22 @@
     updInfo = null;
     sh.classList.toggle('upd-must', I.force);
     $('sheet-update-must').classList.toggle('hidden', !I.force);
-    $('sheet-update-ver').textContent = t('upd.ver', { v: I.version });
+    sh.setAttribute('data-ver', I.version);
     var lines = I.notes[getLang()] || I.notes.en || [], ul = $('sheet-update-notes');
     ul.textContent = '';
     (Array.isArray(lines) ? lines : [String(lines)]).slice(0, 8).forEach(function (l) {
-      var li = document.createElement('li'); li.textContent = String(l).replace(/^[•\-\s]+/, ''); ul.appendChild(li);
+      var s = String(l).replace(/^[•\-\s]+/, ''), cut = s.indexOf(': ');
+      var li = document.createElement('li');
+      if (cut > 0 && cut <= 40) {
+        var b = document.createElement('b'); b.className = 'upd-what'; b.textContent = s.slice(0, cut);
+        var p = document.createElement('span'); p.textContent = s.slice(cut + 2);
+        li.appendChild(b); li.appendChild(p);
+      } else li.textContent = s;
+      ul.appendChild(li);
     });
     ul.parentNode.querySelector('.upd-head').classList.toggle('hidden', !ul.children.length);
     sh.classList.remove('hidden');
-    if (!I.force) { try { localStorage.setItem(UPD_SEEN, I.version + '|' + Date.now()); } catch (e) {} }
+    updShown = I.force ? '' : I.version;
   }
   function updAsk() {
     updAskedAt = Date.now();

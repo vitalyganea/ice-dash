@@ -391,6 +391,7 @@ var Game = (function () {
     if (pendingMode === 'avalanche' && !w.course) {
       w.mode = 'avalanche';
       w.avGap = Math.max(80, Math.min(AV_GAP0, Math.round((VIEW_H - PLAYER_Y) * 0.8)));   // just inside the bottom of the screen
+      w.avSeen = w.avGap + 320;          // drawn: it rises into sight from below the screen (avalancheStep)
     }
     /* An event's gifts: only on the open hill in Freeride, never in the
        demo behind the menu (the owner, 19 Nov 2026) */
@@ -1703,10 +1704,14 @@ var Game = (function () {
 
     if (W.state !== 'run') {
       W.endT++;
-      /* a crash: the camera leans in on him, slowly, as he goes down (the
-         owner, 15 Dec 2026); the run has stopped, so it hides nothing.
-         Back on the hill it comes out again briskly (above). Only for looks. */
-      if (W.state === 'crash' && !SPARE && !W.demo) zoomTo(1.07, 0.05);
+      /* The end of a run in every mode: a crash, caught by the avalanche,
+         time up on the clock: the camera leans in on him, slowly, as it
+         ends (the owner, 15 Dec 2026: first for the crash, then "la
+         avalansa si restul modurilor ... doar sa nu fie brusca si tare
+         aproape"): about 3% by the end screen, on a soft spring. The run
+         has stopped, so it hides nothing; back on the hill it comes out
+         again (above). A line finished is left as it is. Only for looks. */
+      if ((W.state === 'crash' || W.state === 'caught' || W.state === 'timeup') && !SPARE && !W.demo) zoomTo(1.05, 0.04);
       if (W.zoneT > 0) W.zoneT--;
       if (W.crashAt) W.crashAt.spin += 0.22;
       updPuffs(); updFlakes();
@@ -2212,6 +2217,11 @@ var Game = (function () {
       if (steepK > 0) zt = Math.max(Math.min(zt, 1 - 0.07 * pace() - 0.2 * steepK), Math.min(zt, PLAYER_Y / (LOOK - 30)));
     }
     if (W.closeT > 0 || W.perfT > 30) zt = Math.min(1, zt + 0.04);
+    /* Avalanche: as the snow closes in behind him the camera draws back a
+       little, up to 3%, so more of it is in sight (the owner, 15 Dec 2026,
+       asked for the camera's moves in the avalanche too). Gentle, on the
+       same spring; only for looks. */
+    if (W.mode === 'avalanche' && !SPARE && !W.demo) zt -= 0.03 * clamp(1 - (W.avGap - 60) / 200, 0, 1);
     /* The camera's moves for what he does (the owner, 15 Dec 2026:
        "apropierea si departarea camerei pentru unele actiuni"): on a RAZOR!
        or a PERFECT it leans in on him, about 4% at most; a smash by the
@@ -2220,7 +2230,8 @@ var Game = (function () {
        9% and a quick lean "prea brusc si prea tare", so the camera moves as
        a spring with no overshoot (zoomTo), starting and stopping softly.
        Only for looks: not at low effects, not on the title's hill. Leaning
-       in hides a little of what is ahead, so each is short. */
+       in hides a little of what is ahead, so each is short. In every mode
+       (Freeride, Time Rush, Avalanche, the lines): nothing here asks which. */
     var kick = 0;
     if (W.thumpT > 0) W.thumpT--;
     if (!SPARE && !W.demo) {
@@ -2495,6 +2506,14 @@ var Game = (function () {
       W.avGap = 0; W.state = 'caught'; W.endT = 0; W.rushT = 0; W.shake = 18;
       Sfx.excite(false); Sfx.crash(); fx('caught');
     }
+    /* Where it is drawn (avSeen) follows the gap; but a jump away (a gate's
+       push, a life spent) slides the snow back down the screen instead of
+       blinking it out, and at the start it rises into sight from below
+       (the owner, 15 Dec 2026: it came and went all at once). Closing in,
+       it is drawn exactly where it is: that is the danger. */
+    if (W.avSeen == null) W.avSeen = W.avGap;
+    if (W.avGap > W.avSeen || W.t < 90) W.avSeen += (W.avGap - W.avSeen) * 0.06;
+    else W.avSeen = W.avGap;
   }
   /* The bubble bursts, whoever is wearing it: a moment of safety after,
      longer with the bubbles creature's level, and from its fifth level the
@@ -2810,6 +2829,7 @@ var Game = (function () {
     if (!SKIP.streaks) drawSpeedStreaks();
     if (!SKIP.aurora) drawAurora();
     if (!SKIP.veils) drawVeils();          /* the haze far up the hill, and the fog */
+    if (!SKIP.avalanche) drawAvalancheDust();  /* under him: the avalanche's powder cloud */
     if (!SKIP.penguin) drawPenguin();
     if (!SKIP.gates) drawGateFronts();     /* after him: he goes THROUGH the hoop */
     if (!SKIP.close) drawCloseCall();
@@ -15105,48 +15125,214 @@ var Game = (function () {
       if (fs > 0) snowHaze(fs * 0.6);
       return;
     }
-    var top = PLAYER_Y + W.avGap, t = W.t;
-    var near = clamp(1 - (top - VIEW_H) / 420, 0, 1);
+    /* the haze tells how near it really is; the snow is drawn where avSeen
+       says (avalancheStep), sliding rather than jumping */
+    var near = clamp(1 - (PLAYER_Y + W.avGap - VIEW_H) / 420, 0, 1);
     if (near > 0) snowHaze(near);
-    if (top > VIEW_H + 40) return;
-    /* the body: solid snow from the edge down, shaded towards the bottom */
-    var body = ctx.createLinearGradient(0, top, 0, VIEW_H);
-    body.addColorStop(0, '#ffffff');
-    body.addColorStop(0.35, '#e4f0f8');
-    body.addColorStop(1, '#b9d2e4');
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(0, VIEW_H + 10);
-    for (var x = 0; x <= VIEW_W + 20; x += 20) {
-      var wob = Math.sin(x * 0.031 + t * 0.09) * 9 + Math.sin(x * 0.083 - t * 0.13) * 5;
-      ctx.lineTo(x, top + wob);
-    }
-    ctx.lineTo(VIEW_W, VIEW_H + 10);
-    ctx.closePath();
-    ctx.fill();
-    /* a shaded back row first, larger and higher, so the front has depth */
-    for (var j = 0; j < 12; j++) {
-      var jx = ((j * 131 - t * 0.4) % (VIEW_W + 160) + VIEW_W + 160) % (VIEW_W + 160) - 80;
-      var jr = 38 + (j * 23 % 18) + Math.sin(t * 0.05 + j * 2.3) * 6;
-      ctx.fillStyle = j % 2 ? '#d6e6f2' : '#c9dcec';
-      ctx.beginPath(); ctx.arc(jx, top - 6 + Math.sin(t * 0.08 + j) * 5, jr, 0, Math.PI * 2); ctx.fill();
-    }
-    /* billows rolling along the front */
-    for (var i = 0; i < 16; i++) {
-      var bx = ((i * 97 + t * (i % 2 ? 0.7 : -0.5)) % (VIEW_W + 120) + VIEW_W + 120) % (VIEW_W + 120) - 60;
-      var br = 26 + (i * 37 % 22) + Math.sin(t * 0.07 + i) * 5;
-      var by = top + 4 + Math.sin(t * 0.11 + i * 1.7) * 6;
-      ctx.fillStyle = i % 3 ? '#ffffff' : '#eef6fc';
-      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
-    }
-    /* spray thrown up ahead of it */
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (var k = 0; k < 24; k++) {
-      var sx = (k * 53 + t * 1.3 * (k % 3 + 1)) % VIEW_W;
-      var sy = top - 18 - ((k * 29 + t * 2.1) % 60);
-      ctx.beginPath(); ctx.arc(sx, sy, 2 + (k % 3), 0, Math.PI * 2); ctx.fill();
+    var top = PLAYER_Y + (W.avSeen != null ? W.avSeen : W.avGap), t = W.t;
+    if (top - 70 > VIEW_H) return;                  // nothing of it reaches the screen yet
+    drawAvalancheMass(top, t);
+  }
+
+  /* One mass of snow, not a heap of balls, drawn the way the rest of the
+     hill is drawn (the owner, 15 Dec 2026, in turn: "zapada arata ca
+     cercuri rotunde ... adauga texturi si umbre", then "oricum e ca niste
+     cercuri, fa sa arate ca un tot intreg", then, of a soft cloud of
+     churning light and shade, "acuma arata prea realist, pastreaza
+     structura asta doar ca fa-o mai animata putin in stilul jocului").
+     ONE shape, its front the outline of billows (the upper envelope of
+     round humps, the whole front heaving and the humps rolling along),
+     with a clean outline like the rocks'. Shaded in two flat tones like
+     everything else here: each hump's crest white, bulging down under
+     its top and leaning to the left as the sun is upper left, the snow
+     under it a cool blue, bluer deep down. Alive with what a cartoon
+     avalanche does: curls of snow turning inside it, clods tossed up off
+     the front and tumbling back, and little puffs of powder popping off
+     the edge. Only for looks beyond the mass itself: no curls, clods or
+     puffs at low effects. */
+  var AV_STEP = 8, avEdge = [], avHump = [];
+  function avFront(top, t, n, out, hump) {
+    var sp = 80, drift = -t * 0.3;
+    for (var i = 0; i < n; i++) {
+      var x = -40 + i * AV_STEP, best = 0;
+      var j0 = Math.floor((x - drift) / sp) - 2;
+      for (var j = j0; j <= j0 + 4; j++) {
+        var cx = j * sp + drift + (hh(j, 1) - 0.5) * sp * 0.6;
+        var w = sp * (0.6 + hh(j, 7) * 0.55);
+        var h = 30 + hh(j, 13) * 34 + Math.sin(t * 0.06 + j * 1.9) * 7;
+        var u = (x - cx) / w;
+        if (u > -1 && u < 1) { var v = h * Math.sqrt(1 - u * u); if (v > best) best = v; }
+      }
+      hump[i] = best;
+      /* the whole front heaves too, higher here and lower there */
+      out[i] = top + Math.sin(x * 0.0061 + t * 0.011) * 22 + Math.sin(x * 0.0137 - t * 0.017 + 2.1) * 11 - best;
     }
   }
+  /* Clods of snow, tumbling: each one an oval turned by its angle, with a
+     shadow below and a shaded side. Gathered (avClodAt) and then drawn as
+     one path a tone (avClods), not three fills and a stroke each. */
+  var avClodQ = [];
+  function avClodAt(x, y, r, a) { avClodQ.push(x, y, r, a); }
+  function avOval(cx, cy, rx, ry, rot) {
+    ctx.moveTo(cx + rx * Math.cos(rot), cy + rx * Math.sin(rot));
+    ctx.ellipse(cx, cy, rx, ry, rot, 0, 6.2832);
+  }
+  function avClods() {
+    var q = avClodQ, i, x, y, r, a, c, sn;
+    if (!q.length) return;
+    ctx.fillStyle = '#9fbad3';
+    ctx.beginPath();
+    for (i = 0; i < q.length; i += 4) {
+      x = q[i]; y = q[i + 1]; r = q[i + 2]; a = q[i + 3]; c = Math.cos(a); sn = Math.sin(a);
+      avOval(x + (c * 0.22 - sn * 0.3) * r, y + (sn * 0.22 + c * 0.3) * r, r * 1.05, r * 0.82, a);
+    }
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    for (i = 0; i < q.length; i += 4) avOval(q[i], q[i + 1], q[i + 2], q[i + 2] * 0.78, q[i + 3]);
+    ctx.fill();
+    ctx.strokeStyle = '#8eaecd'; ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#dbe8f4';
+    ctx.beginPath();
+    for (i = 0; i < q.length; i += 4) {
+      x = q[i]; y = q[i + 1]; r = q[i + 2]; a = q[i + 3]; c = Math.cos(a); sn = Math.sin(a);
+      avOval(x + (c * 0.3 - sn * 0.28) * r, y + (sn * 0.3 + c * 0.28) * r, r * 0.52, r * 0.34, a + 0.3);
+    }
+    ctx.fill();
+    q.length = 0;
+  }
+  /* A puff of powder: three rounds in one path, so it is one little cloud.
+     Puffs fading together are gathered into four steps of fading (avPuffAt,
+     by how far gone they are) and each step drawn as one path, its shadow
+     and then its white (avPuffs): eight fills, not two for every puff. */
+  var avPuffQ = [[], [], [], []];
+  function avPuffAt(x, y, s, fade) {
+    avPuffQ[Math.max(0, Math.min(3, Math.floor(fade * 4)))].push(x, y, s);
+  }
+  function avPuffPath(x, y, s) {
+    ctx.moveTo(x + s, y); ctx.arc(x, y, s, 0, 6.2832);
+    ctx.moveTo(x - s * 0.15, y + s * 0.25); ctx.arc(x - s * 0.9, y + s * 0.25, s * 0.75, 0, 6.2832);
+    ctx.moveTo(x + s * 1.55, y + s * 0.3); ctx.arc(x + s * 0.85, y + s * 0.3, s * 0.7, 0, 6.2832);
+  }
+  function avPuffs(alphaAt, dx, dy) {
+    for (var b = 0; b < 4; b++) {
+      var q = avPuffQ[b], i;
+      if (!q.length) continue;
+      ctx.globalAlpha = alphaAt((b + 0.5) / 4);
+      ctx.fillStyle = '#c3d6e8';
+      ctx.beginPath();
+      for (i = 0; i < q.length; i += 3) avPuffPath(q[i] + dx, q[i + 1] + dy, q[i + 2]);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      for (i = 0; i < q.length; i += 3) avPuffPath(q[i], q[i + 1], q[i + 2]);
+      ctx.fill();
+      q.length = 0;
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawAvalancheMass(top, t) {
+    var n = Math.ceil((VIEW_W + 80) / AV_STEP) + 1, i, k, x0 = -40, xn = -40 + (n - 1) * AV_STEP;
+    var bottom = VIEW_H + 20, E = avEdge, V = avHump;
+    E.length = n; V.length = n;
+    avFront(top, t, n, E, V);
+    /* the mass in its cool blue, deeper down bluer */
+    var gr = ctx.createLinearGradient(0, top, 0, Math.max(top + 220, bottom));
+    gr.addColorStop(0, '#d7e7f5');
+    gr.addColorStop(1, '#a9c3dc');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(x0, bottom);
+    for (i = 0; i < n; i++) ctx.lineTo(x0 + i * AV_STEP, E[i]);
+    ctx.lineTo(xn, bottom);
+    ctx.closePath();
+    ctx.fill();
+    /* each hump's crest, white, as deep as the hump is high, leaning left */
+    var lit = ctx.createLinearGradient(0, top - 60, 0, top + 40);
+    lit.addColorStop(0, '#ffffff');
+    lit.addColorStop(1, '#f1f7fc');
+    ctx.fillStyle = lit;
+    ctx.beginPath();
+    for (i = 0; i < n; i++) ctx[i ? 'lineTo' : 'moveTo'](x0 + i * AV_STEP, E[i]);
+    for (i = n - 1; i >= 0; i--) {
+      var vh = V[Math.min(n - 1, i + 1)];
+      ctx.lineTo(x0 + i * AV_STEP, E[i] + 9 + vh * 0.72);
+    }
+    ctx.closePath();
+    ctx.fill();
+    /* its outline, soft blue, like the rocks' */
+    ctx.strokeStyle = '#8eaecd';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (i = 0; i < n; i++) ctx[i ? 'lineTo' : 'moveTo'](x0 + i * AV_STEP, E[i]);
+    ctx.stroke();
+    if (SPARE) return;
+    /* curls of snow turning over inside it */
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 2.6;
+    var nc = Math.ceil((VIEW_W + 100) / 140);
+    ctx.beginPath();
+    for (k = 0; k < nc; k++) {
+      var dir = k % 2 ? 1 : -1;
+      var cx = ((k * 140 + (k * 37 % 41) + t * 0.5 * dir) % (VIEW_W + 100) + VIEW_W + 100) % (VIEW_W + 100) - 50;
+      var cy = top + 24 + (k % 3) * 26 + Math.sin(t * 0.05 + k) * 5, cr = 10 + (k % 3) * 4;
+      if (cy - cr > VIEW_H) continue;
+      var a0 = t * 0.09 * dir + k * 1.3;
+      for (var m = 0; m <= 14; m++) {
+        var an = a0 + m * 0.32 * dir, rr = cr * (1 - m / 19);
+        ctx[m ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * rr, cy + Math.sin(an) * rr);
+      }
+    }
+    ctx.stroke();
+    /* clods tossed up off the front, tumbling back into it */
+    var nk = Math.ceil((VIEW_W + 80) / 110);
+    for (k = 0; k < nk; k++) {
+      var ph = ((t * (0.011 + (k % 3) * 0.003) + k * 0.37) % 1);
+      var kx = ((k * 110 + (k * 53 % 47) + t * (k % 2 ? 0.6 : -0.45)) % (VIEW_W + 80) + VIEW_W + 80) % (VIEW_W + 80) - 40;
+      var ki = Math.max(0, Math.min(n - 1, Math.round((kx - x0) / AV_STEP)));
+      avClodAt(kx, E[ki] + 6 - Math.sin(ph * Math.PI) * (30 + (k % 3) * 14), 7 + (k % 3) * 2.5, t * 0.12 * (k % 2 ? 1 : -1) + k);
+    }
+    avClods();
+    /* puffs of powder popping off the edge, rising, growing and fading */
+    var np = Math.ceil((VIEW_W + 80) / 70);
+    for (k = 0; k < np; k++) {
+      var pp = ((t * 0.018 + k * 0.29) % 1);
+      var px = ((k * 70 + (k * 31 % 29) + t * (k % 2 ? 0.4 : -0.35)) % (VIEW_W + 80) + VIEW_W + 80) % (VIEW_W + 80) - 40;
+      var pi = Math.max(0, Math.min(n - 1, Math.round((px - x0) / AV_STEP)));
+      avPuffAt(px, E[pi] - 4 - pp * 34, 7 + pp * 13 + (k % 2) * 3, pp);
+    }
+    avPuffs(avEdgeFade, 2, 3);
+  }
+  function avEdgeFade(pp) { return Math.max(0, 1 - pp) * 0.95; }
+
+  /* The powder cloud the avalanche throws up ahead of it: little clouds
+     drawn like the puffs on its edge, rising, growing and thinning. Drawn
+     under him (render, before the penguin), so near the snow he is never
+     covered by it. It is the first of the avalanche to come up the bottom
+     of the screen, faint and thickening, and the last to leave. Only for
+     looks. */
+  function drawAvalancheDust() {
+    if (!W || W.mode !== 'avalanche' || SPARE) return;
+    var top = PLAYER_Y + (W.avSeen != null ? W.avSeen : W.avGap), t = W.t, reach = 230;
+    if (top - reach > VIEW_H) return;
+    var show = clamp(1 - (top - VIEW_H) / reach, 0, 1), i, x, L, ph;
+    avDustShow = show;
+    var np = Math.ceil((VIEW_W + 220) / 120);
+    for (i = 0; i < np; i++) {
+      L = 150 + (i % 3) * 40;
+      ph = ((t * (0.55 + (i % 4) * 0.12) + i * 61) % L) / L;
+      x = ((i * 120 + (i * 41 % 37) + t * (i % 2 ? 0.35 : -0.3)) % (VIEW_W + 220) + VIEW_W + 220) % (VIEW_W + 220) - 110;
+      /* rising, it thickens and then thins: by its fade, 0 at its
+         thickest, going to 1 at both ends */
+      avPuffAt(x, top - 40 - ph * (90 + (i % 3) * 26), 14 + ph * 18 + (i % 3) * 4, 1 - Math.min(1, Math.sin(ph * Math.PI) * 1.2));
+    }
+    avPuffs(avDustFade, 3, 4);
+  }
+  var avDustShow = 1;
+  function avDustFade(f) { return (1 - f) * 0.55 * avDustShow; }
 
   /* The light over the whole picture, the way a camera sees it: the sun's
      warmth spilling in from the upper left, the corners falling off a

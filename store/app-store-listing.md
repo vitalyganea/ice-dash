@@ -32,6 +32,64 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.15 (15 Dec 2026)
+
+The transfer code between Android and iPhone (SYSTEMS 243), the camera moving with what he does in every mode (245), the avalanche redrawn as one cartoon mass sliding in and out (247), a bend carrying him the whole way (244), and the update window kept until it is put away, in players' words (246). The same five lines on both stores, in the game's own words (Settings, Another phone, RAZOR!, PERFECT!).
+
+en:
+```
+• Moving to a new phone? Settings > Another phone gives you a code that takes all your progress between Android and iPhone
+• The camera comes alive: it leans in on a RAZOR!, a PERFECT!, a smash and a crash, in every mode
+• A new avalanche: one rolling wall of snow that slides into sight and away
+• On a bend the hill now carries you all the way round
+• The What's new window stays until you close it, and says what changed in plain words
+```
+
+ro:
+```
+• Treci pe alt telefon? Setări > Alt telefon îți dă un cod care îți duce tot progresul între Android și iPhone
+• Camera prinde viață: se apropie la LA MILIMETRU!, la PERFECT!, când spargi ceva și când cazi, în toate modurile
+• O avalanșă nouă: un singur val de zăpadă care se rostogolește, apare și pleacă treptat
+• Într-un viraj, pârtia te duce acum până la capăt
+• Fereastra cu noutăți rămâne până o închizi și spune pe înțeles ce s-a schimbat
+```
+
+ru:
+```
+• Переходишь на новый телефон? Настройки > Другой телефон дадут код, который перенесёт весь прогресс между Android и iPhone
+• Камера ожила: она приближается на НА ВОЛОСОК!, на ИДЕАЛЬНО!, при ударе и при падении, во всех режимах
+• Новая лавина: одна катящаяся стена снега, которая плавно появляется и уходит
+• На повороте склон теперь ведёт тебя до самого конца
+• Окно с новинками остаётся, пока его не закроешь, и простыми словами рассказывает, что изменилось
+```
+
+es (Spain and Mexico):
+```
+• ¿Cambias de teléfono? Ajustes > Otro teléfono te da un código que lleva todo tu progreso entre Android y iPhone
+• La cámara cobra vida: se acerca con ¡POR UN PELO!, con ¡PERFECTO!, al romper algo y al caer, en todos los modos
+• Una avalancha nueva: un solo muro de nieve que rueda, aparece y se va poco a poco
+• En una curva, la pista ahora te lleva hasta el final
+• La ventana de novedades se queda hasta que la cierras y cuenta con palabras sencillas qué ha cambiado
+```
+
+pt-BR:
+```
+• Vai trocar de celular? Configurações > Outro celular gera um código que leva todo o seu progresso entre Android e iPhone
+• A câmera ganha vida: ela se aproxima no POR UM FIO!, no PERFEITO!, ao quebrar algo e ao cair, em todos os modos
+• Uma avalanche nova: uma só parede de neve rolando, que aparece e vai embora aos poucos
+• Numa curva, a pista agora leva você até o fim
+• A janela de novidades fica até você fechá-la e conta em palavras simples o que mudou
+```
+
+de:
+```
+• Neues Handy? Einstellungen > Anderes Handy gibt dir einen Code, der deinen ganzen Fortschritt zwischen Android und iPhone mitnimmt
+• Die Kamera wird lebendig: Sie geht näher ran bei HAARSCHARF!, bei PERFEKT!, beim Zerschlagen und beim Sturz, in jedem Modus
+• Eine neue Lawine: eine einzige rollende Schneewand, die langsam auftaucht und wieder verschwindet
+• In einer Kurve trägt dich die Piste jetzt bis ganz herum
+• Das Fenster mit den Neuigkeiten bleibt, bis du es schließt, und sagt in einfachen Worten, was sich geändert hat
+```
+
 ## What's New in 1.3.14 (14 Dec 2026)
 
 Creature levels (SYSTEMS 241), the rolling boulder and RAZOR! (231-232), five outfits and frames tried on before buying (234-238), Skip for a find and the gift (240), and the iPhone's short stops mended (242: the HUD's text). The same four lines on both stores, in the game's own words (Fish Market, RAZOR!).

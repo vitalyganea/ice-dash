@@ -478,7 +478,7 @@ async function walk(cdp, sid, P) {
         (keepSeen ? "" : "localStorage.removeItem('icedash-update-seen');") + "1");
       await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
       await sleep(4500);
-      return ev("({shown:" + "!document.getElementById('sheet-update').classList.contains('hidden'),ver:document.getElementById('sheet-update-ver').textContent," +
+      return ev("({shown:" + "!document.getElementById('sheet-update').classList.contains('hidden'),ver:document.getElementById('sheet-update').getAttribute('data-ver')," +
         "notes:document.querySelectorAll('#sheet-update-notes li').length,head:!document.querySelector('#sheet-update .upd-head').classList.contains('hidden')," +
         "asks:__upd.asks,checks:__upd.checks})");
     }
@@ -516,7 +516,7 @@ async function walk(cdp, sid, P) {
     ok(!u.shown, 'at the start the store has nothing newer');
     await ev("sessionStorage.setItem('storeVer','1.3.10');window.__D0=Date.now;Date.now=function(){return __D0()+11*60000;};__fire('resume');1");
     await sleep(3000);
-    u = await ev("({shown:!document.getElementById('sheet-update').classList.contains('hidden'),ver:document.getElementById('sheet-update-ver').textContent,asks:__upd.asks})");
+    u = await ev("({shown:!document.getElementById('sheet-update').classList.contains('hidden'),ver:document.getElementById('sheet-update').getAttribute('data-ver'),asks:__upd.asks})");
     ok(u.shown && /1\.3\.10/.test(u.ver) && u.asks === 2, 'the App Store gets 1.3.10 while the game sleeps: coming back to the front asks again, and the button is up (' + JSON.stringify(u) + ')');
     var btn = await ev("(function(){var b=document.getElementById('sheet-update-go').getBoundingClientRect();return b.width>40&&b.height>40&&b.top>=0&&b.bottom<=innerHeight;})()");
     ok(btn, 'the Update button is on screen, whole');
@@ -926,13 +926,21 @@ async function walk(cdp, sid, P) {
       await sleep(4500);
     }
     var updJson = { android: { version: '1.3.3', min: '' }, ios: { version: '1.3.3', min: '' },
-                    notes: { en: ['Geysers throw you', 'Two fish in a round of ice'], ro: ['Gheizerele te aruncă'] } };
+                    notes: { en: ['Geysers: they throw you up the hill', 'Two fish in a round of ice'], ro: ['Gheizerele te aruncă'] } };
     await ev("localStorage.removeItem('icedash-update-seen');1");
     await updStart(updJson);
     ok(await waitFor('#sheet-update', 8000) && await visible('#screen-title'), 'a newer version in the store: the banner comes up over the title');
     ok(await ev("document.querySelectorAll('#sheet-update-notes li').length") === 2 &&
-       /1\.3\.3/.test(await ev("document.getElementById('sheet-update-ver').textContent")),
-       'with the version and what is new, in the player\'s language (' + await ev("document.getElementById('sheet-update-ver').textContent") + ')');
+       /1\.3\.3/.test(await ev("document.getElementById('sheet-update').getAttribute('data-ver')")),
+       'with what is new, in the player\'s language (' + await ev("document.getElementById('sheet-update').getAttribute('data-ver')") + ')');
+    /* 15 Dec 2026, the owner: no version number for the players to read,
+       a note's title above its sentence, and seen only once put away */
+    ok(!/1\.3\.3/.test(await ev("document.getElementById('sheet-update').innerText")) &&
+       await ev("document.querySelectorAll('#sheet-update-notes li .upd-what').length") === 1 &&
+       await ev("document.querySelector('#sheet-update-notes .upd-what').textContent") === 'Geysers',
+       'no version number on it, and "Title: sentence" shows the title above in bold');
+    await updStart(updJson);
+    ok(await waitFor('#sheet-update', 8000), 'left with it up, never put away: it comes up again at the next start');
     ok(await visible('#sheet-update .upd-later') && await visible('#sheet-update .sheet-x'), 'and Later and the cross to put it away');
     await click('#sheet-update-go');
     await sleep(300);
