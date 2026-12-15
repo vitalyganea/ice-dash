@@ -409,14 +409,15 @@ var Game = (function () {
        the tutorial, whose own words sit in that same place. */
     w.zoneT = w.hold ? 0 : ZONE_SHOW;
     w.px = chuteAt(0);
-    if (perk().startShield) w.shield = 1;
+    /* the orca starts with two bubbles from level 5 (1.3.16) */
+    if (perk().startShield) w.shield = Math.max(1, +perk().startShield | 0);
     /* the trophies' clean stretches (1.3.5): where the stretch without a
        fish, without a fall or a bubble, and without deep snow began */
     w.fishFrom = w.cleanFrom = w.snowFrom = w.dist;
     w.dryBest = 0; w.cleanBest = 0; w.snowBest = 0;
     /* The combo perks: one starts the run of catches already at ten (x2),
        the other carries a token that forgives a single missed fish. */
-    w.combo = perk().comboStart || 0;
+    w.combo = Math.max(perk().comboStart || 0, perk().comboFloor || 0);
     w.comboKeep = perk().comboKeep ? (perk().comboKeep | 0) : 0;
     /* the multiplier as the HUD last showed it: a rise or a loss is said
        in words (1.3.5: a bare x2 seemed to come from nowhere) */
@@ -922,7 +923,11 @@ var Game = (function () {
     /* Now and then the row is a crevasse instead. Nothing else is placed on
        it, and the stretch beyond stays clear so nobody lands on a boulder
        they were never given the chance to avoid. */
-    if (d > 1500 && d > W.clearUntil && !onBend && Math.random() < lerp(0.05, 0.17, hard)) {
+    /* The narwhal and the bear (1.3.16): their crossing is the easy way
+       over, so on their hill more rows are crevasses, from the row's hash
+       (after the dice, which are drawn as for anyone). */
+    if (d > 1500 && d > W.clearUntil && !onBend && (Math.random() < lerp(0.05, 0.17, hard) ||
+        (perk().crevMore > 0 && hh(Math.round(d), 71) < perk().crevMore))) {
       W.crevs++;
       var crv = { t: 'crevasse', x: place(0, d), d: d, span: CREV_SPAN, passed: false };
       /* The way over is one of two (1.3.5, the owner: either the span or the
@@ -931,7 +936,14 @@ var Game = (function () {
          narrow span of ice ridden across without a jump. Either sits in the
          opening, so it is aimed at like any other gap. Which one is decided
          off the row's own hash, not the dice, so a seed lays the same hill. */
-      if (hh(Math.round(d), 31) < 0.5) {
+      /* The narwhal's ramp and the bear's span come on more of the
+         crevasses for them (1.3.16, the owner: the nine creatures "barely
+         felt" made to be felt): the same hash, the cut moved, so every
+         other crevasse is as it was. The narrow span is where the
+         crevasses kill (the bot, 15 Dec 2026: the bear's wider span took
+         them from 17% of the falls to 3%); a ramp is the easy way over. */
+      var spanCut = perk().spanShare || (perk().rampShare ? 1 - perk().rampShare : 0.5);
+      if (hh(Math.round(d), 31) < spanCut) {
         /* the polar bear's perk (1.3.8): he crosses ice that would not hold
            anyone else, spreading his weight, so for him the span runs wider */
         crv.bx = place(gap, d); crv.bw = Math.max(64, gapW * 0.7) * (perk().spanWide || 1);
@@ -1105,6 +1117,15 @@ var Game = (function () {
       if (Math.abs(gx2) <= CHUTE - 30)
         W.objects.push({ t: 'geyser', x: place(gx2, d), d: d,
                          r: GEYSER_R, ph: 0 });
+    }
+    /* The snow monkey's hot springs (1.3.16): on her hill a share of the
+       rows have a geyser in the opening itself, where she passes, so it
+       throws her over what comes next. Off the row's hash, not the dice:
+       the hill is otherwise the same one. A geyser is never a danger. */
+    else if (perk().geyserMore && at > 1200 && !gateSide &&
+             hh(Math.round(d), 53) < perk().geyserMore) {
+      W.objects.push({ t: 'geyser', x: place(gap, d), d: d,
+                       r: GEYSER_R, ph: 0 });
     }
 
     /* The three readable finds. Each sits off the racing line like the
@@ -1887,7 +1908,7 @@ var Game = (function () {
           Sfx.excite(true);
           Sfx.bubble(); tone = '#ffffff'; W.tapFlash = 18; W.shake = Math.max(W.shake, 10);
         }
-        else                     { W.shield = 1; Sfx.bubble(); tone = '#9fe8ff'; W.tapFlash = 12; }
+        else                     { W.shield = Math.max(W.shield | 0, 1); Sfx.bubble(); tone = '#9fe8ff'; W.tapFlash = 12; }
         for (var b = 0; b < (o.t === 'fish' ? 7 : 15); b++)
           W.puffs.push({ x: o.x, d: o.d, life: 22, max: 22, s: frnd(4, 11), tint: tone });
       }
@@ -1912,7 +1933,12 @@ var Game = (function () {
            after he has just spent a life. A hole that killed him while the
            screen says he cannot be hurt is the nastiest kind of surprise;
            the momentum carries him over instead. */
-        if ((rushing() || W.grace > 0) && !airborne()) {
+        /* nor in the moment after a touchdown (1.3.16): thrown far by a
+           geyser he could come down just short of a lip with no time to
+           reach its ramp or span (the snow monkey's falls in them went
+           from 6 to 10 in 30 runs), and what he comes down on is never
+           to end it (the touchdown, below) */
+        if ((rushing() || W.grace > 0 || W.t - (W.landT == null ? -1e9 : W.landT) < 30) && !airborne()) {
           W.airSpan = AIR_DIST * (perk().rampBoost || 1);
           W.airTo = W.dist + W.airSpan;
           W.jumps++;
@@ -1998,7 +2024,19 @@ var Game = (function () {
           var nnx = chuteHere() + o.rel, nrel = W.px - nnx;
           if (nrel > -(nunEdge(o, W.dist, -1) + PR * 0.74) &&
               nrel <  (nunEdge(o, W.dist,  1) + PR * 0.74)) {
-            if (W.shield > 0) { shieldBurst(); W.shake = 16; }
+            /* The raven, from level 5 (1.3.16): now and then he lifts
+               over the spine of rock as he glides over a crevasse, clear
+               to its far end; then it is a while before he can again. */
+            if (perk().spineGlide && W.t >= (W.spineGlideAt || 0)) {
+              W.airSpan = Math.max(AIR_DIST * (perk().glideLen || 1), o.d + o.span + 40 - W.dist);
+              W.airTo = W.dist + W.airSpan;
+              W.glides = (W.glides || 0) + 1; W.spineGlides = (W.spineGlides || 0) + 1;
+              W.spineGlideAt = W.t + Math.round(3600 / perk().spineGlide);
+              Sfx.jump();
+              for (var sq = 0; sq < 10; sq++)
+                W.puffs.push({ x: W.px + frnd(-22, 22), d: W.dist + frnd(-6, 10), life: 22, max: 22, s: frnd(4, 9) });
+            }
+            else if (W.shield > 0) { shieldBurst(); W.shake = 16; }
             else { crash({ x: nnx, d: W.dist, r: 40 }); continue; }
           }
         }
@@ -2010,7 +2048,8 @@ var Game = (function () {
         if (geyserUp(o) && !rushing() && !airborne() &&
             Math.abs(o.x - W.px) < o.r * 0.62 * gw + PR * 0.7 &&
             Math.abs(o.d - W.dist) < o.r * 0.62 * gw + PR * 0.7) {
-          W.airSpan = AIR_DIST * (perk().rampBoost || 1);
+          /* the snow monkey rides the spout further (1.3.16) */
+          W.airSpan = AIR_DIST * (perk().rampBoost || 1) * (perk().geyserFar || 1);
           W.airTo = W.dist + W.airSpan;
           W.geyserThrows = (W.geyserThrows || 0) + 1;
           W.shake = Math.max(W.shake, 10); W.tapFlash = Math.max(W.tapFlash, 8);
@@ -2123,25 +2162,50 @@ var Game = (function () {
             W.puffs.push({ x: W.px + frnd(-20, 20), d: W.dist + frnd(-10, 16), life: 24, max: 24,
                            s: frnd(4, 9), tint: '#ffd36b' });
         }
-        else W.combo = 0;
+        /* the emperor's never falls below his floor (1.3.16): x2 at
+           level 1, x3 at level 10 */
+        else W.combo = Math.min(W.combo, perk().comboFloor || 0);
       }
       if (solid(o) && W.invuln <= 0 && !rushing() && !airborne() &&
           dx * dx + dy * dy < hitR(o) * hitR(o)) {
+        /* The reindeer, from level 5 (1.3.16): sure-footed, a pine or a
+           boulder only caught at its edge he glances off, set back beside
+           it, and rides on; caught square it stops him as it would anyone.
+           (The bot, 15 Dec 2026: half of its falls on them were touches
+           with his middle more than nine tenths of the way out.) */
+        var gz = perk().graze || 0, hr0 = hitR(o);
+        if (gz > 0 && Math.abs(dx) > hr0 * (1 - gz)) {
+          var gside = dx > 0 ? -1 : 1;                  // the side of it he is on
+          W.px = o.x + gside * (Math.sqrt(Math.max(0, hr0 * hr0 - dy * dy)) + 0.5);
+          if (!o.grazed) {
+            o.grazed = true; W.grazes = (W.grazes || 0) + 1;
+            W.shake = Math.max(W.shake, 4);
+            for (var gp = 0; gp < 6; gp++)
+              W.puffs.push({ x: W.px - gside * frnd(4, 12), d: W.dist + frnd(-6, 10), life: 18, max: 18, s: frnd(3, 7) });
+          }
+          continue;
+        }
         /* the woolly mammoth's perk (1.3.8): six tonnes of him, and a
            boulder in his way is not a crash but a heap of stones, with fish
-           in every one. Only boulders: a pine still stops him. Before the
+           in every one. Only boulders: a pine still stops him (from level 5
+           a small one does not, below). Before the
            bubble, so the bubble is kept for what he cannot break. Not the
            rush's smash (it scores nothing, and the trophies stay theirs). */
-        if (o.t === 'rock' && perk().smash) {
-          W.tramples = (W.tramples || 0) + 1;
+        /* and from level 5 (1.3.16) the smaller pines too: a share of the
+           sizes a pine comes in (26 to 40), the smallest first */
+        if (perk().smash && (o.t === 'rock' ||
+            (o.t === 'tree' && perk().smashTree > 0 && o.r <= 26 + 14 * perk().smashTree))) {
+          var pine = o.t === 'tree';
+          if (pine) W.pines = (W.pines || 0) + 1;            // (the album counts boulders)
+          else W.tramples = (W.tramples || 0) + 1;
           W.shake = Math.max(W.shake, 10);
           Sfx.crash();
           for (var tp = 0; tp < 14; tp++)
             W.puffs.push({ x: o.x + frnd(-o.r, o.r), d: o.d + frnd(-o.r, o.r),
-                           life: 28, max: 28, s: frnd(5, 14), tint: tp % 3 ? null : '#b9ada0' });
-          /* and the stones of it, thrown out round him */
+                           life: 28, max: 28, s: frnd(5, 14), tint: tp % 3 ? null : (pine ? '#6f8f72' : '#b9ada0') });
+          /* and the stones of it, thrown out round him (a pine: its snow) */
           if (!W.chips) W.chips = [];
-          for (var tc = 0; tc < 14; tc++) {
+          for (var tc = 0; tc < (pine ? 0 : 14); tc++) {
             var ca = frnd(0, 6.2832), cv = frnd(3, 8.4);
             W.chips.push({ x: o.x + Math.cos(ca) * o.r * 0.4, d: o.d + Math.sin(ca) * o.r * 0.4,
                            vx: Math.cos(ca) * cv, vd: Math.sin(ca) * cv * 0.8 + W.speed * 0.5,
@@ -2171,6 +2235,7 @@ var Game = (function () {
          units of run every time — the landing lane is for looks now, and
          this is what actually makes the landing fair. */
       W.invuln = Math.max(W.invuln, 30);
+      W.landT = W.t;                                   // (a lip just after it carries him over)
       Sfx.land(); fx('land');
       W.shake = Math.max(W.shake, 9);
       for (var lp = 0; lp < 16; lp++)
@@ -2519,7 +2584,7 @@ var Game = (function () {
      longer with the bubbles creature's level, and from its fifth level the
      bubble grows back some way further down (1.3.14) */
   function shieldBurst() {
-    W.shield = 0; W.saved++; W.invuln = Math.round(80 * (perk().grace || 1));
+    W.shield = Math.max(0, (W.shield | 0) - 1); W.saved++; W.invuln = Math.round(80 * (perk().grace || 1));
     if (W.shieldBacks < (perk().shieldBack || 0)) W.shieldAt = W.dist + (perk().shieldAfter || 4000);
   }
   function shieldBack() {
@@ -2679,6 +2744,9 @@ var Game = (function () {
      thumb lands the sharper turn has carried you further past the line.
      Capped at 1 it does nothing on good ice and lifts the glacier from
      0.62 to 0.90, which is exactly what the skin says it does. */
+  /* (1.3.16: a reindeer quicker to turn on any ice was tried, and the bot
+     lived shorter with it, 70.7 s at level 1 to 65.2 s at 1.5x: the
+     reaction stays as slow, so a quicker swing only overshoots more.) */
   function turnRate() {
     return TURN * Math.min(1, biome().grip * (perk().grip || 1));
   }
@@ -2690,6 +2758,7 @@ var Game = (function () {
     W.combo = 0; fx('crash');
     W.rushT = 0; Sfx.excite(false);
     W.crashAt = { x: o.x, d: o.d, r: o.r, spin: 0 };
+    W.hitBy = o.t || 'nunatak';          // what ended it, for the tests' tallies
     Sfx.crash();
     for (var i = 0; i < 20; i++)
       W.puffs.push({ x: W.px + frnd(-18, 18), d: W.dist + frnd(-14, 14),
@@ -2725,6 +2794,7 @@ var Game = (function () {
        swindle. */
     W.invuln = GRACE_FRAMES; W.grace = GRACE_FRAMES;
     W.airTo = -1; W.airSpan = 0; W.wasAir = false;
+    if (perk().comboFloor) W.combo = Math.max(W.combo, perk().comboFloor);
 
     var from = W.dist - 140, to = W.dist + 340, n = 0;
     for (var i = W.objects.length - 1; i >= 0; i--) {
@@ -15426,6 +15496,21 @@ var Game = (function () {
     }
     path.push(pts[pts.length - 1]);
     ctx.save();
+    /* the owl, from level 5 (1.3.16): the fish on the way, each in a soft
+       ring of the same light, as far as the line reaches */
+    if (!full && perk().sightFish) {
+      var toD = rows[rows.length - 1].d + 40;
+      ctx.strokeStyle = 'rgba(255,200,90,' + (0.75 * fade).toFixed(3) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (i = 0; i < W.objects.length; i++) {
+        var fo = W.objects[i];
+        if ((fo.t !== 'fish' && fo.t !== 'gold') || fo.got || fo.d < W.dist + 20 || fo.d > toD) continue;
+        var fx0 = scrX(fo.x), fy0 = scrY(fo.d);
+        ctx.moveTo(fx0 + 15, fy0); ctx.arc(fx0, fy0, 15, 0, 6.2832);
+      }
+      ctx.stroke();
+    }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     /* a faint glow under the whole path, so it reads as one line */
     ctx.beginPath();
@@ -15900,9 +15985,11 @@ var Game = (function () {
     if (W.twinT > 0)  timerPill(W.twinT, lasts('twin', TWIN_FRAMES), 'twin');
     if (W.soarT > 0)  timerPill(W.soarT, W.soarLen || SOAR_FRAMES, 'soar');      // the dragon in flight (1.3.4)
 
-    if (W.shield > 0) {
+    /* one for each bubble he carries (the orca starts with two from level
+       5, 1.3.16), side by side */
+    for (var shn = 0; shn < Math.min(2, W.shield | 0); shn++) {
       ctx.save();
-      ctx.translate(CSS_W - padL - u * 1.0, rY + u * 1.0);
+      ctx.translate(CSS_W - padL - u * 1.0 - shn * u * 1.95, rY + u * 1.0);
       var g = ctx.createRadialGradient(-u * 0.22, -u * 0.26, 1, 0, 0, u * 0.85);
       g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(140,220,255,.35)');
       ctx.fillStyle = g;
@@ -16863,7 +16950,7 @@ var Game = (function () {
        forgets turns into "rgb(undefined,...)", which canvas ignores without
        a word. */
     _buildPal: function () { return buildPal(); },
-    _consts: function () { return { CHUTE: CHUTE, PR: PR, LOOK: LOOK,
+    _consts: function () { return { CHUTE: CHUTE, PR: PR, LOOK: LOOK, RAMP_LEAD: RAMP_LEAD,
                                     ROLL_V: ROLL_V, ROLL_R: ROLL_R, ROLL_CLEAR: ROLL_CLEAR, ROLL_EVERY: ROLL_EVERY, ROLL_FROM: ROLL_FROM, RAZOR_GAP: RAZOR_GAP,
                                     PLAYER_Y: PLAYER_Y, VIEW_W: VIEW_W, VIEW_H: VIEW_H,
                                     SPEED_MAX: SPEED_MAX, HARD_OVER: HARD_OVER,

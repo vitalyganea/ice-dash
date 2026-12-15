@@ -45,16 +45,30 @@ work always starts at the top.
 11. The iPhone build on Xcode 27 (the iOS 27 SDK) before April 2027 (below): Apple's
    warning on every upload since 1.3.13 (code 90725), after which an older build is
    refused. **Release:** the first version after GitHub's macOS runners carry Xcode 27.
-12. Store listings and SEO/ASO in every language (below). The old mode names in
+12. The nine creatures the bot barely feels (Reindeer, Narwhal, Emperor, Orca, Snow monkey,
+   Raven, Polar bear, Mammoth, Owl): each perk strengthened until it is felt (the owner chose
+   it, 15 Dec 2026). Built 15 Dec on 1.3.0 (SYSTEMS row 248); left: a look on a phone at the
+   owl's fish rings, the orca's two bubbles and the reindeer's glance. **Release:** 1.3.16.
+13. Avalanche, a chase from the start: for about the first 20 s the run is clearer and the snow
+   comes close behind, so a first-timer feels the chase before an obstacle ends it (the owner
+   chose it, 15 Dec 2026). **Release:** 1.3.16.
+14. Store listings and SEO/ASO in every language (below). The old mode names in
    the texts go too (Liber, Libre, Livre, Freie Fahrt: now Freeride). Also pause the old
    Play closed-testing track "1.0" (the AD_ID error).
-13. The rest of the brand book (the written book, store art style).
-14. Play Games / Game Center achievements.
-15. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
+15. The rest of the brand book (the written book, store art style).
+16. Play Games / Game Center achievements: all 39 trophies one to one, unlocked at the same
+   moment (the owner chose it, 15 Dec 2026). **Release:** 1.3.16 or the one after.
+17. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
    deployed (checked 15 Dec); ships in 1.3.15 (sent to both stores 15 Dec, on the
    owner's word). Left: Data safety / App Privacy checked against it, then a real
    Android to iPhone move once 1.3.15 is live.**
-16. Avatars, second pass.
+18. Avatars, second pass.
+19. A new stretch of hill, the Frozen Harbour: ships held in the ice, icebergs, a lighthouse,
+   gulls, crates on the quay, with a tune of its own (the owner chose it, 15 Dec 2026).
+   Pictures first, shown to the owner. **Release:** after 1.3.16.
+20. A new creature, the arctic fox, perk Reflexes: just before a hit time slows for a moment so
+   there is time to turn (at most once every few seconds; the owner chose it, 15 Dec 2026).
+   Pictures first, shown to the owner. **Release:** after 1.3.16.
 
 ## The iPhone build on Xcode 27 (Apple's SDK deadline)
 

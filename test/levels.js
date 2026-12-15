@@ -22,11 +22,14 @@ var WAY = {
   bogScore: 1, grace: 1, shieldBack: 1, shieldAfter: -1, clockGain: 1, slowRamp: -1, closeBonus: 1,
   closeWide: 1, shoal: 1, sightRows: 1, sightAlpha: 1, gateBonus: 1, gateWide: 1, rampWide: 1,
   grip: 1, slim: -1, comboStart: 1, rampBoost: 1, soarLen: 1, avSlow: -1, findRate: 1,
-  geyserLong: 1, geyserWide: 1, glideLen: 1, spanWide: 1, smashMore: 1
+  geyserLong: 1, geyserWide: 1, glideLen: 1, spanWide: 1, smashMore: 1,
+  rampShare: 1, spanShare: 1, comboFloor: 1, startShield: 1, geyserMore: 1, spineGlide: 1,
+  smashTree: 1, sightFish: 1, crevMore: 1, geyserFar: 1, graze: 1
 };
 /* what a key new with the levels is at level 1: nothing yet */
 var NEUTRAL = { fishPay: 1, goldReach: 1, comboEvery: 10, bogScore: 0, grace: 1, shieldBack: 0,
-                shieldAfter: 0, sightRows: 3, sightAlpha: 0.42, soarLen: 180, glideLen: 1, smashMore: 0 };
+                shieldAfter: 0, sightRows: 3, sightAlpha: 0.42, soarLen: 180, glideLen: 1, smashMore: 0,
+                spineGlide: 0, smashTree: 0, sightFish: 0, graze: 0 };
 
 console.log('A. level 1 is the creature as it was, and every level after is more');
 SKINS.forEach(function (S) {

@@ -211,8 +211,8 @@ var SKINS = [
        just better paid. The ramp over a crevasse is simply wider for him. */
     id: 'narwhal', name: 'Narwhal', price: 18000, currency: 'fish',
     blurb: 'Knows every hole in this ice, and how to clear it.',
-    perkText: 'The ramp over a crevasse runs much wider for him.',
-    perk: { rampWide: 1.6 },
+    perkText: 'Crevasses come often on his hill, and a wide ramp waits on most of them.',
+    perk: { rampWide: 1.6, rampShare: 0.7, crevMore: 0.06 },
     shape: 'orca',
     /* grey above with dark blotches across the back (`mottle`), the way a
        narwhal really is, rather than a pale orca */
@@ -248,8 +248,8 @@ var SKINS = [
        every skin for golden fish since (the owner, 14 Dec 2026). */
     id: 'emperor', name: 'Emperor Penguin', price: 24000, currency: 'fish',
     blurb: 'Starts every run as if he had already been at it a while.',
-    perkText: 'Every run starts with the points combo already at x2.',
-    perk: { comboStart: 10 },
+    perkText: 'His points combo starts at x2 and never drops below it.',
+    perk: { comboStart: 10, comboFloor: 10 },
     body: ['#3c4558', '#1e2430', '#0d1017'],
     flipper: ['#465065', '#242b38', '#11151d'],
     trim: '#f5a524', trimEdge: 'rgba(170,100,10,.5)',
@@ -336,8 +336,8 @@ var SKINS = [
     id: 'monkey', name: 'Snow Monkey', price: 38000, currency: 'fish',
     /* Japan's snow monkeys sit out the winter in the hot springs. */
     blurb: 'Spends the winter in the hot springs, and loves warm water.',
-    perkText: 'Geysers stay up twice as long for her, and catch her from further away.',
-    perk: { geyserLong: 2, geyserWide: 1.4 },
+    perkText: 'Geysers spring up right in her path, stay up twice as long and throw her further.',
+    perk: { geyserLong: 2, geyserWide: 1.4, geyserMore: 0.12, geyserFar: 1.4 },
     shape: 'monkey',
     body: ['#b5a797', '#877767', '#58493d'],
     flipper: ['#8d7d6d', '#66574a', '#40352c'],
@@ -364,8 +364,8 @@ var SKINS = [
     id: 'bear', name: 'Polar Bear', price: 46000, currency: 'fish',
     /* On thin sea ice a polar bear spreads his weight and walks on. */
     blurb: 'Walks on ice that would not hold anyone else.',
-    perkText: 'Bridges of ice over a crevasse run much wider for him.',
-    perk: { spanWide: 1.7 },
+    perkText: 'Crevasses come often on his hill, and a wide bridge of ice waits on most of them.',
+    perk: { spanWide: 1.7, spanShare: 0.7, crevMore: 0.06 },
     shape: 'bear', heavyLine: true,
     body: ['#fffaf0', '#ebe2cd', '#c3b69b'],
     legs: '#e6dcc6', paw: '#f6f0e2',
@@ -454,22 +454,43 @@ var LEVELS = {
   leopard:   { closeBonus: [2, 4], closeWide: [3, 3.6] },
   compass:   { shoal: [1.6, 2.2] },
   /* the line through the openings, further ahead and plainer */
-  owl:       { sightRows: [3, 3, 3, 4, 4, 4, 4, 5, 5, 5], sightAlpha: [0.42, 0.8] },
+  owl:       { sightRows: [3, 3, 4, 4, 5, 5, 5, 6, 6, 6], sightAlpha: [0.42, 0.9],
+               /* from level 5 the fish on the way are ringed in its light */
+               sightFish: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1] },
   walrus:    { gateBonus: [3, 5], gateWide: [1.55, 1.8] },
-  narwhal:   { rampWide: [1.6, 2] },
-  reindeer:  { grip: [1.62, 1.85], slim: [0.78, 0.7] },
+  /* The nine the bot barely felt (15 Dec 2026), made to be felt (the
+     owner, the same day: "da, goooooo"): each in its own thing, only more
+     forgiving, and the levels in something that shows in a run. */
+  /* his ramp on more of the crevasses, every one at 10 */
+  narwhal:   { rampWide: [1.6, 2.2], rampShare: [0.7, 1], crevMore: [0.06, 0.14] },
+  /* and from level 5 he glances off the edge of a pine or a boulder: the
+     outer share of a hit that is only a touch */
+  reindeer:  { grip: [1.62, 2.2], slim: [0.78, 0.6], graze: [0, 0, 0, 0, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4] },
   /* 10 is x2 and 20 is x3, the most there is: x3 sooner each level */
-  emperor:   { comboStart: [10, 11, 12, 13, 14, 16, 17, 18, 19, 20] },
-  orca:      { rampBoost: [1.8, 2.3] },
+  emperor:   { comboStart: [10, 11, 12, 13, 14, 16, 17, 18, 19, 20],
+  /* and a miss leaves him there, not at nothing: x3 for good at 10 */
+               comboFloor: [10, 11, 12, 13, 14, 15, 16, 17, 18, 20] },
+  /* two bubbles at the start from level 5 */
+  orca:      { rampBoost: [1.8, 2.3], startShield: [1, 1, 1, 1, 2, 2, 2, 2, 2, 2] },
   aurora:    { reach: [1.8, 2.4] },
   /* three seconds in the air, five at the top */
   dragon:    { soarLen: [180, 193, 207, 220, 233, 247, 260, 273, 287, 300] },
   husky:     { avSlow: [0.65, 0.4] },
   wolverine: { findRate: [2, 2.6] },
-  monkey:    { geyserLong: [2, 2.6], geyserWide: [1.4, 1.7] },
-  raven:     { glideLen: [1, 1.35] },
-  bear:      { spanWide: [1.7, 2.2] },
-  mammoth:   { smashMore: [0, 0.5] }
+  /* a geyser in the opening on one row in eight, nearly one in three at 10 */
+  monkey:    { geyserLong: [2, 2.6], geyserWide: [1.4, 1.7], geyserMore: [0.12, 0.3],
+  /* and each throws her further */
+               geyserFar: [1.4, 2] },
+  /* from level 5 over the spine of rock too, twice a minute at first, five
+     times at 10 */
+  raven:     { glideLen: [1, 1.35], spineGlide: [0, 0, 0, 0, 2, 2.4, 2.9, 3.5, 4.2, 5] },
+  /* his span wider, on more of the crevasses (every one at 10: where a
+     ramp was left him, it was the ramp that took him, 10 falls in 60 runs
+     against 3 with his span on all), and more crevasses on his hill */
+  bear:      { spanWide: [1.7, 2.6], spanShare: [0.7, 1], crevMore: [0.06, 0.18] },
+  /* from level 5 the smaller pines go down too: a share of a pine's sizes,
+     the smallest first, three quarters of them at 10 */
+  mammoth:   { smashMore: [0, 0.5], smashTree: [0, 0, 0, 0, 0.35, 0.42, 0.5, 0.58, 0.66, 0.75] }
 };
 /* what each of the nine steps costs, as a share of the creature's price
    (0.6 in all, each dearer than the one before) */

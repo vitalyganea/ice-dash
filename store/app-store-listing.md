@@ -83,11 +83,11 @@ pt-BR:
 
 de:
 ```
-• Neues Handy? Einstellungen > Anderes Handy gibt dir einen Code, der deinen ganzen Fortschritt zwischen Android und iPhone mitnimmt
+• Neues Handy? Einstellungen > Anderes Handy gibt dir einen Code für deinen ganzen Fortschritt, zwischen Android und iPhone
 • Die Kamera wird lebendig: Sie geht näher ran bei HAARSCHARF!, bei PERFEKT!, beim Zerschlagen und beim Sturz, in jedem Modus
-• Eine neue Lawine: eine einzige rollende Schneewand, die langsam auftaucht und wieder verschwindet
+• Eine neue Lawine: eine rollende Schneewand, die sanft auftaucht und wieder verschwindet
 • In einer Kurve trägt dich die Piste jetzt bis ganz herum
-• Das Fenster mit den Neuigkeiten bleibt, bis du es schließt, und sagt in einfachen Worten, was sich geändert hat
+• Das Neuigkeiten-Fenster bleibt, bis du es schließt, und sagt in einfachen Worten, was neu ist
 ```
 
 ## What's New in 1.3.14 (14 Dec 2026)

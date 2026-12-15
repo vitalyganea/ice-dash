@@ -17,7 +17,9 @@ function ok(c, m) { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fail++
    Every perk has to be in here: the whole rule of the catalogue is that a
    perk may only make the hill more forgiving, and a perk nobody declared
    is a perk nobody checked the direction of. */
-var ALLOWED = { reach: 'up', shoal: 'up', startShield: 'flag',
+var ALLOWED = { reach: 'up', shoal: 'up',
+                /* a count of bubbles at the start (the orca two from level 5, 1.3.16) */
+                startShield: 'more',
                 goldRate: 'up', gateBonus: 'up', fogRelief: 'up', grip: 'up',
                 rampBoost: 'up', gateWide: 'up', rampWide: 'up',
                 foresight: 'flag',
@@ -46,9 +48,26 @@ var ALLOWED = { reach: 'up', shoal: 'up', startShield: 'flag',
                    'look' a share of how strongly something is shown */
                 fishPay: 'up', goldReach: 'up', comboEvery: 'fewer', bogScore: 'more',
                 grace: 'up', shieldBack: 'more', shieldAfter: 'more', sightRows: 'more',
-                sightAlpha: 'look', soarLen: 'more', glideLen: 'up', smashMore: 'more' };
+                sightAlpha: 'look', soarLen: 'more', glideLen: 'up', smashMore: 'more',
+                /* 1.3.16, the nine made to be felt: 'share' a share of the
+                   hill's crevasses or rows, in (0, 1], that may only grow.
+                   The narwhal's ramps and the bear's spans take a crevasse
+                   from the other kind of crossing: each is his own better
+                   one (perks.js measures both). The emperor's combo kept
+                   after a miss, the raven's glides over the spine a minute,
+                   the share of pines the mammoth breaks, the owl's fish
+                   shown: each only ever adds. */
+                rampShare: 'share', spanShare: 'share', geyserMore: 'share',
+                /* more of the narwhal's and the bear's rows are crevasses
+                   (their own crossing waits there) */
+                crevMore: 'share',
+                /* the snow monkey's throw off a geyser runs further */
+                geyserFar: 'up',
+                /* the reindeer glances off the edge of a pine or a boulder */
+                graze: 'more',
+                comboFloor: 'more', spineGlide: 'more', smashTree: 'more', sightFish: 'more' };
 /* how the levels' perks move, from one level to the next */
-var GROWS = { up: 1, more: 1, down: -1, fewer: -1 };
+var GROWS = { up: 1, more: 1, share: 1, down: -1, fewer: -1 };
 
 console.log('A. every perk is declared and points the generous way');
 SKINS.forEach(function (sk) {
@@ -59,6 +78,8 @@ SKINS.forEach(function (sk) {
        (rule ? '' : ' — add it to ALLOWED and say which way it may move'));
     if (rule === 'up') ok(sk.perk[k] >= 1,
       sk.id + ': ' + k + ' = ' + sk.perk[k] + ' is generous (>= 1)');
+    if (rule === 'share') ok(sk.perk[k] > 0 && sk.perk[k] <= 1,
+      sk.id + ': ' + k + ' = ' + sk.perk[k] + ' is a share (0 < x <= 1)');
     if (rule === 'down') ok(sk.perk[k] <= 1 && sk.perk[k] > 0,
       sk.id + ': ' + k + ' = ' + sk.perk[k] + ' is generous (0 < x <= 1)');
   });
@@ -79,7 +100,7 @@ SKINS.forEach(function (sk) {
       if (rule === 'down' && !(v <= 1 && v > 0)) bad.push('L' + lv + ' ' + k + '=' + v + ' not in (0, 1]');
       if (rule === 'more' && !(v >= 0)) bad.push('L' + lv + ' ' + k + '=' + v + ' under 0');
       if (rule === 'fewer' && !(v > 0)) bad.push('L' + lv + ' ' + k + '=' + v + ' not above 0');
-      if (rule === 'look' && !(v > 0 && v <= 1)) bad.push('L' + lv + ' ' + k + '=' + v + ' not in (0, 1]');
+      if ((rule === 'look' || rule === 'share') && !(v > 0 && v <= 1)) bad.push('L' + lv + ' ' + k + '=' + v + ' not in (0, 1]');
       /* Bubbles' regrowth distance shrinks once it exists: 0 is "never" */
       var was = prev ? prev[k] : undefined, way = GROWS[rule];
       if (k === 'shieldAfter') way = was ? -1 : 0;

@@ -2794,7 +2794,10 @@
     sightRows: 'n', sightAlpha: 'share', gateBonus: 'x', gateWide: 'x', rampWide: 'x',
     grip: 'x', slim: 'less', comboStart: 'tox3', rampBoost: 'x', soarLen: 'secs',
     avSlow: 'less', findRate: 'x', geyserLong: 'x', geyserWide: 'x', glideLen: 'pct',
-    spanWide: 'x', smashMore: 'add'
+    spanWide: 'x', smashMore: 'add',
+    /* the nine made to be felt (1.3.16) */
+    rampShare: 'share', spanShare: 'share', comboFloor: 'n', startShield: 'n', geyserMore: 'share',
+    spineGlide: 'every', smashTree: 'share', sightFish: 'flag', crevMore: 'share', geyserFar: 'x', graze: 'share'
   };
   function lvDec(v) {
     var s = String(Math.round(v * 100) / 100);
@@ -2813,6 +2816,8 @@
       case 'm':     return Math.round(v / 8) + '\u00a0' + t('unit.m');
       case 'tox3':  return String(Math.max(0, 20 - v));
       case 'times': return t('lv.times', { n: v });
+      case 'every': return Math.round(60 / v) + '\u00a0' + t('up.s');   // (so many a minute: once every so many seconds)
+      case 'flag':  return '\u2713';
       default:      return String(v);
     }
   }
@@ -2881,7 +2886,7 @@
   }
   /* something it did not do at all before this level */
   function lvFresh(k, a, b, id) {
-    return ((k === 'shieldBack' || k === 'bogScore') && !a && b > 0) ||
+    return ((k === 'shieldBack' || k === 'bogScore' || k === 'spineGlide' || k === 'smashTree' || k === 'sightFish' || k === 'graze') && !a && b > 0) ||
            (k === 'goldReach' && id === 'mitten' && a === 1 && b > 1);   // Mitten's golden fish, from level 5
   }
   /* how much one level adds, said the way it reads best */
@@ -2896,6 +2901,7 @@
     if (kind === 'm') return '\u2212' + Math.round((a - b) / 8) + '\u00a0' + t('unit.m');
     if (kind === 'tox3') return '\u2212' + (b - a);
     if (kind === 'times') return '+' + (b - a);
+    if (kind === 'every') return '\u2212' + (Math.round(60 / a) - Math.round(60 / b)) + '\u00a0' + t('up.s');
     d = b - a; return (d > 0 ? '+' : '\u2212') + Math.abs(d);
   }
   document.addEventListener('click', function (e) {
