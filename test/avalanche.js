@@ -33,6 +33,11 @@ function steer(W) {
 }
 /* Clear the hill just ahead, so a check about the snow is not ended early
    by a boulder the simple steering above happened to miss. */
+/* past the chase of the first 500 m and the breath after it: the rules of
+   the rest of the run (the lead a crash or deep snow costs, being caught) */
+function pastChase() {
+  var W = G.debug(); W.dist = K.AV_CHASE + 2000; W.nextRowD = W.dist + 100; H.frames(1); clearAhead(G.debug());
+}
 function clearAhead(W) {
   for (var i = W.objects.length - 1; i >= 0; i--) {
     var o = W.objects[i];
@@ -52,11 +57,45 @@ var g0 = W.avGap;
    inside the bottom of the screen, and a little slower than him at first */
 ok(W.mode === 'avalanche' && g0 >= 80 && g0 <= K.VIEW_H - K.PLAYER_Y,
    'starts with the snow in sight, just behind him (' + Math.round(g0 / 8) + ' m, the screen shows ' + Math.round((K.VIEW_H - K.PLAYER_Y) / 8) + ' m behind)');
+/* 1.3.16 (the owner, 15 Dec 2026, "goană de la start"): for the first
+   500 m it closes in to ride at his heels, and cannot catch him */
 for (var f = 0; f < 300; f++) { clearAhead(G.debug()); H.frames(1); }
 W = G.debug();
-ok(W.state === 'run' && W.avGap > g0 && W.avGap < g0 + 100,
-   'five seconds of clean riding pulls away from it a little, not out of reach (' + Math.round(g0 / 8) + ' -> ' + Math.round(W.avGap / 8) + ' m)');
+ok(W.state === 'run' && Math.abs(W.avGap - K.AV_CHASE_GAP) < Math.max(32, Math.abs(g0 - K.AV_CHASE_GAP) * 0.5),
+   'five seconds of clean riding: it rides at his heels, ' + Math.round(K.AV_CHASE_GAP / 8) + ' m behind (' + Math.round(g0 / 8) + ' -> ' + Math.round(W.avGap / 8) + ' m)');
+var lo = 1e9;
+while (G.debug().dist < K.AV_CHASE) { var wc = G.debug(); clearAhead(wc); wc.bog = 2; lo = Math.min(lo, wc.avGap); H.frames(1); }
+ok(G.debug().state === 'run' && lo >= K.AV_CHASE_MIN,
+   'wading all the way through the chase it comes no nearer than ' + Math.round(K.AV_CHASE_MIN / 8) + ' m and does not catch him (' + Math.round(lo / 8) + ' m)');
 G.stop();
+H.setSeed(7);
+G.start(0, {}, 'snowcap', null, 2, { mode: 'avalanche' });
+while (G.debug().dist < K.AV_CHASE + 1600) { clearAhead(G.debug()); H.frames(1); }
+ok(G.debug().avGap > K.AV_CHASE_GAP + 100, 'past the chase it drops back, a breath (' + Math.round(G.debug().avGap / 8) + ' m at ' + Math.round((K.AV_CHASE + 1600) / 8) + ' m)');
+G.stop();
+/* the chase's hill: no crevasse, spine or rolling boulder in the first
+   500 m, fewer pines and boulders, and the same openings as Freeride */
+function firstStretch(mode) {
+  H.setSeed(41);
+  var n = { solid: 0, hole: 0 }, seen = {};
+  G.start(0, {}, 'snowcap', null, 0, mode ? { mode: mode } : {});
+  for (var fr = 0; fr < 2400 && G.debug().dist < K.AV_CHASE - 600; fr++) {
+    var w = G.debug(); if (w.state !== 'run') break;
+    w.objects.forEach(function (o) {
+      var key = o.t + Math.round(o.d) + ':' + Math.round(o.x);
+      if (seen[key] || o.d > K.AV_CHASE) return; seen[key] = 1;
+      if (o.t === 'rock' || o.t === 'tree') n.solid++;
+      if (o.t === 'crevasse' || o.t === 'nunatak' || o.t === 'roll') n.hole++;
+    });
+    w.invuln = 99; w.grace = 99; w.avGap = Math.max(w.avGap, 200);
+    w.px = G._chuteAt(w.dist); w.vx = 0;
+    H.frames(1);
+  }
+  G.stop(); return n;
+}
+var fa = firstStretch('avalanche'), ff = firstStretch();
+ok(fa.hole === 0 && fa.solid < ff.solid * 0.8,
+   'the chase\'s 500 m are clearer: ' + fa.solid + ' pines and boulders against Freeride\'s ' + ff.solid + ', and ' + fa.hole + ' crevasses or spines (' + ff.hole + ')');
 
 /* ---- B. Freeride is untouched --------------------------------- */
 console.log('\nB. the same hill as Freeride');
@@ -91,7 +130,7 @@ G.stop();
 console.log('\nD. a crash costs lead, not the run');
 H.setSeed(9);
 G.start(0, {}, 'snowcap', null, 2, { mode: 'avalanche' });
-H.frames(5);
+H.frames(5); pastChase();
 W = G.debug(); clearAhead(W);
 W.objects.push({ t: 'rock', x: W.px, d: W.dist + 6, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
 for (f = 0; f < 60 && G.debug().state === 'run'; f++) H.frames(1);
@@ -108,7 +147,7 @@ G.stop();
 console.log('\nE. deep snow costs lead');
 function leadAfter(bog) {
   H.setSeed(10);
-  G.start(0, {}, 'snowcap', null, 0, { mode: 'avalanche' });
+  G.start(0, {}, 'snowcap', null, 0, { mode: 'avalanche' }); pastChase();
   for (var i = 0; i < 120; i++) { var w = G.debug(); clearAhead(w); if (bog) w.bog = 2; H.frames(1); }
   var g = G.debug().avGap; G.stop(); return g;
 }
@@ -121,7 +160,7 @@ console.log('\nF. when the snow arrives, the run is over');
 var over = null;
 H.setSeed(11);
 G.start(0, { over: function (r) { over = r; } }, 'snowcap', null, 2, { mode: 'avalanche' });
-G.debug().avGap = 3;
+pastChase(); G.debug().avGap = 3;
 for (f = 0; f < 200 && !over; f++) { G.debug() && G.debug().bog !== undefined && (G.debug().bog = 2); H.frames(1); }
 ok(over && over.mode === 'avalanche' && over.caught, 'the results arrive, marked as caught in Avalanche');
 /* With spare lives in hand one pushes the snow back (SYSTEMS row 170). */

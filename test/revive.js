@@ -192,9 +192,10 @@ ok(G.revive() === true && G.debug().state === 'run' && G.debug().lives === 0,
    'and the life is spent, the run going again');
 ok(G.debug().timeT === 600, 'with ten more seconds on the clock (' + G.debug().timeT + ' frames)');
 G.stop();
-var a0 = endOf('avalanche', 0, function (w) { w.avGap = -1; });
+/* (past the chase of the first 500 m, where the snow cannot catch him: 1.3.16) */
+var a0 = endOf('avalanche', 0, function (w) { w.dist = G._consts().AV_CHASE + 2000; w.avGap = -1; });
 ok(a0 && a0.caught === true && a0.canRevive === false, 'Avalanche caught with no life: no offer');
-var a1 = endOf('avalanche', 1, function (w) { w.avGap = -1; });
+var a1 = endOf('avalanche', 1, function (w) { w.dist = G._consts().AV_CHASE + 2000; w.avGap = -1; });
 ok(a1 && a1.caught === true && a1.canRevive === true, 'caught with a life: the offer is made');
 ok(G.revive() === true && G.debug().state === 'run', 'and the run goes on');
 ok(G.debug().avGap >= 600, 'with the snow pushed back (' + Math.round(G.debug().avGap) + ' behind)');

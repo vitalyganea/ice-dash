@@ -51,7 +51,7 @@ work always starts at the top.
    owl's fish rings, the orca's two bubbles and the reindeer's glance. **Release:** 1.3.16.
 13. Avalanche, a chase from the start: for about the first 20 s the run is clearer and the snow
    comes close behind, so a first-timer feels the chase before an obstacle ends it (the owner
-   chose it, 15 Dec 2026). **Release:** 1.3.16.
+   chose it, 15 Dec 2026). Built 15 Dec on 1.3.0 (SYSTEMS row 249). **Release:** 1.3.16.
 14. Store listings and SEO/ASO in every language (below). The old mode names in
    the texts go too (Liber, Libre, Livre, Freie Fahrt: now Freeride). Also pause the old
    Play closed-testing track "1.0" (the AD_ID error).

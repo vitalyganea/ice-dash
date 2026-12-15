@@ -48,6 +48,12 @@ var Game = (function () {
      view; it builds to its full pace over the first 1500 m (was 500 m from
      1.00), which keeps a clean rider's run as long as before. */
   var AV_EASE = 12000;
+  /* Avalanche, a chase from the start (1.3.16, the owner chose it, 15 Dec
+     2026): for the first 500 m (about 20 s) the snow closes in to ride at
+     his heels, AV_CHASE_GAP behind, and cannot come nearer than
+     AV_CHASE_MIN, while the hill is clearer; then it drops back towards
+     AV_AFTER, a breath, before it builds as it always did. */
+  var AV_CHASE = 4000, AV_CHASE_GAP = 100, AV_CHASE_MIN = 56, AV_AFTER = 320;
   var DRIFT  = 0.82;           // sideways speed as a fraction of the slide
   var TURN   = 0.16;           // how quickly the tap takes effect
 
@@ -437,7 +443,7 @@ var Game = (function () {
     for (i = 0; i < Math.min(nFlake, 300); i++)
       w.flakes.push({ x: frnd(-VIEW_W, VIEW_W), y: frnd(0, VIEW_H), v: frnd(0.4, 1.5),
                       r: frnd(1, 2.6), ph: frnd(0, 6.2832), sw: frnd(0.6, 1.5) });
-    while (w.nextRowD < LOOK) spawnRow();
+    layRows(LOOK);
     return w;
   }
 
@@ -829,6 +835,29 @@ var Game = (function () {
                        d: d + 40, r: 23, got: false, ph: 0.8 });
   }
 
+  /* The rows up to `to`. In Avalanche the chase's first 500 m are laid as
+     anywhere else (the same hill as Freeride, row for row) and then
+     cleared: no crevasse, no spine of rock, no rolling boulder, and of the
+     pines and boulders a share that grows from an eighth to three fifths by
+     the chase's end, off each one's own hash (a third to all of them still
+     let 30% of first-timers fall in the first 20 s, the bot, 15 Dec 2026). */
+  function layRows(to) {
+    while (W.nextRowD < to) {
+      var n0 = W.objects.length;
+      spawnRow();
+      if (W.mode === 'avalanche') chaseClear(n0);
+    }
+  }
+  function chaseClear(n0) {
+    for (var i = W.objects.length - 1; i >= n0; i--) {
+      var o = W.objects[i];
+      if (!(o.d < AV_CHASE)) continue;
+      if (o.t === 'crevasse' || o.t === 'ramp' || o.t === 'nunatak' || o.t === 'roll' ||
+          (solid(o) && hh(Math.round(o.d * 3 + o.x), 57) > lerp(0.12, 0.6, o.d / AV_CHASE))) {
+        freeAll(o); W.objects.splice(i, 1);
+      }
+    }
+  }
   function spawnRow() {
     var n0 = W.objects.length;
     W.layAt = null;
@@ -2225,7 +2254,7 @@ var Game = (function () {
       }
     }
 
-    while (W.nextRowD < W.dist + LOOK) spawnRow();
+    layRows(W.dist + LOOK);
 
     if (W.wasAir && !airborne()) {                   // touchdown
       W.wasAir = false;
@@ -2556,7 +2585,16 @@ var Game = (function () {
        so the part of the avalanche's pace that is faster than his own
        start is cut back: it still comes, but gains on him far more slowly */
     if (perk().avSlow) k = AV_K0 + (k - AV_K0) * perk().avSlow;
-    W.avGap = Math.min(AV_CAP, W.avGap + mySpeed - clean * k);      // slower than him at first: the ceiling holds for that too
+    if (W.dist < AV_CHASE) {
+      /* the chase: at his pace, drawn in to his heels over a few seconds,
+         gaining when he is slowed (deep snow, a crash), never quite on him */
+      W.avGap = Math.max(AV_CHASE_MIN, W.avGap + mySpeed - clean + (AV_CHASE_GAP - W.avGap) * 0.006);
+    } else {
+      W.avGap = Math.min(AV_CAP, W.avGap + mySpeed - clean * k);    // slower than him at first: the ceiling holds for that too
+      /* and once it is over, it falls back a little, a breath before the
+         snow builds as it always did (where it would have been by now) */
+      if (W.dist < AV_CHASE + 1600 && W.avGap < AV_AFTER) W.avGap += (AV_AFTER - W.avGap) * 0.004;
+    }
     /* It is heard before it is seen close: a roll of thunder that comes
        oftener and louder from 40 m in, and the hill shaking under him in
        the last 12 m (the shake goes at Effects Off with every other one). */
@@ -16953,6 +16991,7 @@ var Game = (function () {
        a word. */
     _buildPal: function () { return buildPal(); },
     _consts: function () { return { CHUTE: CHUTE, PR: PR, LOOK: LOOK, RAMP_LEAD: RAMP_LEAD,
+                                    AV_CHASE: AV_CHASE, AV_CHASE_GAP: AV_CHASE_GAP, AV_CHASE_MIN: AV_CHASE_MIN, AV_AFTER: AV_AFTER,
                                     ROLL_V: ROLL_V, ROLL_R: ROLL_R, ROLL_CLEAR: ROLL_CLEAR, ROLL_EVERY: ROLL_EVERY, ROLL_FROM: ROLL_FROM, RAZOR_GAP: RAZOR_GAP,
                                     PLAYER_Y: PLAYER_Y, VIEW_W: VIEW_W, VIEW_H: VIEW_H,
                                     SPEED_MAX: SPEED_MAX, HARD_OVER: HARD_OVER,
