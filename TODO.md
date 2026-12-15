@@ -42,16 +42,32 @@ work always starts at the top.
    owner's phones once 1.3.7 is installed, before the suspension lifts
    (24 Dec 2026: the AdSense email of 25 Nov says 29 days, one-time,
    non-appealable, pub-6104904420104536).**
-11. Store listings and SEO/ASO in every language (below). The old mode names in
+11. The iPhone build on Xcode 27 (the iOS 27 SDK) before April 2027 (below): Apple's
+   warning on every upload since 1.3.13 (code 90725), after which an older build is
+   refused. **Release:** the first version after GitHub's macOS runners carry Xcode 27.
+12. Store listings and SEO/ASO in every language (below). The old mode names in
    the texts go too (Liber, Libre, Livre, Freie Fahrt: now Freeride). Also pause the old
    Play closed-testing track "1.0" (the AD_ID error).
-12. The rest of the brand book (the written book, store art style).
-13. Play Games / Game Center achievements.
-14. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
+13. The rest of the brand book (the written book, store art style).
+14. Play Games / Game Center achievements.
+15. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
    deployed (checked 15 Dec); ships in 1.3.15 (sent to both stores 15 Dec, on the
    owner's word). Left: Data safety / App Privacy checked against it, then a real
    Android to iPhone move once 1.3.15 is live.**
-15. Avatars, second pass.
+16. Avatars, second pass.
+
+## The iPhone build on Xcode 27 (Apple's SDK deadline)
+
+Every upload since 1.3.13 came back with warning 90725 (App Store Connect's
+build upload, read 15 Dec 2026): built with the iOS 26.5 SDK; from April 2027
+iPhone and iPad apps must be built with the iOS 27 SDK or later (Xcode 27) to
+be uploaded or submitted. `.github/workflows/ios-release.yml` and `ios.yml`
+run on `macos-26`; move them to the runner image that carries Xcode 27 once
+GitHub has one, build, and walk the app (`test/ios-check.js`) before the next
+release after that.
+
+- **Release:** the first version after the runners have Xcode 27, and before
+  April 2027.
 
 ## The ×2/×3 that seems to come from nowhere
 
