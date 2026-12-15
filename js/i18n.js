@@ -1202,7 +1202,7 @@ var STRINGS = {
   'story.mammoth.1': { en: 'The first run. Every boulder on the hill heard him coming.', ru: 'Первый заезд. Каждый валун на склоне слышал, как он идёт.' },
   'story.mammoth.2': { en: 'Two kilometres, and the hill a little flatter behind him.', ru: 'Два километра — и склон за ним стал чуть ровнее.' },
   'story.mammoth.3': { en: 'Forty boulders broken, and fish out of every one.', ru: 'Сорок разбитых валунов, и в каждом была рыба.' },
-  'album.g.boulders': { en: '{n} boulders smashed together', ru: { one: '{n} валун разбит вместе', few: '{n} валуна разбиты вместе', many: '{n} валунов разбито вместе' } },
+  'album.g.boulders': { en: '{n} boulders smashed together', ru: { one: '{n} валун разбит вместе', few: '{n} валуна разбиты вместе', many: '{n} валунов разбито вместе' } },
   /* the transfer code (1.3.15) */
   'xfer.head': { en: 'Another phone', ru: 'Другой телефон' },
   'xfer.note': { en: 'Moving to an iPhone or an Android phone? A code takes your progress with you.', ru: 'Переходишь на iPhone или Android? Код перенесёт весь твой прогресс.' },
@@ -2191,7 +2191,7 @@ var RO = {
   'story.mammoth.1': 'Prima cursă. Fiecare bolovan de pe pârtie l-a auzit venind.',
   'story.mammoth.2': 'Doi kilometri, iar pârtia din urma lui e ceva mai netedă.',
   'story.mammoth.3': 'Patruzeci de bolovani sparți și pești din fiecare.',
-  'album.g.boulders': { one: '{n} bolovan spart împreună', few: '{n} bolovani sparți împreună', other: '{n} de bolovani sparți împreună' },
+  'album.g.boulders': { one: '{n} bolovan spart împreună', few: '{n} bolovani sparți împreună', other: '{n} de bolovani sparți împreună' },
   /* the transfer code (1.3.15) */
   'xfer.head': 'Alt telefon',
   'xfer.note': 'Treci pe iPhone sau pe Android? Un cod îți mută tot progresul.',
@@ -3176,7 +3176,7 @@ var ES = {
   'story.mammoth.1': 'La primera bajada. Cada roca de la ladera lo oyó llegar.',
   'story.mammoth.2': 'Dos kilómetros, y la ladera un poco más llana tras él.',
   'story.mammoth.3': 'Cuarenta rocas rotas, y peces de cada una.',
-  'album.g.boulders': '{n} rocas rotas juntos',
+  'album.g.boulders': '{n} rocas rotas juntos',
   /* the transfer code (1.3.15) */
   'xfer.head': 'Otro teléfono',
   'xfer.note': '¿Te pasas a un iPhone o a un Android? Un código se lleva tu progreso contigo.',
@@ -4161,7 +4161,7 @@ var PT = {
   'story.mammoth.1': 'A primeira descida. Cada pedregulho da encosta ouviu ele chegando.',
   'story.mammoth.2': 'Dois quilômetros, e a encosta um pouco mais plana atrás dele.',
   'story.mammoth.3': 'Quarenta pedregulhos quebrados, e peixes em cada um.',
-  'album.g.boulders': '{n} pedregulhos quebrados juntos',
+  'album.g.boulders': '{n} pedregulhos quebrados juntos',
   /* the transfer code (1.3.15) */
   'xfer.head': 'Outro celular',
   'xfer.note': 'Vai trocar para um iPhone ou um Android? Um código leva seu progresso junto.',
@@ -5146,7 +5146,7 @@ var DE = {
   'story.mammoth.1': 'Die erste Fahrt. Jeder Felsbrocken am Hang hörte ihn kommen.',
   'story.mammoth.2': 'Zwei Kilometer, und hinter ihm ist der Hang ein bisschen flacher.',
   'story.mammoth.3': 'Vierzig Felsbrocken zertrümmert, und aus jedem kamen Fische.',
-  'album.g.boulders': '{n} Felsbrocken zertrümmert zusammen',
+  'album.g.boulders': '{n} Felsbrocken zertrümmert zusammen',
   /* the transfer code (1.3.15) */
   'xfer.head': 'Anderes Handy',
   'xfer.note': 'Wechselst du zu einem iPhone oder Android-Handy? Ein Code nimmt deinen Fortschritt mit.',

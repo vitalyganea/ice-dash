@@ -1,3 +1,8 @@
+# Every text file keeps Unix line endings (LF) on every computer, Windows too:
+# a checkout there once turned js/i18n.js to CRLF with a few stray CRs (14 Dec 2026).
+# Files git finds to be binary (pictures, the keystore) are left alone.
+* text=auto eol=lf
+
 # Shell scripts must keep Unix line endings or they will not run on Linux/macOS
 *.sh text eol=lf
 android/gradlew text eol=lf
