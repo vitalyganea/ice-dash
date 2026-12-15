@@ -10,8 +10,9 @@
         300 m in;
      B. slow — each one 15 to 60 degrees at random, now and then a double;
         the run never jumps sideways, its slant grows and falls away
-        smoothly, and on a steep one the run carries him so that what he
-        has to make himself stays well under the slide's own sideways;
+        smoothly, and the run carries him the whole of its way, so across
+        the run he stays where he was and makes none of it himself (the
+        owner, 15 Dec 2026: carried in part, he drifted to the outside);
      C. fair — the ordinary aiming bot, which knows nothing of bends, is
         never killed on one, and no crevasse, fork or tunnel sits on one.
    =========================================================== */
@@ -173,7 +174,7 @@ var aMin = Math.min.apply(null, angles), aMax = Math.max.apply(null, angles);
 ok(aMin >= 15 && aMax <= 60 && aMax - aMin > 30, 'each one 15-60 degrees at random (' + aMin.toFixed(0) + ' to ' + aMax.toFixed(0) + ')');
 ok(maxSlant <= Math.tan(Math.PI / 3) + 1e-6, 'the run never past 60 degrees (most ' + (Math.atan(maxSlant) * 180 / Math.PI).toFixed(1) + ')');
 ok(doubles > 0 && doubles < total / 2, 'now and then a double, one way and on into the other (' + doubles + ')');
-ok(maxOwn <= 0.45 + 1e-6, 'what he has to make himself on a bend stays well under the slide\'s own ' + DRIFT + ' (most ' + maxOwn.toFixed(3) + ')');
+ok(maxOwn < 1e-9, 'the run carries him the whole of every bend: he makes none of it himself (most ' + maxOwn.toFixed(6) + ')');
 ok(startSlant < 0.01, 'it starts from straight (' + startSlant.toFixed(4) + ' at its first metre)');
 ok(maxStep < DRIFT - 0.05, 'the run, less its carry and with its own winding, never moves sideways as fast as he can (' + maxStep.toFixed(3) + ' per unit down)');
 /* how fast he turns himself from one way to most of the other, in slant

@@ -63,11 +63,12 @@ var Game = (function () {
      then a double, one way and straight on into the other. Past 90 degrees
      an upright camera would have the run going back down the screen, so
      60 is the most (the owner chose it, 12 Dec 2026).
-     He slides sideways at 0.82 of his pace, 39 degrees at most, so on a
-     steep one the run carries him part of its way: whatever the angle he
-     has to make no more than BEND_OWN of it himself, and on the steepest
-     part (past BEND_STEEP) there are only fish, the camera drawing back a
-     little so more of the turn shows. Rows go on through the rest of a
+     The run carries him the whole of its way: across the run he stays
+     where he was, and taps as on the straight (the owner, 15 Dec 2026:
+     carried only in part, he drifted to the outside of a bend or, making
+     up for it, overshot to the inside). On the steepest part (past
+     BEND_STEEP) there are only fish, the camera drawing back a little so
+     more of the turn shows. Rows go on through the rest of a
      bend, wider and further apart, each opening laid where he can reach
      with the run moving under him; no crevasse, fork or tunnel on a bend.
      Every point of the run is chuteAt(d), so the banks, the ice and all
@@ -83,8 +84,6 @@ var Game = (function () {
   var BEND_FR = 500;           // frames a bend lasts at the hill's pace there (8.3 s: 2.7 s in, 2.8 s at the full, 2.7 s out)
   var BEND_EASE = 0.33;        // the share of it spent turning in, and again turning straight
   var BEND_A0 = 15, BEND_A1 = 60;   // its angle at the full, degrees
-  var BEND_OWN = 0.45;         // the most slant (sideways per unit down) he makes himself; the run carries the rest
-                               // (less where he turns slowly: on glare ice at full pace, ownCap)
   var BEND_STEEP = 0.6;        // past this slant (31 degrees) only fish,
   var BEND_STEEP1 = 0.9;       // rising to 42 degrees by full difficulty
   var BEND_DOUBLE = 0.3;       // how often a bend runs straight on into one the other way
@@ -363,7 +362,7 @@ var Game = (function () {
       course: null, finishD: -1, fishTotal: 0, tunnelTo: -1e9,
       biome: 0, biomeT: 0, shake: 0,
       state: 'run', endT: 0, best: 0, crashAt: null, tapFlash: 0, zoneT: 0,
-      mode: 'free', timeT: 0, clocks: 0, penT: 0, avGap: 0, avPush: 0, avPushN: 0, zoom: 1, trail: [],
+      mode: 'free', timeT: 0, clocks: 0, penT: 0, avGap: 0, avPush: 0, avPushN: 0, zoom: 1, zoomV: 0, thumpT: 0, trail: [],
       lastTapT: -999, tapPrev: -999, tapX: 0, tapD: -1e9, tapDir: 0, perfects: 0, perfT: 0, perfX: 0, perfD: 0,
       perfChain: 0, perfChainBest: 0, lastPerfT: -1e9,
       combo: 0, comboBest: 0, closes: 0, closeT: 0, closeX: 0, closeK: 1, razors: 0,
@@ -1336,6 +1335,7 @@ var Game = (function () {
     if (seen) {
       Sfx.crunch();
       W.shake = Math.max(W.shake, Math.abs(s.d - W.dist) < 300 ? 6 : 3);
+      if (Math.abs(s.d - W.dist) < 300 && (W.thumpT || 0) < 4) W.thumpT = 16;   // the camera nudges in and out
       for (var p = 0; p < 12; p++)
         W.puffs.push({ x: s.x + frnd(-s.r, s.r), d: s.d + frnd(-s.r, s.r), life: 26, max: 26, s: frnd(5, 13),
                        tint: s.t === 'tree' ? (p % 3 ? null : '#6f8f72') : (p % 3 ? null : '#b9ada0') });
@@ -1496,22 +1496,11 @@ var Game = (function () {
      second one the other way, turning in as the first turns straight.
      Nothing else special may sit on it. */
   function oneBend(d0, len, dir) {
-    var sl = Math.tan(rnd(BEND_A0, BEND_A1) * Math.PI / 180), cap = ownCap(d0, len);
-    return { d0: d0, len: len, dir: dir, s: sl, c: sl > cap ? 1 - cap / sl : 0 };
-  }
-  /* How much of a bend he can be asked to make himself: never more than
-     BEND_OWN, and on glare ice at full pace, where he turns slowly, no more
-     than half of what he can be sure to reach between two rows (the worst
-     case reachOver promises), so the run never slides out from under him
-     faster than he can follow it and still leaves room to lay an opening
-     either side. Taken at the worst point of the bend's whole length. */
-  function ownCap(d0, len) {
-    var cap = BEND_OWN;
-    for (var q = 0; q <= 8; q++) {
-      var dd = d0 + len * q / 8, hd = hardAt(dd), st = lerp(ROW_GAP0, ROW_GAP1, hd) * lerp(BEND_SPACE, 1, hd);
-      cap = Math.min(cap, 0.5 * reachOver(st, hd, dd) / st);
-    }
-    return Math.max(0.1, cap);
+    var sl = Math.tan(rnd(BEND_A0, BEND_A1) * Math.PI / 180);
+    /* c: the part of its slant that carries him along, all of it (the
+       owner, 15 Dec 2026; it was what he could not make himself, past
+       0.45, so a gentle bend carried him not at all and a steep one 3/4) */
+    return { d0: d0, len: len, dir: dir, s: sl, c: 1 };
   }
   function startBend(d) {
     var len = Math.round(speedAt(d) * BEND_FR), dir = Math.random() < 0.5 ? -1 : 1, end = d + len;
@@ -1714,6 +1703,10 @@ var Game = (function () {
 
     if (W.state !== 'run') {
       W.endT++;
+      /* a crash: the camera leans in on him, slowly, as he goes down (the
+         owner, 15 Dec 2026); the run has stopped, so it hides nothing.
+         Back on the hill it comes out again briskly (above). Only for looks. */
+      if (W.state === 'crash' && !SPARE && !W.demo) zoomTo(1.07, 0.05);
       if (W.zoneT > 0) W.zoneT--;
       if (W.crashAt) W.crashAt.spin += 0.22;
       updPuffs(); updFlakes();
@@ -2029,7 +2022,7 @@ var Game = (function () {
          pass is a close call like any other (below). */
       if (o.t === 'roll' && !airborne() && dx * dx + dy * dy < hitR(o) * hitR(o)) {
         if (rushing() || (perk().smash && W.invuln <= 0)) {
-          if (rushing()) { W.smashed++; W.score += 20; } else W.tramples = (W.tramples || 0) + 1;
+          if (rushing()) { W.smashed++; W.score += 20; if ((W.thumpT || 0) < 4) W.thumpT = 16; } else W.tramples = (W.tramples || 0) + 1;
           W.shake = Math.max(W.shake, 10);
           Sfx.crash();
           for (var rb = 0; rb < 16; rb++)
@@ -2057,6 +2050,7 @@ var Game = (function () {
           Math.abs(o.d - W.dist) < o.r * 0.9 + PR * 0.8) {
         W.smashed++; W.score += 20;
         W.shake = Math.max(W.shake, 8);
+        if ((W.thumpT || 0) < 4) W.thumpT = 16;              // the camera nudges in and out
         Sfx.crash();
         for (var sm = 0; sm < 10; sm++)
           W.puffs.push({ x: o.x + frnd(-o.r, o.r), d: o.d + frnd(-o.r, o.r),
@@ -2218,7 +2212,24 @@ var Game = (function () {
       if (steepK > 0) zt = Math.max(Math.min(zt, 1 - 0.07 * pace() - 0.2 * steepK), Math.min(zt, PLAYER_Y / (LOOK - 30)));
     }
     if (W.closeT > 0 || W.perfT > 30) zt = Math.min(1, zt + 0.04);
-    W.zoom += (zt - W.zoom) * ((W.closeT > 0 || W.perfT > 30) ? 0.12 : 0.025);
+    /* The camera's moves for what he does (the owner, 15 Dec 2026:
+       "apropierea si departarea camerei pentru unele actiuni"): on a RAZOR!
+       or a PERFECT it leans in on him, about 4% at most; a smash by the
+       snowball or by the rolling boulder near him nudges it in about 2% and
+       out (thumpT); a crash, below. Gently: the owner, the same day, found
+       9% and a quick lean "prea brusc si prea tare", so the camera moves as
+       a spring with no overshoot (zoomTo), starting and stopping softly.
+       Only for looks: not at low effects, not on the title's hill. Leaning
+       in hides a little of what is ahead, so each is short. */
+    var kick = 0;
+    if (W.thumpT > 0) W.thumpT--;
+    if (!SPARE && !W.demo) {
+      if ((W.closeT > 10 && W.closeK === 2) || W.perfT > 5) kick = 0.05;
+      if (W.thumpT > 0) kick = Math.max(kick, 0.045);
+    }
+    zoomTo(zt + kick, kick ? (W.thumpT > 0 ? 0.1 : 0.07)
+                     : W.zoom > zt + 0.005 ? 0.06
+                     : (W.closeT > 0 || W.perfT > 30) ? 0.08 : 0.04);
     if (W.penT > 0) W.penT--;
     if (W.closeT > 0) W.closeT--;
     if (W.keepT > 0) W.keepT--;
@@ -2547,6 +2558,14 @@ var Game = (function () {
   }
   function airborne() { return W.airTo > W.dist; }
   function rushing() { return W.rushT > 0; }
+  /* The camera's zoom moves toward zt as a critically damped spring (om:
+     how quick, per frame): it sets off and settles softly and never
+     overshoots, where easing straight at the target started with a jerk. */
+  function zoomTo(zt, om) {
+    var v = W.zoomV || 0;
+    v += om * om * (zt - W.zoom) - 2 * om * v;
+    W.zoomV = v; W.zoom += v;
+  }
   /* Fish out of a smashed rock: a share of them throw one to three, the
      mammoth's (`every`) all of them. The effects' own numbers (frand), never
      the hill's: the hill must not depend on which rocks happened to throw
@@ -2766,9 +2785,14 @@ var Game = (function () {
        in for a moment on a close call. Drawn back, the world is painted as
        if the screen were larger and scaled down to fit, so every painter
        still covers the whole view and nothing at the edges is left bare;
-       it never leans in past 1, so the chute is never cropped. */
+       for a moment it leans in past 1 (a RAZOR!, a PERFECT, a smash, a
+       crash), closing on him rather than on the run's middle, so he stays
+       where he is on the screen and the banks may go out of sight. */
     var z = W.zoom || 1, keepW = VIEW_W, keepH = VIEW_H, keepP = PLAYER_Y;
-    if (z < 0.999) { VIEW_W = keepW / z; VIEW_H = keepH / z; PLAYER_Y = keepP / z; ctx.scale(z, z); }
+    if (Math.abs(z - 1) > 0.001) {
+      if (z > 1) ctx.translate(-(z - 1) * (W.px - chuteHere()), 0);
+      VIEW_W = keepW / z; VIEW_H = keepH / z; PLAYER_Y = keepP / z; ctx.scale(z, z);
+    }
     try {
     HILL = true;
     if (W.objects.length) prepBridges();
