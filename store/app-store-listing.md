@@ -32,6 +32,70 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.16 (16 Dec 2026)
+
+The Frozen Harbour and its line Moorings (SYSTEMS 250-251), the Arctic Fox and Reflexes (252), medallions and the Magnet (253), every prize opening its own way (254), Avalanche a chase from the start (249), the nine creatures the bot barely felt made stronger (248). Not the achievements (the owner sees the list first). The same lines on both stores, in the game's own names.
+
+en:
+```
+• New stretch of hill: the Frozen Harbour, with ships held in the ice, a lighthouse and its own tune, and a new Known Line, Moorings
+• A new creature, the Arctic Fox: just before a crash, time slows for a moment
+• Medallions: gather parts from gifts and frozen finds, make the Magnet and hang it on any creature
+• Every prize now opens its own way
+• Avalanche: the chase starts from the first second
+• Nine creatures' powers are stronger
+```
+
+ro:
+```
+• O porțiune nouă de pârtie: Portul înghețat, cu corăbii prinse în gheață, un far și melodia lui, și o linie nouă, La chei
+• O creatură nouă, Vulpea polară: chiar înainte de o lovitură, timpul încetinește o clipă
+• Medalioane: strânge părți din cadouri și din cuburile de gheață, fă Magnetul și pune-l pe orice creatură
+• Fiecare premiu se deschide acum în felul lui
+• Avalanșa: urmărirea începe din prima secundă
+• Nouă creaturi au puteri mai puternice
+```
+
+ru:
+```
+• Новый участок склона: Замёрзшая гавань с вмёрзшими кораблями, маяком и своей мелодией, и новая линия — Причалы
+• Новое существо — Песец: перед самым столкновением время на миг замедляется
+• Медальоны: собирай части из подарков и ледяных находок, создай Магнит и надень на любое существо
+• Каждый приз теперь открывается по-своему
+• Лавина: погоня с первой секунды
+• Девять существ стали сильнее
+```
+
+es (Spain and Mexico):
+```
+• Un tramo nuevo: el Puerto helado, con barcos atrapados en el hielo, un faro y su propia música, y una línea nueva, Amarraderos
+• Una criatura nueva, el Zorro ártico: justo antes de un choque, el tiempo se frena un instante
+• Medallones: junta piezas de regalos y hallazgos helados, crea el Imán y pónselo a cualquier criatura
+• Cada premio se abre ahora a su manera
+• Avalancha: la persecución empieza desde el primer segundo
+• Nueve criaturas tienen poderes más fuertes
+```
+
+pt-BR:
+```
+• Um trecho novo: o Porto congelado, com navios presos no gelo, um farol e música própria, e uma linha nova, Atracadouro
+• Uma criatura nova, a Raposa-do-ártico: logo antes de uma batida, o tempo desacelera por um instante
+• Medalhões: junte peças dos presentes e achados congelados, crie o Ímã e coloque em qualquer criatura
+• Cada prêmio agora se abre do seu jeito
+• Avalanche: a perseguição começa no primeiro segundo
+• Nove criaturas ficaram com poderes mais fortes
+```
+
+de:
+```
+• Ein neuer Abschnitt: der Eishafen, mit Schiffen im Eis, einem Leuchtturm und eigener Musik, und eine neue Linie, Anlegestellen
+• Ein neues Tier, der Polarfuchs: kurz vor einem Zusammenstoß verlangsamt sich die Zeit
+• Medaillons: sammle Teile aus Geschenken und gefrorenen Funden, bau den Magneten und häng ihn an jedes Tier
+• Jeder Preis öffnet sich jetzt auf seine Art
+• Lawine: die Jagd beginnt ab der ersten Sekunde
+• Neun Tiere haben stärkere Kräfte
+```
+
 ## What's New in 1.3.15 (15 Dec 2026)
 
 The transfer code between Android and iPhone (SYSTEMS 243), the camera moving with what he does in every mode (245), the avalanche redrawn as one cartoon mass sliding in and out (247), a bend carrying him the whole way (244), and the update window kept until it is put away, in players' words (246). The same five lines on both stores, in the game's own words (Settings, Another phone, RAZOR!, PERFECT!).
