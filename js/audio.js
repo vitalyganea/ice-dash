@@ -317,6 +317,14 @@ var Sfx = (function () {
       mel: line('D5 - D#5 - G5 - - A5   A#5 - A5 G5 - - D#5 -   D5 - - G4 A4 - A#4 -   A4 - G4 - D4 - - -'),
       hot: line('D5 D#5 G5 A5 A#5 A5 G5 D#5   D5 G4 A4 A#4 D5 A#4 A4 G4   D5 D#5 G5 A#5 D6 A#5 G5 D#5   D5 A4 G4 D#4 D4 - D4 -'),
       lead: 'triangle', dur: 0.2, vol: 0.075, tempo: 1.12, pad: 'sine' },
+    /* the Frozen Harbour: D dorian with a lilt, like a song sung on a
+       quay, a reedy square lead over a rocking bass */
+    harbour: {
+      chords: bars('D3 F3 A3 | C3 E3 G3 | D3 F3 A3 | A2 C#3 E3'),
+      bass:   bars('D2 A2 D3 | C2 G2 C3 | D2 A2 D3 | A1 E2 A2'),
+      mel: line('A4 - D5 - D5 E5 F5 -   E5 - C5 - C5 D5 E5 -   F5 - E5 D5 - A4 - B4   C#5 - E5 - D5 - - -'),
+      hot: line('A4 D5 D5 E5 F5 E5 F5 G5   E5 C5 C5 D5 E5 D5 E5 F5   F5 E5 D5 A4 B4 A4 B4 C5   C#5 E5 A5 E5 D5 - D5 -'),
+      lead: 'square', dur: 0.18, vol: 0.03, tempo: 1.0, pad: 'triangle' },
     neon: {
       chords: bars('A3 C4 E4 | F3 A3 C4 | C4 E4 G4 | G3 B3 D4'),
       bass:   bars('A2 E3 A3 | F2 C3 F3 | C3 G3 C4 | G2 D3 G3'),

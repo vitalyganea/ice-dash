@@ -65,10 +65,16 @@ work always starts at the top.
 18. Avatars, second pass.
 19. A new stretch of hill, the Frozen Harbour: ships held in the ice, icebergs, a lighthouse,
    gulls, crates on the quay, with a tune of its own (the owner chose it, 15 Dec 2026).
-   Pictures first, shown to the owner. **Release:** after 1.3.16.
+   **Built 16 Dec 2026 on 1.3.0 (SYSTEMS row 250):** the sixteenth stretch, its tune
+   `harbour`, and a Known Line of its own, Moorings (15th, opens after Moonless);
+   kept by the owner as the third thing on the hill somebody built (GAME_SPEC.md).
+   **Release:** 1.3.16 or the one after.
 20. A new creature, the arctic fox, perk Reflexes: just before a hit time slows for a moment so
    there is time to turn (at most once every few seconds; the owner chose it, 15 Dec 2026).
-   Pictures first, shown to the owner. **Release:** after 1.3.16.
+   Pictures first, shown to the owner. Then the creature rules in CLAUDE.md (16 Dec 2026):
+   50,000 fish or more, its skin above 450 golden fish, ten levels felt by the bot
+   (`tools/economy/rates.js`), the new days from `tools/economy/sim.py` told to the owner.
+   **Release:** after 1.3.16.
 
 ## The iPhone build on Xcode 27 (Apple's SDK deadline)
 

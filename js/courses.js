@@ -126,6 +126,16 @@ var COURSES = [
             '6 7 8 8*$ 7 6 5T 5 4 3 3*& 4 5 6 7! 7* 6 5 4 4C 4 5 5'
   },
   {
+    /* The Frozen Harbour (1.3.16): the line weaves between the icebergs
+       grounded in the harbour and the crates and buoys frozen in among
+       them, the ships fast along the quays on either side; a find out by
+       the moorings, a lead of open water to jump past halfway. A notch
+       harder than Moonless, after which it opens. */
+    id: 'harbour', biome: 15, step: 220, gapW: [196, 146],
+    script: '5 5* 6 7 7* 6 5 4| 3 3* 4 5 6! 7 8 8* 7 6 5o 4 3 3! 2 2* 3 4 5 6| ' +
+            '7 7*$ 8 7 6 5T 5* 4 3 3w 4 5! 6 6* 5 5C 5 4 4* 5 5'
+  },
+  {
     /* The Sakura Garden (1.3.4, the dragon's event): a gentle line under
        the cherry trees, open to everyone from the start (`event`), with a
        koi in every opening while the event runs (`koi`): the easy way to
@@ -196,10 +206,15 @@ function dailyRng(key) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+var DAILY_POOL = 15;
 function dailyCourse(key) {
   key = key || dailyKey();
   var R = dailyRng(key);
-  var biome = Math.floor(R() * BIOMES.length);
+  /* from the fifteen stretches there were when the Daily Line began, not
+     BIOMES.length: a sixteenth (the Frozen Harbour, 1.3.16) would have put
+     a player on the new version on another stretch, and so another line,
+     than one on the old version the same day */
+  var biome = Math.floor(R() * DAILY_POOL);
   /* On slippery ice the turn is wider, so the line asks for less of one. */
   var maxStep = (BIOMES[biome].grip || 1) < 1 ? 1 : 2;
   var n = 34, pos = 5, toks = [], crevAt = -9, bridged = false, found = false;

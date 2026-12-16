@@ -54,6 +54,38 @@ and in git history). The GitHub Pages site (`main`) still serves the privacy pol
   check. Only then add its id to `FOUNDING` in `test/perks.js`. It also needs
   an album feat in `js/album.js` (`ALBUM_FEAT`, tied to its perk) and its three
   stories in every language — `test/album.js` fails without them.
+- **A new creature: its price, its levels and the bot** (the owner, 16 Dec 2026:
+  every creature added follows the price audit and the levels; SYSTEMS rows 208,
+  238, 241, 248). The tools are in `tools/economy/`.
+  1. *Price.* A creature bought in the shop costs fish, and goes at the end of the
+     curve: dearer than the last, by at least the last step (now 4,000: bear 46,000,
+     so the next 50,000). An event or trophy creature costs nothing but gets
+     `LV_BASE` 30,000 for its levels. Its skin costs golden fish, dearer than the
+     newest skin before it (now hockey 450). `test/levels.js` (B2) fails otherwise.
+  2. *Ten levels.* An entry in `LEVELS` (`js/skins.js`): level 1 the creature as
+     bought, every level moving its own perk's keys the generous way (each new key
+     in `WAY` in `test/levels.js` and in `test/skinsafe.js`), a check of its own
+     thing at level 10 against level 1 in `test/levels.js`, and its Market rows in
+     six languages (`lv.*`, `LV_SAY` in ui.js). Level prices come from `lvCost`
+     (0.6x the price; do not hand-price them).
+  3. *Felt by the bot.* `node tools/economy/rates.js casual 30 <id>,snowcap 1,5,10`
+     (60 runs if levels 5 and 10 are close). Level 10 against level 1 must gain at
+     least 8% in fish an hour, run seconds or score, or half again in its own count
+     (finds, jumps, saves, smashes), and level 1 must show its perk against Snowcap.
+     A perk the bot cannot see is made stronger before it ships (row 248), only
+     ever the forgiving way.
+  4. *Never the best earner by far.* Casual fish an hour at level 1 at most 1.45x
+     Snowcap's (Compass, the most now) and at level 10 at most 2x; golden fish only
+     for Seal (a reach pulls fish and koi, never golden fish or finds: row 208;
+     `test/economy.js` fails past 1.6x Snowcap's golden fish a km). A perk that
+     pays only points says "points" in its text.
+  5. *The days.* Add the creature's level-1 casual line from rates.js to
+     `tools/economy/data/rates.jsonl` and run `python3 tools/economy/sim.py`.
+     The start must hold (first buy within 3 min, 15 or more in the first hour,
+     never more than an hour without a buy in the first 20 h). Before it ships,
+     tell the owner the new days at 1 h a day (every creature, everything, the
+     days of fish with nothing to buy) against the old: the owner decides the
+     length.
 
 ## TODO.md (standing rule — apply without being asked)
 

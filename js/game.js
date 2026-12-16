@@ -328,6 +328,7 @@ var Game = (function () {
     out.ember = (prev.ember || 0) + ((cur.ember || 0) - (prev.ember || 0)) * t;
     out.vents = (prev.vents || 0) + ((cur.vents || 0) - (prev.vents || 0)) * t;
     out.lava = (prev.lava || 0) + ((cur.lava || 0) - (prev.lava || 0)) * t;
+    out.shore = (prev.shore || 0) + ((cur.shore || 0) - (prev.shore || 0)) * t;
     out.berries = (prev.berries || 0) + ((cur.berries || 0) - (prev.berries || 0)) * t;
     out.sparkle = (prev.sparkle || 0) + ((cur.sparkle || 0) - (prev.sparkle || 0)) * t;
     out.neon = (prev.neon || 0) + ((cur.neon || 0) - (prev.neon || 0)) * t;
@@ -2936,6 +2937,7 @@ var Game = (function () {
     if (!SKIP.sight) drawSightLine();
     if (!SKIP.streaks) drawSpeedStreaks();
     if (!SKIP.aurora) drawAurora();
+    if (!OFF) drawGulls();
     if (!SKIP.veils) drawVeils();          /* the haze far up the hill, and the fog */
     if (!SKIP.avalanche) drawAvalancheDust();  /* under him: the avalanche's powder cloud */
     if (!SKIP.penguin) drawPenguin();
@@ -3179,6 +3181,7 @@ var Game = (function () {
       ctx.stroke();
       ctx.strokeStyle = B.lip || '#ffffff'; ctx.lineWidth = 4;
       ctx.stroke();
+      drawShore(B, side);               // the harbour's ships, lighthouse and quays
 
       /* Sastrugi: the ridges wind carves into packed snow, running the way
          the wind ran. These used to be ellipses, and from directly overhead
@@ -3268,9 +3271,14 @@ var Game = (function () {
       else if (o.t === 'tree')   drawTree(x, y, o, B);
       else if (o.t === 'roll')   drawRoller(x, y, o, B);
       else if (o.t === 'deco') {                       // never a hazard, so it sits back
-        ctx.globalAlpha = 0.82;
-        if (o.kind === 'tree') drawTree(x, y, o, B); else drawRock(x, y, o, B);
-        ctx.globalAlpha = 1;
+        if (!(B.shore > 0.5 && Math.abs(o.x - chuteAt(o.d)) > CHUTE)) {   // the harbour's banks have their own
+          ctx.globalAlpha = 0.82;
+          if (o.kind === 'tree') drawTree(x, y, o, B); else drawRock(x, y, o, B);
+          ctx.globalAlpha = 1;
+        }
+        /* hidden behind the harbour's own banks: the pictures it held from
+           the stretch before go back to the pool now (test/fade.js) */
+        else if (o._pics) freeAll(o);
       }
       else if (o.t === 'gate')   drawGate(x, y, o, 'back');
       else if ((o.t === 'fish' || o.t === 'gold') && o.leap) drawLeapingFish(o, o.t === 'gold');
@@ -6152,6 +6160,7 @@ var Game = (function () {
 
   /* how long a stone's shadow is: as tall as it stands */
   function rockShadow(o, look) {
+    if (look === 'berg' || look === 'crate' || look === 'barrel' || look === 'anchor') return harbourShadow(o, look);
     if (look === 'scree') return o.r * 0.85;
     if (look === 'ice') return o.r * 0.8;
     return o.r * (formOf(o, 4) === 2 ? 0.45 : formOf(o, 4) === 1 ? 1.0 : 0.7);
@@ -6374,6 +6383,10 @@ var Game = (function () {
     })) return;
     var look = lookOf(o, B.rocks, 'stone');
     if (look === 'ice') return drawIceBlock(x, y, o, B, bare);
+    if (look === 'berg') return drawBerg(x, y, o, B, bare);
+    if (look === 'crate') return drawCrate(x, y, o, B, bare);
+    if (look === 'barrel') return drawBarrel(x, y, o, B, bare);
+    if (look === 'anchor') return drawAnchor(x, y, o, B, bare);
     if (look === 'scree') return drawScree(x, y, o, B, bare);
     var rsh = rockShadow(o, look);
     ctx.save();
@@ -6487,6 +6500,643 @@ var Game = (function () {
     ctx.restore();
   }
 
+  /* ---- the Frozen Harbour (1.3.16, a preview until the owner says) ----
+     Its stones are icebergs grounded in the harbour ice, crates, barrels
+     and anchors left on it; its trees are buoys frozen where they floated.
+     Each stands on the stone's or the pine's own footprint (a buoy's body
+     is the hit radius itself, r * 0.82), lit from the upper left, its
+     shadow down and to the right as tall as it stands. */
+  function harbourShadow(o, look) {
+    var r = o.r;
+    return look === 'berg' ? r * 1.15 : look === 'buoy' ? r * 1.7 : look === 'anchor' ? r * 0.6 : look === 'barrel' ? r * 0.75 : r * 0.8;
+  }
+  function drawBerg(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 21), n = 9, P = [], k;
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r, r * 1.15, 'rgba(30,80,130,.26)');
+    for (k = 0; k < n; k++) {
+      var a = (k + R(k) * 0.45) / n * 6.2832 + o.rot, dd = r * (0.8 + R(k + 9) * 0.28);
+      P.push([Math.cos(a) * dd, Math.sin(a) * dd * 0.94]);
+    }
+    var top = [Math.cos(SUN_A) * r * 0.16, Math.sin(SUN_A) * r * 0.16];   // its peak leans to the sun
+    function poly() { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (var m = 1; m < n; m++) ctx.lineTo(P[m][0], P[m][1]); ctx.closePath(); }
+    ctx.lineJoin = 'round';
+    poly(); ctx.strokeStyle = 'rgba(28,78,120,.75)'; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.fillStyle = '#6ea9cc'; ctx.fill();
+    for (k = 0; k < n; k++) {                      // the faces, each lit by how it faces the sun
+      var p0 = P[k], p1 = P[(k + 1) % n];
+      var face = Math.cos(Math.atan2((p0[1] + p1[1]) / 2, (p0[0] + p1[0]) / 2) - SUN_A);
+      ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.closePath();
+      ctx.fillStyle = face > 0 ? rgbaMix('#b9e0f4', '#f6fcff', face, 0.97) : rgbaMix('#9ccbe6', '#3f7fae', -face * 0.8, 0.95);
+      ctx.fill();
+      ctx.strokeStyle = face > 0.2 ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    ctx.fillStyle = colA(B.cap || '#ffffff', 0.95);  // snow on the peak
+    ctx.beginPath(); ctx.ellipse(top[0] - r * 0.04, top[1] - r * 0.04, r * 0.24, r * 0.16, -0.6, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.5)';           // a glint down its lit side
+    ctx.beginPath(); ctx.ellipse(top[0] - r * 0.3, top[1] + r * 0.12, r * 0.05, r * 0.2, 0.5, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  function drawCrate(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 22), s = r * 1.32, k;
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r * 0.9, r * 0.8, 'rgba(40,64,96,.28)');
+    if (bare !== 'shore') iceHeap(r, R, 50, 0.98);      // frozen in, like everything out on the ice
+    ctx.rotate(o.rot);
+    ctx.save(); ctx.rotate(-o.rot); ctx.translate(SUN_DX * r * 0.2, SUN_DY * r * 0.2); ctx.rotate(o.rot);   // its side, in shade: it stands up
+    ctx.fillStyle = '#3b2412'; ctx.fillRect(-s / 2 - 2, -s / 2 - 2, s + 4, s + 4); ctx.restore();
+    ctx.fillStyle = '#3b2412'; ctx.fillRect(-s / 2 - 2, -s / 2 - 2, s + 4, s + 4);
+    ctx.fillStyle = '#a8743f'; ctx.fillRect(-s / 2, -s / 2, s, s);
+    for (k = 0; k < 4; k++) {                         // the boards of its lid
+      ctx.fillStyle = k % 2 ? '#b98250' : '#9c6838';
+      ctx.fillRect(-s * 0.4, -s * 0.4 + k * s * 0.2, s * 0.8, s * 0.2 - 1.2);
+    }
+    ctx.strokeStyle = '#5a3a1f'; ctx.lineWidth = r * 0.12;  // the frame, the brace
+    ctx.strokeRect(-s / 2 + r * 0.06, -s / 2 + r * 0.06, s - r * 0.12, s - r * 0.12);
+    ctx.beginPath(); ctx.moveTo(-s * 0.4, -s * 0.4); ctx.lineTo(s * 0.4, s * 0.4); ctx.stroke();
+    ctx.fillStyle = '#80868e';                        // iron corners
+    var c = r * 0.24;
+    ctx.fillRect(-s / 2, -s / 2, c, c); ctx.fillRect(s / 2 - c, -s / 2, c, c);
+    ctx.fillRect(s / 2 - c, s / 2 - c, c, c); ctx.fillRect(-s / 2, s / 2 - c, c, c);
+    ctx.rotate(-o.rot);                               // light and snow do not turn with it
+    ctx.fillStyle = 'rgba(255,236,200,.18)'; ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.3, r * 0.6, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = colA(B.cap || '#ffffff', 0.96);
+    ctx.beginPath(); ctx.ellipse(-r * 0.18 + (R(1) - 0.5) * r * 0.2, -r * 0.16, r * 0.42, r * 0.26, 0.3, 0, 6.2832);
+    ctx.ellipse(r * 0.2, r * 0.12, r * 0.22, r * 0.15, -0.2, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  /* broken ice heaped where a thing froze in: slabs pushed up round it, no
+     two alike, each face lit by how it faces the sun. It is what tells the
+     eye the thing is stuck fast and solid, not lying on the ice to be
+     taken (the owner, 16 Dec 2026: in clean round rings they looked like
+     something to pick up). */
+  function iceHeap(r, R, salt, k) {
+    var n = 8, P = [], i;
+    for (i = 0; i < n; i++) {
+      var a = (i + R(salt + i) * 0.6) / n * 6.2832, dd = r * k * (0.78 + R(salt + 10 + i) * 0.4);
+      P.push([Math.cos(a) * dd, Math.sin(a) * dd * 0.92]);
+    }
+    ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (i = 1; i < n; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath();
+    ctx.strokeStyle = 'rgba(40,86,124,.55)'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.fillStyle = '#9cc3dc'; ctx.fill();
+    var cx = Math.cos(SUN_A) * r * 0.1, cy = Math.sin(SUN_A) * r * 0.1;
+    for (i = 0; i < n; i++) {
+      var p0 = P[i], p1 = P[(i + 1) % n];
+      var face = Math.cos(Math.atan2((p0[1] + p1[1]) / 2, (p0[0] + p1[0]) / 2) - SUN_A);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.closePath();
+      ctx.fillStyle = face > 0 ? rgbaMix('#c4def0', '#f4fbff', face, 0.96) : rgbaMix('#a9cde4', '#5f93ba', -face * 0.8, 0.95);
+      ctx.fill();
+      ctx.strokeStyle = face > 0.2 ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.2)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+  /* a can buoy frozen in leaning over: dark iron with a faded red band,
+     rust running down it, the iron cage on its top with the lamp long
+     dead; tall, so a long shadow. (A round red-and-white one read as a life
+     ring, and a red one beside the paper lantern as something to take.) */
+  function drawBuoy(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 23), k;
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r * 0.8, r * 1.7, 'rgba(30,60,96,.28)');
+    iceHeap(r, R, 0, 1.0);
+    var la = R(30) * 6.2832, L = r * 0.42, tx = Math.cos(la) * L, ty = Math.sin(la) * L, rb = r * 0.5, rt = r * 0.46;
+    var nx = -Math.sin(la), ny = Math.cos(la);         // across the way it leans
+    function side() {
+      ctx.beginPath();
+      ctx.moveTo(nx * rb, ny * rb); ctx.lineTo(tx + nx * rt, ty + ny * rt);
+      ctx.arc(tx, ty, rt, la + Math.PI / 2, la - Math.PI / 2, true);
+      ctx.lineTo(-nx * rb, -ny * rb);
+      ctx.arc(0, 0, rb, la - Math.PI / 2, la + Math.PI / 2, true);
+      ctx.closePath();
+    }
+    side(); ctx.fillStyle = '#30363d'; ctx.fill();
+    ctx.save(); side(); ctx.clip();
+    var g = ctx.createLinearGradient(Math.cos(SUN_A) * r, Math.sin(SUN_A) * r, -Math.cos(SUN_A) * r, -Math.sin(SUN_A) * r);
+    g.addColorStop(0, 'rgba(255,190,160,.35)'); g.addColorStop(0.55, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(20,8,6,.45)');
+    ctx.fillStyle = g; ctx.fillRect(-r * 2, -r * 2, r * 4, r * 4);
+    ctx.strokeStyle = '#7a2e24'; ctx.lineWidth = r * 0.24;  // the faded red band round it
+    ctx.beginPath(); ctx.moveTo(tx * 0.45 + nx * r, ty * 0.45 + ny * r); ctx.lineTo(tx * 0.45 - nx * r, ty * 0.45 - ny * r); ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,80,40,.5)'; ctx.lineWidth = 1.4;   // rust running down it
+    for (k = 0; k < 4; k++) { var f = (R(40 + k) - 0.5) * 1.6; ctx.beginPath(); ctx.moveTo(tx + nx * rt * f, ty + ny * rt * f); ctx.lineTo(nx * rb * f * 1.05 - tx * 0.3, ny * rb * f * 1.05 - ty * 0.3); ctx.stroke(); }
+    ctx.restore();
+    side(); ctx.strokeStyle = '#121519'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.translate(tx, ty);                             // its top
+    ctx.fillStyle = '#454c55'; ctx.beginPath(); ctx.arc(0, 0, rt, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#121519'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#2b2f35'; ctx.lineWidth = 2;   // the cage, its bars to the lamp
+    ctx.beginPath();
+    for (k = 0; k < 4; k++) { var a = k * 1.5708 + 0.5; ctx.moveTo(Math.cos(a) * rt * 0.85, Math.sin(a) * rt * 0.85); ctx.lineTo(tx * 0.35, ty * 0.35); }
+    ctx.stroke();
+    ctx.fillStyle = '#3a4248'; ctx.beginPath(); ctx.arc(tx * 0.35, ty * 0.35, rt * 0.28, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(200,220,235,.5)'; ctx.beginPath(); ctx.arc(tx * 0.35 - 1, ty * 0.35 - 1, rt * 0.1, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = colA(B.cap || '#ffffff', 0.95);   // snow on its upper side
+    ctx.beginPath(); ctx.ellipse(-rt * 0.35, -rt * 0.35, rt * 0.55, rt * 0.3, -0.7, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  /* an anchor where a ship let it go, half under the broken ice it froze
+     into: its shank and one arm out, the ring and a few links of chain */
+  function drawAnchor(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 24);
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r * 0.85, r * 0.6, 'rgba(30,70,110,.24)');
+    iceHeap(r, R, 0, 0.98);
+    ctx.rotate(o.rot);
+    var a = r * 1.0;
+    function shape() {
+      ctx.beginPath();
+      ctx.moveTo(-a * 0.1, -a * 0.62); ctx.lineTo(a * 0.1, -a * 0.62); ctx.lineTo(a * 0.1, a * 0.42);
+      ctx.quadraticCurveTo(a * 0.45, a * 0.4, a * 0.6, a * 0.08); ctx.lineTo(a * 0.78, a * 0.18); ctx.lineTo(a * 0.68, -a * 0.08);
+      ctx.quadraticCurveTo(a * 0.56, a * 0.64, 0, a * 0.72); ctx.quadraticCurveTo(-a * 0.56, a * 0.64, -a * 0.68, -a * 0.08);
+      ctx.lineTo(-a * 0.78, a * 0.18); ctx.lineTo(-a * 0.6, a * 0.08); ctx.quadraticCurveTo(-a * 0.45, a * 0.4, -a * 0.1, a * 0.42); ctx.closePath();
+      ctx.rect(-a * 0.48, -a * 0.5, a * 0.96, a * 0.14);
+    }
+    ctx.save(); ctx.translate(SUN_DX * 3, SUN_DY * 3); shape(); ctx.fillStyle = 'rgba(20,40,70,.3)'; ctx.fill(); ctx.restore();
+    shape(); ctx.fillStyle = '#373c43'; ctx.fill(); ctx.strokeStyle = '#121418'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); shape(); ctx.clip();
+    ctx.fillStyle = 'rgba(160,80,40,.45)';             // rust on it
+    for (var k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse((R(50 + k) - 0.5) * a * 1.2, (R(60 + k) - 0.5) * a * 1.2, a * 0.12, a * 0.06, R(70 + k) * 3, 0, 6.2832); ctx.fill(); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-a * 0.05, -a * 0.56); ctx.lineTo(-a * 0.05, a * 0.38); ctx.stroke();
+    ctx.strokeStyle = '#373c43'; ctx.lineWidth = a * 0.08; ctx.beginPath(); ctx.arc(0, -a * 0.74, a * 0.12, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = '#4a4f57'; ctx.lineWidth = a * 0.06;   // a few links of chain
+    for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(a * (0.12 + k * 0.16), -a * (0.9 + k * 0.06), a * 0.09, a * 0.05, 0.3, 0, 6.2832); ctx.stroke(); }
+    /* ice slabs over its crown: it is in the ice, not on it */
+    ctx.rotate(-o.rot);
+    var sx = Math.cos(o.rot + 1.5708) * a * 0.55, sy = Math.sin(o.rot + 1.5708) * a * 0.55;
+    ctx.fillStyle = 'rgba(214,236,250,.95)'; ctx.strokeStyle = 'rgba(60,110,150,.6)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(sx - a * 0.4, sy - a * 0.05); ctx.lineTo(sx - a * 0.1, sy - a * 0.3); ctx.lineTo(sx + a * 0.35, sy - a * 0.12);
+    ctx.lineTo(sx + a * 0.3, sy + a * 0.22); ctx.lineTo(sx - a * 0.2, sy + a * 0.25); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.moveTo(sx - a * 0.3, sy - a * 0.04); ctx.lineTo(sx - a * 0.08, sy - a * 0.24); ctx.lineTo(sx + a * 0.1, sy - a * 0.1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = colA(B.cap || '#ffffff', 0.95); ctx.beginPath(); ctx.ellipse(-a * 0.25, -a * 0.3, a * 0.2, a * 0.1, 0.6, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  /* a barrel lying on its side, frozen in to its middle: staves along it,
+     two black hoops, its head at one end, snow along its top */
+  function drawBarrel(x, y, o, B, bare) {
+    var r = o.r, R = ownRand(o, 25), k, shore = bare === 'shore';
+    ctx.save(); ctx.translate(x, y);
+    if (!bare || bare === 'shadow') castShadow(r * 0.8, r * 0.75, 'rgba(40,64,96,.28)');
+    if (!shore) iceHeap(r, R, 0, 0.96);
+    ctx.rotate(o.rot);
+    var hl = r * 0.88, hw = r * 0.5;
+    function body() {
+      ctx.beginPath(); ctx.moveTo(-hl, -hw * 0.82);
+      ctx.quadraticCurveTo(0, -hw * 1.18, hl, -hw * 0.82); ctx.lineTo(hl, hw * 0.82);
+      ctx.quadraticCurveTo(0, hw * 1.18, -hl, hw * 0.82); ctx.closePath();
+    }
+    body(); ctx.fillStyle = '#8e5f33'; ctx.fill();
+    ctx.save(); body(); ctx.clip();
+    for (k = -3; k <= 3; k++) { ctx.fillStyle = k % 2 ? 'rgba(255,220,170,.14)' : 'rgba(60,30,10,.16)'; ctx.fillRect(-hl, k * hw * 0.3 - hw * 0.15, hl * 2, hw * 0.3); }
+    ctx.rotate(-o.rot);                                // lit from the upper left whichever way it lies
+    var g = ctx.createLinearGradient(Math.cos(SUN_A) * r, Math.sin(SUN_A) * r, -Math.cos(SUN_A) * r, -Math.sin(SUN_A) * r);
+    g.addColorStop(0, 'rgba(255,235,200,.35)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(25,12,4,.5)');
+    ctx.fillStyle = g; ctx.fillRect(-r * 2, -r * 2, r * 4, r * 4);
+    ctx.rotate(o.rot);
+    ctx.fillStyle = '#25282d';                          // the hoops
+    [-0.55, -0.18, 0.18, 0.55].forEach(function (f, i) { if (i === 1 || i === 2) return; ctx.fillRect(f * hl - r * 0.07, -hw * 1.3, r * 0.14, hw * 2.6); });
+    ctx.restore();
+    body(); ctx.strokeStyle = '#2a1a0d'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#7a5130'; ctx.beginPath(); ctx.ellipse(hl, 0, r * 0.14, hw * 0.82, 0, 0, 6.2832); ctx.fill();   // its head
+    ctx.strokeStyle = '#25282d'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = '#2a1a0d'; ctx.beginPath(); ctx.arc(-hl * 0.05, -hw * 0.05, r * 0.06, 0, 6.2832); ctx.fill();   // the bung
+    if (!shore) {                                       // ice frozen up its lower side
+      ctx.fillStyle = 'rgba(210,234,248,.92)'; ctx.strokeStyle = 'rgba(60,110,150,.5)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-hl * 1.05, hw * 0.5);
+      for (k = 0; k <= 6; k++) ctx.lineTo(-hl + k * hl / 3, hw * (0.45 + R(80 + k) * 0.35));
+      ctx.lineTo(hl * 1.05, hw * 1.15); ctx.lineTo(-hl * 1.05, hw * 1.15); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.rotate(-o.rot);
+    ctx.fillStyle = colA(B.cap || '#ffffff', 0.95);    // snow along its top
+    ctx.beginPath(); ctx.ellipse(Math.cos(SUN_A) * hw * 0.35, Math.sin(SUN_A) * hw * 0.35, hl * 0.62, hw * 0.24, o.rot, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
+  /* On the banks: ships held fast in the ice, lying along the shore; a
+     lighthouse on its rock, its long striped shadow telling how tall it
+     is; a quay of boards with bollards, crates and a coil of rope. Laid
+     out by stretches of the bank from its own hash, not the hill's draw,
+     so the hill is the very same hill. Scenery only: they stand off the
+     ice and stop nothing. */
+  var SHORE_CELL = 760;
+  /* Each piece is painted once into a picture and only placed after (the
+     first measure, 16 Dec 2026, painted fresh: the harbour ran at 81% of
+     the pine forest's rate on a phone's screen and 67% on a wide one).
+     A ship's picture lies bow up or bow down and is turned the little the
+     bank leans; the quay is laid straight along the bank's chord, a little
+     off its lip so the bank's wobble never runs under it. */
+  var SHORE_PICS = {}, SHORE_K = 0;
+  function shorePic(key, x0, y0, x1, y1, paint) {
+    if (SHORE_K !== drawK) { for (var q in SHORE_PICS) free({ s: SHORE_PICS[q] }); SHORE_PICS = {}; SHORE_K = drawK; }
+    var sp = SHORE_PICS[key];
+    if (sp && !sp.dead) return sp;
+    if (!HILL || spriteBudget <= 0) return null;
+    spriteBudget--;
+    sp = spriteOf(x0, y0, x1, y1, paint);
+    if (sp) SHORE_PICS[key] = sp;
+    return sp;
+  }
+  function placed(sp, x, y, a) { ctx.save(); ctx.translate(x, y); if (a) ctx.rotate(a); blit(sp, 0, 0); ctx.restore(); }
+  function drawShore(B, side) {
+    var k = B.shore || 0;
+    if (k < 0.02) return;
+    var dTop = W.dist + PLAYER_Y + 420, dBot = W.dist + PLAYER_Y - VIEW_H - 420;
+    /* painted in the harbour's own colours, not a fade's (whose change
+       every frame would make a new picture every frame); the fade is the
+       alpha they are placed at */
+    for (var hb = 0; hb < BIOMES.length && !BIOMES[hb].shore; hb++);
+    B = BIOMES[hb] || B;
+    var a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * Math.min(1, k);
+    for (var cell = Math.floor(dBot / SHORE_CELL); cell <= Math.floor(dTop / SHORE_CELL); cell++) {
+      var pick = hh(cell, side + 140), d = cell * SHORE_CELL + 200 + hh(cell, side + 143) * (SHORE_CELL - 400);
+      var y = scrY(d), lip = bankX(d, side), sp;
+      if (y < -420 || y > VIEW_H + 420) continue;
+      var bendy = Math.abs(bankX(d + 150, side) - 2 * lip + bankX(d - 150, side)) > 24;
+      if (pick < 0.42 && !bendy) {
+        var L = 230 + 35 * Math.floor(hh(cell, side + 144) * 3), hw = L * 0.2;
+        var down = hh(cell, side + 145) < 0.5, base = down ? Math.PI / 2 : -Math.PI / 2;
+        var ang = Math.atan2(-120, bankX(d + 60, side) - bankX(d - 60, side)) + (down ? Math.PI : 0) + (hh(cell, side + 146) - 0.5) * 0.16;
+        sp = shorePic('ship' + L + down, -L * 0.26 - 6, -L * 0.78 - 6, L * 0.26 + 18, L * 0.78 + 18,
+                      function (cx, cy) { drawShip(cx, cy, L, base, B); });
+        if (sp) placed(sp, lip + side * (hw + 10), y, ang - base); else drawShip(lip + side * (hw + 10), y, L, ang, B);
+      } else if (pick < 0.54) {
+        var s0 = 32, lx = lip + side * 46;
+        sp = shorePic('light', -s0 * 1.4, -s0 * 1.3, s0 * 2.5, s0 * 3.1, function (cx, cy) { drawLighthouse(cx, cy, s0, B); });
+        if (sp) placed(sp, lx, y, 0); else drawLighthouse(lx, y, s0, B);
+        if (!SPARE) {                                   // its beam turning: a look only
+          var bm = shorePic('beam', -2, -s0 * 0.9, s0 * 5, s0 * 0.9, function (cx, cy) { drawBeam(cx, cy, s0); });
+          if (bm) placed(bm, lx, y, W.t * 0.03);
+        }
+      } else if (pick < 0.86) {
+        var len = 240 + 60 * Math.floor(hh(cell, side + 147) * 3), m = 18;
+        var qx0 = bankX(d, side) + side * m, qx1 = bankX(d + len, side) + side * m;
+        sp = shorePic('quay' + len + side, -84, -len - 14, 84, 16, function (cx, cy) { drawQuay(cx, cy, len, side, B); });
+        var qa = Math.atan2(qx1 - qx0, len);
+        if (sp) placed(sp, qx0, y, qa); else { ctx.save(); ctx.translate(qx0, y); ctx.rotate(qa); drawQuay(0, 0, len, side, B); ctx.restore(); }
+      }
+    }
+    ctx.globalAlpha = a0;
+  }
+  function drawShip(x, y, L, ang, B) {
+    var W2 = L * 0.15, k;
+    ctx.save(); ctx.translate(x, y);
+    ctx.save(); ctx.translate(SUN_DX * 16, SUN_DY * 16); ctx.rotate(ang); hull(1.04);   // it stands tall: its shadow
+    ctx.fillStyle = 'rgba(40,60,90,.22)'; ctx.fill(); ctx.restore();
+    ctx.rotate(ang);
+    function hull(g) {                                // a square stern, the sides swelling, a sharp bow
+      var e = (g - 1) * W2;
+      ctx.beginPath(); ctx.moveTo(-L / 2 - e, -W2 * 0.78 * g); ctx.quadraticCurveTo(-L * 0.3, -W2 * 1.05 * g, L * 0.12, -W2 * g);
+      ctx.quadraticCurveTo(L * 0.45, -W2 * 0.85 * g, L * 0.56 + e, 0); ctx.quadraticCurveTo(L * 0.45, W2 * 0.85 * g, L * 0.12, W2 * g);
+      ctx.quadraticCurveTo(-L * 0.3, W2 * 1.05 * g, -L / 2 - e, W2 * 0.78 * g); ctx.closePath();
+    }
+    hull(1.3); ctx.fillStyle = 'rgba(176,210,232,.9)'; ctx.fill();    // the ice heaved up round it
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.stroke();
+    hull(1.06); ctx.fillStyle = '#7a2b22'; ctx.fill();
+    hull(1); ctx.fillStyle = '#3a2a1e'; ctx.fill();
+    hull(0.86); ctx.fillStyle = '#9b7148'; ctx.fill();                // the deck
+    ctx.save(); hull(0.86); ctx.clip();
+    for (k = -6; k <= 6; k++) { ctx.fillStyle = k % 2 ? 'rgba(80,50,25,.25)' : 'rgba(255,230,190,.1)'; ctx.fillRect(-L, k * W2 * 0.15, L * 2, W2 * 0.08); }
+    ctx.fillStyle = colA(B.cap || '#ffffff', 0.95);                  // drifted snow
+    ctx.beginPath(); ctx.ellipse(-L * 0.28, -W2 * 0.35, L * 0.16, W2 * 0.4, 0.2, 0, 6.2832); ctx.ellipse(L * 0.1, W2 * 0.3, L * 0.2, W2 * 0.35, -0.1, 0, 6.2832);
+    ctx.ellipse(L * 0.38, -W2 * 0.1, L * 0.08, W2 * 0.3, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    var cap = colA(B.cap || '#ffffff', 0.95), u = W2 / 45;   // u: one unit at a ship of 300
+    function hatch(hx, hw, hh2) {                     // a hatch, its grating, snow in a corner
+      ctx.fillStyle = '#3e2a18'; ctx.fillRect(hx - hw / 2, -hh2 / 2, hw, hh2);
+      ctx.strokeStyle = 'rgba(150,110,70,.7)'; ctx.lineWidth = 0.8; ctx.beginPath();
+      for (var gx = hx - hw / 2 + 3; gx < hx + hw / 2; gx += 4) { ctx.moveTo(gx, -hh2 / 2 + 1); ctx.lineTo(gx, hh2 / 2 - 1); }
+      for (var gy = -hh2 / 2 + 3; gy < hh2 / 2; gy += 4) { ctx.moveTo(hx - hw / 2 + 1, gy); ctx.lineTo(hx + hw / 2 - 1, gy); }
+      ctx.stroke();
+      ctx.strokeStyle = '#2a1a0d'; ctx.lineWidth = 1.6; ctx.strokeRect(hx - hw / 2, -hh2 / 2, hw, hh2);
+      ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(hx - hw * 0.25, -hh2 * 0.25, hw * 0.3, hh2 * 0.22, 0.3, 0, 6.2832); ctx.fill();
+    }
+    function barrel(bx, by, br) {
+      ctx.fillStyle = '#2a1a0d'; ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#8e5f33'; ctx.beginPath(); ctx.arc(bx, by, br * 0.82, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#25282d'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx, by, br * 0.62, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = cap; ctx.beginPath(); ctx.arc(bx - br * 0.25, by - br * 0.25, br * 0.42, 0, 6.2832); ctx.fill();
+    }
+    function coil(cx2, cy2, cr) {
+      ctx.strokeStyle = '#b8a27a'; ctx.lineWidth = 1.8;
+      for (var q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(cx2, cy2, cr * (0.4 + q * 0.3), 0, 6.2832); ctx.stroke(); }
+    }
+    hatch(L * 0.32, L * 0.09, W2 * 0.5);              // the hatches, fore and aft of the mainmast
+    hatch(L * 0.06, L * 0.07, W2 * 0.42);
+    barrel(-L * 0.05, W2 * 0.55, 6 * u + 3); barrel(-L * 0.02, W2 * 0.62, 5 * u + 2.5);   // stores lashed by the rail
+    coil(L * 0.18, -W2 * 0.5, 7 * u + 3); coil(-L * 0.17, W2 * 0.55, 6 * u + 3);
+    ctx.save(); ctx.translate(L * 0.45, 0);           // the capstan at the bow
+    ctx.fillStyle = '#4a3220'; ctx.beginPath(); ctx.arc(0, 0, 7 * u + 3, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#2a1a0d'; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (k = 0; k < 4; k++) { var ca = k * 0.785; ctx.moveTo(Math.cos(ca) * (12 * u + 5), Math.sin(ca) * (12 * u + 5)); ctx.lineTo(-Math.cos(ca) * (12 * u + 5), -Math.sin(ca) * (12 * u + 5)); }
+    ctx.stroke(); ctx.fillStyle = cap; ctx.beginPath(); ctx.arc(-2, -2, 3.5 * u + 1.5, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.translate(-L * 0.26, 0);          // the wheel, aft, before the deckhouse
+    ctx.fillStyle = '#3e2a18'; ctx.fillRect(-2, -W2 * 0.2, 4, W2 * 0.4);
+    ctx.strokeStyle = '#5a3a1f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-1, -W2 * 0.28); ctx.lineTo(-1, W2 * 0.28); ctx.stroke();
+    ctx.strokeStyle = '#2a1a0d'; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (k = -3; k <= 3; k++) { ctx.moveTo(-3, k * W2 * 0.08); ctx.lineTo(1, k * W2 * 0.08); }
+    ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#5a3a1f'; ctx.fillRect(-L * 0.44, -W2 * 0.34, L * 0.14, W2 * 0.68);   // the deckhouse
+    ctx.strokeStyle = '#2a1a0d'; ctx.lineWidth = 1.6; ctx.strokeRect(-L * 0.44, -W2 * 0.34, L * 0.14, W2 * 0.68);
+    ctx.fillStyle = 'rgba(40,26,12,.35)';             // its roof boards
+    for (k = 1; k < 5; k++) ctx.fillRect(-L * 0.44 + k * L * 0.028, -W2 * 0.34, 1, W2 * 0.68);
+    ctx.fillStyle = cap; ctx.beginPath(); ctx.moveTo(-L * 0.44, -W2 * 0.34); ctx.lineTo(-L * 0.3, -W2 * 0.34); ctx.lineTo(-L * 0.3, -W2 * 0.05);
+    ctx.quadraticCurveTo(-L * 0.37, W2 * 0.05, -L * 0.44, -W2 * 0.02); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#23272d'; ctx.beginPath(); ctx.arc(-L * 0.34, W2 * 0.18, 4 * u + 2, 0, 6.2832); ctx.fill();   // its stove pipe
+    ctx.fillStyle = 'rgba(30,30,30,.25)'; ctx.beginPath(); ctx.ellipse(-L * 0.32, W2 * 0.26, 7 * u + 3, 4 * u + 2, 0.5, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#e2d7bd'; ctx.beginPath(); ctx.ellipse(L * 0.02, -W2 * 0.55, L * 0.07, W2 * 0.17, 0, 0, 6.2832); ctx.fill();   // a boat on deck, upturned
+    ctx.strokeStyle = '#6b4a2d'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = '#7a2e24'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-L * 0.045, -W2 * 0.55); ctx.lineTo(L * 0.085, -W2 * 0.55); ctx.stroke();
+    ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(L * 0.0, -W2 * 0.6, L * 0.045, W2 * 0.08, 0, 0, 6.2832); ctx.fill();
+    hull(0.93); ctx.strokeStyle = '#6b4a2d'; ctx.lineWidth = 3; ctx.stroke();            // the rail, its posts
+    ctx.setLineDash([1.6, 7]); ctx.strokeStyle = '#3e2a18'; ctx.lineWidth = 4.4; ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.stroke();          // a line of snow along it
+    ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = 0.8;                         // the shrouds, mast to rail
+    [[-0.12, 1.25], [0.22, 1.05]].forEach(function (m) {
+      var mx = L * m[0]; ctx.beginPath();
+      for (var q = 0; q < 4; q++) { var rx = mx - L * (0.02 + q * 0.025); ctx.moveTo(mx, 0); ctx.lineTo(rx, -W2 * 0.92); ctx.moveTo(mx, 0); ctx.lineTo(rx, W2 * 0.92); }
+      ctx.stroke();
+    });
+    [[-0.12, 1.25], [0.22, 1.05]].forEach(function (m) {            // masts, yards, the sails furled and frozen
+      var mx = L * m[0], yw = W2 * m[1] * 1.1;
+      ctx.fillStyle = '#4a3220'; ctx.fillRect(mx - 3, -yw, 6, yw * 2);
+      ctx.fillStyle = '#e9e2cf'; ctx.beginPath(); ctx.ellipse(mx + 5, 0, 5, yw * 0.92, 0, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,135,100,.8)'; ctx.lineWidth = 0.8; ctx.beginPath();          // the gaskets round the sail
+      for (var q = -3; q <= 3; q++) { ctx.moveTo(mx + 1, q * yw * 0.25); ctx.lineTo(mx + 9, q * yw * 0.25 + 1.5); }
+      ctx.stroke();
+      ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(mx + 3, -yw * 0.2, 3, yw * 0.5, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#6e4a2a'; ctx.beginPath(); ctx.arc(mx, 0, 6, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#3e2a18'; ctx.beginPath(); ctx.arc(mx, 0, 3, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(220,242,255,.9)';                       // icicles off the yard's ends
+      [-1, 1].forEach(function (e) { ctx.beginPath(); ctx.moveTo(mx - 2, e * yw); ctx.lineTo(mx + 6, e * (yw + 5)); ctx.lineTo(mx + 3, e * yw); ctx.fill(); });
+    });
+    ctx.fillStyle = '#4a3220'; ctx.fillRect(L * 0.5, -2, L * 0.2, 4);                    // the bowsprit and its stays
+    ctx.strokeStyle = 'rgba(40,30,20,.6)'; ctx.lineWidth = 0.8; ctx.beginPath();
+    ctx.moveTo(L * 0.7, 0); ctx.lineTo(L * 0.22, 0); ctx.moveTo(L * 0.62, 0); ctx.lineTo(L * 0.5, -W2 * 0.4); ctx.moveTo(L * 0.62, 0); ctx.lineTo(L * 0.5, W2 * 0.4); ctx.stroke();
+    [-1, 1].forEach(function (e) {                    // her anchors, catted at the bow
+      ctx.save(); ctx.translate(L * 0.4, e * W2 * 0.98); ctx.rotate(e * 0.3);
+      ctx.strokeStyle = '#23272d'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-8 * u - 3, 0); ctx.lineTo(8 * u + 3, 0);
+      ctx.moveTo(8 * u + 3, -5 * u - 2); ctx.quadraticCurveTo(12 * u + 4, 0, 8 * u + 3, 5 * u + 2); ctx.stroke();
+      ctx.restore();
+    });
+    hull(1); ctx.strokeStyle = '#21160d'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+  }
+  function drawLighthouse(x, y, s, B) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = B.rockDark; ctx.beginPath(); ctx.ellipse(0, s * 0.1, s * 1.2, s * 1.0, 0.3, 0, 6.2832); ctx.fill();  // its rock
+    ctx.fillStyle = B.rock; ctx.beginPath(); ctx.ellipse(-s * 0.12, -s * 0.05, s * 1.05, s * 0.85, 0.3, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = colA(B.cap || '#ffffff', 0.95); ctx.beginPath(); ctx.ellipse(-s * 0.35, -s * 0.3, s * 0.7, s * 0.45, 0.3, 0, 6.2832); ctx.fill();
+    ctx.save(); ctx.rotate(Math.atan2(SUN_DY, SUN_DX) - Math.PI / 2);          // its shadow, striped as it is
+    for (var k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? 'rgba(40,60,90,.26)' : 'rgba(90,40,40,.26)'; ctx.fillRect(-s * 0.34, s * 0.3 + k * s * 0.5, s * 0.68, s * 0.5); }
+    ctx.restore();
+    ctx.fillStyle = '#f3f3f0'; ctx.beginPath(); ctx.arc(0, 0, s * 0.62, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.fillStyle = '#c0342b'; ctx.beginPath(); ctx.arc(0, 0, s * 0.5, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, s * 0.56, 0, 6.2832); ctx.stroke();   // the gallery's rail
+    ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(0, 0, s * 0.34, 0, 6.2832); ctx.fill();   // the lamp room's glass
+    ctx.fillStyle = '#a32a22'; ctx.beginPath(); ctx.arc(0, 0, s * 0.26, 0, 6.2832); ctx.fill();   // its roof
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(-s * 0.08, -s * 0.08, s * 0.1, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  /* the lighthouse's beam, pointing along +x from (x, y): placed turned */
+  function drawBeam(x, y, s) {
+    var g = ctx.createRadialGradient(x, y, s * 0.3, x, y, s * 5);
+    g.addColorStop(0, 'rgba(255,240,170,.42)'); g.addColorStop(1, 'rgba(255,240,170,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, s * 5, -0.16, 0.16); ctx.closePath(); ctx.fill();
+  }
+  /* a quay, laid straight from (x, y) up the screen for len, out over the
+     bank on `side`. The owner (16 Dec 2026): more on them; seen bare from
+     above, boards and a crate read as a table. Its edge stands on piles
+     driven into the ice, icicles hang off it, mooring lines run from its
+     bollards down onto the ice; on the boards nets heaped with their
+     floats, lobster pots, sacks, a boat turned over for the winter, oars,
+     a lamp post, crates and barrels; snow drifted against the landward
+     side. Painted once into a picture (drawShore), so all of it is free
+     to draw. */
+  function drawQuay(x, y, len, side, B) {
+    var wide = 64, k, step = 12, xl = side > 0 ? x : x - wide, R = function (n) { return hh(len * 7 + side, n); };
+    var cap = colA(B.cap || '#ffffff', 0.94);
+    function X(f) { return x + side * f; }            // so far out from the ice's edge
+    ctx.fillStyle = 'rgba(40,60,90,.22)'; ctx.fillRect(xl + SUN_DX * 8, y - len + SUN_DY * 8, wide, len);   // it stands up off the ice
+    ctx.fillStyle = '#4e3520'; ctx.fillRect(xl, y - len, wide, len);
+    for (k = 0; k * step < len; k++) {                // the boards, each its own shade, a gap between
+      var t = R(10 + k), short = R(200 + k) < 0.12 ? 6 + R(300 + k) * 10 : 0;
+      ctx.fillStyle = 'rgb(' + Math.round(128 + t * 26) + ',' + Math.round(90 + t * 18) + ',' + Math.round(56 + t * 12) + ')';
+      ctx.fillRect(side > 0 ? xl : xl + short, y - (k + 1) * step + 1.2, wide - short, step - 2.2);
+      ctx.fillStyle = 'rgba(255,235,205,.18)'; ctx.fillRect(side > 0 ? xl : xl + short, y - (k + 1) * step + 1.2, wide - short, 1.6);
+      ctx.fillStyle = 'rgba(40,26,14,.7)';             // the nails
+      ctx.fillRect(X(9) - 1, y - (k + 0.5) * step - 2, 2, 2); ctx.fillRect(X(9) - 1, y - (k + 0.5) * step + 1.5, 2, 2);
+      ctx.fillRect(X(wide - 8) - 1, y - (k + 0.5) * step - 2, 2, 2); ctx.fillRect(X(wide - 8) - 1, y - (k + 0.5) * step + 1.5, 2, 2);
+    }
+    ctx.fillStyle = '#5a3d23'; ctx.fillRect(Math.min(X(0), X(6)), y - len, 6, len);   // the beam along its edge
+    ctx.fillStyle = 'rgba(255,235,205,.2)'; ctx.fillRect(Math.min(X(0), X(6)), y - len, 6, 1.5);
+    for (k = 0; k <= len / 40; k++) {                 // the piles it stands on, dark and squared, one beside each other
+      var py = y - 6 - k * 40; if (py < y - len + 4) break;
+      ctx.fillStyle = 'rgba(40,60,90,.3)'; ctx.fillRect(X(-3) - 4 + 2, py - 4 + 2.5, 8, 8);
+      ctx.fillStyle = '#2e1f12'; ctx.fillRect(X(-3) - 4.5, py - 4.5, 9, 9);
+      ctx.fillStyle = '#4a3220'; ctx.fillRect(X(-3) - 3.5, py - 3.5, 6, 6);
+      ctx.fillStyle = 'rgba(235,245,252,.85)'; ctx.fillRect(X(-3) - 3.5, py - 3.5, 4, 2.2);
+    }
+    ctx.fillStyle = 'rgba(220,242,255,.92)';          // icicles off its edge
+    for (k = 0; k < len / 9; k++) {
+      var iy = y - 4 - k * 9 - R(400 + k) * 4, il = 4 + R(500 + k) * 7;
+      ctx.beginPath(); ctx.moveTo(X(-1), iy - 2.2); ctx.lineTo(X(-1 - il), iy); ctx.lineTo(X(-1), iy + 2.2); ctx.fill();
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(xl, y - len, wide, len); ctx.clip();
+    ctx.fillStyle = cap;                              // drifted against the landward side, and lying about
+    ctx.beginPath(); ctx.moveTo(X(wide), y - len);
+    for (k = 0; k <= 16; k++) ctx.lineTo(X(wide - 8 - R(600 + k) * 12), y - len + len * k / 16);
+    ctx.lineTo(X(wide), y); ctx.closePath(); ctx.fill();
+    for (k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(X(20 + R(700 + k) * 26), y - len * (0.1 + k * 0.25 + R(710 + k) * 0.08), 9 + R(720 + k) * 7, 14 + R(730 + k) * 10, 0.2, 0, 6.2832); ctx.fill(); }
+    ctx.restore();
+
+    /* what stands on it, in slots up its length, in an order of its own */
+    var kinds = ['net', 'pots', 'boat', 'crates', 'sacks', 'lamp', 'barrels', 'oars', 'coil'], slots = Math.floor(len / 46), used = {};
+    for (k = 0; k < slots; k++) {
+      var pickN = Math.floor(R(800 + k) * kinds.length), kind = kinds[pickN];
+      if (used[kind] && R(820 + k) < 0.7) kind = kinds[(pickN + 1 + k) % kinds.length];
+      used[kind] = 1;
+      var sy = y - len * (k + 0.5) / slots, fx = 30 + (R(840 + k) - 0.5) * 8;
+      onQuay(kind, X(fx), sy, k);
+    }
+    for (k = 0; k < 3; k++) {                         // bollards at the ice's edge, a line to the ice from one
+      var bx = X(11), by = y - len * (0.16 + k * 0.34);
+      ctx.fillStyle = 'rgba(40,60,90,.3)'; ctx.beginPath(); ctx.arc(bx + 2, by + 2.5, 6.5, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#23272d'; ctx.beginPath(); ctx.arc(bx, by, 6.5, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#4e5560'; ctx.beginPath(); ctx.arc(bx - 1.4, by - 1.4, 4.2, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = cap; ctx.beginPath(); ctx.arc(bx - 2, by - 2, 2.6, 0, 6.2832); ctx.fill();
+      if (k !== 1) {
+        ctx.strokeStyle = '#b8a27a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(X(-8), by - 6, X(-22), by - 14 + R(900 + k) * 10); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(bx, by - 0.6); ctx.quadraticCurveTo(X(-8), by - 6.6, X(-22), by - 14.6 + R(900 + k) * 10); ctx.stroke();
+      }
+    }
+
+    function onQuay(kind, cx, cy, n) {
+      var q, a;
+      if (kind === 'net') {                           // a heap of net, its corks along it
+        ctx.save(); ctx.beginPath();
+        for (q = 0; q < 10; q++) { a = q / 10 * 6.2832; var rr = 13 + R(1000 + n * 10 + q) * 6; ctx.lineTo(cx + Math.cos(a) * rr * 0.8, cy + Math.sin(a) * rr); }
+        ctx.closePath(); ctx.fillStyle = '#3f4a3a'; ctx.fill(); ctx.strokeStyle = '#222820'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.clip();
+        ctx.strokeStyle = 'rgba(150,170,130,.55)'; ctx.lineWidth = 0.7; ctx.beginPath();
+        for (q = -24; q <= 24; q += 4) { ctx.moveTo(cx + q - 20, cy - 24); ctx.lineTo(cx + q + 20, cy + 24); ctx.moveTo(cx + q + 20, cy - 24); ctx.lineTo(cx + q - 20, cy + 24); }
+        ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#9a6b3c';
+        for (q = 0; q < 6; q++) { a = R(1100 + n * 6 + q) * 6.2832; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * 9, cy + Math.sin(a) * 11, 2.6, 1.8, a, 0, 6.2832); ctx.fill(); }
+        ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(cx - 3, cy - 4, 7, 5, 0.4, 0, 6.2832); ctx.fill();
+      } else if (kind === 'pots') {                   // lobster pots, stacked
+        for (q = 0; q < 2; q++) {
+          var px = cx + (q ? 7 : -6) * side, py = cy + (q ? 9 : -8);
+          ctx.fillStyle = 'rgba(40,60,90,.28)'; ctx.fillRect(px - 9 + 2, py - 7 + 2.5, 18, 14);
+          ctx.fillStyle = '#7a5a36'; ctx.fillRect(px - 9, py - 7, 18, 14);
+          ctx.strokeStyle = '#3b2814'; ctx.lineWidth = 1.2; ctx.strokeRect(px - 9, py - 7, 18, 14);
+          ctx.strokeStyle = 'rgba(40,26,12,.8)'; ctx.lineWidth = 0.9; ctx.beginPath();
+          for (a = -6; a <= 6; a += 3) { ctx.moveTo(px + a, py - 7); ctx.lineTo(px + a, py + 7); }
+          ctx.stroke();
+          ctx.fillStyle = cap; ctx.fillRect(px - 8, py - 6, 9, 4);
+        }
+      } else if (kind === 'boat') {                   // a dinghy turned over for the winter
+        ctx.save(); ctx.translate(cx, cy);
+        ctx.fillStyle = 'rgba(40,60,90,.28)'; ctx.beginPath(); ctx.ellipse(3, 4, 11, 24, 0, 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, -24); ctx.quadraticCurveTo(12, -12, 10, 14); ctx.quadraticCurveTo(0, 22, -10, 14); ctx.quadraticCurveTo(-12, -12, 0, -24); ctx.closePath();
+        ctx.fillStyle = '#2f5a4a'; ctx.fill(); ctx.strokeStyle = '#17302a'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-5, -14); ctx.quadraticCurveTo(-8, 0, -6, 14); ctx.stroke();
+        ctx.strokeStyle = '#7a2e24'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, 18); ctx.stroke();   // the keel
+        ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(-3, -6, 5, 11, 0.1, 0, 6.2832); ctx.fill();
+        ctx.restore();
+      } else if (kind === 'crates') {
+        drawCrate(cx - 4 * side, cy - 6, { r: 12, rot: 0.15 * side, d: len + n, x: side }, B, 'shore');
+        drawCrate(cx + 6 * side, cy + 9, { r: 10, rot: -0.35, d: len + n + 7, x: side }, B, 'shore');
+      } else if (kind === 'sacks') {                  // sacks of salt or flour, tied at the neck
+        for (q = 0; q < 3; q++) {
+          var sx = cx + (q - 1) * 6 * side, syy = cy + (q - 1) * 10;
+          ctx.fillStyle = 'rgba(40,60,90,.25)'; ctx.beginPath(); ctx.ellipse(sx + 2, syy + 3, 8, 6.5, 0.3, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = '#c2a878'; ctx.beginPath(); ctx.ellipse(sx, syy, 8, 6.5, 0.3, 0, 6.2832); ctx.fill();
+          ctx.strokeStyle = '#7d6440'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#8a7048'; ctx.beginPath(); ctx.arc(sx + 6 * side, syy - 2, 1.8, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(sx - 2, syy - 2, 4, 2.6, 0.3, 0, 6.2832); ctx.fill();
+        }
+      } else if (kind === 'lamp') {                   // a lamp post, its lamp long out
+        ctx.strokeStyle = 'rgba(40,60,90,.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + SUN_DX * 30, cy + SUN_DY * 30); ctx.stroke();
+        ctx.fillStyle = '#23272d'; ctx.fillRect(cx - 4, cy - 4, 8, 8);
+        ctx.fillStyle = '#3a4048'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = 'rgba(200,215,225,.85)'; ctx.beginPath(); ctx.arc(cx, cy, 3.6, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = cap; ctx.beginPath(); ctx.arc(cx - 1.6, cy - 1.6, 2.4, 0, 6.2832); ctx.fill();
+      } else if (kind === 'barrels') {
+        drawBarrel(cx, cy - 7, { r: 10, rot: 1.5708 + 0.2, d: len + n, x: side }, B, 'shore');
+        drawBarrel(cx + 4 * side, cy + 10, { r: 9, rot: 1.5708 - 0.1, d: len + n + 3, x: side }, B, 'shore');
+      } else if (kind === 'oars') {                   // a pair of oars
+        ctx.strokeStyle = '#a07a4c'; ctx.lineWidth = 2.6;
+        for (q = 0; q < 2; q++) {
+          var oa = 0.35 + q * 0.28;
+          ctx.beginPath(); ctx.moveTo(cx - Math.sin(oa) * 20, cy - Math.cos(oa) * 20); ctx.lineTo(cx + Math.sin(oa) * 20, cy + Math.cos(oa) * 20); ctx.stroke();
+          ctx.fillStyle = '#a07a4c'; ctx.beginPath(); ctx.ellipse(cx + Math.sin(oa) * 18, cy + Math.cos(oa) * 18, 3.4, 8, -oa, 0, 6.2832); ctx.fill();
+        }
+        ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(cx - 2, cy - 3, 3, 6, 0.3, 0, 6.2832); ctx.fill();
+      } else {                                        // a coil of rope
+        ctx.strokeStyle = '#b8a27a'; ctx.lineWidth = 2.6;
+        for (q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(cx, cy, 4 + q * 3.2, 0, 6.2832); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(80,60,30,.5)'; ctx.lineWidth = 0.7;
+        for (q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(cx, cy, 4 + q * 3.2 + 1, 0, 6.2832); ctx.stroke(); }
+        ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(cx - 3, cy - 3, 5, 3.4, 0.5, 0, 6.2832); ctx.fill();
+      }
+    }
+  }
+
+  /* Gulls over the harbour. Each comes in from beyond an edge on a way of
+     its own and goes out over another, wandering a little as it goes: a
+     few beats of the wings, then a long glide, leaning into its turns (the
+     inner wing shorter, seen from above). High over the hill, so the hill
+     runs under it slower than under him; its shadow on the ice below. The
+     owner (16 Dec 2026): circling, they seemed to fly round him. Their
+     chances come from their own hash, never the hill's draw. A look only:
+     none at low effects. */
+  function drawGulls() {
+    var B = pal(), k0 = B.shore || 0;
+    if (SPARE || !W) return;
+    var gs = W.gulls || (W.gulls = []), dt = Math.max(0, Math.min(4, W.t - (W.gullT == null ? W.t : W.gullT)));
+    W.gullT = W.t;
+    if (W.gullNext == null) W.gullNext = W.t + 30;
+    if (k0 > 0.3 && W.t >= W.gullNext && gs.length < 2) {
+      var n = W.gullN = (W.gullN || 0) + 1;
+      var th = hh(n, 171) * 6.2832, hx = Math.sin(th), hy = -Math.cos(th);   // the way it heads, on the screen
+      /* heading up the screen it flies against the hill running under it:
+         a little quicker, so it is never seen going backwards */
+      var sp = 2.6 + hh(n, 172) * 1.8 + (hy < 0 ? -hy * W.speed * 0.35 : 0);
+      /* it starts just beyond the edge it comes in over, off the middle by its own share */
+      var R = Math.min(Math.abs(VIEW_W / 2 / (hx || 1e-6)), Math.abs(VIEW_H / 2 / (hy || 1e-6))) + 50, side = (hh(n, 173) - 0.5) * 0.7;
+      gs.push({ x: VIEW_W / 2 - hx * R - hy * side * VIEW_W, y: VIEW_H / 2 - hy * R + hx * side * VIEW_H,
+                th: th, sp: sp, age: 0, n: n, s: 12 + hh(n, 174) * 4, alt: 40 + hh(n, 175) * 40,
+                wob: 0.2 + hh(n, 176) * 0.35, wf: 0.006 + hh(n, 177) * 0.008, ph: hh(n, 178) * 6.28,
+                cyc: 150 + hh(n, 179) * 140 });
+      W.gullNext = W.t + 70 + hh(n, 180) * 260 + (hh(n, 181) < 0.25 ? 300 : 0);
+    }
+    for (var i = gs.length - 1; i >= 0; i--) {
+      var g = gs[i];
+      g.age += dt;
+      var turn = g.wob * Math.cos(g.age * g.wf + g.ph) * g.wf;   // how fast it is turning now
+      g.th += turn * dt;
+      g.x += Math.sin(g.th) * g.sp * dt;
+      g.y += (-Math.cos(g.th) * g.sp + W.speed * 0.35) * dt;     // the hill runs under it, slower
+      var out = g.x < -120 || g.x > VIEW_W + 120 || g.y < -120 || g.y > VIEW_H + 120;
+      if (!out) g.seen = true;
+      if (out && (g.seen || g.age > 900)) { gs.splice(i, 1); continue; }
+      var ph = g.age % g.cyc, flapping = ph < 48;                  // a few beats, then a glide
+      var span = flapping ? 0.66 + 0.34 * (0.5 + 0.5 * Math.cos(ph * 0.62)) : 1;
+      var bank = Math.max(-1, Math.min(1, turn * 140));
+      ctx.globalAlpha = 1;
+      gull(g.x + SUN_DX * g.alt, g.y + SUN_DY * g.alt, g.s, span, bank, g.th, true);
+      gull(g.x, g.y, g.s, span, bank, g.th, false);
+    }
+    ctx.globalAlpha = 1;
+    function gull(x, y, s, span, bank, ang, shadow) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      var fl = span * (1 + bank * 0.22), fr = span * (1 - bank * 0.22);   // the inner wing foreshortened
+      function wing(sd, f) {                         // long and narrow, bent at the wrist
+        ctx.moveTo(sd * s * 0.1, -s * 0.2);
+        ctx.quadraticCurveTo(sd * s * 0.5 * f, -s * 0.36, sd * s * 0.92 * f, -s * 0.24);
+        ctx.quadraticCurveTo(sd * s * 1.3 * f, -s * 0.12, sd * s * 1.66 * f, s * 0.2);
+        ctx.quadraticCurveTo(sd * s * 1.2 * f, s * 0.06, sd * s * 0.88 * f, s * 0.06);
+        ctx.quadraticCurveTo(sd * s * 0.45 * f, s * 0.12, sd * s * 0.1, s * 0.14);
+        ctx.closePath();
+      }
+      function body() {                              // a head, a tapering body, a fanned tail
+        ctx.moveTo(0, -s * 0.66);
+        ctx.quadraticCurveTo(s * 0.15, -s * 0.62, s * 0.15, -s * 0.38);
+        ctx.quadraticCurveTo(s * 0.19, -s * 0.05, s * 0.12, s * 0.36);
+        ctx.lineTo(s * 0.17, s * 0.6); ctx.quadraticCurveTo(0, s * 0.66, -s * 0.17, s * 0.6);
+        ctx.lineTo(-s * 0.12, s * 0.36);
+        ctx.quadraticCurveTo(-s * 0.19, -s * 0.05, -s * 0.15, -s * 0.38);
+        ctx.quadraticCurveTo(-s * 0.15, -s * 0.62, 0, -s * 0.66); ctx.closePath();
+      }
+      ctx.beginPath(); wing(-1, fl); wing(1, fr);
+      if (shadow) { body(); ctx.fillStyle = 'rgba(40,60,90,.13)'; ctx.fill(); ctx.restore(); return; }
+      ctx.fillStyle = '#a9b5c1'; ctx.fill();         // the grey of its back
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,.35)';        // the lit leading edge
+      ctx.beginPath(); ctx.ellipse(-s * 0.6 * fl, -s * 0.26, s * 0.55 * fl, s * 0.06, 0.1, 0, 6.2832);
+      ctx.ellipse(s * 0.6 * fr, -s * 0.26, s * 0.55 * fr, s * 0.06, -0.1, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.8)';         // the white trailing edge
+      ctx.beginPath(); ctx.ellipse(-s * 0.6 * fl, s * 0.1, s * 0.48 * fl, s * 0.035, 0.08, 0, 6.2832);
+      ctx.ellipse(s * 0.6 * fr, s * 0.1, s * 0.48 * fr, s * 0.035, -0.08, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#1d2228';                      // the black tips
+      ctx.beginPath(); ctx.arc(-s * 1.66 * fl, s * 0.16, s * 0.46 * fl, 0, 6.2832); ctx.arc(s * 1.66 * fr, s * 0.16, s * 0.46 * fr, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#ffffff';                      // and the white spots in them
+      ctx.beginPath(); ctx.arc(-s * 1.5 * fl, s * 0.1, s * 0.045, 0, 6.2832); ctx.arc(s * 1.5 * fr, s * 0.1, s * 0.045, 0, 6.2832); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); wing(-1, fl); wing(1, fr); ctx.strokeStyle = 'rgba(60,72,86,.7)'; ctx.lineWidth = 0.9; ctx.stroke();
+      ctx.beginPath(); body(); ctx.fillStyle = '#fbfcfd'; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(150,165,180,.35)';        // the shade along its right side
+      ctx.beginPath(); ctx.ellipse(s * 0.07, s * 0.05, s * 0.06, s * 0.3, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#f0b429';                      // a yellow bill, the red spot on it
+      ctx.beginPath(); ctx.moveTo(-s * 0.04, -s * 0.64); ctx.lineTo(0, -s * 0.86); ctx.lineTo(s * 0.04, -s * 0.64); ctx.fill();
+      ctx.fillStyle = '#d8402f'; ctx.beginPath(); ctx.arc(0, -s * 0.76, s * 0.022, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#1d2228'; ctx.beginPath(); ctx.arc(-s * 0.07, -s * 0.55, s * 0.025, 0, 6.2832); ctx.arc(s * 0.07, -s * 0.55, s * 0.025, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+  }
+
   /* ---- more than one kind of stone and tree (1.3.10) ----
      The owner (9 Dec 2026): "acuma sunt 2 obstacole principale, copaci si
      pietre, am putea adauga mai multe tipuri de pietre si copaci?" A
@@ -6499,7 +7149,10 @@ var Game = (function () {
   function lookOf(o, list, base) {
     if (o.look) return o.look;
     if (!list || !list.length) return base;
-    return list[Math.floor(ownRand(o, 1)(0) * list.length) % list.length];
+    var lk = list[Math.floor(ownRand(o, 1)(0) * list.length) % list.length];
+    /* what stands on the banks is on land: no buoy, iceberg or anchor there */
+    if (o.t === 'deco' && (lk === 'buoy' || lk === 'berg' || lk === 'anchor')) return base;
+    return lk;
   }
   /* this thing's own numbers, the same every pass: an integer hash of
      where it stands and how it is turned, mixed again for each number
@@ -7074,12 +7727,14 @@ var Game = (function () {
   /* ---- trees that are not pine (1.3.10) ---- */
   function treeShadow(o, look) {
     var r = o.r;
+    if (look === 'buoy') return harbourShadow(o, look);
     return look === 'bush' ? r * 0.9 : look === 'ghost' ? r * 1.6 : look === 'cherry' ? r * 1.5 : r * 1.9;
   }
   function drawLookTree(x, y, o, B, bare, look) {
     if (look === 'ghost') return drawSnowGhost(x, y, o, B, bare);
     if (look === 'bush') return drawBush(x, y, o, B, bare);
     if (look === 'cherry') return drawCherry(x, y, o, B, bare);
+    if (look === 'buoy') return drawBuoy(x, y, o, B, bare);
     return drawBareTree(x, y, o, B, bare, look);
   }
 

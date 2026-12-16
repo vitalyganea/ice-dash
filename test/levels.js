@@ -69,6 +69,41 @@ SKINS.forEach(function (S) {
   ok(up && c[0] >= 300 && (base < 8400 || Math.abs(tot - base * 0.6) <= base * 0.02),   // (below 8400 the 300 floor is what counts)
      S.id + ': ' + c.join(' ') + ' = ' + tot + ' fish (its price ' + base + ')');
 });
+/* The price rules for a new creature (CLAUDE.md, "A new creature: its price,
+   its levels and the bot"; the owner, 16 Dec 2026: every creature added from
+   now on follows the price audit and the levels). What a test can hold: */
+console.log('\nB2. the shop\'s ladder: a newer creature is never cheaper');
+var FISHC = SKINS.filter(function (S) { return S.currency === 'fish' && S.price > 0; });
+var steps = [], down = [], shrink = [];
+for (var fi = 1; fi < FISHC.length; fi++) {
+  var st = FISHC[fi].price - FISHC[fi - 1].price;
+  if (st <= 0) down.push(FISHC[fi].id);
+  /* past the first five (the start, kept as it was: row 238) the steps
+     between one creature and the next never get smaller */
+  if (fi >= 6 && st < steps[steps.length - 1]) shrink.push(FISHC[fi].id + ' (' + st + ' after ' + steps[steps.length - 1] + ')');
+  steps.push(st);
+}
+ok(!down.length && !shrink.length,
+   'fish creatures in shop order cost more each, the steps never shrinking past the first five' +
+   (down.length ? ' (NOT dearer: ' + down.join(', ') + ')' : '') + (shrink.length ? ' (step shrank: ' + shrink.join(', ') + ')' : '') +
+   ': the last ' + FISHC[FISHC.length - 1].id + ' ' + FISHC[FISHC.length - 1].price + ', a next one ' +
+   (FISHC[FISHC.length - 1].price + steps[steps.length - 1]) + ' or more');
+var free = SKINS.filter(function (S) { return !(S.price > 0) && !LV_BASE[S.id]; }).map(function (S) { return S.id; });
+ok(!free.length, 'a creature that is not bought for fish (trophy, event) has its levels priced from LV_BASE' +
+   (free.length ? ' (NOT: ' + free.join(', ') + ')' : ''));
+/* a creature's first skin: golden fish, dearer than the first skin of every
+   fish creature that costs less (the newest creatures' skins the dearest) */
+var firstAlt = {};
+ALT_SKINS.forEach(function (a) { if (!firstAlt[a.of]) firstAlt[a.of] = a; });
+var notGold = ALT_SKINS.filter(function (a) { return a.currency !== 'gold'; }).map(function (a) { return a.id; });
+var badAlt = [];
+FISHC.forEach(function (A) { FISHC.forEach(function (B) {
+  var a = firstAlt[A.id], b = firstAlt[B.id];
+  if (a && b && A.price < B.price && a.price >= b.price) badAlt.push(b.id + ' ' + b.price + ' not above ' + a.id + ' ' + a.price);
+}); });
+ok(!notGold.length && !badAlt.length, 'every skin costs golden fish, a dearer creature\'s skin dearer' +
+   (notGold.length ? ' (NOT golden: ' + notGold.join(', ') + ')' : '') + (badAlt.length ? ' (NOT: ' + badAlt.join('; ') + ')' : ''));
+
 ok(lvOf({ lv: { mitten: 7 } }, 'mitten') === 7 && lvOf({}, 'mitten') === 1 && lvOf({ lv: { mitten: 99 } }, 'mitten') === LV_MAX &&
    lvOf({ lv: { mitten: 'x' } }, 'mitten') === 1, 'a level from a save: 1 when there is none or it is nonsense, never past 10');
 

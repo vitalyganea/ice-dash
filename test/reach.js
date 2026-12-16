@@ -157,7 +157,7 @@ var allDead = [], allNarrow = [];
 var RealDate = Date, JOBS = SEEDS.map(function (sd) { return { seed: sd, name: 'seed ' + sd }; });
 if (LINES) {
   ['firstlight', 'narrows', 'gapteeth', 'glassrun', 'nightfall', 'cornice', 'canopy', 'starfall', 'geode', 'neonnights',
-   'switchback', 'drifts', 'firewalk', 'moonless']
+   'switchback', 'drifts', 'firewalk', 'moonless', 'harbour']
     .forEach(function (id) { JOBS.push({ seed: 7, course: id, name: id }); });
   for (var dd = 0; dd < DAYS; dd++) JOBS.push({ seed: 7, course: 'daily', day: dd, name: 'daily +' + dd });
 }

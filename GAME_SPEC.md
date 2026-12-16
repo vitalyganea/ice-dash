@@ -181,6 +181,12 @@ in `PLAYTEST.md`, and the upload package is rebuilt and correct.
   kicker of pale weathered boards laid up the slope, and a dark deck of old
   boards laid across. The third is a drift of snow. The bridges, geysers
   and everything else stay natural.
+  **Third exception, by the user's choice (16 December 2026):** the Frozen
+  Harbour, a stretch of its own (biomes.js, the sixteenth) and its marked
+  line, Moorings. On its ice: icebergs, and crates, barrels, anchors and can
+  buoys frozen into heaps of broken ice; on its banks ships held fast,
+  a lighthouse, quays with their nets, pots and boats; gulls over it. They
+  stay in the harbour: no other stretch gains anything built.
 - No libraries, no build step, no bundler.
 - No image or audio asset files beyond the title logo.
 - No orientation lock, and no in-game master mute (Playables forbids both).
