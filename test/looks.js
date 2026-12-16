@@ -65,8 +65,12 @@ ok(langs.length >= 6 && missing.length === 0, 'looks, frames and titles named in
 var ids = ACHIEVEMENTS.map(function (a) { return a.id; });
 var lost = TITLES.filter(function (T) { return T.ach && T.ach !== '*' && ids.indexOf(T.ach) < 0; });
 ok(lost.length === 0, 'every title is won by a trophy that exists');
-/* (an event's creature, the dragon, is won, not bought, and has none yet) */
-ok(SKINS.every(function (sk) { return ALT_SKINS.filter(function (A) { return A.of === sk.id; }).length === (sk.currency === 'event' ? 0 : 1); }) &&
+/* (an event's creature, the dragon, is won, not bought, and has none yet;
+   and the arctic fox ships in 1.3.16 before its skin is drawn: TODO.md
+   item 20, pictures first. Take it out of SKIN_TO_DRAW once it has one.) */
+var SKIN_TO_DRAW = { fox: 1 };
+ok(SKINS.every(function (sk) { var n = ALT_SKINS.filter(function (A) { return A.of === sk.id; }).length;
+     return sk.currency === 'event' ? n === 0 : SKIN_TO_DRAW[sk.id] ? n <= 1 : n === 1; }) &&
    ALT_SKINS.every(function (A) { return !!SKIN_BY_ID[A.of]; }),
    'every creature has exactly one skin of its own (' + ALT_SKINS.length + ')');
 ok(ALT_SKINS.every(function (L) { return L.price > 0 && (L.currency === 'fish' || L.currency === 'gold'); }) &&

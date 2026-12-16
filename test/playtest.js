@@ -1607,8 +1607,10 @@ async function walk(cdp, sid, P) {
   await shot('18c-avalanche');
   /* on him, not 2 units behind: for the first 1500 m the snow is slower
      than a clean rider (SYSTEMS row 194), and from 2 units back it fell
-     away again */
-  await ev("(function(){var W=Game.debug();W.avGap=-1;})();1");
+     away again. Past the opening chase too (1.3.16, row 249: for its first
+     500 m the snow keeps to his heels and never catches him, and for 200 m
+     after it falls back a little), so the run is carried on to 700 m. */
+  await ev("(function(){var W=Game.debug();W.dist=Math.max(W.dist,5601);W.avGap=-20;})();1");
   /* with spare lives in hand one is offered to push the snow back (row 170) */
   if (await waitFor('#screen-revive', 4000)) {
     ok(await ev("document.getElementById('revive-sub').getAttribute('data-i18n')") === 'revive.sub.snow',
@@ -1901,12 +1903,14 @@ async function walk(cdp, sid, P) {
     }
     await clickFor('#btn-back', '#screen-title');
     /* the free gift beside the Market (1.3.3): there on the title, a tap
-       pays fish, a golden fish or a life, and it is gone for 12 hours */
+       pays fish, a golden fish, a life or (1.3.16) a medallion's part, and it
+       is gone for 12 hours */
     if (await visible('#btn-gift')) {
       var g0 = await readSave();
       await click('#btn-gift');
       var g1 = await readSave();
-      ok(await waitFor('#sheet-gift', 2000) && (g1.fish > g0.fish || g1.gold > g0.gold || (g1.lives || 0) > (g0.lives || 0)) &&
+      ok(await waitFor('#sheet-gift', 2000) && (g1.fish > g0.fish || g1.gold > g0.gold || (g1.lives || 0) > (g0.lives || 0) ||
+          ((g1.med || {}).parts || 0) > ((g0.med || {}).parts || 0)) &&
          g1.gift > 0 && !(await visible('#btn-gift')),
          'the free gift opens, pays (' + (await ev("document.getElementById('gift-prize').textContent")) + ') and is gone until the next');
       /* a tap on it while it shakes opens it at once (14 Dec 2026): the

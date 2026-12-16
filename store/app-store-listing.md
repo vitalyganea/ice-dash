@@ -53,7 +53,7 @@ ro:
 • Medalioane: strânge părți din cadouri și din cuburile de gheață, fă Magnetul și pune-l pe orice creatură
 • Fiecare premiu se deschide acum în felul lui
 • Avalanșa: urmărirea începe din prima secundă
-• Nouă creaturi au puteri mai puternice
+• Nouă creaturi au acum puteri mai mari
 ```
 
 ru:
