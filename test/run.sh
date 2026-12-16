@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 # several minutes. Run it by name when the catalogue changes.
 # playtest is not in here either: it needs Chrome on the machine. Run it
 # with `node playtest.js` — it is the only check that touches the real page.
-SUITES="lint-colors i18n looks music viewport pace fade quality hz persist determinism zonename gates themes courses daily tutorial timerush avalanche crevasse revive skinsafe levels newskins perks album perfect comic rush fork placement bends roll events trophies135 mech economy"
+SUITES="lint-colors i18n looks music viewport pace fade quality hz persist determinism zonename gates themes courses daily tutorial timerush avalanche crevasse revive skinsafe levels newskins perks medals album perfect comic rush fork placement bends roll events trophies135 mech economy"
 [ $# -gt 0 ] && SUITES="$*"
 fail=0
 for t in $SUITES; do

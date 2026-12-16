@@ -165,6 +165,12 @@ in `PLAYTEST.md`, and the upload package is rebuilt and correct.
   harder trophies; a spare life with all five carried is offered for sale.
 - **Smooth at any refresh rate** (1.3.4) — the picture is painted at the
   moment it is shown, sixty even pictures a second above 100 Hz.
+- **Medallions** (1.3.16) — parts of one kind, from the
+  free gift, frozen finds and a rolling boulder broken by the snowball; six
+  make a medallion of the player's choice, hung on one creature and moved
+  between them, seen only in the menus (under the creature's picture in its
+  window). The first is the **Magnet**: fish from 1.6× further, golden fish
+  1.2×, the larger of it and the creature's own reach.
 
 ## Explicit non-goals
 

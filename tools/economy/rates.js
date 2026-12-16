@@ -13,6 +13,9 @@
    levels  the creature's levels to ride at, comma separated (1,5,10)
    max     every upgrade at 10 (the boosts)
 
+   MEDAL=magnet in the environment rides every creature with that
+   medallion on (js/medals.js).
+
    One JSON line per creature and level: fish, golden fish and finds an
    hour, the run's seconds and score, and the counts a perk shows in
    (saved, jumps, glides, geyser throws, smashes, the fox's saves in
@@ -21,6 +24,12 @@
    reads: add it to data/rates.jsonl.
    =========================================================== */
 var H = require('../../test/harness.js'); var G = global.Game;
+var MEDAL = null;
+if (process.env.MEDAL) {
+  eval(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'js', 'medals.js'), 'utf8'));
+  MEDAL = medalById(process.env.MEDAL);
+  if (!MEDAL) { console.error('no medallion ' + process.env.MEDAL); process.exit(1); }
+}
 var K0 = (H.setSeed(1), G.start(0, {}), G._consts()); G.stop();
 var DRIFT = K0.DRIFT;
 var PROFILES = {
@@ -37,6 +46,7 @@ function miss(W, dir, fr, t) {
 function run(seed, P, id, lv, boosts) {
   H.setSeed(seed); if (G.setBoosts) G.setBoosts(boosts);
   var LO = {}; LO[id] = lv; if (G.setLevels) G.setLevels(LO);
+  if (G.setMedal) G.setMedal(MEDAL);
   G.start(0, {}, id);
   var cool = 0, aim = 0, reRoll = 0, f, hits = {};
   for (f = 0; f < 108000; f++) {

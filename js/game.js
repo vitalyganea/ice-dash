@@ -207,12 +207,23 @@ var Game = (function () {
      levels, skins.js LEVELS): worked out once for a creature and level,
      not on every one of the many calls a frame */
   var LV = {}, perkMemo = null, perkFor = null, perkLv = 0;
+  /* the medallion he wears (medals.js, 16 Dec 2026): its reach for fish
+     and golden fish, the larger of it and his own, never the two
+     multiplied (a Magnet on Mitten adds nothing to her fish) */
+  var MEDAL = null;
   function perk() {
     if (!skin) return {};
     var lv = LV[skin.id] || 1;
     if (perkFor !== skin || perkLv !== lv) {
       perkFor = skin; perkLv = lv;
       perkMemo = typeof perkAt === 'function' ? perkAt(skin.id, lv) : (skin.perk || {});
+      if (MEDAL) {
+        var pm = {}, pk;
+        for (pk in perkMemo) pm[pk] = perkMemo[pk];
+        if (MEDAL.reach) pm.reach = Math.max(pm.reach || 1, MEDAL.reach);
+        if (MEDAL.goldReach) pm.goldReach = Math.max(pm.goldReach || 1, MEDAL.goldReach);
+        perkMemo = pm;
+      }
     }
     return perkMemo;
   }
@@ -390,7 +401,7 @@ var Game = (function () {
       lastTapT: -999, tapPrev: -999, tapX: 0, tapD: -1e9, tapDir: 0, perfects: 0, perfT: 0, perfX: 0, perfD: 0,
       perfChain: 0, perfChainBest: 0, lastPerfT: -1e9,
       combo: 0, comboBest: 0, closes: 0, closeT: 0, closeX: 0, closeK: 1, razors: 0,
-      rollsOn: false, rollNext: ROLL_FROM, tracks: [], rolls: 0, rollSmashed: 0,
+      rollsOn: false, rollNext: ROLL_FROM, tracks: [], rolls: 0, rollSmashed: 0, rollBroken: 0,
       bends: [], bendNext: -1, bendWait: false, bendsOn: false, bendBase: 0, bendBaseC: 0, bendTo: -1e9, bendN: 0,
       lives: 0, revives: 0, finds: 0, gifts: 0, giftsOn: false, nextGiftD: 0, suns: 0, sunsOn: false, nextSunD: 0, lanterns: 0, lanternsOn: false, nextLanternD: 0, kois: 0, koiOn: false
     };
@@ -2121,7 +2132,9 @@ var Game = (function () {
          pass is a close call like any other (below). */
       if (o.t === 'roll' && !airborne() && dx * dx + dy * dy < hitR(o) * hitR(o)) {
         if (rushing() || (perk().smash && W.invuln <= 0)) {
-          if (rushing()) { W.smashed++; W.score += 20; if ((W.thumpT || 0) < 4) W.thumpT = 16; } else W.tramples = (W.tramples || 0) + 1;
+          /* a boulder rolling at him broken by the snowball: rare, and
+             it pays a medallion's part (ui.js, the owner, 16 Dec 2026) */
+          if (rushing()) { W.smashed++; W.rollBroken++; W.score += 20; if ((W.thumpT || 0) < 4) W.thumpT = 16; } else W.tramples = (W.tramples || 0) + 1;
           W.shake = Math.max(W.shake, 10);
           Sfx.crash();
           for (var rb = 0; rb < 16; rb++)
@@ -2710,7 +2723,7 @@ var Game = (function () {
                      lvGain: W.lvGain || 0, soars: W.soars || 0, lv: skin ? (LV[skin.id] || 1) : 1,
                      reflexes: W.reflexSaves || 0,
                      dry: W.dryBest || 0, clean: W.cleanBest || 0, noSnow: W.snowBest || 0,
-                     rushes: W.rushes, smashed: W.smashed, forks: W.forks,
+                     rushes: W.rushes, smashed: W.smashed, rollBroken: W.rollBroken || 0, forks: W.forks,
                      /* Only a crash, the clock or the snow can be walked
                         back, and only while a life is in hand. Crossing
                         the line is final. */
@@ -8697,6 +8710,194 @@ var Game = (function () {
     g: { back: '#a85006', mid: '#e48a12', flank: '#ffc63e', belly: '#fff3c6', fin: '238,160,40',
          ray: '140,70,0', iris: '#ffe7a0', sheen: '255,248,214', spot: '255,236,170', line: '130,64,0' }
   };
+  /* What came out of a find or a gift, shown by what it is (the owner,
+     16 Dec 2026: "efecte diferite in dependenta de ce anume ti se
+     nimereste"): fish leap out of a splash, one to three by how many,
+     with bubbles going up; golden fish turn over once like a coin under a
+     shower of glitter, a glint running along them; a heart beats and each
+     beat sends a ring out, small hearts rising; a medallion's part spins
+     up and flies into its own place among the six, and the sixth makes
+     the whole light up. Used by the find's opening and by the gift (ui.js).
+       s     seconds since it came out (0: the moment it gives)
+       x, y  its middle; r its size
+       o     { n: how many fish or golden fish, part: the parts now }
+       rgb   its light, 'r,g,b' */
+  function prizeFx(c, kind, o, s, x, y, r, rgb) {
+    o = o || {}; rgb = rgb || '150,215,255';
+    var TAU = 6.2832, i, j;
+    function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function out3(v) { return 1 - Math.pow(1 - cl(v), 3); }
+    function hq(a, b) { var h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); }
+    function star4(sx, sy, sz) {
+      c.beginPath(); c.moveTo(sx, sy - sz); c.quadraticCurveTo(sx, sy, sx + sz, sy); c.quadraticCurveTo(sx, sy, sx, sy + sz);
+      c.quadraticCurveTo(sx, sy, sx - sz, sy); c.quadraticCurveTo(sx, sy, sx, sy - sz); c.fill();
+    }
+    var pop = cl(s / 0.42);
+    var ease = Math.max(0, 1 + 0.25 * Math.sin(pop * Math.PI) * (1 - pop) - Math.pow(1 - pop, 3));
+    /* its own light behind it */
+    var lg = c.createRadialGradient(x, y, 0, x, y, r * 1.5 * Math.max(0.3, ease));
+    lg.addColorStop(0, 'rgba(255,255,255,.85)'); lg.addColorStop(0.4, 'rgba(' + rgb + ',.55)'); lg.addColorStop(1, 'rgba(' + rgb + ',0)');
+    c.fillStyle = lg; c.beginPath(); c.arc(x, y, r * 1.5 * Math.max(0.3, ease), 0, TAU); c.fill();
+
+    if (kind === 'fish' || kind === 'gold') {
+      var gold = kind === 'gold', n = o.n || 1;
+      var k = gold ? (n >= 3 ? 3 : 1) : (n >= 200 ? 3 : n >= 100 ? 2 : 1);
+      if (!gold && s < 0.95) {                           /* the splash it leaps out of */
+        var bx0 = x, by0 = y + r * 0.55, sq = s / 0.95;
+        c.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - sq)).toFixed(3) + ')'; c.lineWidth = 1 + 2 * (1 - sq);
+        c.beginPath(); c.ellipse(bx0, by0, r * (0.3 + sq * 1.5), r * (0.08 + sq * 0.3), 0, 0, TAU); c.stroke();
+        for (i = 0; i < 16; i++) {
+          var da = Math.PI * (1.08 + 0.84 * i / 15) + (hq(i, 1) - 0.5) * 0.2, dv = r * (2.2 + 1.6 * hq(i, 2));
+          var dx = bx0 + Math.cos(da) * dv * s, dy = by0 + Math.sin(da) * dv * s + r * 4.2 * s * s;
+          var dr = r * (0.045 + 0.04 * hq(i, 3)) * (1 - sq * 0.5);
+          c.fillStyle = 'rgba(120,196,240,' + (0.9 * (1 - sq)).toFixed(3) + ')';
+          c.beginPath(); c.ellipse(dx, dy, dr, dr * 1.35, Math.atan2(Math.sin(da) * dv + r * 8.4 * s, Math.cos(da) * dv) + Math.PI / 2, 0, TAU); c.fill();
+          c.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - sq)).toFixed(3) + ')';
+          c.beginPath(); c.arc(dx - dr * 0.3, dy - dr * 0.3, dr * 0.35, 0, TAU); c.fill();
+        }
+      }
+      if (!gold && s > 0.3) {                            /* bubbles going up */
+        for (i = 0; i < 7; i++) {
+          var bp = (s * 0.42 + i / 7) % 1, bb = r * (0.035 + 0.04 * hq(i, 7));
+          var bxx = x + (hq(i, 5) - 0.5) * r * 1.9 + Math.sin(bp * 7 + i) * r * 0.06, byy = y + r * 0.95 - bp * r * 2.1;
+          c.globalAlpha = Math.sin(bp * Math.PI) * 0.85 * cl((s - 0.3) * 3);
+          c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(0.8, bb * 0.3);
+          c.beginPath(); c.arc(bxx, byy, bb, 0, TAU); c.stroke();
+          c.fillStyle = '#ffffff'; c.beginPath(); c.arc(bxx - bb * 0.35, byy - bb * 0.35, bb * 0.28, 0, TAU); c.fill();
+        }
+        c.globalAlpha = 1;
+      }
+      if (gold) {                                        /* a shower of glitter */
+        for (i = 0; i < 24; i++) {
+          var gp = (s * 0.5 + hq(i, 11)) % 1;
+          var gx = x + (hq(i, 12) - 0.5) * r * 2.6 + Math.sin(gp * 6 + i) * r * 0.08, gy = y - r * 1.5 + gp * r * 2.8;
+          var gz = r * (0.04 + 0.05 * hq(i, 13)) * (0.6 + 0.4 * Math.abs(Math.sin(s * 9 + i)));
+          c.globalAlpha = Math.sin(gp * Math.PI) * cl(s * 3);
+          c.fillStyle = i % 3 ? '#ffd84a' : '#ffffff';
+          c.save(); c.translate(gx, gy); c.rotate(s * 3 + i);
+          c.beginPath(); c.moveTo(0, -gz * 1.4); c.lineTo(gz * 0.7, 0); c.lineTo(0, gz * 1.4); c.lineTo(-gz * 0.7, 0); c.closePath(); c.fill();
+          c.restore();
+        }
+        c.globalAlpha = 1;
+      }
+      var offs = k === 1 ? [0] : k === 2 ? [-0.5, 0.5] : [-1, 0, 1];
+      var fl0 = r * 0.86 * (k === 1 ? 1 : k === 2 ? 0.74 : 0.62);
+      for (j = 0; j < k; j++) {                          /* the fish, leaping out and settling */
+        var off = offs[j], pj = cl((s - j * 0.09) / 0.55);
+        if (pj <= 0) continue;
+        var e = out3(pj);
+        var fx2 = x + off * r * 0.72 * e, fy2 = y + r * 0.5 * (1 - e) - Math.sin(pj * Math.PI) * r * 0.45 * (1 - Math.abs(off) * 0.3)
+                  + (pj >= 1 ? Math.sin(s * 2.6 + j * 1.7) * r * 0.035 : 0) + Math.abs(off) * r * 0.1;
+        var rot = -1.25 * (1 - e) + (0.42 + off * 0.22) * e + (pj >= 1 ? Math.sin(s * 2.2 + j) * 0.08 : 0);
+        var fl = fl0 * (0.5 + 0.5 * e);
+        c.save(); c.translate(fx2, fy2); c.rotate(rot);
+        if (gold && s < 1.0) c.scale(Math.cos(cl(s / 1.0) * TAU), 1);   // turned over once, like a coin
+        c.translate(-fl * 0.06, 0);
+        realFish(c, fl, fl * (gold ? 0.32 : 0.3), s * 19 * (pj < 1 ? 2 : 1) + j, gold, 0.5 + 0.5 * Math.sin(s * 12 + j));
+        if (gold) {                                      /* a glint running along it */
+          var gl2 = (s * 0.7 + j * 0.3) % 1;
+          if (gl2 < 0.45) {
+            c.fillStyle = 'rgba(255,255,255,' + (Math.sin(gl2 / 0.45 * Math.PI) * 0.95).toFixed(3) + ')';
+            star4(-fl + fl * 1.4 * (gl2 / 0.45), -fl * 0.06, fl * 0.16);
+          }
+        }
+        c.restore();
+      }
+    } else if (kind === 'life') {
+      var bt = s > 0.45 ? (s - 0.45) % 1.0 : -1;
+      function bump(v, at) { return Math.max(0, 1 - Math.abs(v - at) / 0.07); }
+      var beat = bt < 0 ? 0 : 0.17 * bump(bt, 0.07) + 0.1 * bump(bt, 0.25);
+      for (i = 0; i < 2; i++) {                          /* a ring sent out by each beat */
+        var rb = s > 0.45 ? ((s - 0.45) % 1.0 + i) / 2 : -1;
+        if (rb < 0 || rb > 1 || (i === 1 && s < 1.45)) continue;
+        c.strokeStyle = 'rgba(255,110,150,' + (0.75 * (1 - rb)).toFixed(3) + ')'; c.lineWidth = 1 + 3.5 * (1 - rb);
+        c.beginPath(); c.arc(x, y, r * (0.75 + rb * 1.25), 0, TAU); c.stroke();
+      }
+      for (i = 0; i < 6; i++) {                          /* small hearts going up */
+        var hp = (s * 0.38 + i / 6) % 1, hs = r * (0.09 + 0.06 * hq(i, 21));
+        var hx = x + (hq(i, 22) - 0.5) * r * 2.1 + Math.sin(hp * 5 + i) * r * 0.1, hy = y + r * 0.7 - hp * r * 2.1;
+        c.globalAlpha = Math.sin(hp * Math.PI) * 0.8 * cl((s - 0.25) * 3);
+        c.fillStyle = i % 2 ? '#ff7fa3' : '#ffb3c8';
+        c.beginPath(); c.moveTo(hx, hy + hs * 0.42);
+        c.bezierCurveTo(hx - hs * 0.75, hy - hs * 0.05, hx - hs * 0.32, hy - hs * 0.62, hx, hy - hs * 0.22);
+        c.bezierCurveTo(hx + hs * 0.32, hy - hs * 0.62, hx + hs * 0.75, hy - hs * 0.05, hx, hy + hs * 0.42); c.fill();
+      }
+      c.globalAlpha = 1;
+      var hr = r * 1.15 * ease * (1 + beat);             /* the heart, beating */
+      c.save(); c.translate(x, y); c.rotate(Math.sin(s * 4.2) * 0.07);
+      var hg = c.createLinearGradient(0, -hr * 0.6, 0, hr * 0.45);
+      hg.addColorStop(0, '#ff8aa8'); hg.addColorStop(1, '#c4123f');
+      c.fillStyle = hg;
+      c.beginPath(); c.moveTo(0, hr * 0.42);
+      c.bezierCurveTo(-hr * 0.75, -hr * 0.05, -hr * 0.32, -hr * 0.62, 0, -hr * 0.22);
+      c.bezierCurveTo(hr * 0.32, -hr * 0.62, hr * 0.75, -hr * 0.05, 0, hr * 0.42); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.7)';
+      c.beginPath(); c.ellipse(-hr * 0.26, -hr * 0.26, hr * 0.12, hr * 0.07, -0.6, 0, TAU); c.fill();
+      c.restore();
+    } else if (kind === 'part' && typeof paintPartAt === 'function') {
+      var np = Math.max(1, Math.min(6, o.part || 1)), idx = np - 1, D = r * 2.4, ox = x - D / 2, oy = y - D / 2;
+      var whole = np >= 6 ? cl((s - 1.05) / 0.35) : 0;
+      c.save(); c.translate(ox, oy);
+      c.globalAlpha = cl((s - 0.1) / 0.3) * (1 - whole);            /* the six places, those had already in them */
+      paintParts(c, D, idx);
+      c.globalAlpha = 1;
+      var th = -Math.PI / 2 + (idx + 0.5) * TAU / 6, hx2 = D / 2 + Math.cos(th) * D * 0.28, hy2 = D / 2 + Math.sin(th) * D * 0.28;
+      var fly = out3((s - 0.38) / 0.45), up = out3(s / 0.35);
+      if (whole < 1) {                                  /* the new part: up, turning, then into its place */
+        var sx0 = D / 2, sy0 = D / 2 - D * 0.08;
+        var px2 = sx0 + (hx2 - sx0) * fly, py2 = sy0 + (hy2 - sy0) * fly;
+        var spin = (1 - fly) * TAU * 1.25 * (1 - up * 0.3), sc = (0.3 + 0.7 * up) * (1 + 0.25 * (1 - fly));
+        c.save(); c.globalAlpha = 1 - whole;
+        c.translate(px2, py2); c.rotate(spin); c.scale(sc, sc); c.translate(-hx2, -hy2);
+        paintPartAt(c, D, idx);
+        c.restore();
+      }
+      var snap = s - 0.83;                              /* it clicks into place */
+      if (snap > 0 && snap < 0.5) {
+        c.fillStyle = 'rgba(255,255,255,' + (0.85 * (1 - snap / 0.5)).toFixed(3) + ')';
+        var a0 = -Math.PI / 2 + idx * TAU / 6;
+        c.beginPath(); c.moveTo(D / 2, D / 2); c.arc(D / 2, D / 2, D * 0.46, a0, a0 + TAU / 6); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,' + (0.9 * (1 - snap / 0.5)).toFixed(3) + ')'; c.lineWidth = 2;
+        c.beginPath(); c.arc(hx2, hy2, D * (0.06 + snap * 0.5), 0, TAU); c.stroke();
+        c.fillStyle = '#ffffff';
+        for (i = 0; i < 8; i++) {
+          var sa = i * TAU / 8 + idx, sd = D * (0.05 + snap * 0.55);
+          c.globalAlpha = 1 - snap / 0.5; star4(hx2 + Math.cos(sa) * sd, hy2 + Math.sin(sa) * sd, D * 0.035);
+        }
+        c.globalAlpha = 1;
+      }
+      if (whole > 0) {                                  /* six: the whole lights up */
+        c.globalAlpha = whole; paintPartsWhole(c, D); c.globalAlpha = 1;
+        var wq = (s - 1.05) / 0.9;
+        if (wq < 1) {
+          c.strokeStyle = 'rgba(255,214,90,' + (0.9 * (1 - wq)).toFixed(3) + ')'; c.lineWidth = 2 + 5 * (1 - wq);
+          c.beginPath(); c.arc(D / 2, D / 2, D * (0.46 + wq * 0.6), 0, TAU); c.stroke();
+        }
+        c.lineWidth = D * 0.045; c.lineCap = 'round';
+        for (i = 0; i < 3; i++) {                        /* light running round its rim */
+          var ra = s * 2.4 + i * TAU / 3;
+          c.strokeStyle = 'rgba(255,214,90,' + (0.95 * whole).toFixed(3) + ')';
+          c.beginPath(); c.arc(D / 2, D / 2, D * 0.465, ra, ra + 0.5); c.stroke();
+        }
+      } else if (s > 1.35) {                            /* and a light going round the parts it has */
+        var sw = (s * 1.6) % TAU;
+        c.save(); c.beginPath(); c.moveTo(D / 2, D / 2); c.arc(D / 2, D / 2, D * 0.46, -Math.PI / 2, -Math.PI / 2 + np * TAU / 6); c.closePath(); c.clip();
+        c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = D * 0.05;
+        c.beginPath(); c.arc(D / 2, D / 2, D * 0.4, sw, sw + 0.35); c.stroke();
+        c.restore();
+      }
+      c.restore();
+    }
+    if (pop >= 1) {                                      /* stars winking round it */
+      for (i = 0; i < 7; i++) {
+        var ta = s * 1.5 + i * 0.9, td = r * (1.1 + 0.18 * Math.sin(s * 3 + i));
+        c.fillStyle = i % 2 ? '#ffffff' : 'rgba(' + rgb + ',1)';
+        star4(x + Math.cos(ta) * td, y + Math.sin(ta) * td * 0.85, r * 0.12 * (0.4 + 0.6 * Math.abs(Math.sin(s * 6.6 + i * 1.7))));
+      }
+    }
+  }
+
   function realFish(c, L, H, ph, gold, glint) {
     var I = gold ? FISH_INK.g : FISH_INK.n, k, u, x;
     var bend = Math.sin(ph - 0.8) * 0.55, lw = Math.max(0.5, H * 0.07);
@@ -17596,7 +17797,7 @@ var Game = (function () {
        `kind` only picks the colour of what was inside — the prize itself is
        decided by the caller, because the engine has no business knowing
        what a fish is worth. */
-    playFindOpen: function (cv, size, kind, done, onBreak) {
+    playFindOpen: function (cv, size, kind, done, onBreak, info) {
       /* The opening is a moment, so it is staged: the nodule shakes harder
          and harder while cracks of light run through it, it gives with a
          flash, rays turn behind it and the shell flies apart, and what was
@@ -17613,6 +17814,7 @@ var Game = (function () {
 
       var tone = kind === 'life' ? ['#ffd0dc', '#e03b6a', '255,120,170']
                : kind === 'gold' ? ['#fff0b0', '#e0a81f', '255,210,90']
+               : kind === 'part' ? ['#eef7ff', '#7fb4dc', '200,230,255']
                                  : ['#d6f1ff', '#3f93cc', '150,215,255'];
       var R = Math.min(size * 0.32, 45), cx = size / 2, cy = size / 2, i;
       var S = R * 0.8;
@@ -17706,7 +17908,8 @@ var Game = (function () {
         }
         c.globalAlpha = 1;
       }
-      var T = 0, DUR = 150, broke = false, raf = null;
+      /* a part takes longer: it flies into its place, and the sixth lights the whole */
+      var T = 0, DUR = kind === 'part' ? ((info && info.part >= 6) ? 215 : 180) : 150, broke = false, raf = null;
       function knockAt(t) {                             // how hard the last knock still shakes it
         var j = 0;
         for (var n = 0; n < KNOCKS.length; n++) if (t >= KNOCKS[n]) j = n + 1;
@@ -17831,62 +18034,8 @@ var Game = (function () {
           for (i = 0; i < bits.length; i++) fall(bits[i], bits[i].k === 'snow' ? 0.035 : 0.018);
           drawBits();
 
-          /* and what was inside, rising in its own light and settling with a
-             bounce: the fish itself, gold or silver, or a heart */
-          var pop = Math.min(1, q2 * 2.4);
-          if (pop >= 1) {                                /* and stars winking round it */
-            for (var tw = 0; tw < 7; tw++) {
-              var ta = T * 0.025 + tw * 0.9, td = R * (1.05 + 0.18 * Math.sin(T * 0.05 + tw));
-              var tsz = R * 0.12 * (0.4 + 0.6 * Math.abs(Math.sin(T * 0.11 + tw * 1.7)));
-              var tx2 = cx + Math.cos(ta) * td, ty2 = cy + Math.sin(ta) * td * 0.85;
-              c.fillStyle = tw % 2 ? '#ffffff' : 'rgba(' + tone[2] + ',1)';
-              c.beginPath(); c.moveTo(tx2, ty2 - tsz); c.quadraticCurveTo(tx2, ty2, tx2 + tsz, ty2); c.quadraticCurveTo(tx2, ty2, tx2, ty2 + tsz);
-              c.quadraticCurveTo(tx2, ty2, tx2 - tsz, ty2); c.quadraticCurveTo(tx2, ty2, tx2, ty2 - tsz); c.fill();
-            }
-          }
-          var ease = 1 + 0.25 * Math.sin(pop * Math.PI) * (1 - pop) - Math.pow(1 - pop, 3);
-          var pr = R * (0.2 + 0.72 * Math.max(0, ease));
-          c.save();
-          c.translate(cx, cy - (1 - pop) * R * 0.3);
-          var lg = c.createRadialGradient(0, 0, 0, 0, 0, pr * 1.45);
-          lg.addColorStop(0, 'rgba(255,255,255,.85)');
-          lg.addColorStop(0.4, 'rgba(' + tone[2] + ',.55)');
-          lg.addColorStop(1, 'rgba(' + tone[2] + ',0)');
-          c.fillStyle = lg;
-          c.beginPath(); c.arc(0, 0, pr * 1.45, 0, 6.2832); c.fill();
-          c.save();
-          if (kind === 'life') {
-            c.rotate(Math.sin(T * 0.07) * 0.12);
-            var hr = pr * 1.15;
-            var hg = c.createLinearGradient(0, -hr * 0.6, 0, hr * 0.45);
-            hg.addColorStop(0, '#ff8aa8'); hg.addColorStop(1, '#c4123f');
-            c.fillStyle = hg;
-            c.beginPath();
-            c.moveTo(0, hr * 0.42);
-            c.bezierCurveTo(-hr * 0.75, -hr * 0.05, -hr * 0.32, -hr * 0.62, 0, -hr * 0.22);
-            c.bezierCurveTo(hr * 0.32, -hr * 0.62, hr * 0.75, -hr * 0.05, 0, hr * 0.42);
-            c.fill();
-            c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.stroke();
-            c.fillStyle = 'rgba(255,255,255,.7)';
-            c.beginPath(); c.ellipse(-hr * 0.26, -hr * 0.26, hr * 0.12, hr * 0.07, -0.6, 0, 6.2832); c.fill();
-          } else {
-            c.rotate(0.42 + Math.sin(T * 0.07) * 0.1);
-            var fl = pr * 0.86;
-            c.translate(-fl * 0.06, 0);
-            realFish(c, fl, fl * (kind === 'gold' ? 0.32 : 0.3), T * 0.32, kind === 'gold', 0.5 + 0.5 * Math.sin(T * 0.2));
-          }
-          c.restore();
-          for (i = 0; i < 8; i++) {                   /* sparks turning around it */
-            var sa2 = T * 0.05 + i * 0.785;
-            var sr = pr * (1.35 + 0.12 * Math.sin(T * 0.08 + i));
-            c.globalAlpha = 0.35 + 0.35 * Math.sin(T * 0.1 + i * 2);
-            c.fillStyle = '#ffffff';
-            c.beginPath();
-            c.arc(Math.cos(sa2) * sr, Math.sin(sa2) * sr * 0.8, 1.8 + (i % 3), 0, 6.2832);
-            c.fill();
-          }
-          c.globalAlpha = 1;
-          c.restore();
+          /* and what was inside, by what it is (prizeFx) */
+          prizeFx(c, kind, info, Math.max(0, (T - BREAK * DUR) / 60), cx, cy, R * 0.92, tone[2]);
         }
 
         /* Everything fades out in a soft circle well inside the canvas. The
@@ -17952,6 +18101,10 @@ var Game = (function () {
     /* every creature's level (1.3.14), from the save; a paused run keeps
        the levels it set out with, as with the upgrades */
     setLevels: function (o) { LV = o || {}; perkFor = null; },
+    /* the medallion he rides with: { reach, goldReach } (medals.js), or none */
+    setMedal: function (m) { MEDAL = m || null; perkFor = null; },
+    /* a prize, drawn by what it is, for the gift's scene (ui.js) */
+    prizeFx: function (c, kind, o, s, x, y, r, rgb) { prizeFx(c, kind, o, s, x, y, r, rgb); },
     _perk: function () { return perk(); },
     _skinId: function () { return skin ? skin.id : ''; },    // the creature the run is ridden on (tests)
     _boosts: function () { return BOOST; },

@@ -57,7 +57,8 @@ work always starts at the top.
    Play closed-testing track "1.0" (the AD_ID error).
 15. The rest of the brand book (the written book, store art style).
 16. Play Games / Game Center achievements: all 39 trophies one to one, unlocked at the same
-   moment (the owner chose it, 15 Dec 2026). **Release:** 1.3.16 or the one after.
+   moment (the owner chose it, 15 Dec 2026). The owner sees the final list first (17 Dec 2026:
+   "as vrea sa le vad mai intii, dar asta maine"); not in 1.3.16. **Release:** 1.3.17.
 17. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
    deployed (checked 15 Dec); ships in 1.3.15 (sent to both stores 15 Dec, on the
    owner's word). Left: Data safety / App Privacy checked against it, then a real
@@ -68,14 +69,21 @@ work always starts at the top.
    **Built 16 Dec 2026 on 1.3.0 (SYSTEMS row 250):** the sixteenth stretch, its tune
    `harbour`, and a Known Line of its own, Moorings (15th, opens after Moonless);
    kept by the owner as the third thing on the hill somebody built (GAME_SPEC.md).
-   **Release:** 1.3.16 or the one after.
+   **Release:** 1.3.16 (the owner, 16 Dec 2026: everything but the achievements).
 20. A new creature, the arctic fox, perk Reflexes: just before a hit time slows for a moment so
    there is time to turn (at most once every few seconds; the owner chose it, 15 Dec 2026).
    Built 16 Dec 2026 on 1.3.0 (SYSTEMS row 252): coat C drawn from scratch, avatar, the perk,
    ten levels felt by the bot, 20,000 fish by what it gives (the owner: an easier game or
    more fish dearer, the rest cheaper), the days told to the owner (all 111 -> 117 at 1 h).
-   Left: its skin, golden fish between 225 and 250 (pictures first), its comic, `node test/fpsall.js`.
-   **Release:** after 1.3.16.
+   It ships in 1.3.16 without its skin and comic (the owner, 16 Dec 2026: everything but the
+   achievements). Left for later: its skin, golden fish between 225 and 250 (pictures first),
+   its comic. **Release:** 1.3.16, the skin and comic after.
+21. Medallions (the owner's idea, 16 Dec 2026): parts of one kind from the gift, frozen finds and a
+   rolling boulder broken by the snowball; six make a medallion of the player's choice, put on one
+   creature from its window. The first, the Magnet (fish 1.6x further, golden fish 1.2x); the owner
+   kept it after the days (everything 117 -> 100 at 1 h). And every prize opens its own way (fish out
+   of a splash, gold turning over, a heart beating, a part flying into its place). **Built 16 Dec 2026
+   on 1.3.0 (SYSTEMS rows 253-254). Release:** 1.3.16. Next: more medallions (each its own idea).
 
 ## The iPhone build on Xcode 27 (Apple's SDK deadline)
 

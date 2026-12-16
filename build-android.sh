@@ -24,6 +24,7 @@ js/courses.js
 js/achievements.js
 js/album.js
 js/comic.js
+js/medals.js
 js/game.js
 js/portraits.js
 js/events.js

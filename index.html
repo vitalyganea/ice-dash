@@ -600,6 +600,10 @@
   <div class="panel sheet-card">
     <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
     <canvas id="sheet-skin-pic" class="skin-pic sheet-pic"></canvas>
+    <!-- its medallion (medals.js, 16 Dec 2026): the place for one, dashed
+         with a + while it has none, the medallion once one is on; a tap
+         opens Medallions. Only for a creature that is owned. -->
+    <button id="sheet-skin-med" class="med-btn hidden" data-action="medals" aria-label="Medallion"><canvas aria-hidden="true"></canvas></button>
     <h3 id="sheet-skin-name" class="sheet-name"></h3>
     <p id="sheet-skin-perk" class="sheet-perk"></p>
     <!-- Buy / Choose right under what the creature does: below the stories
@@ -617,6 +621,20 @@
     </div>
     <div class="btn-row comic-row hidden" id="sheet-skin-comic-row"><button id="sheet-skin-comic" class="btn btn-sm btn-purple" data-i18n="comic.read">Read the comic</button></div>
     <div id="sheet-skin-album" class="album"></div>
+  </div>
+</div>
+
+<!-- Medallions (medals.js, 16 Dec 2026): over the creature's window it was
+     opened from, and back to it when put away. The parts in hand, then each
+     medallion: to make from six parts, or put on this creature. -->
+<div id="sheet-medal" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-medal-head">
+  <div class="panel sheet-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <h3 id="sheet-medal-head" class="sheet-name" data-i18n="med.head">Medallions</h3>
+    <div class="med-parts"><canvas id="med-parts-pic" aria-hidden="true"></canvas>
+      <div><span data-i18n="med.parts">Parts</span><b id="med-parts-n">0 / 6</b></div></div>
+    <div id="med-list"></div>
+    <p class="shop-note med-where" data-i18n="med.where">Parts come from the free gift, from frozen finds, and when the snowball breaks a rolling boulder.</p>
   </div>
 </div>
 
@@ -712,6 +730,7 @@
 <script src="js/achievements.js"></script>
 <script src="js/album.js"></script>
 <script src="js/comic.js"></script>
+<script src="js/medals.js"></script>
 <script src="js/game.js"></script>
 <script src="js/portraits.js"></script>
 <script src="js/events.js"></script>

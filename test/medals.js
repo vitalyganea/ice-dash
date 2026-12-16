@@ -1,0 +1,80 @@
+/* ===========================================================
+   medals.js — medallions (js/medals.js; the owner, 16 Dec 2026)
+   -----------------------------------------------------------
+   Six parts of one kind make a medallion of the player's choice; it is
+   put on one creature and moved from one to another. The Magnet: fish
+   from 1.6x further, golden fish 1.2x, the larger of it and the
+   creature's own reach, never the two multiplied.
+   =========================================================== */
+var H = require('./harness.js'); var G = global.Game;
+var fs = require('fs'), path = require('path');
+eval(fs.readFileSync(path.join(__dirname, '..', 'js', 'medals.js'), 'utf8'));
+var fail = 0;
+function ok(c, m) { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fail++; }
+
+console.log('A. parts, making, putting on, moving');
+var m = medalFresh();
+ok(m.parts === 0 && !medalMade(m, 'magnet') && medalWanted(m), 'a new save: no parts, no medallion, parts wanted');
+m.parts = MEDAL_PARTS - 1;
+ok(!medalMake(m, 'magnet') && m.parts === MEDAL_PARTS - 1, 'five parts make nothing');
+m.parts = MEDAL_PARTS + 2;
+ok(medalMake(m, 'magnet') && m.parts === 2 && medalMade(m, 'magnet') && medalOn(m, 'fox') === '',
+   'six make the Magnet, on no one yet, the rest kept (' + m.parts + ')');
+ok(!medalMake(m, 'magnet'), 'and it is made once');
+ok(!medalWanted(m), 'with every medallion made no more parts are wanted (the gift and finds give what they did)');
+ok(!medalMake(m, 'nothing'), 'a medallion that is not there cannot be made');
+ok(medalPut(m, 'magnet', 'fox') && medalOn(m, 'fox') === 'magnet', 'put on the fox');
+ok(medalPut(m, 'magnet', 'snowcap') && medalOn(m, 'snowcap') === 'magnet' && medalOn(m, 'fox') === '',
+   'moved to Snowcap, off the fox');
+ok(medalOff(m, 'magnet') && medalOn(m, 'snowcap') === '', 'taken off');
+
+console.log('\nB. an old or a strange save');
+function isC(id) { return !!skinById(id) && skinById(id).id === id; }
+ok(JSON.stringify(medalAdopt(undefined, isC)) === JSON.stringify(medalFresh()), 'no medallions in it: a fresh start');
+var a = medalAdopt({ parts: '7', own: { magnet: 'fox', comet: 'hare' } }, isC);
+ok(a.parts === 7 && a.own.magnet === 'fox' && !('comet' in a.own), 'parts read, the Magnet on the fox, an unknown medallion dropped');
+a = medalAdopt({ parts: -3, own: { magnet: 'nobody' } }, isC);
+ok(a.parts === 0 && a.own.magnet === '', 'parts never below 0; on a creature that is not there: made, on no one');
+a = medalAdopt({ parts: 1e9, own: 'x' }, isC);
+ok(a.parts === 999 && !medalMade(a, 'magnet'), 'parts kept sensible, a broken list read as none');
+
+console.log('\nC. the Magnet on the hill');
+var K = (H.setSeed(1), G.start(0, {}), G._consts()); G.stop();
+function nextRow(W) { for (var i = 0; i < W.rows.length; i++) if (W.rows[i].d > W.dist + 30) return W.rows[i]; return null; }
+function steer(W) {
+  var r = nextRow(W); if (!r) return;
+  var t = G._chuteAt(r.d) + r.gap, fr = Math.max(1, Math.round((r.d - W.dist) / W.speed)), tr = G._turnRate();
+  function d(s) { var x = W.px, v = W.vx; for (var k = 0; k < fr; k++) { v += (s * K.DRIFT * W.speed - v) * tr; x += v; } return Math.abs(x - t); }
+  if (d(-W.dir) < d(W.dir) - 6) G.tap();
+}
+function ride(seed, skin, medal) {
+  H.setSeed(seed); G.setLevels({}); G.setMedal(medal ? medalById(medal) : null);
+  G.start(0, {}, skin);
+  var seen = {}, sig = [];
+  for (var f = 0; f < 2600; f++) {
+    var W = G.debug(); if (!W || W.state !== 'run') break;
+    W.rows.forEach(function (r) { var k = Math.round(r.d); if (!seen[k]) { seen[k] = 1; sig.push(k + ':' + Math.round(r.gap)); } });
+    steer(W); H.frames(1);
+  }
+  var W2 = G.debug(), o = { sig: sig.join('|'), rows: sig.length, fish: W2.fish, gold: W2.gold };
+  G.stop(); G.setMedal(null);
+  return o;
+}
+var fishA = 0, fishB = 0, goldA = 0, goldB = 0, same = true, rows = 0;
+[77, 78, 79, 80, 81, 82].forEach(function (seed) {
+  var x = ride(seed, 'snowcap', ''), y = ride(seed, 'snowcap', 'magnet');
+  same = same && x.sig === y.sig; rows += x.rows;
+  fishA += x.fish; fishB += y.fish; goldA += x.gold; goldB += y.gold;
+});
+ok(same && rows > 100, 'Snowcap with and without the Magnet rides the same hill (' + rows + ' rows, six seeds)');
+ok(fishB > fishA * 1.08, 'with it he takes more fish (' + fishB + ' vs ' + fishA + ')');
+ok(goldB >= goldA, 'and at least as many golden fish (' + goldB + ' vs ' + goldA + ')');
+var mA = 0, mB = 0;
+[77, 78, 79].forEach(function (seed) { mA += ride(seed, 'mitten', '').fish; mB += ride(seed, 'mitten', 'magnet').fish; });
+ok(mA === mB, 'on Mitten, whose reach is longer, it adds nothing to her fish (' + mB + ' vs ' + mA + '): the larger reach, not the two multiplied');
+G.setMedal(medalById('magnet')); G.setMedal(null);
+var c1 = ride(77, 'snowcap', '');
+ok(c1.fish === ride(77, 'snowcap', '').fish, 'taken off, he is as he was');
+
+console.log('\n' + (fail ? fail + ' FAILURE(S)' : 'medallion checks passed'));
+process.exit(fail ? 1 : 0);

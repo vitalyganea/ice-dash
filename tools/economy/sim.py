@@ -39,6 +39,13 @@ PRICE = {i: p for i, p, c in CRE}
 def lv_cost(i, lv):
     base = LV_BASE.get(i) or PRICE[i]
     return max(300, int(math.floor(base * LV_SHARE[lv - 2] / 50 + 0.5)) * 50)
+# medallions (js/medals.js, 16 Dec 2026): MAGNET=fish,gold, what the Magnet
+# multiplies a rider's fish and golden fish by an hour (rates.js MEDAL=magnet
+# against without, Snowcap); unset, no medallions. Its parts: three gifts in
+# ten and one find in eighteen (ui.js), while it is still to be made; worn
+# from then on by every creature but the two that already reach further.
+MAGNET = [float(x) for x in os.environ['MAGNET'].split(',')] if os.environ.get('MAGNET') else None
+MAG_OWN_REACH = ('mitten', 'aurora')
 POLICY = os.environ.get('POLICY', 'worn')   # worn: levels for the one ridden; cheap: any owned, cheapest first; after: only once every creature is had
 ui = open(G + 'js/ui.js').read()
 UP_COST = json.loads(re.search(r'UP_COST = (\[[^\]]*\])', ui).group(1))
@@ -109,6 +116,7 @@ def simulate(mins_a_day, days, ads=False, gifts_a_day=None, log=False):
     if gifts_a_day is None:
         gifts_a_day = 1 if mins_a_day < 45 else 2
     fish = gold = 0.0
+    parts = 0.0; magnet = False
     owned = ['snowcap']; wearing = 'snowcap'; alts = set(); frames = set(); ups = [0] * UP_LINES
     lv = {i: 1 for i, p, c in CRE}
     hrs = 0.0; buys = []           # (hours played, day, what)
@@ -116,13 +124,25 @@ def simulate(mins_a_day, days, ads=False, gifts_a_day=None, log=False):
     step = 1 / 60.0                 # a minute of play
     for day in range(1, days + 1):
         # the day's first open: the gift, and the streak trophies
-        fish += GIFT_FISH * gifts_a_day; gold += GIFT_GOLD * gifts_a_day
+        if MAGNET and not magnet:   # three gifts in ten a part, in place of fish
+            fish += (GIFT_FISH - 0.30 * 85) * gifts_a_day; parts += 0.30 * gifts_a_day
+        else:
+            fish += GIFT_FISH * gifts_a_day
+        gold += GIFT_GOLD * gifts_a_day
         if day == 3: fish += 125
         if day == 7: fish += 350
         tasks_paid = False
         for m in range(int(mins_a_day)):
             f, g, fd = rate(wearing, sum(ups), hrs)
-            fish += (f + fd * FIND_FISH) * step; gold += (g + fd * FIND_GOLD) * step
+            if MAGNET and magnet:
+                if wearing not in MAG_OWN_REACH: f *= MAGNET[0]
+                g *= MAGNET[1]
+            if MAGNET and not magnet:   # a part in one find of 106 by weight
+                fish += fd * FIND_FISH * 100 / 106.0 * step; gold += (g + fd * FIND_GOLD * 100 / 106.0) * step
+                fish += f * step; parts += fd * 6 / 106.0 * step
+                if parts >= 6: magnet = (day, hrs)
+            else:
+                fish += (f + fd * FIND_FISH) * step; gold += (g + fd * FIND_GOLD) * step
             hrs += step
             if ads and m * 60 / base['secs'] < 10:      # the day's first ten runs doubled
                 fish += f * step
@@ -161,7 +181,7 @@ def simulate(mins_a_day, days, ads=False, gifts_a_day=None, log=False):
                 elif kind == 'frame': frames.add(i)
                 else: ups[int(i)] += 1
                 buys.append((hrs, day, kind + ':' + i, p, 'gold'))
-    return dict(buys=buys, hrs=hrs, fish=fish, gold=gold, owned=owned, alts=alts, frames=frames, ups=ups, lv=lv)
+    return dict(magnet=magnet, buys=buys, hrs=hrs, fish=fish, gold=gold, owned=owned, alts=alts, frames=frames, ups=ups, lv=lv)
 
 
 N_CRE, N_ALT = len(FISH_CRE), len(ALTS)
@@ -193,6 +213,8 @@ def report(label, mins, days, ads=False):
           (label, first or -1, in30, in60, max(gaps20) if gaps20 else -1))
     print('%-26s all creatures day %s, all skins day %s, all frames day %s, all upgrades day %s' %
           ('', cre_day, alt_day, fr_day, up_day))
+    if MAGNET:
+        print('%-26s the Magnet made on day %s (%.1f h of play)' % ('', r['magnet'][0] if r['magnet'] else None, r['magnet'][1] if r['magnet'] else -1))
     lv_all = when_all(b, lambda s: s.startswith('lv:'), sum(9 for i, p, c in CRE if c == 'fish' or i == 'snowcap'))
     lv_n = lambda d: sum(1 for x in b if x[1] <= d and x[2].startswith('lv:'))
     print('%-26s levels bought: day 7 %d, day 30 %d, day 90 %d, day 180 %d (of %d); every level of every bought creature by day %s' %

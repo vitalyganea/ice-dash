@@ -36,7 +36,11 @@
     { w: 9,  kind: 'life', n: 1 },
     { w: 5,  kind: 'gold', n: 3 }
   ];
+  /* and, while a medallion is still to be made, a part (16 Dec 2026): about
+     one find in eighteen, some 0.7 an hour for a casual rider */
+  var FIND_PART = { w: 6, kind: 'part', n: 1 };
 
+  function medFresh() { return typeof medalFresh === 'function' ? medalFresh() : { parts: 0, own: {} }; }
   function defaults() {
     return { best: 0, boardBest: 0, cardSent: 0, runs: 0, sfx: true, music: true,
              fish: 0, gold: 0, owned: ['snowcap'], equipped: 'snowcap', up: {},
@@ -92,7 +96,10 @@
                 never): it comes back GIFT_EVERY later (1.3.3) */
              gift: 0,
              /* the run's fish doubled for an ad, today: { key: dayKey, n } */
-             adDbl: { key: '', n: 0 } };
+             adDbl: { key: '', n: 0 },
+             /* medallions (medals.js, 16 Dec 2026): parts in hand, and each
+                one made with the creature it is on ('' on no one) */
+             med: medFresh() };
   }
   /* Switches a platform's adapter may set before the game loads (only
      crazygames.js does). Unset, everything behaves as it always has. */
@@ -172,6 +179,8 @@
                  ? { key: o.daily.key, stars: Math.max(0, Math.min(3, parseInt(o.daily.stars, 10) || 0)) }
                  : { key: '', stars: 0 };
       save.finds = Math.max(0, Math.min(99, parseInt(o.finds, 10) || 0));
+      save.med = typeof medalAdopt === 'function'
+               ? medalAdopt(o.med, function (id) { return !!SKIN_BY_ID[id]; }) : medFresh();
       /* a time ahead of the clock (the clock put back) counts from now */
       save.gift = Math.min(Date.now(), Math.max(0, parseInt(o.gift, 10) || 0));
       /* when he first played (the owner, 11 Dec 2026: "sa salvam cand a intrat
@@ -567,6 +576,7 @@
     rideKoi = !lastMode && !!lastCourse && !!(courseById(lastCourse) || {}).koi && typeof dragonOn === 'function' && dragonOn();
     if (Game.setBoosts) Game.setBoosts(save.up);
     if (Game.setLevels) Game.setLevels(save.lv);
+    if (Game.setMedal) Game.setMedal(medWorn(save.equipped));
     if (Game.setLook) Game.setLook(altOf(save.equipped));
     Game.start(lastMode === 'rush' ? save.bestRush : lastMode === 'avalanche' ? save.bestAv : save.best,
                { hud: function () {}, over: onOver, lesson: onLesson, fx: onFx },
@@ -814,6 +824,7 @@
     if (fish) bits.push('+' + fish + '\u00a0' + t('cur.fish', { n: fish }));
     if (paid.starPay) bits.push(t('over.starpay', { n: paid.starPay }));
     if (gold)  bits.push('+' + gold + '\u00a0' + t('cur.gold', { n: gold }));
+    if (paid.parts) bits.push(t('over.parts', { n: paid.parts }));
     earned.textContent = bits.join('   ');
     earned.classList.toggle('hidden', !bits.length);
   }
@@ -1226,6 +1237,10 @@
     save.totRushes  += res.rushes  || 0;
     save.totSmashed += res.smashed || 0;
     save.totForks   += res.forks   || 0;
+    /* a rolling boulder broken by the snowball: a medallion's part each,
+       while there is one still to make */
+    var runParts = (res.rollBroken > 0 && medWanted()) ? Math.min(3, res.rollBroken) : 0;
+    save.med.parts += runParts;
     if (res.course !== 'tutorial') {
       save.bestDry     = Math.max(save.bestDry || 0, res.dry || 0);
       save.bestClean   = Math.max(save.bestClean || 0, res.clean || 0);
@@ -1241,7 +1256,7 @@
     var won = achCheck(save);
     store();
     showWon(won, taskWon, storyWon);
-    paid = { coins: res.coins || 0, starPay: starPay, gold: res.gold || 0, doubled: false, findFish: 0, findGold: 0 };
+    paid = { coins: res.coins || 0, starPay: starPay, gold: res.gold || 0, doubled: false, findFish: 0, findGold: 0, parts: runParts };
     overBits = null;                   // this run's detail line is written below
     showEarned();
     $('over-double').classList.toggle('hidden', !(paid.coins > 0 && canDouble()));
@@ -1331,6 +1346,7 @@
   var BURST_TONE = { fish: ['#bfe8ff', '#4fb0ea', '150,215,255'],
                      gold: ['#fff1a8', '#f0b020', '255,210,90'],
                      life: ['#ffd0dc', '#ff5a8a', '255,120,170'],
+                     part: ['#e4f3fc', '#7fb4dc', '190,225,250'],
                      best: ['#fff1a8', '#ff6b8a', '255,220,120'] };
   var burstRaf = null;
   function screenBurst(kind, x, y) {
@@ -1543,14 +1559,17 @@
        trophy is for opening them. */
     save.totFinds = (save.totFinds || 0) + 1;
     var total = 0, i;
-    for (i = 0; i < FIND_PRIZES.length; i++) total += FIND_PRIZES[i].w;
-    var roll = Math.random() * total, pick = FIND_PRIZES[0];
-    for (i = 0; i < FIND_PRIZES.length; i++) {
-      roll -= FIND_PRIZES[i].w;
-      if (roll <= 0) { pick = FIND_PRIZES[i]; break; }
+    /* a medallion's part now and then, while there is one still to make */
+    var prizes = medWanted() ? FIND_PRIZES.concat([FIND_PART]) : FIND_PRIZES;
+    for (i = 0; i < prizes.length; i++) total += prizes[i].w;
+    var roll = Math.random() * total, pick = prizes[0];
+    for (i = 0; i < prizes.length; i++) {
+      roll -= prizes[i].w;
+      if (roll <= 0) { pick = prizes[i]; break; }
     }
     var msg;
-    if (pick.kind === 'fish') { save.fish += pick.n; paid.findFish += pick.n; msg = t('find.fish', { n: pick.n }); }
+    if (pick.kind === 'part') { save.med.parts++; msg = t('find.part', { n: medCount(save.med.parts) }); }
+    else if (pick.kind === 'fish') { save.fish += pick.n; paid.findFish += pick.n; msg = t('find.fish', { n: pick.n }); }
     else if (pick.kind === 'gold') { save.gold += pick.n; paid.findGold += pick.n; msg = t('find.gold', { n: pick.n }); }
     else {
       /* A life you cannot carry is offered for sale (1.3.4, the owner) */
@@ -1579,7 +1598,7 @@
       var fb = $('over-finds'); fb.classList.remove('find-shake'); void fb.offsetWidth; fb.classList.add('find-shake');
     }
     if (Game.playFindOpen) {
-      findAnim = Game.playFindOpen($('find-art'), 200, kind, function () { finish(); }, onBreak);
+      findAnim = Game.playFindOpen($('find-art'), 200, kind, function () { finish(); }, onBreak, { n: pick.n, part: save.med.parts });
     } else { onBreak(); finish(); }
 
     function finish() {
@@ -1679,6 +1698,10 @@
       case 'retry':      Sfx.click(); ride(lastCourse, lastMode); break;
       case 'next-line':  Sfx.click(); ride($('over-next').getAttribute('data-run')); break;
       case 'close-sheet': Sfx.click(); closeSheet(); break;
+      case 'medals':      Sfx.click(); if (sheetSkin) openMedals(sheetSkin); break;
+      case 'med-make':    medDo('make', el); break;
+      case 'med-put':     medDo('put', el); break;
+      case 'med-off':     medDo('off', el); break;
       case 'xfer-out':   Sfx.click(); xferOut(); break;
       case 'xfer-in':    Sfx.click(); xferIn(); break;
       case 'gift':       openGift(); break;
@@ -1971,6 +1994,98 @@
   function purseSnow() { var el = document.querySelector('#screen-shop .wallet'); if (el) snowOn(el); }
 
   function owns(id) { return save.owned.indexOf(id) >= 0; }
+
+  /* ---- medallions (medals.js; the owner, 16 Dec 2026) ----
+     Under an owned creature's picture in its window: the place for a
+     medallion, its outline dashed with a + while it has none, the
+     medallion itself once one is on. A tap opens Medallions: the parts in
+     hand, each medallion to make, and the one there put on this creature,
+     moved here from another, or taken off. Never seen on the hill. */
+  /* parts as the player reads them: 4 / 6, and past six the full six with
+     what is over, 6 / 6 +2 (enough for one, and a start on the next) */
+  function medCount(n) { return n > MEDAL_PARTS ? MEDAL_PARTS + ' / ' + MEDAL_PARTS + ' +' + (n - MEDAL_PARTS) : n + ' / ' + MEDAL_PARTS; }
+  function medWanted() { return typeof medalWanted === 'function' && medalWanted(save.med); }
+  function medWorn(id) {
+    var m = typeof medalOn === 'function' ? medalOn(save.med, id) : '';
+    return m ? medalById(m) : null;
+  }
+  function medPic(cv, S, paint) {
+    if (!cv || !cv.getContext) return;
+    var k = Math.min(window.devicePixelRatio || 1, 2.5);
+    cv.width = cv.height = Math.round(S * k); cv.style.width = cv.style.height = S + 'px';
+    var c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, S, S);
+    paint(c, S);
+  }
+  function medBtn(id) {
+    var b = $('sheet-skin-med');
+    if (!b) return;
+    var on = typeof medalOn === 'function' && owns(id) ? medalOn(save.med, id) : null;
+    b.classList.toggle('hidden', on === null);
+    if (on === null) return;
+    medPic(b.querySelector('canvas'), 64, function (c, S) { if (on) paintMedal(c, S, on); else paintMedalEmpty(c, S); });
+    b.setAttribute('aria-label', on ? t('med.' + on + '.name') : t('med.slot'));
+  }
+  var medFor = null;                                  // the creature whose window opened Medallions
+  function openMedals(id) {
+    medFor = id;
+    $('sheet-medal').classList.remove('hidden');
+    buildMedals();
+  }
+  function closeMedals() {
+    $('sheet-medal').classList.add('hidden');
+    if (medFor) medBtn(medFor);
+    medFor = null;
+  }
+  function buildMedals() {
+    var n = save.med.parts;
+    medPic($('med-parts-pic'), 88, function (c, S) { paintParts(c, S, n); });
+    $('med-parts-n').textContent = medCount(n);
+    var list = $('med-list');
+    list.textContent = '';
+    MEDALS.forEach(function (M) {
+      var row = document.createElement('div'); row.className = 'med-row';
+      var pic = document.createElement('canvas'); row.appendChild(pic);
+      medPic(pic, 68, function (c, S) { paintMedal(c, S, M.id); });
+      var body = document.createElement('div'); body.className = 'med-body';
+      var h = document.createElement('h4'); h.textContent = t('med.' + M.id + '.name'); body.appendChild(h);
+      var p = document.createElement('p'); p.textContent = t('med.' + M.id + '.text'); body.appendChild(p);
+      var b = document.createElement('button'); b.className = 'btn btn-sm';
+      b.setAttribute('data-med', M.id);
+      if (!medalMade(save.med, M.id)) {
+        b.textContent = t('med.make', { n: MEDAL_PARTS }); b.className += ' btn-green';
+        b.setAttribute('data-action', 'med-make'); b.disabled = n < MEDAL_PARTS;
+      } else {
+        var on = save.med.own[M.id];
+        if (on === medFor) {
+          var tag = document.createElement('span'); tag.className = 'chosen-tag med-tag'; tag.textContent = t('med.wearing');
+          body.appendChild(tag);
+          b.textContent = t('med.off'); b.setAttribute('data-action', 'med-off');
+        } else {
+          if (on) {
+            var w = document.createElement('p'); w.className = 'med-on';
+            w.textContent = t('med.on', { name: t('skin.' + on + '.name', null, (SKIN_BY_ID[on] || {}).name) });
+            body.appendChild(w);
+          }
+          b.textContent = t(on ? 'med.move' : 'med.put'); b.className += ' btn-blue';
+          b.setAttribute('data-action', 'med-put');
+        }
+      }
+      body.appendChild(b);
+      row.appendChild(body);
+      list.appendChild(row);
+    });
+  }
+  function medDo(what, el) {
+    var id = el && el.getAttribute('data-med');
+    var done = what === 'make' ? medalMake(save.med, id)
+             : what === 'put' ? medalPut(save.med, id, medFor)
+             : medalOff(save.med, id);
+    if (!done) { Sfx.click(); return; }
+    store();
+    if (what === 'off') Sfx.click(); else { Sfx.gold(); buzz(30); }
+    buildMedals();
+    if (medFor) medBtn(medFor);
+  }
   function balance(cur) { return cur === 'gold' ? save.gold : save.fish; }
 
   /* Supplies sit above the animals: they are consumable, everything below
@@ -2449,12 +2564,15 @@
     var r = Math.random();
     if (r < 0.15) return { kind: 'gold', n: 1 };
     if (r < 0.40) return { kind: 'life', n: 1 };     // with all five, offered for sale
+    /* a medallion's part, while one is still to be made: three gifts in ten */
+    if (r < 0.70 && medWanted()) return { kind: 'part', n: 1 };
     return { kind: 'fish', n: 50 + 10 * Math.floor(Math.random() * 8) };   // 50 to 120
   }
   function openGift() {
     if (!giftReady()) { giftBtn(); return; }
     var p = giftRoll(), msg;
-    if (p.kind === 'gold') { save.gold += p.n; msg = t('find.gold', { n: p.n }); }
+    if (p.kind === 'part') { save.med.parts++; msg = t('find.part', { n: medCount(save.med.parts) }); }
+    else if (p.kind === 'gold') { save.gold += p.n; msg = t('find.gold', { n: p.n }); }
     else if (p.kind === 'life' && (save.lives || 0) < LIFE_CAP) { save.lives = (save.lives || 0) + 1; msg = t('find.life'); }
     else if (p.kind === 'life') { lifeSale = 'gift'; msg = t('life.full', { m: LIFE_CAP }); }
     else { save.fish += p.n; msg = t('find.fish', { n: p.n }); }
@@ -2469,7 +2587,7 @@
     var sh = $('sheet-gift');
     sh.classList.remove('gift-done');
     sh.classList.remove('hidden');
-    giftStage(p.kind, Math.max(0, giftLook));
+    giftStage(p.kind, Math.max(0, giftLook), { n: p.n, part: save.med.parts });
     giftLook = -1;
   }
   /* The gift opened as a little scene (the owner, 20 Nov 2026: more to
@@ -2477,12 +2595,12 @@
      flies off, and the prize jumps out over turning rays in its colour,
      with confetti; then the words and the button. Without motion, the end
      at once. */
-  var GIFT_RAYS = { fish: ['#bfe8ff', '#4fb0ea'], gold: ['#fff1a8', '#f0b020'], life: ['#ffd0dc', '#ff5a8a'] };
+  var GIFT_RAYS = { fish: ['#bfe8ff', '#4fb0ea'], gold: ['#fff1a8', '#f0b020'], life: ['#ffd0dc', '#ff5a8a'], part: ['#e4f3fc', '#7fb4dc'] };
   var giftRaf = null, giftSkip = null;
   /* a tap on the card while the box shakes opens it at once (the owner,
      14 Dec 2026), and the words come with it */
   document.querySelector('#sheet-gift .gift-card').addEventListener('pointerdown', function () { if (giftSkip) giftSkip(); });
-  function giftStage(kind, look) {
+  function giftStage(kind, look, info) {
     var cv = $('gift-art'), S = 220;
     if (!cv.getContext) return;
     var k = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -2493,7 +2611,10 @@
     var G = document.createElement('canvas'), GS = 150;
     var gi = Game.drawGift ? Game.drawGift(G, GS, look % 3, look >= 3, 0) : null;
     var P = document.createElement('canvas');
-    if (Game.drawHint) Game.drawHint(P, kind === 'life' ? 'heart' : kind, 96);
+    if (kind === 'part' && typeof paintPart === 'function') {
+      P.width = P.height = Math.round(96 * k);
+      var ppc = P.getContext('2d'); ppc.scale(k, k); paintPart(ppc, 96);
+    } else if (Game.drawHint) Game.drawHint(P, kind === 'life' ? 'heart' : kind, 96);
     /* the golden fish's own glow runs to the icon's edges: faded out in a
        circle, so no square shows round it */
     if (P.width) {
@@ -2579,8 +2700,13 @@
         }
         /* the prize, out of the box and up into the middle, with a bounce */
         var pe = elastic(Math.min(1, o / 700)), py = cy + 26 - 26 * ease(Math.min(1, o / 500)), bob = Math.sin(o * 0.004) * 3;
-        c.save(); c.translate(cx, py + bob); c.scale(pe * 1.75, pe * 1.75); c.rotate(Math.sin(o * 0.003) * 0.06);
-        c.drawImage(P, -48, -48, 96, 96); c.restore();
+        /* drawn by what it is (game.js prizeFx: fish out of a splash, gold
+           turning over, a heart beating, a part flying into its place) */
+        if (Game.prizeFx) Game.prizeFx(c, kind, info, o / 1000, cx, py, 62, (BURST_TONE[kind] || BURST_TONE.fish)[2]);
+        else {
+          c.save(); c.translate(cx, py + bob); c.scale(pe * 1.75, pe * 1.75); c.rotate(Math.sin(o * 0.003) * 0.06);
+          c.drawImage(P, -48, -48, 96, 96); c.restore();
+        }
         /* the flash */
         if (o < 380) { c.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - o / 380)) + ')'; c.beginPath(); c.arc(cx, cy, S * 0.5, 0, 7); c.fill(); }
         /* now and then a twinkle round the prize */
@@ -2963,6 +3089,7 @@
     var sh = $('sheet-skin');
     sh.classList.remove('hidden');
     Game.drawSkinPreview($('sheet-skin-pic'), sk.id, 140, altOf(sk.id));
+    medBtn(sk.id);
     buildAlts(sk.id);
     $('sheet-skin-name').textContent = t('skin.' + sk.id + '.name', null, sk.name);
     $('sheet-skin-perk').textContent = t('skin.' + sk.id + '.perk', null, sk.perkText);
@@ -3398,6 +3525,8 @@
   $('xfer-take').addEventListener('click', xferTake);
 
   function closeSheet() {
+    var med = $('sheet-medal');
+    if (med && !med.classList.contains('hidden')) { closeMedals(); return true; }
     settleLifeSale();
     /* the update's window put away (Later, the cross, Back, a tap beside
        it): only now does it count as seen; leaving the game with it up
