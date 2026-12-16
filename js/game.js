@@ -147,6 +147,22 @@ var Game = (function () {
      ever make the hill easier to read or easier to ride, which is what
      lets them sit on top of the spawner's promise without disturbing it. */
   var CHILL_FRAMES = 3 * 60, CHILL_FACTOR = 0.62;   // the hill slows down
+  /* The arctic fox's reflexes (1.3.16): when what he is doing now would
+     end the run within REFLEX_LOOK frames, time slows round him for a
+     moment, the hill to REFLEX_FACTOR of its pace, so there is time to
+     turn; then it is a while before it can again (levels: deeper, sooner).
+     Warned 24 frames ahead (0.4 s), ready again 5 s after: warned half a
+     second ahead and ready again only after 9 s, the casual bot gained
+     nothing (13 of 15 falls came while it was spent on a danger he would
+     have turned from anyway); a quarter of a second ahead was too late
+     for a person's hand. 0.4 s and 5 s: 70 s a run against Snowcap's 62.5.
+     The moment holds while the danger is ahead of him and lets go as he
+     is past it: held on for a set time, it ran on over the next row,
+     where whatever he planned in slowed time came out short as the hill
+     picked up again (the bot fell oftener at level 10 than at 1), and
+     never longer than REFLEX_FRAMES. The levels: deeper (`reflexSlow`),
+     and ready again sooner (`reflexEvery`). */
+  var REFLEX_LOOK = 24, REFLEX_FRAMES = 60, REFLEX_EVERY = 300, REFLEX_FACTOR = 0.4;
   /* Deep snow bogs him down. It costs pace, and pace is score — but it
      never kills, and slower is always safe against a hill whose rows were
      proved at full speed. The game had only two outcomes before this,
@@ -361,6 +377,7 @@ var Game = (function () {
       shield: 0, invuln: 0, saved: 0, shieldAt: 0, shieldBacks: 0, lvGain: 0, keepRun: 0,
       rushT: 0, lastRush: -1e9, smashed: 0, rushes: 0, grace: 0,
       chillT: 0, sightT: 0, twinT: 0, callT: 0, bog: 0,
+      reflexT: 0, reflexN: 0, reflexAt: 0, reflexD: 0, reflexes: 0, reflexSaves: 0, timeAcc: 0,
       px: 0, vx: 0, dir: 1, tilt: 0,
       objects: [], rows: [], flakes: [], puffs: [], spray: [], squash: 0, impact: 0, streaks: [],
       lastGap: 0, nextRowD: 320, lastStep: ROW_GAP0,
@@ -1797,6 +1814,7 @@ var Game = (function () {
     if (W.hold) { updPuffs(); updFlakes(); hud(); return; }
 
     var B = biome();
+    reflexWatch();
     W.speed = Math.min(SPEED_MAX, SPEED0 + W.dist * SPEED_RAMP * rampOf())
               * slowmo() * bogged() * tutPace();
     if (W.bog > 0) W.bog--;
@@ -1833,6 +1851,13 @@ var Game = (function () {
     }
     W.score += W.speed * 0.25;
 
+    /* In the fox's moment it is time that slows: his sideways pace slows
+       with the hill's, so the line he is on keeps its slant, and only his
+       turn keeps its own quickness. That is the reflex: the same tap turns
+       him in a shorter stretch of the hill. */
+    var rxEff = slowmo();
+    if (W.reflexT > 0 || W.rxWas) W.vx *= rxEff / (W.rxEff || rxEff);
+    W.rxWas = W.reflexT > 0; W.rxEff = rxEff;
     var target = W.dir * DRIFT * W.speed;
     /* A grip perk may only ever turn SHARPER. The spawner sizes every
        opening against the biome's own grip, so a sharper turn beats the
@@ -2284,7 +2309,11 @@ var Game = (function () {
 
     tutorial();
     if (W.mode === 'rush' && W.state === 'run') {
-      if (--W.timeT <= 0) {
+      /* the clock runs a frame a frame; in the fox's moment it slows with
+         the hill, so the moment costs him no time (only more forgiving) */
+      W.timeAcc += W.reflexT > 0 ? reflexK() : 1;
+      var tick = Math.floor(W.timeAcc); W.timeAcc -= tick; W.timeT -= tick;
+      if (W.timeT <= 0) {
         W.timeT = 0; W.state = 'timeup'; W.endT = 0; W.rushT = 0;
         Sfx.excite(false); Sfx.zone(); fx('timeup');
       }
@@ -2366,6 +2395,15 @@ var Game = (function () {
     }
     if (W.grace > 0) W.grace--;
     if (W.chillT > 0) W.chillT--;
+    if (W.reflexT > 0) {
+      /* held right down while what it is for is still ahead (as long as
+         it can hold), then eased out */
+      if (W.reflexD && W.dist < W.reflexD + 44 && W.reflexN < REFLEX_FRAMES)   // (past it: out of a boulder's reach)
+        W.reflexT = Math.max(W.reflexT, 16);
+      W.reflexT--; W.reflexN++;
+    }
+    /* the fox's moment counts as a save once he is past what it was for */
+    if (W.reflexD && W.dist > W.reflexD + 40) { W.reflexD = 0; W.reflexSaves++; }
     if (W.sightT > 0) W.sightT--;
     if (W.twinT > 0) W.twinT--;
     if (W.callT  > 0) W.callT--;
@@ -2670,6 +2708,7 @@ var Game = (function () {
                      fishTotal: W.fishTotal,
                      finds: W.finds, revives: W.revives, lives: W.lives, skin: skin ? skin.id : '',
                      lvGain: W.lvGain || 0, soars: W.soars || 0, lv: skin ? (LV[skin.id] || 1) : 1,
+                     reflexes: W.reflexSaves || 0,
                      dry: W.dryBest || 0, clean: W.cleanBest || 0, noSnow: W.snowBest || 0,
                      rushes: W.rushes, smashed: W.smashed, forks: W.forks,
                      /* Only a crash, the clock or the snow can be walked
@@ -2709,7 +2748,59 @@ var Game = (function () {
   }
   /* Slower is always safe: every row was proved against the hill's own
      pace, and moving under it only ever buys more time to turn. */
-  function slowmo() { return W.chillT > 0 ? CHILL_FACTOR : 1; }
+  function slowmo() { return Math.min(W.chillT > 0 ? CHILL_FACTOR : 1, reflexK()); }
+  /* The fox's moment: in over a few frames, held, and out over the last
+     sixteen, so the hill never lurches */
+  function reflexK() {
+    var T = W.reflexT; if (!(T > 0)) return 1;
+    var e = Math.min(1, W.reflexN / 6, T / 16);
+    return 1 - (1 - (perk().reflexSlow || REFLEX_FACTOR)) * e;
+  }
+  /* Would what he is doing now end the run? His path if he does nothing,
+     frame by frame as the game will move him (the turn he is in carried
+     through at the rate he really turns), against every boulder, pine and
+     rolling boulder, every crevasse with no span or ramp where he will
+     meet it, and the spine of rock. Only when nothing else would save him:
+     not in the air, in a rush, in grace, or with a bubble to burst. */
+  var RX_PATH = [];
+  function reflexWatch() {
+    if (!perk().reflex || W.demo || W.state !== 'run' || W.reflexT > 0 || W.t < W.reflexAt) return;
+    if (airborne() || rushing() || W.invuln > 0 || W.grace > 0 || W.shield > 0) return;
+    var sp = Math.max(1, W.speed), x = W.px, v = W.vx, tr = turnRate(), aim = W.dir * DRIFT * sp, k;
+    RX_PATH.length = 0;
+    for (k = 0; k <= REFLEX_LOOK; k++) { RX_PATH.push(x); v += (aim - v) * tr; x += v; }
+    function at(d) { var q = Math.max(0, Math.min(REFLEX_LOOK, Math.round((d - W.dist) / sp))); return RX_PATH[q]; }
+    var far = W.dist + sp * REFLEX_LOOK, hitD = 0;
+    for (var i = 0; i < W.objects.length && !hitD; i++) {
+      var o = W.objects[i];
+      if (o.t === 'rock' || o.t === 'tree' || o.t === 'roll') {
+        if (o.d < W.dist || o.d > far) continue;
+        if (Math.abs(o.x - at(o.d)) < hitR(o)) hitD = o.d;
+      } else if (o.t === 'crevasse') {
+        if (o.passed || o.d < W.dist || o.d > far) continue;
+        var ex = at(o.d);
+        if (o.bw && Math.abs(ex - o.bx) < o.bw / 2) continue;
+        var ramped = false;
+        for (var j = 0; j < W.objects.length && !ramped; j++) {
+          var r = W.objects[j];
+          if (r.t === 'ramp' && !r.used && r.d >= W.dist && r.d <= o.d + 1 && Math.abs(at(r.d) - r.x) < r.w / 2) ramped = true;
+        }
+        if (!ramped) hitD = o.d;
+      } else if (o.t === 'nunatak') {
+        if (o.d + o.span < W.dist || o.d > far) continue;
+        for (var d = Math.max(o.d, W.dist); d <= Math.min(far, o.d + o.span) && !hitD; d += sp * 2) {
+          var rel = at(d) - (chuteAt(d) + o.rel);
+          if (rel > -(nunEdge(o, d, -1) + PR * 0.74) && rel < nunEdge(o, d, 1) + PR * 0.74) hitD = d;
+        }
+      }
+    }
+    if (!hitD) return;
+    W.reflexT = 16; W.reflexN = 0;
+    W.reflexAt = W.t + Math.round(perk().reflexEvery || REFLEX_EVERY);   // ready again so long after it came
+    W.reflexD = hitD; W.reflexes++;
+    if (Sfx.reflex) Sfx.reflex();
+    fx('reflex');
+  }
   function bogged() { return (W.bog > 0 && !perk().bogImmune) ? BOG_FACTOR : 1; }
   /* How far through its cycle a geyser is. Keyed to how far down the hill
      the player has come, not to the frame count: by frames the same geyser
@@ -2798,6 +2889,7 @@ var Game = (function () {
     W.rushT = 0; Sfx.excite(false);
     W.crashAt = { x: o.x, d: o.d, r: o.r, spin: 0 };
     W.hitBy = o.t || 'nunatak';          // what ended it, for the tests' tallies
+    W.reflexT = 0; W.reflexD = 0;        // the fox's moment did not save him: no save to count
     Sfx.crash();
     for (var i = 0; i < 20; i++)
       W.puffs.push({ x: W.px + frnd(-18, 18), d: W.dist + frnd(-14, 14),
@@ -2946,6 +3038,7 @@ var Game = (function () {
     if (!SKIP.perfect) drawPerfect();
     drawTutWait();
     if (!SKIP.chill) drawChill();
+    drawReflex();
     if (!SKIP.vignette) drawPaceVignette();
     if (!SKIP.bridges) drawBridges();        /* after him: he is UNDER the bridge */
     if (!SKIP.avalanche) drawAvalanche();      /* when it catches him, it covers him */
@@ -11107,6 +11200,288 @@ var Game = (function () {
     c.beginPath(); c.ellipse(-0.6, ys(-41.6), 0.7, 0.4, 0, 0, 6.2832); c.fill();
   }
 
+  /* The arctic fox (the owner chose him, 15 Dec 2026), trotting. Small and
+     round in his winter fur: a short muzzle (shorter than a red fox's),
+     short round ears half sunk in the fur of the crown, short legs on
+     furred paws, and the tail: as thick as he is and three quarters of his
+     length, carried out behind him and swung to the side away from the
+     turn. The coat's tones are in skins.js: body (light, mid, dark), legs,
+     paw, mark (the paler fur of the cheeks, throat and flanks), tip (the
+     tail's end), eye (the iris, close up). */
+  function foxTail(c, S, o) {
+    var sd = tailSide(o), tsw = o.still ? 0 : swing(o, 0.9, 0.16);
+    var P0 = [0, 16], P1 = [sd * 3 + tsw * 5, 30], P2 = [sd * 11 + tsw * 10, 41], P3 = [sd * 16 + tsw * 16, 56];
+    function at(t) {
+      var u = 1 - t, a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t;
+      return [a * P0[0] + b * P1[0] + d * P2[0] + e * P3[0], a * P0[1] + b * P1[1] + d * P2[1] + e * P3[1]];
+    }
+    var N = 16, Lp = [], Rp = [], mid = [];
+    for (var i = 0; i <= N; i++) {
+      var t = i / N, p = at(t), q = at(Math.min(1, t + 0.03)), r = at(Math.max(0, t - 0.03));
+      var dx = q[0] - r[0], dy = q[1] - r[1], dd = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / dd, ny = dx / dd;
+      /* thin at the root, fullest a little past the middle, then narrowing
+         gently to a soft round point, as a real one's does (the owner,
+         16 Dec 2026, did not like the blunt end and its brush of hairs); the
+         edge in tufts, smaller toward the tip */
+      var w0 = 3.6 * (1 - t) + 3 * t + 6.6 * Math.sin(Math.PI * Math.pow(t, 0.95));
+      var w = w0 + (i > 0 && i < N ? (i % 2 ? 1.1 : -0.4) * Math.min(1, w0 / 6) : 0);
+      Lp.push([p[0] + nx * w, p[1] + ny * w]); Rp.push([p[0] - nx * w, p[1] - ny * w]); mid.push(p);
+    }
+    function plume(cc) {
+      cc.moveTo(Lp[0][0], Lp[0][1]);
+      for (var j = 1; j <= N; j++) cc.lineTo(Lp[j][0], Lp[j][1]);
+      var e = mid[N], f = mid[N - 1], ea = Math.atan2(e[1] - f[1], e[0] - f[0]);
+      var er = Math.sqrt(Math.pow(Lp[N][0] - e[0], 2) + Math.pow(Lp[N][1] - e[1], 2));
+      var ux = Math.cos(ea), uy = Math.sin(ea), tip = [e[0] + ux * er * 1.45, e[1] + uy * er * 1.45];   // a soft, rounded point
+      cc.bezierCurveTo(Lp[N][0] + ux * er * 0.9, Lp[N][1] + uy * er * 0.9, tip[0] - uy * er * 0.7, tip[1] + ux * er * 0.7, tip[0], tip[1]);
+      cc.bezierCurveTo(tip[0] + uy * er * 0.7, tip[1] - ux * er * 0.7, Rp[N][0] + ux * er * 0.9, Rp[N][1] + uy * er * 0.9, Rp[N][0], Rp[N][1]);
+      for (j = N; j >= 0; j--) cc.lineTo(Rp[j][0], Rp[j][1]);
+      cc.closePath();
+    }
+    c.save();
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    c.beginPath(); plume(c);
+    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 2.4; c.stroke(); }
+    var g = c.createLinearGradient(P0[0], P0[1], P3[0], P3[1] + 6);
+    g.addColorStop(0, S.body[1]); g.addColorStop(0.6, S.body[1]); g.addColorStop(1, S.tip || S.body[2]);
+    c.fillStyle = g; c.fill();
+    c.clip();
+    /* the light along its top, the shade down its far side, and the long
+       guard hairs lying back along it */
+    c.strokeStyle = S.body[0]; c.globalAlpha = 0.55; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(mid[1][0] - 2, mid[1][1]);
+    for (i = 2; i < N - 1; i++) c.lineTo(mid[i][0] - 2.2, mid[i][1]);
+    c.stroke();
+    c.strokeStyle = S.body[2]; c.globalAlpha = 0.35; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(Rp[2][0] + 1, Rp[2][1]);
+    for (i = 3; i < N; i++) c.lineTo(Rp[i][0] + 1.4, Rp[i][1]);
+    c.stroke();
+    c.globalAlpha = 1;
+    /* the long fur lying back along it, a little out toward the edges, in
+       staggered strands of different lengths (lengthwise, never across: a
+       row across it reads as ribs): a lit ridge with its shade beside it */
+    for (var pass = 0; pass < 2; pass++) {
+      c.strokeStyle = pass ? 'rgba(10,12,20,.13)' : 'rgba(255,255,255,.5)';
+      c.lineWidth = pass ? 0.9 : 0.7;
+      c.beginPath();
+      for (i = 1; i < N - 1; i++) {
+        for (var lane = -3; lane <= 3; lane++) {
+          if ((i + lane + 8) % 2) continue;
+          var hh = Math.sin(i * 12.9898 + lane * 78.233) * 43758.5453; hh -= Math.floor(hh);
+          var f0 = lane / 3.6 + (hh - 0.5) * 0.12, f1 = f0 * 1.18, len = 2 + Math.round(hh * 1.4);
+          var i1 = Math.min(N, i + len), off = pass ? 0.6 : 0;
+          var a0 = [mid[i][0] + (Lp[i][0] - mid[i][0]) * f0, mid[i][1] + (Lp[i][1] - mid[i][1]) * f0];
+          var am = Math.round((i + i1) / 2), fm = (f0 + f1) / 2;
+          var a1 = [mid[am][0] + (Lp[am][0] - mid[am][0]) * fm, mid[am][1] + (Lp[am][1] - mid[am][1]) * fm];
+          var a2 = [mid[i1][0] + (Lp[i1][0] - mid[i1][0]) * f1, mid[i1][1] + (Lp[i1][1] - mid[i1][1]) * f1];
+          c.moveTo(a0[0] + off, a0[1] + off); c.quadraticCurveTo(a1[0] + off, a1[1] + off, a2[0] + off, a2[1] + off);
+        }
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+  /* Drawn on its own, not on another animal's frame (the owner, 16 Dec
+     2026: the first try, built on the husky, showed it). One outline round
+     head and body together, the way a fox in winter fur is one soft shape
+     from above: the head a broad heart, its cheeks flaring out behind the
+     eyes, the muzzle short and narrow to a black nose; a thin neck in its
+     ruff; a body round as a loaf; the whole edge in tufts. The legs hardly
+     show under so much fur: four furred paws peeping out in a trot, in
+     diagonal pairs, and the body swaying over them, head and rump each
+     the other way. */
+  var FOX_HALF = [[-39.6, 0], [-38.2, 1.6], [-36, 2.6], [-33.4, 3.5], [-31, 5.4], [-29, 8.4],
+                  [-27, 10.8], [-25, 11.4], [-23.2, 10], [-21.6, 7.8], [-19.8, 8], [-17, 10.2],
+                  [-12, 11.8], [-7, 12.2], [-2, 10.6], [3, 8.8], [7, 9.6], [10.6, 10.8], [13.8, 10],
+                  [16.2, 7.4], [17.6, 3.6], [18, 0]];
+  function foxHalfW(y) {
+    for (var i = 1; i < FOX_HALF.length; i++) {
+      var a = FOX_HALF[i - 1], b = FOX_HALF[i];
+      if (y <= b[0]) return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]);
+    }
+    return 0;
+  }
+  function bodyFox(c, S, ang, wag, o) {
+    var g = o.gait || 0, sway = o.still ? 0 : Math.sin(g) * 0.9;
+    function sx(y) { return sway * Math.sin(y * 0.055); }
+    /* the outline: down the left side and up the right, a tuft every two
+       units from the eyes back, the cheeks' longest tufts flaring behind */
+    var L = [], R = [], y, n = 0;
+    for (y = -39.6; y <= 18; y += 1.7, n++) {
+      var w = foxHalfW(y);
+      if (y > -31) w += (n % 2 ? 0.85 : -0.25);
+      if (y > -27 && y < -23) w += (n % 2 ? 1.6 : 0);
+      L.push([sx(y) - w, y]); R.push([sx(y) + w, y]);
+    }
+    var sil = L.concat(R.reverse());
+    function outline(cc) { smoothClosed(cc, sil); }
+
+    /* the legs in a trot, the diagonal pairs together: a foreleg reaching
+       out beside the neck while the hind leg across from it comes forward
+       under him, slender, on furred paws. The hind legs go in before the
+       tail, which is carried over them (the owner, 16 Dec 2026: a hind paw
+       kept coming up over its root), the forelegs after it. */
+    function foxLeg(P, i) {
+      var k = P[0], ph = o.still ? (i < 2 ? 0.6 : -0.6) : Math.cos(g + P[1]), fore = i < 2;
+      var hy0 = fore ? -13 : 10, fy = fore ? -18 - 6.5 * ph : 15 - 6 * ph;
+      var hx0 = sx(hy0) + k * 6.6, fx = sx(fy) + k * (fore ? 12.4 : 10.8);
+      c.lineCap = 'round';
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 4.2; c.beginPath(); c.moveTo(hx0, hy0); c.lineTo(fx, fy); c.stroke(); }
+      c.strokeStyle = S.legs; c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(hx0, hy0); c.lineTo(fx, fy); c.stroke();
+      c.strokeStyle = S.body[0]; c.globalAlpha = 0.5; c.lineWidth = 1;        // the light down its front
+      c.beginPath(); c.moveTo(hx0 - k * 0.5, hy0); c.lineTo(fx - k * 0.6, fy); c.stroke(); c.globalAlpha = 1;
+      /* the paw: furred all over, as an arctic fox's are even underneath,
+       four toes just showing in the fur at its front, a tuft out behind */
+      var py = fy + (fore ? -0.8 : 0.8), dir = fore ? -1 : 1;
+      c.fillStyle = S.paw;
+      c.beginPath(); c.ellipse(fx, py, 2.1, 2.7, 0, 0, 6.2832); c.fill();
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.8; c.stroke(); }
+      c.fillStyle = S.paw;
+      c.beginPath();
+      for (var t = 0; t < 4; t++) { var tx = fx + (t - 1.5) * 1, ty = py + dir * 2.3; c.moveTo(tx + 0.7, ty); c.arc(tx, ty, 0.7, 0, 6.2832); }
+      c.fill();
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.45; c.stroke(); }
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 0.5; c.beginPath();
+      c.moveTo(fx - 0.6, py - dir * 2.4); c.lineTo(fx - 1, py - dir * 3.6); c.moveTo(fx + 0.6, py - dir * 2.4); c.lineTo(fx + 1, py - dir * 3.6);
+      c.stroke();
+    }
+    var LEGS = [[-1, 0], [1, Math.PI], [1, 0], [-1, Math.PI]];
+    foxLeg(LEGS[2], 2); foxLeg(LEGS[3], 3);
+    foxTail(c, S, o);
+    foxLeg(LEGS[0], 0); foxLeg(LEGS[1], 1);
+
+    /* the coat, lit from the upper left like the hill */
+    c.beginPath(); outline(c);
+    if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 2.2; c.lineJoin = 'round'; c.stroke(); }
+    var bg = c.createLinearGradient(-12, -30, 12, 18);
+    bg.addColorStop(0, S.body[0]); bg.addColorStop(0.5, S.body[1]); bg.addColorStop(1, S.body[2]);
+    c.fillStyle = bg; c.fill();
+    c.save();
+    c.clip();
+    /* the darker line down his back, the paler fur of his flanks */
+    c.lineCap = 'round';
+    [[9, 0.1], [5.5, 0.14], [2.6, 0.16]].forEach(function (D) {
+      c.strokeStyle = S.body[2]; c.globalAlpha = D[1]; c.lineWidth = D[0];
+      c.beginPath(); c.moveTo(sx(-21), -21);
+      for (var yy = -18; yy <= 20; yy += 3) c.lineTo(sx(yy), yy);
+      c.stroke();
+    });
+    c.globalAlpha = 1;
+    var pale = S.mark;
+    [-1, 1].forEach(function (k) {
+      softPatch(c, sx(-4) + k * 10.4, -4, 3.6, 12, pale.replace(/[\d.]+\)$/, function (a) { return (parseFloat(a) * 0.55).toFixed(3) + ')'; }));
+      softPatch(c, sx(-25.6) + k * 8, -25.6, 4.6, 3.8, pale);                // the cheeks
+      softPatch(c, sx(-20.6) + k * 5.4, -20.6, 3, 2.6, pale);                // the ruff at the throat
+    });
+    softPatch(c, sx(-35), -35, 2.6, 3.8, pale);                              // the top of the muzzle
+    if (S.cream) {                                   // a winter coat's faint cream, at the throat and low on the flanks
+      softPatch(c, sx(-21), -21, 4.4, 3, S.cream);
+      [-1, 1].forEach(function (k) { softPatch(c, sx(4) + k * 9.4, 4, 2.6, 8, S.cream); });
+    }
+    if (S.saddle) softPatch(c, sx(-2), -2, 6, 18, S.saddle);
+    /* where the light falls fullest: the crown, the shoulders, the hips */
+    [[-28.5, 6.5, 0.32], [-10, 8.5, 0.22], [10, 7.5, 0.18]].forEach(function (H) {
+      var hy = H[0], hx = sx(hy) - 2.4, rg = c.createRadialGradient(hx - 1, hy - 1.5, 0.5, hx, hy, H[1]);
+      rg.addColorStop(0, 'rgba(255,255,255,' + H[2] + ')'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = rg; c.beginPath(); c.arc(hx, hy, H[1], 0, 6.2832); c.fill();
+    });
+    /* the shoulder blades and the hips rising under the fur, in shade only */
+    c.strokeStyle = S.body[2]; c.globalAlpha = 0.28; c.lineWidth = 1.4;
+    [-1, 1].forEach(function (k) {
+      c.beginPath(); c.moveTo(sx(-16) + k * 3, -16.5); c.quadraticCurveTo(sx(-12) + k * 7.6, -13.5, sx(-7) + k * 7, -6.8); c.stroke();
+      c.beginPath(); c.moveTo(sx(7) + k * 4, 7); c.quadraticCurveTo(sx(11) + k * 8, 9.5, sx(15) + k * 5.4, 14.6); c.stroke();
+    });
+    c.globalAlpha = 1;
+    /* the ruff: the fur of the neck standing in a ring of locks */
+    c.lineWidth = 0.9;
+    for (var rp = 0; rp < 2; rp++) {
+      c.strokeStyle = rp ? 'rgba(14,18,30,.14)' : 'rgba(255,255,255,.4)';
+      c.beginPath();
+      for (var ri = -4; ri <= 4; ri++) {
+        var rx = sx(-20) + ri * 2 + (rp ? 0.6 : 0), ry = -20.4 + Math.abs(ri) * 0.5 + (rp ? 0.5 : 0);
+        c.moveTo(rx, ry); c.quadraticCurveTo(rx + ri * 0.25, ry + 1.6, rx + ri * 0.45, ry + 3);
+      }
+      c.stroke();
+    }
+    /* longer locks over the flanks, a lit ridge with its shade beside it */
+    [-1, 1].forEach(function (k) {
+      for (var li = 0; li < 4; li++) {
+        var ly = -10 + li * 6.4, lx = sx(ly) + k * (foxHalfW(ly) - 3.4);
+        c.strokeStyle = 'rgba(14,18,30,.16)'; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(lx + k * 0.4 + 0.5, ly + 0.6); c.quadraticCurveTo(lx + k * 1.8 + 0.5, ly + 3, lx + k * 2.2 + 0.5, ly + 5.6); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 0.9;
+        c.beginPath(); c.moveTo(lx, ly); c.quadraticCurveTo(lx + k * 1.4, ly + 2.4, lx + k * 1.8, ly + 5); c.stroke();
+      }
+    });
+    /* the fur: soft strands lying back, here and there, never in rows */
+    c.lineWidth = 0.7;
+    for (var pass = 0; pass < 2; pass++) {
+      c.strokeStyle = pass ? 'rgba(12,14,22,.13)' : 'rgba(255,255,255,.17)';
+      c.beginPath();
+      for (var fi = 0; fi < 34; fi++) {
+        var hr = Math.sin(fi * 12.9898 + 4.1) * 43758.5453, u = hr - Math.floor(hr);
+        var hv = Math.sin(fi * 78.233 + 1.7) * 43758.5453, v = hv - Math.floor(hv);
+        var fy2 = -22 + u * 37, hw = foxHalfW(fy2) - 2, fx2 = sx(fy2) + (v * 2 - 1) * hw;
+        var lean = (fx2 - sx(fy2)) * 0.3, len = 1.8 + v * 1, ox = pass ? 0.7 : 0;
+        c.moveTo(fx2 + ox, fy2); c.quadraticCurveTo(fx2 + ox + lean * 0.5, fy2 + len * 0.6, fx2 + ox + lean, fy2 + len);
+      }
+      c.stroke();
+    }
+    c.restore();
+
+    /* the ears: short and round, low on the sides of the crown and turned
+       back, their dark backs to us, fringed with pale fur */
+    [-1, 1].forEach(function (k) {
+      c.save(); c.translate(sx(-27.6) + k * 7.2, -27.6); c.rotate(k * 1.75);
+      c.beginPath();
+      c.moveTo(-3, 0.6); c.quadraticCurveTo(-2.4, -3.2, -0.2, -5.6); c.quadraticCurveTo(0.5, -5.9, 0.9, -5.2);
+      c.quadraticCurveTo(2.8, -2.4, 3, 0.6); c.closePath();
+      c.fillStyle = S.body[2]; c.fill();
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 0.9; c.stroke(); }
+      c.fillStyle = pale;                              // the fur inside, showing at its front edge
+      c.beginPath(); c.moveTo(-2.4, 0.2); c.quadraticCurveTo(-1.9, -2.6, -0.3, -4.4); c.quadraticCurveTo(-0.4, -1.8, 0.2, 0.4); c.closePath(); c.fill();
+      if (S.earTip) { c.fillStyle = S.earTip; c.beginPath(); c.ellipse(0.2, -4.6, 1.3, 1, 0, 0, 6.2832); c.fill(); }
+      c.restore();
+    });
+
+    /* the eyes: almonds slanting up and out, amber close up */
+    var E = eyeState();
+    [-1, 1].forEach(function (k) {
+      var ex = sx(-31.4) + k * 3.8, ey = -31.4;
+      c.save(); c.translate(ex, ey); c.rotate(k * 0.28);
+      if (E.shut < 0.3) {
+        c.strokeStyle = '#141418'; c.lineWidth = 0.9;
+        c.beginPath(); c.moveTo(-1.8, 0); c.quadraticCurveTo(0, 0.7, 1.8, 0); c.stroke();
+      } else {
+        var h = 1.15 * E.shut * E.wide;
+        c.beginPath(); c.moveTo(-1.9, 0); c.quadraticCurveTo(0, -h * 1.6, 1.9, 0); c.quadraticCurveTo(0, h * 1.6, -1.9, 0); c.closePath();
+        c.fillStyle = DETAIL ? (S.eye || '#d6a03c') : '#17161a'; c.fill();
+        c.strokeStyle = '#121216'; c.lineWidth = 0.5; c.stroke();
+        if (DETAIL) { c.lineWidth = 0.35; c.beginPath(); c.moveTo(1.9, 0); c.lineTo(2.6, 0.1); c.stroke(); }   // a fox's black liner past the corner
+        if (DETAIL) { c.fillStyle = '#121216'; c.beginPath(); c.ellipse(E.lx * 0.4, E.ly * 0.3, 0.5, h * 0.95, 0, 0, 6.2832); c.fill(); }
+        c.fillStyle = 'rgba(255,255,255,.85)';
+        c.beginPath(); c.arc(-0.5, -0.4, 0.38, 0, 6.2832); c.fill();
+      }
+      c.restore();
+    });
+    /* the nose, a rounded black triangle; whiskers close up */
+    var nx = sx(-38.6);
+    c.fillStyle = S.nose;
+    c.beginPath(); c.moveTo(nx - 1.7, -38.2); c.quadraticCurveTo(nx, -40.4, nx + 1.7, -38.2); c.quadraticCurveTo(nx, -36.8, nx - 1.7, -38.2); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.4)';
+    c.beginPath(); c.ellipse(nx - 0.5, -38.9, 0.55, 0.3, 0, 0, 6.2832); c.fill();
+    if (DETAIL || !LITE) {
+      c.strokeStyle = S.whisker || 'rgba(255,255,255,.5)'; c.lineWidth = 0.35;
+      [-1, 1].forEach(function (k) {
+        c.beginPath();
+        c.moveTo(nx + k * 1.6, -35.6); c.quadraticCurveTo(nx + k * 5, -36.4, nx + k * 8.4, -35.2);
+        c.moveTo(nx + k * 1.6, -35); c.quadraticCurveTo(nx + k * 5.2, -34.6, nx + k * 8.6, -32.8);
+        c.stroke();
+      });
+    }
+  }
+
   /* The polar bear, walking: the long neck and the narrow head that a
      polar bear has, a deep body heaved along on big flat paws, the dark
      claws past them, small round ears and a black nose. Cream, heavy-lined,
@@ -11894,7 +12269,7 @@ var Game = (function () {
                  reindeer: bodyReindeer, orca: bodyOrca, dragon: bodyDragon,
                  hare: bodyHare, lemming: bodyLemming, leopard: bodyLeopard, owl: bodyOwl,
                  husky: bodyHusky, bear: bodyBear, wolverine: bodyWolverine, monkey: bodyMonkey, raven: bodyRaven,
-                 mammoth: bodyMammoth };
+                 mammoth: bodyMammoth, fox: bodyFox };
 
   /* The dispatch behind drawHint. Everything is drawn at the size it has
      on the hill and then scaled to the box, so the proportions between one
@@ -12169,7 +12544,7 @@ var Game = (function () {
   }
   var SHADOW_K = { penguin: [1, 1], lemming: [0.55, 0.62], hare: [0.62, 0.95], leopard: [0.62, 1.0],
                    husky: [0.6, 1.0], bear: [0.82, 1.12], wolverine: [0.68, 0.82], monkey: [0.66, 0.78],
-                   mammoth: [1.05, 1.25] };
+                   mammoth: [1.05, 1.25], fox: [0.56, 0.9] };
   /* ================== a creature's own skin (1.3.0) ==================
      Each creature has one skin of its own, a whole new character, not a
      hat that every animal shares (the owner, 17 Nov 2026: "zombie penguin
@@ -12198,7 +12573,8 @@ var Game = (function () {
     wolverine:{ hy: -24.6, hr: 8.6, ey: -28.6, es: 3.5 },
     monkey:  { hy: -19.4, hr: 9, ey: -20.1, es: 2.5 },
     raven:   { hy: -14, hr: 5,  ey: -15.5, es: 3.5 },
-    mammoth: { hy: -28, hr: 10, ey: -32.4, es: 7 }
+    mammoth: { hy: -28, hr: 10, ey: -32.4, es: 7 },
+    fox:     { hy: -28, hr: 8.6, ey: -31.4, es: 3.8 }
   };
   function wearAt(S) { return (S.shape === 'reindeer' && S.horns) ? WEAR_AT.ox : (WEAR_AT[S.shape] || WEAR_AT.penguin); }
   function shade(col, t) { return t >= 0 ? mixHex(col, '#ffffff', t) : mixHex(col, '#000000', -t); }
@@ -15641,6 +16017,22 @@ var Game = (function () {
     ctx.restore();
   }
 
+  /* The fox's moment: the edges of the view go soft and warm, the amber
+     of his eyes, while the hill is slowed. Only for looks: the slowing
+     itself is what tells (gone at low effects). */
+  function drawReflex() {
+    if (!(W.reflexT > 0) || SPARE) return;
+    var k = Math.min(1, (1 - reflexK()) / (1 - REFLEX_FACTOR));
+    if (k <= 0.01) return;
+    ctx.save();
+    var g = ctx.createRadialGradient(VIEW_W / 2, PLAYER_Y, VIEW_W * 0.14, VIEW_W / 2, PLAYER_Y, VIEW_W * 0.85);
+    g.addColorStop(0, 'rgba(255,236,200,0)');
+    g.addColorStop(0.5, 'rgba(255,214,150,' + (0.2 * k).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(226,166,84,' + (0.55 * k).toFixed(3) + ')');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.restore();
+  }
   /* The frame closes in at speed. Subtle on purpose — it is a pressure you
      feel rather than a frame you notice. */
   function drawChill() {
@@ -17623,7 +18015,10 @@ var Game = (function () {
     /* the comic's pictures of its animals, let go when the comic closes */
     comicForget: function () { CPICS = {}; CPIC_PX = 0; },
     /* paint a creature into any context, for tests and portraits */
-    _paint: function (c, skinId, opts) { paintCreature(c, skinById(skinId), opts); },
+    _paint: function (c, skinId, opts) {
+      var kd = DETAIL; DETAIL = !!(opts && opts.detail);
+      try { paintCreature(c, skinById(skinId), opts); } finally { DETAIL = kd; }
+    },
     _screen: function (x, d) { return { x: scrX(x), y: scrY(d) }; },
     _chuteAt: chuteAt,
     /* The spine's half-width, so a test measures the two ways past a fork

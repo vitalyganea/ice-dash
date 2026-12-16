@@ -65,7 +65,11 @@ var ALLOWED = { reach: 'up', shoal: 'up',
                 geyserFar: 'up',
                 /* the reindeer glances off the edge of a pine or a boulder */
                 graze: 'more',
-                comboFloor: 'more', spineGlide: 'more', smashTree: 'more', sightFish: 'more' };
+                comboFloor: 'more', spineGlide: 'more', smashTree: 'more', sightFish: 'more',
+                /* the arctic fox (1.3.16): time slows round him just before a
+                   crash (slower is always safe: every row is proved at the
+                   hill's own pace); the moment deeper, and back sooner */
+                reflex: 'flag', reflexSlow: 'down', reflexEvery: 'fewer' };
 /* how the levels' perks move, from one level to the next */
 var GROWS = { up: 1, more: 1, share: 1, down: -1, fewer: -1 };
 
@@ -141,7 +145,7 @@ function achievable(step, speed, grip) {
 /* each creature as bought, and at level 10 those whose levels touch how he
    moves or how the hill is laid */
 var MOVE = { grip: 1, slim: 1, slowRamp: 1, rampBoost: 1, rampWide: 1, avSlow: 1, spanWide: 1, glideLen: 1,
-             soarLen: 1, geyserLong: 1, geyserWide: 1, gateWide: 1, closeWide: 1 };
+             soarLen: 1, geyserLong: 1, geyserWide: 1, gateWide: 1, closeWide: 1, reflexSlow: 1 };
 var RUNS = [];
 SKINS.forEach(function (sk) {
   RUNS.push({ sk: sk, lv: 1 });

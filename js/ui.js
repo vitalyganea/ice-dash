@@ -2797,7 +2797,10 @@
     spanWide: 'x', smashMore: 'add',
     /* the nine made to be felt (1.3.16) */
     rampShare: 'share', spanShare: 'share', comboFloor: 'n', startShield: 'n', geyserMore: 'share',
-    spineGlide: 'every', smashTree: 'share', sightFish: 'flag', crevMore: 'share', geyserFar: 'x', graze: 'share'
+    spineGlide: 'every', smashTree: 'share', sightFish: 'flag', crevMore: 'share', geyserFar: 'x', graze: 'share',
+    /* the arctic fox (1.3.16): how much the moment slows the hill, and how
+       long after it came before it can again ('wait': fewer seconds is better) */
+    reflexSlow: 'less', reflexEvery: 'wait'
   };
   function lvDec(v) {
     var s = String(Math.round(v * 100) / 100);
@@ -2812,7 +2815,7 @@
       case 'share': return Math.round(v * 100) + '%';
       case 'grace': return lvDec(Math.round(80 * v / 6) / 10) + '\u00a0' + t('up.s');
       case 'clock': return lvDec(Math.round(3 * v * 10) / 10) + '\u00a0' + t('up.s');
-      case 'secs':  return lvDec(Math.round(v / 6) / 10) + '\u00a0' + t('up.s');
+      case 'secs': case 'wait': return lvDec(Math.round(v / 6) / 10) + '\u00a0' + t('up.s');
       case 'm':     return Math.round(v / 8) + '\u00a0' + t('unit.m');
       case 'tox3':  return String(Math.max(0, 20 - v));
       case 'times': return t('lv.times', { n: v });
@@ -2898,6 +2901,7 @@
     if (kind === 'grace') return '+' + lvDec(Math.round(80 * (b - a) / 6) / 10) + '\u00a0' + t('up.s');
     if (kind === 'clock') return '+' + lvDec(Math.round(3 * (b - a) * 10) / 10) + '\u00a0' + t('up.s');
     if (kind === 'secs') return '+' + lvDec(Math.round((b - a) / 6) / 10) + '\u00a0' + t('up.s');
+    if (kind === 'wait') return '\u2212' + lvDec(Math.round((a - b) / 6) / 10) + '\u00a0' + t('up.s');
     if (kind === 'm') return '\u2212' + Math.round((a - b) / 8) + '\u00a0' + t('unit.m');
     if (kind === 'tox3') return '\u2212' + (b - a);
     if (kind === 'times') return '+' + (b - a);
@@ -2934,6 +2938,7 @@
       case 'wolverine': return res.finds || 0;
       case 'raven':     return res.glides || 0;
       case 'mammoth':   return res.boulders || 0;
+      case 'fox':       return res.reflexes || 0;
       case 'monkey':    return res.geysers || 0;
       case 'bear':      return res.spans || 0;
       case 'orca': case 'narwhal': return res.jumps || 0;

@@ -57,11 +57,18 @@ and in git history). The GitHub Pages site (`main`) still serves the privacy pol
 - **A new creature: its price, its levels and the bot** (the owner, 16 Dec 2026:
   every creature added follows the price audit and the levels; SYSTEMS rows 208,
   238, 241, 248). The tools are in `tools/economy/`.
-  1. *Price.* A creature bought in the shop costs fish, and goes at the end of the
-     curve: dearer than the last, by at least the last step (now 4,000: bear 46,000,
-     so the next 50,000). An event or trophy creature costs nothing but gets
-     `LV_BASE` 30,000 for its levels. Its skin costs golden fish, dearer than the
-     newest skin before it (now hockey 450). `test/levels.js` (B2) fails otherwise.
+  1. *Price, by what it gives* (the owner, 16 Dec 2026: "daca sunt puteri care te
+     fac usor sa joci si sa strangi pesti - mai scump, daca nu - mai ieftin"). Measure
+     it with the bot (3, below) against Snowcap: run seconds and score (an easier
+     game) and fish an hour. Price it in fish beside the creatures that give about as
+     much, dearer than those that give less and cheaper than those that give more
+     (now, casual: Reindeer 21,000, +13% run and +5% fish; Orca 27,000, +33% run;
+     Compass 10,000 and Walrus 15,000, +40-45% fish; the Arctic Fox 20,000, +11% run,
+     no fish). The shop lists by price, so it takes its place there; never two at one
+     price. An event or trophy creature costs nothing but gets `LV_BASE` 30,000 for
+     its levels. Its skin costs golden fish, dearer than the first skin of every
+     creature that costs less and cheaper than those that cost more. `test/levels.js`
+     (B2) fails otherwise.
   2. *Ten levels.* An entry in `LEVELS` (`js/skins.js`): level 1 the creature as
      bought, every level moving its own perk's keys the generous way (each new key
      in `WAY` in `test/levels.js` and in `test/skinsafe.js`), a check of its own

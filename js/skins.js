@@ -390,6 +390,26 @@ var SKINS = [
     mark: '#ecc28e', nose: '#2e1c12', claw: '#efe4cc', tusk: '#f6eedc', outline: 'rgba(44,20,6,.9)',
     trim: '#9a6236', trimEdge: 'rgba(44,20,6,.45)',
     accent: null, accessory: null
+  },
+  {
+    /* The arctic fox (1.3.16 or after; the owner chose him and his perk on
+       15 Dec 2026). Priced by the creature rules (CLAUDE.md): past the bear
+       by the last step. In his winter coat, white, the owner's pick of three
+       (16 Dec 2026), knowing the first fox of the game was taken out for
+       being white: the heavy slate outline and the blue-grey shade down
+       every side the sun is not on do the reading, as the bear's do. */
+    id: 'fox', name: 'Arctic Fox', price: 20000, currency: 'fish',
+    blurb: 'Quick ears, quicker feet.',
+    perkText: 'Just before a crash, time slows for a moment.',
+    perk: { reflex: 1 },
+    shape: 'fox',
+    body: ['#ffffff', '#e6ecf2', '#b2bfcd'],
+    legs: '#c8d3de', paw: '#edf2f7',
+    flipper: ['#e6ecf2', '#c8d3de', '#9aa8b8'],
+    mark: 'rgba(255,255,255,.95)', tip: '#d8e1ea', nose: '#121418', eye: '#c8963a', outline: 'rgba(36,48,66,.9)',
+    cream: 'rgba(246,234,210,.6)', earTip: 'rgba(150,164,184,.7)',
+    trim: '#b2bfcd', trimEdge: 'rgba(36,48,66,.45)',
+    accent: null, accessory: null
   }
 ];
 
@@ -490,7 +510,10 @@ var LEVELS = {
   bear:      { spanWide: [1.7, 2.6], spanShare: [0.7, 1], crevMore: [0.06, 0.18] },
   /* from level 5 the smaller pines go down too: a share of a pine's sizes,
      the smallest first, three quarters of them at 10 */
-  mammoth:   { smashMore: [0, 0.5], smashTree: [0, 0, 0, 0, 0.35, 0.42, 0.5, 0.58, 0.66, 0.75] }
+  mammoth:   { smashMore: [0, 0.5], smashTree: [0, 0, 0, 0, 0.35, 0.42, 0.5, 0.58, 0.66, 0.75] },
+  /* the arctic fox's moment deeper (the hill to 40% of its pace, to 25%
+     at 10), and ready again sooner (5 s after it came, 2.5 s at 10) */
+  fox:       { reflexSlow: [0.4, 0.25], reflexEvery: [300, 285, 270, 250, 230, 210, 195, 180, 165, 150] }
 };
 /* what each of the nine steps costs, as a share of the creature's price
    (0.6 in all, each dearer than the one before) */

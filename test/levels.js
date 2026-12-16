@@ -24,12 +24,14 @@ var WAY = {
   grip: 1, slim: -1, comboStart: 1, rampBoost: 1, soarLen: 1, avSlow: -1, findRate: 1,
   geyserLong: 1, geyserWide: 1, glideLen: 1, spanWide: 1, smashMore: 1,
   rampShare: 1, spanShare: 1, comboFloor: 1, startShield: 1, geyserMore: 1, spineGlide: 1,
-  smashTree: 1, sightFish: 1, crevMore: 1, geyserFar: 1, graze: 1
+  smashTree: 1, sightFish: 1, crevMore: 1, geyserFar: 1, graze: 1, reflexSlow: -1, reflexEvery: -1
 };
 /* what a key new with the levels is at level 1: nothing yet */
 var NEUTRAL = { fishPay: 1, goldReach: 1, comboEvery: 10, bogScore: 0, grace: 1, shieldBack: 0,
                 shieldAfter: 0, sightRows: 3, sightAlpha: 0.42, soarLen: 180, glideLen: 1, smashMore: 0,
-                spineGlide: 0, smashTree: 0, sightFish: 0, graze: 0 };
+                spineGlide: 0, smashTree: 0, sightFish: 0, graze: 0,
+                /* the fox's moment as bought: the hill to 40%, ready again 5 s after */
+                reflexSlow: 0.4, reflexEvery: 300 };
 
 console.log('A. level 1 is the creature as it was, and every level after is more');
 SKINS.forEach(function (S) {
@@ -72,22 +74,14 @@ SKINS.forEach(function (S) {
 /* The price rules for a new creature (CLAUDE.md, "A new creature: its price,
    its levels and the bot"; the owner, 16 Dec 2026: every creature added from
    now on follows the price audit and the levels). What a test can hold: */
-console.log('\nB2. the shop\'s ladder: a newer creature is never cheaper');
+/* (16 Dec 2026, later the same day: a creature is priced by what it gives,
+   an easier game or more fish dearer, the rest cheaper, and takes its place
+   in the shop, which lists by price; it no longer goes at the end) */
+console.log('\nB2. one price to a creature, its skin in step with it');
 var FISHC = SKINS.filter(function (S) { return S.currency === 'fish' && S.price > 0; });
-var steps = [], down = [], shrink = [];
-for (var fi = 1; fi < FISHC.length; fi++) {
-  var st = FISHC[fi].price - FISHC[fi - 1].price;
-  if (st <= 0) down.push(FISHC[fi].id);
-  /* past the first five (the start, kept as it was: row 238) the steps
-     between one creature and the next never get smaller */
-  if (fi >= 6 && st < steps[steps.length - 1]) shrink.push(FISHC[fi].id + ' (' + st + ' after ' + steps[steps.length - 1] + ')');
-  steps.push(st);
-}
-ok(!down.length && !shrink.length,
-   'fish creatures in shop order cost more each, the steps never shrinking past the first five' +
-   (down.length ? ' (NOT dearer: ' + down.join(', ') + ')' : '') + (shrink.length ? ' (step shrank: ' + shrink.join(', ') + ')' : '') +
-   ': the last ' + FISHC[FISHC.length - 1].id + ' ' + FISHC[FISHC.length - 1].price + ', a next one ' +
-   (FISHC[FISHC.length - 1].price + steps[steps.length - 1]) + ' or more');
+var byPrice = {}, twin = [];
+FISHC.forEach(function (S) { if (byPrice[S.price]) twin.push(byPrice[S.price] + ' = ' + S.id); byPrice[S.price] = S.id; });
+ok(!twin.length, 'no two fish creatures at one price' + (twin.length ? ' (NOT: ' + twin.join(', ') + ')' : ' (' + FISHC.length + ')'));
 var free = SKINS.filter(function (S) { return !(S.price > 0) && !LV_BASE[S.id]; }).map(function (S) { return S.id; });
 ok(!free.length, 'a creature that is not bought for fish (trophy, event) has its levels priced from LV_BASE' +
    (free.length ? ' (NOT: ' + free.join(', ') + ')' : ''));
@@ -206,6 +200,25 @@ function soar(lv) {
 }
 var s10 = soar(10), s1 = soar(1);
 ok(s10 >= 295 && s1 >= 175 && s1 <= 180, 'dragon: in the air ' + (s10 / 60).toFixed(1) + ' s at level 10, ' + (s1 / 60).toFixed(1) + ' s at level 1');
+
+/* the fox: a boulder on his line, and the moment it gives him */
+function reflex(lv) {
+  var W = clean('fox', lv); W.invuln = 0; W.grace = 0;
+  var x = W.px, v = W.vx, tr = G._turnRate(), sp = W.speed, aim = W.dir * K.DRIFT * sp;
+  for (var k = 0; k < 60; k++) { v += (aim - v) * tr; x += v; }
+  W.objects.push({ t: 'rock', x: x, d: W.dist + sp * 60, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+  var n = 0, D, low = 9;
+  for (var f = 0; f < 100; f++) { D = G.debug(); if (D.reflexT > 0) break; H.frames(1); }
+  var t0 = G.debug().t;
+  D = G.debug(); D.objects = [];                    // (the boulder lifted off: the whole moment, not cut short by it)
+  while (D && D.reflexT > 0 && n < 400) { n++; low = Math.min(low, D.speed); H.frames(1); D = G.debug(); }
+  var r = { slow: low / sp, wait: D.reflexAt - t0 };
+  done(); return r;
+}
+var x1 = reflex(1), x10 = reflex(10);
+ok(x10.slow < x1.slow - 0.12 && x10.wait <= x1.wait * 0.5,
+   'fox: in the moment the hill slows to ' + Math.round(x1.slow * 100) + '% of its pace at level 1, ' + Math.round(x10.slow * 100) +
+   '% at level 10; ready again ' + (x1.wait / 60).toFixed(1) + ' s after it came, ' + (x10.wait / 60).toFixed(1) + ' s at 10');
 
 console.log('\n' + (fail ? fail + ' FAILURE(S)' : 'level checks passed'));
 process.exit(fail ? 1 : 0);

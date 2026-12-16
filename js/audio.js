@@ -85,6 +85,10 @@ var Sfx = (function () {
                           tone({ freq:f, dur:0.2, type:'triangle', vol:0.24, delay:i*0.055 }); }); },
     bubble: function(){ tone({ freq:300, to:900, dur:0.3, type:'sine', vol:0.22 });
                         tone({ freq:1200, dur:0.18, type:'sine', vol:0.14, delay:0.12 }); },
+    /* the arctic fox's moment (1.3.16): a long falling note, time slowing,
+       and a soft high one held over it */
+    reflex: function(){ tone({ freq:660, to:220, dur:0.5, type:'sine', vol:0.16 });
+                        tone({ freq:1760, dur:0.4, type:'sine', vol:0.04, delay:0.04 }); },
     pop:    function(){ tone({ freq:900, to:200, dur:0.22, type:'sine', vol:0.24 });
                         noise(0.18, 0.16, 1100); },
     berry:  function(){ tone({ freq:880, dur:0.07, type:'triangle', vol:0.22 });

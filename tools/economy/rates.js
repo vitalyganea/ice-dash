@@ -15,7 +15,8 @@
 
    One JSON line per creature and level: fish, golden fish and finds an
    hour, the run's seconds and score, and the counts a perk shows in
-   (saved, jumps, glides, geyser throws, smashes) and what ended the
+   (saved, jumps, glides, geyser throws, smashes, the fox's saves in
+   slow motion) and what ended the
    runs. A line with level 1 and no `max` is what tools/economy/sim.py
    reads: add it to data/rates.jsonl.
    =========================================================== */
@@ -57,7 +58,7 @@ function run(seed, P, id, lv, boosts) {
   var W2 = G.debug();
   var o = { coins: W2.coins, gold: W2.gold, finds: W2.finds || 0, s: f / 60, score: W2.score,
             saved: W2.saved || 0, jumps: W2.jumps || 0, glides: W2.glides || 0,
-            geys: W2.geyserThrows || 0, smash: W2.tramples || 0, hits: hits };
+            geys: W2.geyserThrows || 0, smash: W2.tramples || 0, reflex: W2.reflexSaves || 0, hits: hits };
   G.stop(); return o;
 }
 
@@ -81,7 +82,7 @@ ids.forEach(function (id) {
       fishH: Math.round(T.coins * 3600 / T.s), goldH: +(T.gold * 3600 / T.s).toFixed(1),
       findsH: +(T.finds * 3600 / T.s).toFixed(1), secs: +(T.s / n).toFixed(1), score: Math.round(T.score / n),
       saved: +(T.saved / n).toFixed(2), jumps: +(T.jumps / n).toFixed(2), glides: +(T.glides / n).toFixed(2),
-      geys: +(T.geys / n).toFixed(2), smash: +(T.smash / n).toFixed(2), hits: HT
+      geys: +(T.geys / n).toFixed(2), smash: +(T.smash / n).toFixed(2), reflex: +(T.reflex / n).toFixed(2), hits: HT
     }));
   });
 });

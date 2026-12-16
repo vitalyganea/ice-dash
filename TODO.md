@@ -71,9 +71,10 @@ work always starts at the top.
    **Release:** 1.3.16 or the one after.
 20. A new creature, the arctic fox, perk Reflexes: just before a hit time slows for a moment so
    there is time to turn (at most once every few seconds; the owner chose it, 15 Dec 2026).
-   Pictures first, shown to the owner. Then the creature rules in CLAUDE.md (16 Dec 2026):
-   50,000 fish or more, its skin above 450 golden fish, ten levels felt by the bot
-   (`tools/economy/rates.js`), the new days from `tools/economy/sim.py` told to the owner.
+   Built 16 Dec 2026 on 1.3.0 (SYSTEMS row 252): coat C drawn from scratch, avatar, the perk,
+   ten levels felt by the bot, 20,000 fish by what it gives (the owner: an easier game or
+   more fish dearer, the rest cheaper), the days told to the owner (all 111 -> 117 at 1 h).
+   Left: its skin, golden fish between 225 and 250 (pictures first), its comic, `node test/fpsall.js`.
    **Release:** after 1.3.16.
 
 ## The iPhone build on Xcode 27 (Apple's SDK deadline)

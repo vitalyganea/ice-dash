@@ -395,6 +395,47 @@ ok(pine('mammoth', { mammoth: 5 }, 27) && !pine('mammoth', { mammoth: 4 }, 27) &
    'from level 5 a small pine breaks under him (at 4 it still stops him, and Snowcap)');
 ok(pine('mammoth', { mammoth: 10 }, 36) && !pine('mammoth', { mammoth: 10 }, 40), 'at level 10 most pines do, the biggest still stops him');
 
+/* ---- the arctic fox (1.3.16) ---- */
+skin('fox', 'just before a crash, time slows for a moment');
+/* A boulder a second ahead on the line he is drifting along, and a tap
+   away from it that comes late, on the same frame for him and for Snowcap
+   (a player who sees it late). Then, if he is still up, a second boulder
+   on his line right after: the moment does not come again so soon. */
+function lateTap(id, tapF, opts) {
+  opts = opts || {};
+  var W = clean(id); W.invuln = 0; W.grace = 0;
+  if (opts.shield) W.shield = 1;
+  function ahead(w) {
+    var x = w.px, v = w.vx, tr = G._turnRate(), sp = w.speed, aim = w.dir * K.DRIFT * sp;
+    for (var k = 0; k < 60; k++) { v += (aim - v) * tr; x += v; }
+    w.objects.push({ t: 'rock', x: x, d: w.dist + sp * 60, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+  }
+  ahead(W);
+  var sp0 = W.speed, low = 9, f, w;
+  for (f = 0; f < 200; f++) {
+    w = G.debug(); if (!w || w.state !== 'run') break;
+    if (f === tapF) G.tap();
+    low = Math.min(low, w.speed); H.frames(1);
+  }
+  w = G.debug();
+  var r = { alive: w.state === 'run', moments: w.reflexes, saves: w.reflexSaves, slow: low / sp0 };
+  if (opts.again && r.alive) {                     // straight at a boulder just ahead, at once
+    w.invuln = 0; w.grace = 0;
+    w.objects.push({ t: 'rock', x: w.px, d: w.dist + 30, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+    hold(30);
+    r.moments2 = G.debug().reflexes; r.alive2 = G.debug().state === 'run';
+  }
+  G.stop(); return r;
+}
+var fx1 = lateTap('fox', 50, { again: true }), sn1 = lateTap('snowcap', 50);
+ok(fx1.moments === 1 && sn1.moments === 0 && fx1.slow < 0.45,
+   'a boulder on his line: time slows for him (the hill to ' + Math.round(fx1.slow * 100) + '% of its pace), never for Snowcap');
+ok(fx1.alive && fx1.saves === 1 && !sn1.alive, 'and a tap too late for Snowcap is in time for him');
+ok(fx1.moments2 === 1 && !fx1.alive2, 'not again so soon: a second boulder on his line a moment later stops him');
+var fx2 = lateTap('fox', 999);
+ok(fx2.moments === 1 && !fx2.alive && fx2.saves === 0, 'it only gives him time: if he never turns, the boulder still stops him, and no save is counted');
+ok(lateTap('fox', 50, { shield: 1 }).moments === 0, 'with a bubble to burst, the moment does not come');
+
 /* ---- the rule for new creatures ----
    Every creature brings something of its own. A new one must carry at
    least one perk key no other creature has — a new mechanic, not a reused
@@ -404,6 +445,8 @@ ok(pine('mammoth', { mammoth: 10 }, 36) && !pine('mammoth', { mammoth: 10 }, 40)
    id here only once its new perk is in game.js, skinsafe.js and above. */
 var FOUNDING = ['snowcap', 'mitten', 'puffin', 'seal', 'lemming', 'muskox', 'bubbles', 'otter', 'hare',
                 'leopard', 'compass', 'owl', 'walrus', 'narwhal', 'reindeer', 'emperor', 'orca', 'aurora', 'dragon'];
+/* (the newer ones, each proved here first: the fox's reflex, 1.3.16, is a
+   key no one else has, and is not in this list) */
 console.log('\nthe rule for new creatures');
 var sets = {}, keyOwners = {};
 SKINS.forEach(function (sk) {
