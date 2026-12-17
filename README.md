@@ -154,14 +154,19 @@ one side. A tap sends him the other way. That is the whole game.
 index.html        the screens (title, help, pause, run over)
 css/font.css      Baloo 2, embedded as a data URI (no external requests)
 css/style.css     all interface styling
-js/i18n.js        every string, in English and Russian
+js/i18n.js        every string, in English and Russian, and t()
+js/i18n-ro.js     the Romanian (and i18n-es, i18n-pt, i18n-de: one file a language)
 js/audio.js       sounds and music synthesised with WebAudio
 img/logo.*        the title logo, WebP with a PNG fallback
 js/biomes.js      the ten stretches of hill: palette, grip, fog, weather
 js/skins.js       the creatures you can wear, and what each one does
 js/courses.js     the marked runs, written out row by row
 js/achievements.js the trophies and what each one pays
-js/game.js        the engine: physics, spawning, collisions, rendering
+js/game.js        the engine: physics, spawning, collisions, the frame
+js/creatures.js   the creatures drawn, their skins and the comic's pictures
+js/props.js       the things on the hill drawn: trees, stones, finds, ramps, fish
+js/effects.js     haze, snow, the ground, prints, the avalanche, light
+js/hud.js         the score and readouts over the hill
 js/ui.js          menus, saving, input
 js/native.js      the apps' own part (Android and iPhone)
 build-android.sh  builds www/ for both apps from an allowlist

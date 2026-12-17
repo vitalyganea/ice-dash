@@ -10,6 +10,7 @@ var fs = require('fs'), path = require('path');
 var fail = 0;
 function ok(c, m) { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fail++; }
 eval(fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8'));
+['ro', 'es', 'pt', 'de'].forEach(function (l) { eval(fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n-' + l + '.js'), 'utf8')); });   // the other languages (SYSTEMS 263)
 eval(fs.readFileSync(path.join(__dirname, '..', 'js', 'comic.js'), 'utf8'));
 global.t = t;
 var fake = document.getElementById('comic-test').getContext('2d');

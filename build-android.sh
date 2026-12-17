@@ -17,6 +17,10 @@ css/font.css
 css/style.css
 css/frames.css
 js/i18n.js
+js/i18n-ro.js
+js/i18n-es.js
+js/i18n-pt.js
+js/i18n-de.js
 js/audio.js
 js/biomes.js
 js/skins.js

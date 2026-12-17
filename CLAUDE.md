@@ -29,7 +29,8 @@ and in git history). The GitHub Pages site (`main`) still serves the privacy pol
 - The game itself does not watch page visibility: in the apps a run is paused and the
   sound stopped from Capacitor's App `pause` (`js/native.js`).
 - Every string goes through `js/i18n.js` in all six languages: English and Russian in
-  the main table, then the `RO`, `ES`, `PT` (Brazilian) and `DE` blocks. `test/i18n.js`
+  its main table, then Romanian, Spanish, Portuguese (Brazilian) and German, each in a
+  file of its own (`js/i18n-ro.js`, `-es`, `-pt`, `-de`; SYSTEMS row 263). `test/i18n.js`
   fails if any language is missing a key or changes its `{placeholders}` or tags.
 - Must fill the viewport at every aspect ratio from 9:32 to 32:9, and work with
   mouse and touch.

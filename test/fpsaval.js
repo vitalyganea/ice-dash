@@ -44,7 +44,7 @@ function page(game, cre, prp, efx, hud) {
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<link rel="stylesheet" href="/css/font.css"><link rel="stylesheet" href="/css/style.css"></head><body>' +
     '<div id="stage"><canvas id="game"></canvas><div id="light" class="light" aria-hidden="true"></div></div>' +
-    '<script src="/js/i18n.js"></script><script src="/js/audio.js"></script><script src="/js/biomes.js"></script>' +
+    '<script src="/js/i18n.js"></script><script src="/js/i18n-ro.js"></script><script src="/js/i18n-es.js"></script><script src="/js/i18n-pt.js"></script><script src="/js/i18n-de.js"></script><script src="/js/audio.js"></script><script src="/js/biomes.js"></script>' +
     '<script src="/js/skins.js"></script>' + (prp ? '<script src="' + prp + '"></script>' : '') + (cre ? '<script src="' + cre + '"></script>' : '') + (efx ? '<script src="' + efx + '"></script>' : '') + (hud ? '<script src="' + hud + '"></script>' : '') + '<script src="' + game + '"></script></body></html>';
 }
 var MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };

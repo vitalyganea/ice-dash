@@ -27,9 +27,10 @@ function die(m) { console.error('build: ' + m); process.exit(1); }
 /* ---- the words: hud.* and biome.* in all six languages ---- */
 function words() {
   var src = read('js/i18n.js');
+  var langs = ['ro', 'es', 'pt', 'de'].map(function (l) { return read('js/i18n-' + l + '.js'); }).join('\n;\n');   // SYSTEMS 263
   var c = { navigator: { languages: ['en'] }, window: {}, console: console };
   vm.createContext(c);
-  vm.runInContext(src + '\n;this.__S = STRINGS; this.__L = LANGS;', c);
+  vm.runInContext(src + '\n;' + langs + '\n;this.__S = STRINGS; this.__L = LANGS;', c);
   var keep = {};
   Object.keys(c.__S).forEach(function (k) { if (/^(hud|biome)\./.test(k)) keep[k] = c.__S[k]; });
   var tail = src.slice(src.indexOf("var LANG = 'en';"));
