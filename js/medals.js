@@ -51,11 +51,8 @@ function medalOn(m, creature) {
   return '';
 }
 function medalMade(m, id) { return !!(m && m.own && Object.prototype.hasOwnProperty.call(m.own, id)); }
-/* parts drop only while there is a medallion still to make: once every
-   one is made the gift and the finds give what they always gave */
-function medalWanted(m) {
-  return MEDALS.some(function (M) { return !medalMade(m, M.id); });
-}
+/* Parts drop always, a medallion made or six had: kept for the next one
+   added (the owner, 17 Dec 2026; ui.js PRIZE_ODDS, FIND_PART) */
 function medalMake(m, id) {
   if (!medalById(id) || medalMade(m, id) || m.parts < MEDAL_PARTS) return false;
   m.parts -= MEDAL_PARTS; m.own[id] = '';

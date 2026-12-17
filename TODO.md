@@ -110,6 +110,11 @@ work always starts at the top.
    Epic, Legendary; a chest opens each in its colour and gives the rarer less often) and all 50
    chest-only frames, 30 still (Epic) and 20 that move (Legendary), 78 frames in all; past the 64th a
    card goes as version 2 (profileCode). Odds kept as they are after the audit (row 261). **Release:** 1.3.17 with 24-25, sent for review 17 Dec 2026.
+27. Every chest prize by its own chance (the owner, 17 Dec 2026, after 15 treasure chests gave 23 parts:
+   "eu vreau sa fie in procentaje, sa fie rar partea pentru medalion"): a skin 1, a frame 3 (by rarity),
+   a part 5, a life 18, golden fish 20, fish 53 in 100, every chest the daily one too, no set prizes; parts
+   drop always, kept for the next medallion. **Built 17 Dec 2026 on 1.3.0 (SYSTEMS row 262). Release:**
+   1.3.18, a release of its own (the owner: "o sa facem push aparte").
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them

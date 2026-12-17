@@ -14,14 +14,15 @@ function ok(c, m) { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fail++
 
 console.log('A. parts, making, putting on, moving');
 var m = medalFresh();
-ok(m.parts === 0 && !medalMade(m, 'magnet') && medalWanted(m), 'a new save: no parts, no medallion, parts wanted');
+ok(m.parts === 0 && !medalMade(m, 'magnet'), 'a new save: no parts, no medallion');
 m.parts = MEDAL_PARTS - 1;
 ok(!medalMake(m, 'magnet') && m.parts === MEDAL_PARTS - 1, 'five parts make nothing');
 m.parts = MEDAL_PARTS + 2;
 ok(medalMake(m, 'magnet') && m.parts === 2 && medalMade(m, 'magnet') && medalOn(m, 'fox') === '',
    'six make the Magnet, on no one yet, the rest kept (' + m.parts + ')');
 ok(!medalMake(m, 'magnet'), 'and it is made once');
-ok(!medalWanted(m), 'with every medallion made no more parts are wanted (the gift and finds give what they did)');
+m.parts += 3;
+ok(m.parts === 5 && medalMade(m, 'magnet'), 'parts still gathered with the Magnet made, kept for the next medallion (' + m.parts + ')');
 ok(!medalMake(m, 'nothing'), 'a medallion that is not there cannot be made');
 ok(medalPut(m, 'magnet', 'fox') && medalOn(m, 'fox') === 'magnet', 'put on the fox');
 ok(medalPut(m, 'magnet', 'snowcap') && medalOn(m, 'snowcap') === 'magnet' && medalOn(m, 'fox') === '',

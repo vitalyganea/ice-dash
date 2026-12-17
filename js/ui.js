@@ -36,8 +36,11 @@
     { w: 9,  kind: 'life', n: 1 },
     { w: 5,  kind: 'gold', n: 3 }
   ];
-  /* and, while a medallion is still to be made, a part (16 Dec 2026): about
-     one find in eighteen, some 0.7 an hour for a casual rider */
+  /* and a medallion's part (16 Dec 2026): about one find in eighteen, some
+     0.7 an hour for a casual rider; always, a medallion made or six parts
+     had, kept for the next medallion (the owner, 17 Dec 2026: "sa poti
+     stranga mai departe parti de medalion chiar daca deja ai unul strans
+     sau ai deja 6 parti ... la next medalion adaugat") */
   var FIND_PART = { w: 6, kind: 'part', n: 1 };
 
   function medFresh() { return typeof medalFresh === 'function' ? medalFresh() : { parts: 0, own: {} }; }
@@ -1245,8 +1248,8 @@
     save.totSmashed += res.smashed || 0;
     save.totForks   += res.forks   || 0;
     /* a rolling boulder broken by the snowball: a medallion's part each,
-       while there is one still to make */
-    var runParts = (res.rollBroken > 0 && medWanted()) ? Math.min(3, res.rollBroken) : 0;
+       three a run at most, kept for the next medallion if none is to make */
+    var runParts = res.rollBroken > 0 ? Math.min(3, res.rollBroken) : 0;
     save.med.parts += runParts;
     if (res.course !== 'tutorial') {
       save.bestDry     = Math.max(save.bestDry || 0, res.dry || 0);
@@ -1573,8 +1576,8 @@
        trophy is for opening them. */
     save.totFinds = (save.totFinds || 0) + 1;
     var total = 0, i;
-    /* a medallion's part now and then, while there is one still to make */
-    var prizes = medWanted() ? FIND_PRIZES.concat([FIND_PART]) : FIND_PRIZES;
+    /* a medallion's part now and then, always (FIND_PART) */
+    var prizes = FIND_PRIZES.concat([FIND_PART]);
     for (i = 0; i < prizes.length; i++) total += prizes[i].w;
     var roll = Math.random() * total, pick = prizes[0];
     for (i = 0; i < prizes.length; i++) {
@@ -2028,7 +2031,6 @@
   /* parts as the player reads them: 4 / 6, and past six the full six with
      what is over, 6 / 6 +2 (enough for one, and a start on the next) */
   function medCount(n) { return n > MEDAL_PARTS ? MEDAL_PARTS + ' / ' + MEDAL_PARTS + ' +' + (n - MEDAL_PARTS) : n + ' / ' + MEDAL_PARTS; }
-  function medWanted() { return typeof medalWanted === 'function' && medalWanted(save.med); }
   function medWorn(id) {
     var m = typeof medalOn === 'function' ? medalOn(save.med, id) : '';
     return m ? medalById(m) : null;
@@ -2696,13 +2698,13 @@
      zilnic, cel mai ieftin primesti un singur premiu din el, next vei
      primi 2 premii, inca unul cu 5 premii"; "adauga si restul"): bought
      with fish, each less worn than the last (chest.js lv 1-3). Each prize
-     is a catch of 250-500 fish, 3-5 golden fish, a spare life or a
-     medallion's part; the five-prize chest always has golden fish and,
-     while a medallion is still to be made, a part. Prices after the
-     owner's audit (17 Dec 2026, "da, go"; SYSTEMS 261): 350 / 700 / 1,500,
-     about 0.95, 0.95 and 1.12 of their price back in fish, golden fish
-     (87 fish of play each) and lives, the biggest the best buy at all of it,
-     its two set prizes given the look chance too. */
+     is a catch of 250-500 fish, 3-5 golden fish, a spare life, a
+     medallion's part or, rarely, a look, each by its own chance
+     (PRIZE_ODDS, below; SYSTEMS 262). Prices after the owner's audit
+     (17 Dec 2026, "da, go"; SYSTEMS 261): 350 / 700 / 1,500, about 0.91,
+     0.91 and 1.06 of their price back in fish, golden fish (88 fish of play
+     each) and lives, the biggest the best buy at all of it
+     (node tools/economy/chests.js). */
   var CHESTS = [{ lv: 1, n: 1, price: 350 }, { lv: 2, n: 2, price: 700 }, { lv: 3, n: 5, price: 1500 }];
   function chestGold() { return { kind: 'gold', n: 3 + Math.floor(Math.random() * 3) }; }
   /* Now and then a look out of a chest (the owner, 17 Dec 2026: "in
@@ -2713,7 +2715,23 @@
      has, not had yet; 2 in 100 a frame not had, the Market's or one of the
      chests' own (currency 'chest', never in the Market). taken: ids already
      in this chest, so one chest never gives the same look twice. */
-  var RARE_SKIN = 0.01, RARE_FRAME = 0.02;
+  var RARE_SKIN = 0.01, RARE_FRAME = 0.03;
+  /* Every prize of every chest by its own chance, the daily chest too (the
+     owner, 17 Dec 2026: "eu vreau sa fie in procentaje, sa fie rar partea
+     pentru medalion. gen ~5% rama sa fie ~3% (in dependenta cat e de rara)
+     inima sa fie vrio 15-20% pesti albastri mai des si pesti galbeni mai rar
+     ca cei albastri"): out of 100 prizes a skin 1 and a frame 3 (rareRoll;
+     Common the most often, Legendary the least), then a medallion's part 5,
+     a life 18, golden fish 20 and fish 53. A look there is none left to have
+     is drawn again among the rest. No set prizes in any chest. */
+  var PRIZE_ODDS = [['part', 5], ['life', 18], ['gold', 20], ['fish', 53]];
+  function prizeKind() {
+    var tot = 0, i;
+    for (i = 0; i < PRIZE_ODDS.length; i++) tot += PRIZE_ODDS[i][1];
+    var x = Math.random() * tot;
+    for (i = 0; i < PRIZE_ODDS.length; i++) { x -= PRIZE_ODDS[i][1]; if (x < 0) return PRIZE_ODDS[i][0]; }
+    return 'fish';
+  }
   /* a frame from a chest: Common the most often, Legendary the least
      (the owner, 17 Dec 2026; skins.js FRAME_RAR) */
   var RAR_WEIGHT = { common: 45, rare: 30, epic: 18, legendary: 7 };
@@ -2785,10 +2803,10 @@
   function chestRoll(taken) {
     var rare = rareRoll(taken);
     if (rare) return rare;
-    var r = Math.random();
-    if (r < 0.22) return chestGold();
-    if (r < 0.45) return { kind: 'life', n: 1 };
-    if (r < 0.65 && medWanted()) return { kind: 'part', n: 1 };
+    var k = prizeKind();
+    if (k === 'part') return { kind: 'part', n: 1 };
+    if (k === 'life') return { kind: 'life', n: 1 };
+    if (k === 'gold') return chestGold();
     return { kind: 'fish', n: 250 + 50 * Math.floor(Math.random() * 6) };    // 250 to 500
   }
   function chestShop() {
@@ -2835,14 +2853,7 @@
     if (!ch || !canSave || save.fish < ch.price) { Sfx.click(); return; }
     save.fish -= ch.price;
     var list = [];
-    /* the treasure chest's two set prizes, golden fish and a part (or more
-       golden fish), each with the look chance first like every other prize:
-       without it the biggest chest drew the fewest looks for its fish (500
-       a draw against 350-400; the owner's audit, 17 Dec 2026) */
-    if (ch.n >= 5) {
-      var g1 = rareRoll([]); list.push(g1 || chestGold());
-      var g2 = rareRoll(g1 ? [g1.id] : []); list.push(g2 || (medWanted() ? { kind: 'part', n: 1 } : chestGold()));
-    }
+    /* every prize by chance, the treasure chest's five too (PRIZE_ODDS) */
     while (list.length < ch.n) list.push(chestRoll(list.filter(isLook).map(function (L) { return L.id; })));
     list.forEach(function (p) {
       if (isLook(p)) giveLook(p);
@@ -2914,11 +2925,11 @@
   function giftRoll() {
     var rare = rareRoll();
     if (rare) return rare;
-    var r = Math.random();
-    if (r < 0.15) return { kind: 'gold', n: 1 };
-    if (r < 0.40) return { kind: 'life', n: 1 };     // with all five, offered for sale
-    /* a medallion's part, while one is still to be made: three gifts in ten */
-    if (r < 0.70 && medWanted()) return { kind: 'part', n: 1 };
+    /* the same chances as a bought chest (PRIZE_ODDS), smaller prizes */
+    var k = prizeKind();
+    if (k === 'part') return { kind: 'part', n: 1 };
+    if (k === 'life') return { kind: 'life', n: 1 };     // with all five, offered for sale
+    if (k === 'gold') return { kind: 'gold', n: 1 };
     return { kind: 'fish', n: 50 + 10 * Math.floor(Math.random() * 8) };   // 50 to 120
   }
   function openGift() {

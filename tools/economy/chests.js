@@ -12,7 +12,7 @@ eval(fs.readFileSync(G + 'js/skins.js', 'utf8') + '; global.FRAMES=FRAMES; globa
 
 var CHESTS = eval(UI.match(/var CHESTS = (\[[^\]]*\])/)[1]);
 if (process.env.PRICES) process.env.PRICES.split(',').map(Number).forEach(function (p, i) { CHESTS[i].price = p; });
-var GUAR_RARE = /var g1 = rareRoll\(/.test(UI);            // the treasure chest's set prizes have the look chance
+var PRIZE_ODDS = eval(UI.match(/var PRIZE_ODDS = (\[[^;]*\]);/)[1]);   // the owner's chances, 17 Dec 2026
 var RARE_SKIN = +UI.match(/RARE_SKIN = ([\d.]+)/)[1], RARE_FRAME = +UI.match(/RARE_FRAME = ([\d.]+)/)[1];
 var RAR_WEIGHT = eval('(' + UI.match(/var RAR_WEIGHT = (\{[^}]*\})/)[1] + ')');
 var LIFE_PRICE = +UI.match(/LIFE_PRICE = (\d+)/)[1];
@@ -28,7 +28,7 @@ var GOLD_IN_FISH = FISH_H / GOLD_H;                          // fish of play a g
 
 var R = Math.random;
 function mkState(opts) {
-  return { frames: new Set(opts.frames || ['ice']), alts: new Set(opts.alts || []), owned: opts.owned || ['snowcap'], medWanted: !!opts.medWanted };
+  return { frames: new Set(opts.frames || ['ice']), alts: new Set(opts.alts || []), owned: opts.owned || ['snowcap'], };
 }
 function rareRoll(S, taken) {
   var r = R(), pool, kind;
@@ -50,28 +50,31 @@ function rareRoll(S, taken) {
   if (!pool || !pool.length) return null;
   return { kind: kind, id: pool[Math.floor(R() * pool.length)].id };
 }
+function prizeKind() {
+  var tot = 0, i;
+  for (i = 0; i < PRIZE_ODDS.length; i++) tot += PRIZE_ODDS[i][1];
+  var x = R() * tot;
+  for (i = 0; i < PRIZE_ODDS.length; i++) { x -= PRIZE_ODDS[i][1]; if (x < 0) return PRIZE_ODDS[i][0]; }
+  return 'fish';
+}
 function chestRoll(S, taken) {
   var rare = rareRoll(S, taken); if (rare) return rare;
-  var r = R();
-  if (r < 0.22) return { kind: 'gold', n: 3 + Math.floor(R() * 3) };
-  if (r < 0.45) return { kind: 'life', n: 1 };
-  if (r < 0.65 && S.medWanted) return { kind: 'part', n: 1 };
+  var k = prizeKind();
+  if (k === 'part') return { kind: 'part', n: 1 };
+  if (k === 'life') return { kind: 'life', n: 1 };
+  if (k === 'gold') return { kind: 'gold', n: 3 + Math.floor(R() * 3) };
   return { kind: 'fish', n: 250 + 50 * Math.floor(R() * 6) };
 }
 function giftRoll(S) {
   var rare = rareRoll(S, []); if (rare) return rare;
-  var r = R();
-  if (r < 0.15) return { kind: 'gold', n: 1 };
-  if (r < 0.40) return { kind: 'life', n: 1 };
-  if (r < 0.70 && S.medWanted) return { kind: 'part', n: 1 };
+  var k = prizeKind();
+  if (k === 'part') return { kind: 'part', n: 1 };
+  if (k === 'life') return { kind: 'life', n: 1 };
+  if (k === 'gold') return { kind: 'gold', n: 1 };
   return { kind: 'fish', n: 50 + 10 * Math.floor(R() * 8) };
 }
 function openChest(S, ch) {
   var list = [];
-  if (ch.n >= 5) {
-    var g1 = GUAR_RARE && rareRoll(S, []); list.push(g1 || { kind: 'gold', n: 3 + Math.floor(R() * 3) });
-    var g2 = GUAR_RARE && rareRoll(S, g1 ? [g1.id] : []); list.push(g2 || (S.medWanted ? { kind: 'part', n: 1 } : { kind: 'gold', n: 3 + Math.floor(R() * 3) }));
-  }
   while (list.length < ch.n) list.push(chestRoll(S, list.filter(function (p) { return p.kind === 'skin' || p.kind === 'frame'; }).map(function (p) { return p.id; })));
   list.forEach(function (p) { if (p.kind === 'skin') S.alts.add(p.id); if (p.kind === 'frame') S.frames.add(p.id); });
   return list;
@@ -107,8 +110,8 @@ function contents(label, opts) {
       fmt(100 * t.chestfr / N, 2).padStart(13) + fmt(val).padStart(13) + fmt(val / ch.price, 2).padStart(13));
   });
 }
-var endgame = { frames: MARKET_FR.slice(), alts: ALT_SKINS.map(function (A) { return A.id; }), owned: ALL_CRE, medWanted: false };
-var early = { frames: ['ice'], alts: [], owned: ['snowcap', 'mitten', 'puffin', 'seal'], medWanted: true };
+var endgame = { frames: MARKET_FR.slice(), alts: ALT_SKINS.map(function (A) { return A.id; }), owned: ALL_CRE };
+var early = { frames: ['ice'], alts: [], owned: ['snowcap', 'mitten', 'puffin', 'seal'] };
 contents('what one chest gives on average: a player past the Market (every creature, skin and Market frame had, medallions made)', endgame);
 contents('the same for an early player (4 creatures, no skins, no frames, a medallion to make)', early);
 
@@ -141,7 +144,7 @@ function collect(label, ch, opts, hoursCap) {
 console.log('\n## hours of casual play (' + fmt(FISH_H) + ' fish/h, all of it into one kind of chest) to the chest-only frames, median of 400 players');
 console.log('                                               first  1st Leg.  10 of 50  25 of 50  all 50  all 20 Leg.');
 CHESTS.forEach(function (ch) { collect('lv' + ch.lv + ', past the Market', ch, endgame, 6000); });
-collect('lv3, Market frames not had', CHESTS[2], { frames: ['ice'], alts: ALT_SKINS.map(function (A) { return A.id; }), owned: ALL_CRE, medWanted: false }, 6000);
+collect('lv3, Market frames not had', CHESTS[2], { frames: ['ice'], alts: ALT_SKINS.map(function (A) { return A.id; }), owned: ALL_CRE }, 6000);
 
 /* 3. the free gift alone (2 a day) */
 (function () {
@@ -149,4 +152,4 @@ collect('lv3, Market frames not had', CHESTS[2], { frames: ['ice'], alts: ALT_SK
   for (var i = 0; i < N; i++) { var p = giftRoll(mkState(endgame)); if (p.kind === 'frame') { frames++; if (FR_BY[p.id].currency === 'chest') chestfr++; } if (p.kind === 'skin') skins++; }
   console.log('\n## the free gift, past the Market: a chest-only frame in ' + fmt(100 * chestfr / N, 2) + '% of gifts, i.e. one every ' + fmt(N / chestfr / 2, 0) + ' days at two gifts a day');
 })();
-console.log('\nprices ' + CHESTS.map(function (C) { return C.price; }).join(' / ') + (GUAR_RARE ? ', the treasure chest\'s set prizes with the look chance' : '') + '; rates: ' + fmt(FISH_H) + ' fish/h, ' + fmt(GOLD_H, 1) + ' golden/h casual => a golden fish is worth ' + fmt(GOLD_IN_FISH, 0) + ' fish of play; a life ' + LIFE_PRICE + ' fish (its Market price)');
+console.log('\nprices ' + CHESTS.map(function (C) { return C.price; }).join(' / ') + ', every prize by chance (' + PRIZE_ODDS.map(function (o) { return o[0] + ' ' + o[1]; }).join(', ') + ' of 100, a skin ' + (100 * RARE_SKIN) + ', a frame ' + (100 * RARE_FRAME) + ')' + '; rates: ' + fmt(FISH_H) + ' fish/h, ' + fmt(GOLD_H, 1) + ' golden/h casual => a golden fish is worth ' + fmt(GOLD_IN_FISH, 0) + ' fish of play; a life ' + LIFE_PRICE + ' fish (its Market price)');

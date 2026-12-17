@@ -2027,12 +2027,12 @@ async function walk(cdp, sid, P) {
     ok(cs.every(function (C) { return C.off === (c0.fish < PRICES[C.lv]); }), 'and only those the purse can pay for (' + c0.fish + ' fish) can be bought');
     if (lvBuy) {
       await click('#shop-supply [data-buy-chest="' + lvBuy + '"]');
-      var c1 = await readSave(), wantPart = await ev("typeof medalWanted==='function'&&medalWanted(" + JSON.stringify(c0.med) + ")");
+      var c1 = await readSave();
       var looks = (c1.alts.own.length - c0.alts.own.length) + (c1.prof.own.length - c0.prof.own.length);
       var gained = (c1.gold - c0.gold > 0) + (c1.med.parts > c0.med.parts) + ((c1.lives || 0) > (c0.lives || 0)) + (c1.fish > c0.fish - PRICES[lvBuy]) + (looks > 0);
       ok(await waitFor('#sheet-gift', 2000) && await ev("document.getElementById('gift-title').textContent === t('chest." + lvBuy + "') && document.getElementById('gift-next').classList.contains('hidden')") &&
-         gained >= 1 && (lvBuy < 3 || ((c1.gold - c0.gold >= 3 || looks > 0) && (!wantPart || c1.med.parts > c0.med.parts || looks > 0))),
-         'a chest bought (' + lvBuy + '): paid for, opened under its own name, no "12 hours" line');
+         gained >= 1,
+         'a chest bought (' + lvBuy + '): paid for, opened under its own name, no "12 hours" line, every prize by chance');
       /* one prize at a time, Next to the last (the owner, 17 Dec 2026): a
          count over it, Next under it, Great! only on the last */
       var NPZ = { 1: 1, 2: 2, 3: 5 }[lvBuy], seen = [], stepsOk = true;
