@@ -118,7 +118,7 @@ work always starts at the top.
 28. The engine in files of its own (the owner, 17 Dec 2026: "poti sa separi totul in fisiere aparte sa fie comod
    pe viitor de lucrat"): game.js's creatures, hill objects, effects and HUD in files of their own, then ui.js and
    i18n.js. Easier work, not speed. **Being built 17 Dec 2026 on branch `split` (SYSTEMS row 263); nothing else
-   goes into game.js meanwhile. Release:** a release of its own after 1.3.18, with nothing else in it.
+   goes into game.js, ui.js or i18n.js meanwhile. Release:** a release of its own after 1.3.18, with nothing else in it.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them

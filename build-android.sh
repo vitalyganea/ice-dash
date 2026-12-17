@@ -37,6 +37,17 @@ js/hud.js
 js/game.js
 js/portraits.js
 js/events.js
+js/ui-board.js
+js/ui-medals.js
+js/ui-profile.js
+js/ui-chests.js
+js/ui-tour.js
+js/ui-gift.js
+js/ui-levels.js
+js/ui-comic.js
+js/ui-transfer.js
+js/ui-events.js
+js/ui-trophies.js
 js/ui.js
 img/logo.png
 img/logo.webp

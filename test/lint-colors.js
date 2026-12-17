@@ -3,7 +3,7 @@
    leaves ctx.save() unbalanced and makes the whole scene drift. */
 var fs = require('fs');
 var bad = 0, seen = 0;
-['game.js', 'props.js', 'creatures.js', 'effects.js', 'hud.js', 'biomes.js', 'ui.js', 'skins.js'].forEach(function (f) {
+['game.js', 'props.js', 'creatures.js', 'effects.js', 'hud.js', 'biomes.js', 'ui.js', 'ui-board.js', 'ui-medals.js', 'ui-profile.js', 'ui-chests.js', 'ui-tour.js', 'ui-gift.js', 'ui-levels.js', 'ui-comic.js', 'ui-transfer.js', 'ui-events.js', 'ui-trophies.js', 'skins.js'].forEach(function (f) {
   var p = require('path').join(__dirname, '..', 'js', f);
   if (!fs.existsSync(p)) return;
   var src = fs.readFileSync(p, 'utf8');

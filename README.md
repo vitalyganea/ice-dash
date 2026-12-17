@@ -167,7 +167,9 @@ js/creatures.js   the creatures drawn, their skins and the comic's pictures
 js/props.js       the things on the hill drawn: trees, stones, finds, ramps, fish
 js/effects.js     haze, snow, the ground, prints, the avalanche, light
 js/hud.js         the score and readouts over the hill
-js/ui.js          menus, saving, input
+js/ui.js          menus, saving, input, and the screens' shared parts
+js/ui-*.js        one screen or window each: board, medals, profile, chests, tour,
+                  gift, levels, comic, transfer, events, trophies
 js/native.js      the apps' own part (Android and iPhone)
 build-android.sh  builds www/ for both apps from an allowlist
 test/             the checks, and the browser playtest

@@ -30,6 +30,7 @@ needs from game.js is added to that object. They load before game.js.
 | a Known Line course | `js/courses.js` | `test/courses.js` |
 | trophy | `js/achievements.js` | `test/economy.js` |
 | menus, save, input | `js/ui.js`, `index.html`, `css/style.css` | `test/persist.js`, `test/playtest.js` |
+| one screen or window of the menus | its `js/ui-*.js`: board, medals, profile (Market lists, frames, skins, My profile), chests (odds, prizes), tour, gift (the opening scene), levels, comic, transfer, events, trophies | `test/playtest.js` |
 | any visible text | `js/i18n.js` (English, Russian), `js/i18n-ro.js`, `-es`, `-pt`, `-de` (one file a language) | |
 | sound | `js/audio.js` (synthesised only) | |
 
