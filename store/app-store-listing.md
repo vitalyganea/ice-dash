@@ -32,6 +32,70 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.17 (17 Dec 2026)
+
+Chests in the Market and the free gift as the daily chest (SYSTEMS 257), rare looks out of chests (258), rarities for every frame (259), fifty chest-only frames, twenty that move on an opened profile (259-260), the chests' prices after the audit (261), the medallions' first part and the hand that shows the way (255), the pause button on the left (256). Not the achievements (the owner sees the list first). Android: these six lines (1.3.16 is live there). iPhone: these six, then the six of 1.3.16 below (the iPhone skipped 1.3.16).
+
+en:
+```
+• Chests in the Fish Market: the free daily chest and three to buy, with 1, 2 or 5 prizes
+• Now and then a chest holds a skin or a frame you don't have yet
+• 50 frames found only in chests; 20 of them move on an opened profile
+• Every frame is now Common, Rare, Epic or Legendary
+• Medallions: a first part for everyone and a hand that shows the way
+• Settings: the pause button can sit on the left
+```
+
+ro:
+```
+• Cufere în Piața de pește: cufărul zilnic gratuit și trei de cumpărat, cu 1, 2 sau 5 premii
+• Uneori un cufăr ascunde un costum sau o ramă pe care nu le ai încă
+• 50 de rame care se găsesc doar în cufere; 20 dintre ele se mișcă pe un profil deschis
+• Fiecare ramă e acum Comună, Rară, Epică sau Legendară
+• Medalioane: o primă parte pentru toți și o mână care arată drumul
+• Setări: butonul de pauză poate sta și în stânga
+```
+
+ru:
+```
+• Сундуки на Рыбном рынке: бесплатный ежедневный и три на покупку, с 1, 2 или 5 призами
+• Иногда в сундуке попадается облик или рамка, которых у тебя ещё нет
+• 50 рамок, которые бывают только в сундуках; 20 из них движутся в открытом профиле
+• Каждая рамка теперь Обычная, Редкая, Эпическая или Легендарная
+• Медальоны: первая часть для всех и рука, которая показывает путь
+• Настройки: кнопку паузы можно поставить слева
+```
+
+es (Spain and Mexico):
+```
+• Cofres en el Mercado de peces: el cofre diario gratis y tres para comprar, con 1, 2 o 5 premios
+• A veces un cofre trae un aspecto o un marco que aún no tienes
+• 50 marcos que solo salen de cofres; 20 de ellos se mueven al abrir un perfil
+• Cada marco es ahora Común, Raro, Épico o Legendario
+• Medallones: una primera pieza para todos y una mano que enseña el camino
+• Ajustes: el botón de pausa puede ir a la izquierda
+```
+
+pt-BR:
+```
+• Baús no Mercado de peixes: o baú diário grátis e três para comprar, com 1, 2 ou 5 prêmios
+• De vez em quando um baú traz uma skin ou uma moldura que você ainda não tem
+• 50 molduras que só saem de baús; 20 delas se mexem num perfil aberto
+• Cada moldura agora é Comum, Rara, Épica ou Lendária
+• Medalhões: uma primeira peça para todos e uma mão que mostra o caminho
+• Configurações: o botão de pausa pode ficar à esquerda
+```
+
+de:
+```
+• Truhen im Fischmarkt: die tägliche Gratistruhe und drei zum Kaufen, mit 1, 2 oder 5 Preisen
+• Ab und zu steckt in einer Truhe ein Kostüm oder ein Rahmen, den du noch nicht hast
+• 50 Rahmen, die es nur in Truhen gibt; 20 davon bewegen sich in einem geöffneten Profil
+• Jeder Rahmen ist jetzt Gewöhnlich, Selten, Episch oder Legendär
+• Medaillons: ein erstes Teil für alle und eine Hand, die den Weg zeigt
+• Einstellungen: die Pausentaste kann links sitzen
+```
+
 ## What's New in 1.3.16 (16 Dec 2026)
 
 The Frozen Harbour and its line Moorings (SYSTEMS 250-251), the Arctic Fox and Reflexes (252), medallions and the Magnet (253), every prize opening its own way (254), Avalanche a chase from the start (249), the nine creatures the bot barely felt made stronger (248). Not the achievements (the owner sees the list first). The same lines on both stores, in the game's own names.
