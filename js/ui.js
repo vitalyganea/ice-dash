@@ -72,6 +72,8 @@
              tasks: { key: '', done: [] },
              /* a short buzz on a phone for the big moments */
              vibrate: true,
+             /* the pause button on the left in a run (Settings, 17 Dec 2026) */
+             pauseLeft: false,
              /* Graphics, as chosen in Settings: effects and sharpness, each
                 'auto' (left to the device) or 0 high, 1 medium, 2 low;
                 until then the platform's default (gfxDefault) */
@@ -123,6 +125,7 @@
       save.sfx   = o.sfx !== false;
       save.music = o.music !== false;
       save.vibrate = o.vibrate !== false;
+      save.pauseLeft = o.pauseLeft === true;
       save.gfx = o.gfx && typeof o.gfx === 'object' ? { fx: gfxLvl(o.gfx.fx, true), res: gfxLvl(o.gfx.res) } : gfxDefault();
       save.fish  = Math.max(0, parseInt(o.fish, 10) || 0);
       save.gold  = Math.max(0, parseInt(o.gold, 10) || 0);
@@ -437,6 +440,7 @@
        whenever a run started before loadData() came back, taking away the
        only way to pause for the rest of that run. */
     hud.classList.toggle('hidden', name !== 'game');
+    if (name === 'game') pauseSide();
     /* The hill behind the title is alive; behind any other menu it holds
        still. Those menus lie over the whole screen through a blur, and a
        hill moving under a blur is the blur worked out again on every frame:
@@ -460,6 +464,7 @@
       if (save.modesSeen !== dailyKey()) { save.modesSeen = dailyKey(); store(); }
       refreshModes();
     }
+    if (name === 'title' || name === 'shop') tourSoon();
     if (name === 'title') {
       profileBtn();
       giftBtn();
@@ -1789,7 +1794,7 @@
   var Q_NAMES = ['q.high', 'q.mid', 'q.low', 'q.off'];
   function syncQuality() {
     var now = Game.qualityNow();
-    Array.prototype.forEach.call(document.querySelectorAll('.q-sel'), function (sel) {
+    Array.prototype.forEach.call(document.querySelectorAll('.q-sel[data-q]'), function (sel) {
       var q = sel.getAttribute('data-q'), want = save.gfx[q];
       sel.value = String(want);
       var auto = sel.querySelector('option[value="auto"]');
@@ -1798,12 +1803,21 @@
   }
   function applyGfx(tier) { Game.quality(save.gfx, tier); syncQuality(); }
   Game.onQualityStep(function (tier) { qKeep(tier); syncQuality(); });
-  Array.prototype.forEach.call(document.querySelectorAll('.q-sel'), function (sel) {
+  Array.prototype.forEach.call(document.querySelectorAll('.q-sel[data-q]'), function (sel) {
     sel.addEventListener('change', function () {
       var v = sel.value;
       save.gfx[sel.getAttribute('data-q')] = v === 'auto' ? 'auto' : +v;
       store(); Sfx.click(); applyGfx();
     });
+  });
+  /* The pause button on the right, or on the left for a left thumb (the
+     owner, 17 Dec 2026: "persoana joaca cu mana stanga sau dreapta"). Set
+     on the button each time a run's HUD comes up, so a save taken from the
+     cloud later is followed too. */
+  function pauseSide() { $('btn-menu').classList.toggle('pause-left', !!save.pauseLeft); }
+  $('set-pause').addEventListener('change', function () {
+    save.pauseLeft = this.value === 'left';
+    store(); Sfx.click(); pauseSide();
   });
 
   function syncToggles() {
@@ -2022,7 +2036,7 @@
     var on = typeof medalOn === 'function' && owns(id) ? medalOn(save.med, id) : null;
     b.classList.toggle('hidden', on === null);
     if (on === null) return;
-    medPic(b.querySelector('canvas'), 64, function (c, S) { if (on) paintMedal(c, S, on); else paintMedalEmpty(c, S); });
+    medPic(b.querySelector('canvas'), 64, function (c, S) { if (on) paintMedal(c, S, on, true); else paintMedalEmpty(c, S); });
     b.setAttribute('aria-label', on ? t('med.' + on + '.name') : t('med.slot'));
   }
   var medFor = null;                                  // the creature whose window opened Medallions
@@ -2036,7 +2050,42 @@
     if (medFor) medBtn(medFor);
     medFor = null;
   }
+  /* Each medallion hangs from its peg by its chain (medals.js paintPendant;
+     the owner chose it, 17 Dec 2026) and sways a little; a tap swings it
+     harder and it settles. Painted once, then only turned about its peg,
+     while Medallions are open; held still for reduced motion. */
+  var HANG = { w: 104, h: 132, px: 52, py: 12, r: 27 };
+  var medSway = [], medSwayRaf = 0;
+  function medHang(id, made) {
+    var k = Math.min(window.devicePixelRatio || 1, 2.5);
+    var pic = document.createElement('canvas');
+    pic.width = Math.round(HANG.w * k); pic.height = Math.round(HANG.h * k);
+    var pc = pic.getContext('2d'); pc.setTransform(k, 0, 0, k, 0, 0);
+    if (typeof paintPendant === 'function') paintPendant(pc, HANG.px, HANG.py, HANG.r, id, made);
+    var cv = document.createElement('canvas');
+    cv.className = 'med-hang'; cv.width = pic.width; cv.height = pic.height; cv.setAttribute('aria-hidden', 'true');
+    var sw = { cv: cv, pic: pic, k: k, ph: Math.random() * 6, kick: 0, kt: 0 };
+    cv.addEventListener('pointerdown', function () { sw.kick = 16; sw.kt = performance.now(); });
+    medSway.push(sw);
+    medSwayDraw(sw, performance.now());
+    return cv;
+  }
+  function medSwayDraw(sw, now) {
+    var a = stillMotion() ? 0 : (2.5 + sw.kick * Math.exp(-(now - sw.kt) / 1600)) *
+            Math.sin(now / 1000 * Math.PI * 2 / 2.2 + sw.ph) * Math.PI / 180;
+    var c = sw.cv.getContext('2d'), px = HANG.px * sw.k, py = HANG.py * sw.k;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, sw.cv.width, sw.cv.height);
+    c.translate(px, py); c.rotate(a); c.translate(-px, -py);
+    c.drawImage(sw.pic, 0, 0);
+  }
+  function medSwayLoop(now) {
+    medSwayRaf = 0;
+    if ($('sheet-medal').classList.contains('hidden')) { medSway = []; return; }
+    medSway.forEach(function (sw) { medSwayDraw(sw, now); });
+    medSwayRaf = requestAnimationFrame(medSwayLoop);
+  }
   function buildMedals() {
+    medSway = [];
     var n = save.med.parts;
     medPic($('med-parts-pic'), 88, function (c, S) { paintParts(c, S, n); });
     $('med-parts-n').textContent = medCount(n);
@@ -2044,8 +2093,7 @@
     list.textContent = '';
     MEDALS.forEach(function (M) {
       var row = document.createElement('div'); row.className = 'med-row';
-      var pic = document.createElement('canvas'); row.appendChild(pic);
-      medPic(pic, 68, function (c, S) { paintMedal(c, S, M.id); });
+      row.appendChild(medHang(M.id, medalMade(save.med, M.id)));
       var body = document.createElement('div'); body.className = 'med-body';
       var h = document.createElement('h4'); h.textContent = t('med.' + M.id + '.name'); body.appendChild(h);
       var p = document.createElement('p'); p.textContent = t('med.' + M.id + '.text'); body.appendChild(p);
@@ -2074,6 +2122,7 @@
       row.appendChild(body);
       list.appendChild(row);
     });
+    if (!medSwayRaf && !stillMotion()) medSwayRaf = requestAnimationFrame(medSwayLoop);
   }
   function medDo(what, el) {
     var id = el && el.getAttribute('data-med');
@@ -2551,7 +2600,7 @@
   function giftBtn() {
     var b = $('btn-gift');
     if (!b) return;
-    var on = canSave && giftReady();
+    var on = canSave && (giftReady() || medGiftDue());
     b.classList.toggle('hidden', !on);
     if (on && giftLook < 0) {
       giftLook = Math.floor(Math.random() * 6);     // a colour, and which way it faces; always the box
@@ -2569,15 +2618,25 @@
     return { kind: 'fish', n: 50 + 10 * Math.floor(Math.random() * 8) };   // 50 to 120
   }
   function openGift() {
-    if (!giftReady()) { giftBtn(); return; }
-    var p = giftRoll(), msg;
+    var first = medGiftDue();                         // the medallions' first part: once, on no clock
+    if (!first && !giftReady()) { giftBtn(); return; }
+    var p = first ? { kind: 'part', n: 1 } : giftRoll(), msg;
     if (p.kind === 'part') { save.med.parts++; msg = t('find.part', { n: medCount(save.med.parts) }); }
     else if (p.kind === 'gold') { save.gold += p.n; msg = t('find.gold', { n: p.n }); }
     else if (p.kind === 'life' && (save.lives || 0) < LIFE_CAP) { save.lives = (save.lives || 0) + 1; msg = t('find.life'); }
     else if (p.kind === 'life') { lifeSale = 'gift'; msg = t('life.full', { m: LIFE_CAP }); }
     else { save.fish += p.n; msg = t('find.fish', { n: p.n }); }
-    save.gift = Date.now();
+    /* One gift at a time (the owner, 17 Dec 2026: "fa sa fie un singur
+       cadou si sa contina partea de medalion. doar la prima deschidere dupa
+       update, apoi sa lucreze asa cum lucra pana acuma"): with the free
+       gift ready, the first part takes its place and its 12 hours start;
+       with it opened already, the part comes besides and leaves its clock
+       alone (it was "whether or not today's was opened"). */
+    var wasReady = giftReady();
+    if (first) save.med.intro = 1;
+    if (!first || wasReady) save.gift = Date.now();
     store();
+    $('gift-next').classList.toggle('hidden', first && !wasReady);
     var b = $('btn-gift');
     Sfx.click(); buzz(15);
     $('gift-prize').textContent = msg;
@@ -2589,6 +2648,147 @@
     sh.classList.remove('hidden');
     giftStage(p.kind, Math.max(0, giftLook), { n: p.n, part: save.med.parts });
     giftLook = -1;
+  }
+  /* ---- The medallions' first part, and the way to them (the owner,
+     17 Dec 2026: "cand jucatorul intra in joaca sa aiba daily gift
+     (indiferent daca l-a deschis azi deja) si cand il deschide - obligatoriu
+     sa primeasca prima parte a medalionului si sa faci un tutorial unde sa
+     dea tap ca sa vada functionalul la medalion. asta va fi o singura
+     data"). Once for every player, old or new (save.med.intro, medals.js):
+     a gift beside the Market that waits for no clock, past the first-run
+     tutorial (or with runs from before it), and always holds a part (and
+     is the free gift itself when that is ready: one gift, see openGift); then a hand shows the way one tap at
+     a time: the Market, the creature being ridden, its medallion's place,
+     and Medallions say what parts are for, with Got it. While the hand
+     shows the way the rest of the screen is shut (a tap in its ring is
+     passed on to what it rings); Back and Esc still work, and the hand
+     finds the way again from wherever the player is: the title or the
+     Market, any window of the creature's. Another window over it (the
+     gift's, a new version's) puts it away until that is closed. Left
+     halfway, it starts again at the next title. ---- */
+  /* past the first-run tutorial, or a player from before it (runs, never a tutorial) */
+  function medGiftDue() { return !!(save.med && save.med.intro === 0 && (save.tutDone || save.runs > 0) && canSave); }
+  /* the hand is the playable ad's (playable/playable.js HAND, the owner's
+     drawing, 4 Dec 2026) */
+  var TOUR_HAND = '<svg viewBox="-2 -4 64 84" aria-hidden="true">' +
+    '<g fill="none" stroke="#1ea27c" stroke-width="3" stroke-linecap="round" class="mt-wave">' +
+    '<path d="M13.84 10 A10 10 0 0 1 31.16 10"></path><path d="M8.64 7 A16 16 0 0 1 36.36 7"></path></g>' +
+    '<g stroke="#163a6b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+    '<rect x="19.5" y="68.5" width="30" height="8" rx="3" fill="#bfe3f7"></rect>' +
+    '<path fill="#fff" d="M16.5 44.3 V15 a6 6 0 0 1 12 0 V30 a5 5 0 0 1 10 0 V33 a5 5 0 0 1 10 0' +
+    ' V37 a4 4 0 0 1 8 0 V54 C56.5 61 51 65.5 47.5 68.5 H22 C17.5 64.5 13 59 11.5 53.9' +
+    ' L3.7 44.75 A5 5 0 0 1 11.3 38.25 L16.5 44.3 z"></path>' +
+    '<path fill="none" d="M28.5 30 V47 M38.5 33 V47 M48.5 37 V47"></path>' +
+    '</g></svg>';
+  var tour = { el: null, timer: 0, at: '' };
+  function tourEl() {
+    if (tour.el) return tour.el;
+    var o = document.createElement('div');
+    o.id = 'med-tour'; o.className = 'med-tour hidden';
+    o.innerHTML = '<div class="mt-ring"></div><div class="mt-hand">' + TOUR_HAND + '</div>' +
+      '<div class="mt-say" role="status"><p class="mt-text"></p><button class="btn btn-green mt-ok hidden"></button></div>';
+    document.body.appendChild(o);
+    o.addEventListener('click', tourTap);
+    tour.el = o;
+    return o;
+  }
+  function isShown(el) { return !!el && !el.classList.contains('hidden'); }
+  /* where the player is, and what the hand points at there */
+  function tourWhere() {
+    if (!save.med || save.med.intro !== 1) return null;
+    var med = $('sheet-medal'), skin = $('sheet-skin'), other = false;
+    Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (sh) {
+      if (sh !== med && sh !== skin && isShown(sh)) other = true;
+    });
+    if (other) return null;
+    if (isShown(med)) return { at: 'medal', els: [med.querySelector('.med-parts'), $('med-list')], say: 'medtour.text', ok: true };
+    if (isShown(skin)) return isShown($('sheet-skin-med')) ? { at: 'slot', els: [$('sheet-skin-med')], say: 'medtour.slot' } : null;
+    if (currentScreen === 'shop')
+      return { at: 'shop', els: [document.querySelector('#shop-grid [data-pick="' + save.equipped + '"]')], say: 'medtour.creature' };
+    if (currentScreen === 'title' && !(Game.isRunning() && Game.isPaused()))
+      return { at: 'title', els: [document.querySelector('#screen-title .market-btn[data-action="shop"]')], say: 'medtour.market' };
+    return null;
+  }
+  function tourRect(els) {
+    var r = null;
+    els.forEach(function (el) {
+      if (!el) return;
+      var b = el.getBoundingClientRect();
+      if (!b.width || !b.height) return;
+      r = r ? { left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) }
+            : { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    });
+    return r;
+  }
+  function tourStep() {
+    var o = tourEl(), w = tourWhere();
+    if (w && w.at === 'shop') {                       // the creatures, not the frames or the upgrades
+      var tab = document.querySelector('#screen-shop [data-stab="cr"]');
+      if (tab && !tab.classList.contains('on')) shopTabTo('cr');
+    }
+    var r = w ? tourRect(w.els) : null;
+    if (!r) {
+      o.classList.add('hidden'); tour.at = '';
+      if (!save.med || save.med.intro !== 1 || (currentScreen !== 'title' && currentScreen !== 'shop')) tourStop();
+      return;
+    }
+    if (w.at !== tour.at) {
+      tour.at = w.at;
+      if (w.at === 'shop' && w.els[0].scrollIntoView) { w.els[0].scrollIntoView({ block: 'center' }); r = tourRect(w.els); }
+      o.querySelector('.mt-text').textContent = t(w.say);
+      var ok = o.querySelector('.mt-ok');
+      ok.textContent = t('medtour.ok');
+      ok.classList.toggle('hidden', !w.ok);
+      o.classList.toggle('mt-last', !!w.ok);
+      o.querySelector('.mt-ring').style.borderRadius = w.ok ? '18px' : getComputedStyle(w.els[0]).borderRadius;
+    }
+    o.classList.remove('hidden');
+    var pad = 6, vw = window.innerWidth, vh = window.innerHeight;
+    var ring = o.querySelector('.mt-ring');
+    ring.style.left = (r.left - pad) + 'px'; ring.style.top = (r.top - pad) + 'px';
+    ring.style.width = (r.right - r.left + pad * 2) + 'px'; ring.style.height = (r.bottom - r.top + pad * 2) + 'px';
+    /* the forefinger's tip on the middle of what it shows, a little low */
+    var hand = o.querySelector('.mt-hand'), HW = 56, HH = 73.5;
+    var tx = (r.left + r.right) / 2, ty = r.top + (r.bottom - r.top) * 0.6;
+    hand.style.left = (tx - HW * 0.383) + 'px'; hand.style.top = (ty - HH * 0.155) + 'px';
+    /* the words under the hand; with no room there, above what it shows;
+       then beside it (a phone on its side: Medallions fill its height) */
+    var say = o.querySelector('.mt-say');
+    say.style.maxWidth = '';
+    var sw = say.offsetWidth, sh = say.offsetHeight, top, left = tx - sw / 2;
+    var below = w.ok ? r.bottom + pad + 12 : ty + HH * 0.85 + 8, above = r.top - pad - 12 - sh;
+    var rRoom = vw - r.right - pad - 24, lRoom = r.left - pad - 24;
+    if (below + sh <= vh - 12) top = below;
+    else if (above >= 12) top = above;
+    else if (Math.max(rRoom, lRoom) >= 180) {
+      say.style.maxWidth = Math.min(320, Math.max(rRoom, lRoom)) + 'px';
+      sw = say.offsetWidth; sh = say.offsetHeight;
+      left = rRoom >= lRoom ? r.right + pad + 12 : r.left - pad - 12 - sw;
+      top = Math.max(12, Math.min(vh - sh - 12, (r.top + r.bottom) / 2 - sh / 2));
+    } else top = Math.max(12, vh - sh - 12);
+    say.style.top = top + 'px';
+    say.style.left = Math.max(12, Math.min(vw - sw - 12, left)) + 'px';
+  }
+  function tourTap(e) {
+    if (e.target.closest && e.target.closest('.mt-ok')) {
+      save.med.intro = 2; store();
+      Sfx.click(); tourStop();
+      return;
+    }
+    var w = tourWhere(), r = w && !w.ok ? tourRect(w.els) : null;
+    if (r && e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6)
+      w.els[0].click();
+    setTimeout(tourStep, 0);
+  }
+  function tourSoon() {
+    if (!save.med || save.med.intro !== 1 || tour.timer) return;
+    tour.timer = setInterval(tourStep, 200);
+    setTimeout(tourStep, 0);
+  }
+  function tourStop() {
+    if (tour.timer) clearInterval(tour.timer);
+    tour.timer = 0; tour.at = '';
+    if (tour.el) tour.el.classList.add('hidden');
   }
   /* The gift opened as a little scene (the owner, 20 Nov 2026: more to
      it): the box shakes harder and harder and sparkles, a flash, the lid
@@ -3536,12 +3736,13 @@
       try { localStorage.setItem(UPD_SEEN, updShown + '|' + Date.now()); } catch (e) {}
       updShown = '';
     }
-    var open = false;
+    var open = false, gift = isShown($('sheet-gift'));
     Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (sh) {
       if (sh.classList.contains('upd-must') && !sh.classList.contains('hidden')) { open = true; return; }   // too old to play on: it stays
       if (!sh.classList.contains('hidden')) { open = true; sh.classList.add('hidden'); }
     });
     sheetSkin = null;
+    if (gift) tourSoon();                             // the medallions' first part: now the way to them
     return open;
   }
 
@@ -4774,6 +4975,7 @@
     open.setAttribute('aria-label', t('set.language') + ': ' + langLabel(getLang()));
     syncToggles();
     syncQuality();
+    $('set-pause').value = save.pauseLeft ? 'left' : 'right';
   }
   function buildLangs() {
     var row = $('lang-row');

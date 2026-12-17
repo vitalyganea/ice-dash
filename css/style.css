@@ -123,6 +123,9 @@ body{
   box-shadow:inset 0 9px 10px -7px rgba(255,255,255,.85), inset 0 -8px 14px -6px rgba(0,26,70,.3),
              0 1px 0 #0450b8, 0 2px 0 rgba(0,18,52,.4); }
 .pause-btn:focus-visible{ outline:3px solid #ffd84a; outline-offset:4px; }
+/* on the left when chosen in Settings: as far in as the back arrow, past
+   the strip where Android listens for its own back swipe */
+.pause-btn.pause-left{ right:auto; left:calc(22px + env(safe-area-inset-left,0px)); }
 .pause-bars{ display:flex; gap:7px; }
 .pause-bars i{ display:block; width:8px; height:24px; border-radius:3px; background:#022f73;   /* cut in, as the words */
                box-shadow:0 1.3px 0 rgba(255,255,255,.62), 0 -1px 0 rgba(0,20,50,.36); }
@@ -1877,9 +1880,39 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .med-parts canvas{ width:88px; height:88px; }
 .med-parts div{ text-align:left; color:var(--ink-soft); font-size:clamp(14px,2.2vw,16px); }
 .med-parts b{ display:block; color:var(--ink); font-size:clamp(20px,3.2vw,24px); }
+/* the way to the medallions, shown once (ui.js tourStep, 17 Dec 2026): over
+   the windows and the back arrow, under the bursts. The ring's wide shadow
+   is the dim, with what it rings left clear (a spread with no blur: no
+   filters on the menus); the overlay itself takes every tap. */
+.med-tour{ position:fixed; inset:0; z-index:66; }
+.med-tour.hidden{ display:none; }
+.mt-ring{ position:fixed; border:3px solid #fff; border-radius:16px; pointer-events:none;
+  box-shadow:0 0 0 200vmax rgba(6,20,52,.42);
+  transition:left .25s ease, top .25s ease, width .25s ease, height .25s ease; }
+.mt-ring::after{ content:''; position:absolute; inset:-3px; border:3px solid rgba(255,255,255,.85); border-radius:inherit;
+  animation:mt-pulse 1.2s ease-out infinite; }
+@keyframes mt-pulse{ 0%{ transform:scale(1); opacity:1; } 100%{ transform:scale(1.14); opacity:0; } }
+.mt-hand{ position:fixed; width:56px; height:73.5px; pointer-events:none; animation:mt-tap 1s ease-in-out infinite; }
+.mt-hand svg{ display:block; width:100%; height:100%; overflow:visible; }
+.mt-hand .mt-wave{ animation:mt-wave 1s ease-out infinite; }
+@keyframes mt-tap{ 0%,100%{ transform:translateY(0) scale(1); } 45%{ transform:translateY(7px) scale(.94); } }
+@keyframes mt-wave{ 0%,35%{ opacity:0; } 50%{ opacity:1; } 100%{ opacity:0; } }
+.med-tour.mt-last .mt-hand{ display:none; }
+.mt-say{ position:fixed; max-width:min(320px, calc(100vw - 24px)); padding:10px 16px; border-radius:14px; text-align:center;
+  background:rgba(255,255,255,.96); box-shadow:0 6px 14px rgba(3,28,70,.25); }
+.mt-text{ margin:0; color:var(--ink); font-size:clamp(16px,2.6vw,19px); font-weight:800; line-height:1.3; }
+.mt-last .mt-text{ font-size:clamp(15px,2.3vw,17px); font-weight:700; }
+.mt-ok{ margin-top:10px; min-height:44px; }
+@media (prefers-reduced-motion: reduce){
+  .mt-ring{ transition:none; }
+  .mt-ring::after, .mt-hand, .mt-hand .mt-wave{ animation:none; }
+}
 .med-row{ display:flex; gap:12px; align-items:center; text-align:left; margin-top:14px; padding:12px;
           border-radius:16px; background:rgba(255,255,255,.65); border:2px solid #b5dcf1; }
 .med-row canvas{ flex:0 0 auto; width:68px; height:68px; }
+/* hung from its peg by its chain (ui.js medHang): taller than the row's
+   padding lets it be, so it reaches a little into it */
+.med-row canvas.med-hang{ width:104px; height:132px; margin:-10px -6px -12px -10px; cursor:pointer; }
 .med-body{ min-width:0; }
 .med-body h4{ margin:0; font-size:clamp(16px,2.6vw,19px); color:var(--ink); }
 .med-body p{ margin:2px 0 8px; font-size:clamp(13px,2vw,15px); line-height:1.3; color:var(--ink-soft); }

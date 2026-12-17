@@ -37,6 +37,11 @@ a = medalAdopt({ parts: -3, own: { magnet: 'nobody' } }, isC);
 ok(a.parts === 0 && a.own.magnet === '', 'parts never below 0; on a creature that is not there: made, on no one');
 a = medalAdopt({ parts: 1e9, own: 'x' }, isC);
 ok(a.parts === 999 && !medalMade(a, 'magnet'), 'parts kept sensible, a broken list read as none');
+/* the first part and the tour, once (17 Dec 2026): a 1.3.16 save has no
+   intro and gets them; a save that has had them keeps that */
+ok(medalFresh().intro === 0 && medalAdopt({ parts: 2, own: {} }, isC).intro === 0, 'a new or a 1.3.16 save: the first part still to come');
+ok(medalAdopt({ intro: 1 }, isC).intro === 1 && medalAdopt({ intro: '2' }, isC).intro === 2, 'given, and the tour seen, both kept');
+ok(medalAdopt({ intro: 9 }, isC).intro === 2 && medalAdopt({ intro: -1 }, isC).intro === 0, 'a strange value read as the nearest');
 
 console.log('\nC. the Magnet on the hill');
 var K = (H.setSeed(1), G.start(0, {}), G._consts()); G.stop();

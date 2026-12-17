@@ -514,6 +514,18 @@
       <button class="switch" id="t-vib"><span data-i18n="set.vibrate">Vibration</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
     </div>
 
+    <!-- Where the pause button sits in a run (the owner, 17 Dec 2026): on the
+         right as always, or on the left for a left thumb. A list like the
+         graphics ones, not a .q-sel[data-q]. -->
+    <h3 class="set-head" data-i18n="set.controls">Controls</h3>
+    <div class="q-row">
+      <label class="q-label" for="set-pause" data-i18n="set.pause">Pause button</label>
+      <select class="q-sel" id="set-pause">
+        <option value="right" data-i18n="set.pause.right">Right</option>
+        <option value="left" data-i18n="set.pause.left">Left</option>
+      </select>
+    </div>
+
     <!-- Graphics: each part Auto (left to the device, the default) or a
          level of the player's own. ui.js marks the level Auto is using. -->
     <h3 class="set-head" data-i18n="set.graphics">Graphics</h3>
@@ -684,7 +696,7 @@
     <canvas id="gift-art" class="gift-art" aria-hidden="true" width="220" height="220"></canvas>
     <p id="gift-prize" class="gift-prize" role="status"></p>
     <div class="btn-row"><button id="gift-sell" class="btn btn-gold hidden" data-action="sell-life"></button></div>
-    <p class="shop-note" data-i18n="gift.next">The next one comes in 12 hours.</p>
+    <p class="shop-note" id="gift-next" data-i18n="gift.next">The next one comes in 12 hours.</p>
     <div class="btn-row"><button class="btn btn-green" data-action="close-sheet" data-i18n="gift.ok">Great!</button></div>
   </div>
 </div>

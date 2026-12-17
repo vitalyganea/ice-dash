@@ -84,6 +84,24 @@ work always starts at the top.
    kept it after the days (everything 117 -> 100 at 1 h). And every prize opens its own way (fish out
    of a splash, gold turning over, a heart beating, a part flying into its place). **Built 16 Dec 2026
    on 1.3.0 (SYSTEMS rows 253-254). Release:** 1.3.16. Next: more medallions (each its own idea).
+22. The medallions' first part and the way to them, once for every player (the owner, 17 Dec 2026):
+   a gift beside the Market on no clock of its own, always a part, then a hand shows the way one tap
+   at a time (the Market, the creature ridden, its medallion's place, what parts are for, Got it).
+   **Built 17 Dec 2026 on 1.3.0 (SYSTEMS row 255). Release:** 1.3.17, Android and iPhone together.
+23. The pause button on the left for a left thumb: Settings, Controls, Pause button Right / Left
+   (the owner, 17 Dec 2026). **Built 17 Dec 2026 on 1.3.0 (SYSTEMS row 256). Release:** 1.3.17.
+24. The free gift a look of its own, from the game's world, not the New Year box it shares with the
+   event's gifts on the hill (the owner, 17 Dec 2026: "arata ca un cadou banal de anul nou"). Ideas
+   given (an ice-fishing hole with a flag, a block of ice, a fisherman's crate, a raven's parcel, a
+   snowball); the owner picks which to see as pictures first. **Release:** to be decided.
+25. Gifts for sale in the Market (the owner, 17 Dec 2026): kinds at different prices, one prize (as the
+   free gift), two, five. Ideas given (fish as the price, what is inside, a guarantee in the big one,
+   a daily limit, prices through the days simulation); waits on the owner's choices and on 24's look.
+   **Release:** to be decided.
+
+Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
+1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
+once 1.3.17 is live on the iPhone.
 
 ## The iPhone build on Xcode 27 (Apple's SDK deadline)
 

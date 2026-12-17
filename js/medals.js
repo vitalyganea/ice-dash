@@ -13,8 +13,10 @@
    does not stack on a creature that already reaches: the larger of the
    two is taken (Game.setMedal, game.js perk()).
 
-   The save keeps { parts: n, own: { medalId: creatureId or '' } }: a
-   medallion not in `own` has not been made; '' is made and on no one.
+   The save keeps { parts: n, own: { medalId: creatureId or '' }, intro }:
+   a medallion not in `own` has not been made; '' is made and on no one.
+   `intro` (17 Dec 2026, ui.js medGiftDue and the tour): 0 the first part
+   not yet given, 1 given and the tour still to see, 2 both done.
    =========================================================== */
 var MEDAL_PARTS = 6;
 var MEDALS = [
@@ -24,12 +26,13 @@ function medalById(id) {
   for (var i = 0; i < MEDALS.length; i++) if (MEDALS[i].id === id) return MEDALS[i];
   return null;
 }
-function medalFresh() { return { parts: 0, own: {} }; }
+function medalFresh() { return { parts: 0, own: {}, intro: 0 }; }
 /* an old or a strange save: only what can be, every creature with at most one */
 function medalAdopt(o, isCreature) {
   var m = medalFresh();
   if (!o || typeof o !== 'object') return m;
   m.parts = Math.max(0, Math.min(999, parseInt(o.parts, 10) || 0));
+  m.intro = Math.max(0, Math.min(2, parseInt(o.intro, 10) || 0));
   var worn = {};
   if (o.own && typeof o.own === 'object')
     MEDALS.forEach(function (M) {
@@ -72,7 +75,8 @@ function medalOff(m, id) {
 }
 
 /* ---- the pictures, painted once into a canvas for the menus ----
-   paintMedal(c, S, id): a medallion; paintMedalEmpty(c, S): the place
+   paintMedal(c, S, id, round): a medallion (round: without its ring, as
+   worn); paintMedalEmpty(c, S): the place
    where one is missing (the owner chose the dashed outline, 16 Dec 2026);
    paintPart(c, S): one part, a sixth of a medallion; paintParts(c, S, n):
    the six places, n of them filled. */
@@ -147,9 +151,12 @@ function medalOff(m, id) {
     c.beginPath(); c.ellipse(x - Ri * 0.35, y - Ri * 0.45, Ri * 0.55, Ri * 0.22, -0.6, 0, TAU); c.fill();
     c.restore();
   }
-  window.paintMedal = function (c, S, id) {
-    var x = S / 2, y = S * 0.54, R = S * 0.42, Ri = R * 0.76;
-    bail(c, x, y, R, S, true);
+  /* round: on the creature it is put on (its window, under its picture)
+     the medallion is shown whole and round, without the ring it hangs by,
+     in the middle as the empty place is (the owner, 17 Dec 2026) */
+  window.paintMedal = function (c, S, id, round) {
+    var x = S / 2, y = round ? S / 2 : S * 0.54, R = S * 0.42, Ri = R * 0.76;
+    if (!round) bail(c, x, y, R, S, true);
     rim(c, x, y, R, Ri, S, true);
     if (id === 'magnet') {
       enamel(c, x, y, Ri, '#3d82d6', '#123a7a');
@@ -209,5 +216,131 @@ function medalOff(m, id) {
     for (var i = 0; i < 6; i++) { wedge(c, x, y, R, i, 0.02); c.fill(); c.stroke(); }
     c.setLineDash([]);
     for (i = 0; i < Math.min(6, n); i++) partAt(c, x, y, R, Ri, S, i);
+  };
+
+  /* ---- On its chain (the owner, 17 Dec 2026: "parca ii lipseste
+     lantusorul"; then that every link must hold the next and the
+     medallion be joined to the chain). In Medallions each one hangs from
+     a peg: a cable chain, every link turned a quarter to the last and
+     reaching through its neighbours' holes, looped over the peg and run
+     through a bail riveted to the rim. Not made yet: the chain, and the
+     place dashed with the medallion faint in it. On a creature it is
+     round, without the bail (paintMedal's `round`). ---- */
+  var CH_DARK = 'rgba(78,46,0,.9)';
+  function chGold(c, w) {                              // a wire lit from above
+    var g = c.createLinearGradient(0, -w, 0, w);
+    g.addColorStop(0, '#fff6cf'); g.addColorStop(0.35, '#f3c24c'); g.addColorStop(0.75, '#c88a12'); g.addColorStop(1, '#8a5806');
+    return g;
+  }
+  /* a path measured by its length: at(s) is the point and the way it runs */
+  function along(f) {
+    var N = 400, pts = [], acc = [0], i;
+    for (i = 0; i <= N; i++) pts.push(f(i / N));
+    for (i = 1; i <= N; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { len: acc[N], at: function (s) {
+      var j = 0; while (j < N - 1 && acc[j + 1] < s) j++;
+      var a = pts[j], b = pts[j + 1], u = (s - acc[j]) / Math.max(1e-6, acc[j + 1] - acc[j]);
+      return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, a: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+    } };
+  }
+  function stadium(c, hl, hw) {
+    c.beginPath();
+    c.moveTo(-hl + hw, -hw); c.lineTo(hl - hw, -hw); c.arc(hl - hw, 0, hw, -Math.PI / 2, Math.PI / 2);
+    c.lineTo(-hl + hw, hw); c.arc(-hl + hw, 0, hw, Math.PI / 2, Math.PI * 1.5); c.closePath();
+  }
+  function chWire(c, draw, d, w) {
+    draw(); c.lineWidth = d * 1.32; c.strokeStyle = CH_DARK; c.stroke();
+    draw(); c.lineWidth = d * 0.86; c.strokeStyle = chGold(c, w); c.stroke();
+  }
+  function chGlint(c, x0, x1, y, d) {
+    c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y);
+    c.lineWidth = d * 0.26; c.strokeStyle = 'rgba(255,252,230,.9)'; c.stroke();
+  }
+  /* face-on, an oval ring with its hole open */
+  function faceLink(c, k, L, d) {
+    var W = L * 0.7, hl = L / 2 - d / 2, hw = W / 2 - d / 2;
+    c.save(); c.translate(k.x, k.y); c.rotate(k.a); c.lineCap = 'round';
+    chWire(c, function () { stadium(c, hl, hw); }, d, W / 2);
+    chGlint(c, -hl + hw * 0.7, hl - hw * 0.7, -hw - d * 0.14, d);
+    c.restore();
+  }
+  /* edge-on, two wires close together: the one behind under the face-on
+     links, the one in front over them */
+  function edgeLink(c, k, L, d, front) {
+    var hw = d * 0.78, hl = L / 2 - d / 2;
+    c.save(); c.translate(k.x, k.y); c.rotate(k.a); c.lineCap = 'round';
+    if (front) {
+      chWire(c, function () { c.beginPath(); c.moveTo(-hl + hw, -hw); c.lineTo(hl - hw, -hw); }, d, hw + d);
+      chGlint(c, -hl + hw, hl - hw, -hw - d * 0.14, d);
+    } else chWire(c, function () {
+      c.beginPath(); c.moveTo(-hl + hw, hw); c.lineTo(hl - hw, hw);
+      c.moveTo(hl - hw, -hw); c.arc(hl - hw, 0, hw, -Math.PI / 2, Math.PI / 2);
+      c.moveTo(-hl + hw, hw); c.arc(-hl + hw, 0, hw, Math.PI / 2, Math.PI * 1.5);
+    }, d, hw + d);
+    c.restore();
+  }
+  /* a closed loop of links along a path, an even number so it closes */
+  function chain(c, path, L, d) {
+    var n = Math.floor(path.len / (L - 1.9 * d)); if (n % 2) n--;
+    var pitch = path.len / n, ks = [];
+    for (var k = 0; k < n; k++) { var p = path.at((k + 0.5) * pitch); p.flat = k % 2 === 0; ks.push(p); }
+    ks.forEach(function (k) { if (!k.flat) edgeLink(c, k, L, d, false); });
+    ks.forEach(function (k) { if (k.flat) faceLink(c, k, L, d); });
+    ks.forEach(function (k) { if (!k.flat) edgeLink(c, k, L, d, true); });
+  }
+  function cubic(p0, p1, p2, p3) {
+    return function (t) { var u = 1 - t;
+      return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+              u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; };
+  }
+  /* the bail: a gold strip folded over the chain, riveted to the rim */
+  function bailPath(c, x0, x1, top, bot, grow) {
+    var bw = x1 - x0, mx = (x0 + x1) / 2;
+    c.beginPath(); c.moveTo(x0 - grow, bot + grow); c.lineTo(x0 - grow, top + bw / 2);
+    c.arc(mx, top + bw / 2, bw / 2 + grow, Math.PI, 0); c.lineTo(x1 + grow, bot + grow);
+    c.quadraticCurveTo(mx, bot + grow + bw * 0.25, x0 - grow, bot + grow); c.closePath();
+  }
+  /* A medallion hanging from a peg at (px, py), R its radius; made or not */
+  window.paintPendant = function (c, px, py, R, id, made) {
+    var S = R / 0.42, my = py + S * 0.66 + R + S * 0.042;
+    var bw = S * 0.13, x0 = px - bw / 2, x1 = px + bw / 2, top = my - R - S * 0.1, bot = my - R + S * 0.05, thread = top + S * 0.058;
+    c.save();
+    c.translate(px - S / 2, my - S / 2);
+    if (!made) c.globalAlpha = 0.22;
+    window.paintMedal(c, S, id, true);
+    c.restore();
+    if (!made) {
+      c.save(); c.lineWidth = Math.max(1.4, S * 0.03); c.setLineDash([S * 0.05, S * 0.035]); c.strokeStyle = '#2a64a8';
+      rimPath(c, px, my, R); c.stroke(); c.restore();
+    }
+    c.save(); c.translate(0, -S * 0.012);              // the fold's back, over the top
+    bailPath(c, x0, x1, top, bot, 0); c.fillStyle = '#9a6508'; c.fill();
+    c.lineWidth = S * 0.012; c.strokeStyle = CH_DARK; c.stroke();
+    c.restore();
+    var w = S * 0.36, ty = thread - py;                // the chain, over the peg and through the bail
+    c.save(); c.translate(px, py);
+    chain(c, along(function (t) {
+      return t < 0.5 ? cubic([0, ty], [-w * 0.9, ty], [-w * 0.35, -S * 0.02], [0, -S * 0.035])(t * 2)
+                     : cubic([0, -S * 0.035], [w * 0.35, -S * 0.02], [w * 0.9, ty], [0, ty])((t - 0.5) * 2);
+    }), S * 0.085, S * 0.0135);
+    c.restore();
+    bailPath(c, x0, x1, top, bot, S * 0.008); c.fillStyle = 'rgba(60,34,0,.35)'; c.fill();   // its shade on the chain
+    var g = c.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, '#fff1bd'); g.addColorStop(0.35, '#f1c04a'); g.addColorStop(0.75, '#c98a12'); g.addColorStop(1, '#8a5a06');
+    bailPath(c, x0, x1, top, bot, 0); c.fillStyle = g; c.fill();
+    c.lineWidth = S * 0.012; c.strokeStyle = CH_DARK; c.stroke();
+    c.save(); bailPath(c, x0, x1, top, bot, 0); c.clip();
+    c.lineWidth = S * 0.012; c.strokeStyle = 'rgba(255,248,215,.7)';
+    c.beginPath(); c.moveTo(x0 + S * 0.018, bot); c.lineTo(x0 + S * 0.018, top + bw / 2);
+    c.arc(px, top + bw / 2, bw / 2 - S * 0.018, Math.PI, Math.PI * 1.55); c.stroke();
+    c.restore();
+    var ry = bot - S * 0.03;                           // the rivet
+    c.fillStyle = '#7a4c04'; rimPath(c, px, ry, S * 0.017); c.fill();
+    c.fillStyle = '#ffe9a0'; rimPath(c, px - S * 0.004, ry - S * 0.004, S * 0.008); c.fill();
+    /* the peg, a little ice-blue pin in front of the chain over it */
+    c.fillStyle = '#123a66'; rimPath(c, px, py, S * 0.055); c.fill();
+    var pg = c.createRadialGradient(px - S * 0.015, py - S * 0.015, S * 0.005, px, py, S * 0.048);
+    pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.5, '#bfe3f7'); pg.addColorStop(1, '#4f8fc0');
+    c.fillStyle = pg; rimPath(c, px, py, S * 0.045); c.fill();
   };
 })();

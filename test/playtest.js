@@ -651,7 +651,7 @@ async function walk(cdp, sid, P) {
     await clickFor('#btn-back', '#screen-title');
 
     await clickFor('[data-action="settings"]', '#screen-settings');
-    var qa = await ev("Array.prototype.map.call(document.querySelectorAll('#screen-settings .q-sel'),function(s){return s.getAttribute('data-q')+':'+s.value;}).join(' ')");
+    var qa = await ev("Array.prototype.map.call(document.querySelectorAll('#screen-settings .q-sel[data-q]'),function(s){return s.getAttribute('data-q')+':'+s.value;}).join(' ')");
     var qn = await ev("(function(){var q=Game.qualityNow();return q.res+','+q.fx;})()");
     ok(qa === 'fx:2 res:2' && qn === '2,2',
        'the app starts a save with no graphics chosen at Low effects and Low sharpness (' + qa + ', in use ' + qn + ')');
@@ -1199,7 +1199,7 @@ async function walk(cdp, sid, P) {
   /* Graphics: two lists, Effects (Off as well) and Sharpness, Auto by
      default; a level chosen is used at once, saved, and shown; Auto again
      gives the picture back to the device. */
-  var qo = await ev("Array.prototype.map.call(document.querySelectorAll('#screen-settings .q-sel'),function(s){" +
+  var qo = await ev("Array.prototype.map.call(document.querySelectorAll('#screen-settings .q-sel[data-q]'),function(s){" +
     "var r=s.getBoundingClientRect();return {q:s.getAttribute('data-q'),v:s.value,n:s.options.length,h:Math.round(r.height),w:Math.round(r.width),auto:s.options[0].textContent};})");
   ok(qo.length === 2 && qo[0].q === 'fx' && qo[0].n === 5 && qo[1].q === 'res' && qo[1].n === 4 &&
      qo.every(function (o) { return o.h >= 44 && o.w >= 44; }),
@@ -1332,11 +1332,21 @@ async function walk(cdp, sid, P) {
   await shot('07-lines');
   await clickFor('#btn-back', '#screen-title');
 
+  /* the pause button for a left thumb (Settings, 17 Dec 2026): chosen,
+     kept in the save, and the run's button is then on the left */
+  await clickFor('[data-action="settings"]', '#screen-settings');
+  ok(await ev("document.getElementById('set-pause').value") === 'right', 'Settings: the pause button starts on the right');
+  await ev("(function(){var s=document.getElementById('set-pause');s.value='left';s.dispatchEvent(new Event('change'));})();1");
+  ok((await readSave()).pauseLeft === true, 'Left is chosen and kept in the save');
+  await clickFor('#btn-back', '#screen-title');
+
   /* ---- actually riding ---- */
   await click('#btn-free');
   await sleep(400);
   ok(await ev("Game.isRunning()"), 'Freeride starts');
   ok(await visible('#btn-menu'), 'and the pause button is on screen');
+  var pb = await ev("(function(){var r=document.getElementById('btn-menu').getBoundingClientRect();return {l:Math.round(r.left),r:Math.round(r.right),b:Math.round(r.bottom),w:innerWidth,h:innerHeight};})()");
+  ok(pb.l >= 16 && pb.r < pb.w / 2 && pb.b > pb.h * 0.8, 'on the left, near the bottom, as chosen (' + JSON.stringify(pb) + ')');
   /* Headless Chrome runs rAF well under sixty a second, so seven seconds
      of wall clock is not seven seconds of hill. What is being asked here
      is whether the taps steer — whether he is still going — not how fast
@@ -1901,6 +1911,77 @@ async function walk(cdp, sid, P) {
       ok((await readSave()).prof.frame === 'ice', 'and Choose puts it on');
       await click('#sheet-frame .sheet-x');
     }
+    await clickFor('#btn-back', '#screen-title');
+    /* the medallions' first part (17 Dec 2026): once, before the free gift
+       and on no clock of its own; then a hand shows the way to Medallions,
+       one tap at a time, and the rest of the screen is shut until Got it */
+    if (await visible('#btn-gift')) {
+      var mg0 = await readSave();
+      await click('#btn-gift');
+      var mg1 = await readSave();
+      /* the free gift was ready (this save never opened one): the part takes
+         its place, one gift, and its 12 hours start (17 Dec 2026) */
+      ok(await waitFor('#sheet-gift', 2000) && mg1.med.parts === ((mg0.med || {}).parts || 0) + 1 && mg1.med.intro === 1 &&
+         mg1.gift > 0 && await visible('#gift-next'),
+         'the first gift is a medallion part (' + (await ev("document.getElementById('gift-prize').textContent")) + '), in the free gift\'s place: its 12 hours start');
+      await click('#gift-art');
+      await waitFor('#sheet-gift.gift-done', 4000);
+      await click('#sheet-gift [data-action="close-sheet"]');
+      ok(await waitFor('#med-tour', 2000) && await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.market')"),
+         'then the hand points at the Market');
+      await shot('16f-tour-market');
+      var tb = await ev("(function(){var r=document.querySelector('#screen-title [data-action=\"settings\"]').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()");
+      await tapAt(tb.x, tb.y);
+      await sleep(400);
+      ok(await visible('#screen-title') && !(await visible('#screen-settings')), 'a tap beside it does nothing (Settings stays shut)');
+      await click('#screen-title [data-action="shop"]');
+      ok(await waitFor('#screen-shop', 2500), 'the Market opens through the ring');
+      await sleep(400);
+      ok(await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.creature')"), 'and the hand points at the creature being ridden');
+      await shot('16g-tour-creature');
+      var eqd = (await readSave()).equipped;
+      await click('#shop-grid [data-pick="' + (eqd === 'snowcap' ? 'mitten' : 'snowcap') + '"]');
+      await sleep(300);
+      ok(!(await visible('#sheet-skin')), 'a tap on another creature does nothing');
+      await click('#shop-grid [data-pick="' + eqd + '"]');
+      ok(await waitFor('#sheet-skin', 2000), 'a tap on its own (' + eqd + ') opens its window');
+      await sleep(400);
+      ok(await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.slot')"), 'and the hand points at its medallion\'s place');
+      await shot('16h-tour-slot');
+      await click('#sheet-skin-med');
+      ok(await waitFor('#sheet-medal', 2000), 'Medallions open');
+      await sleep(400);
+      ok(await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.text') && !document.querySelector('#med-tour .mt-ok').classList.contains('hidden')"),
+         'and say what the parts are for, with Got it');
+      await shot('16i-tour-medals');
+      await click('#med-tour .mt-ok');
+      ok((await readSave()).med.intro === 2 && !(await visible('#med-tour')) && await visible('#sheet-medal'), 'Got it ends it for good, Medallions still open');
+      await click('#sheet-medal .sheet-x');
+      await click('#sheet-skin .sheet-x');
+      await clickFor('#btn-back', '#screen-title');
+      await sleep(300);
+      ok(!(await visible('#btn-gift')), 'and no second gift comes after it');
+    } else ok(false, 'the medallions\' first part is on the title for a save that never had it');
+    /* today's free gift opened already: the first part comes all the same,
+       and leaves the free gift's clock alone */
+    var since = Date.now() - 3600e3;
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.med.intro=0;s.gift=" + since + ";localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
+    for (var lg2 = 0; lg2 < 60 && !(await visible('#screen-title')); lg2++) await sleep(200);
+    ok(await waitFor('#btn-gift', 4000), 'with today\'s gift opened an hour ago, the first part\'s gift is there all the same');
+    var mh0 = await readSave();
+    await click('#btn-gift');
+    var mh1 = await readSave();
+    ok(await waitFor('#sheet-gift', 2000) && mh1.med.parts === mh0.med.parts + 1 && mh1.gift === since && !(await visible('#gift-next')),
+       'a part again, and the free gift\'s clock is left as it was (no "12 hours" line)');
+    /* the tour put by, and the free gift made ready, for the free gift's own checks */
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.med.intro=2;s.gift=0;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
+    for (var lg3 = 0; lg3 < 60 && !(await visible('#screen-title')); lg3++) await sleep(200);
+    await waitFor('#btn-gift', 4000);
+    /* the Market once in this page again, as before the reloads: the frames
+       check below reads its list */
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
     await clickFor('#btn-back', '#screen-title');
     /* the free gift beside the Market (1.3.3): there on the title, a tap
        pays fish, a golden fish, a life or (1.3.16) a medallion's part, and it
