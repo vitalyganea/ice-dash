@@ -657,8 +657,8 @@ var FRAMES = [
      fi in magazin) care le vei putea primi doar din asa chests"): never in
      the Market, 2 in 100 a prize out of any chest (ui.js rareRoll); the
      pictures by tools/chestframes.py, in frames.css. Always at the end:
-     profileCode keeps a frame's place in six bits, so 64 frames at most
-     (test/looks.js) */
+     profileCode keeps a frame's place in six bits, and from the 65th on
+     in version 2 of the code (PROFILE_V2): only ever add at the end */
   { id: 'rope',     price: 0, currency: 'chest' },
   { id: 'pearl',    price: 0, currency: 'chest' },
   { id: 'treasure', price: 0, currency: 'chest' },
@@ -681,7 +681,40 @@ var FRAMES = [
   { id: 'storm',     price: 0, currency: 'chest', anim: true },
   { id: 'comet',     price: 0, currency: 'chest', anim: true },
   { id: 'heartbeat', price: 0, currency: 'chest', anim: true },
-  { id: 'prism',     price: 0, currency: 'chest', anim: true }
+  { id: 'prism',     price: 0, currency: 'chest', anim: true },
+  /* thirty more (the owner, 17 Dec 2026: "20 rame din 50, fa-le restul"):
+     twenty still, Epic, ten that move, Legendary; from the 65th on they
+     travel on the card as version 2 (profileCode) */
+  { id: 'igloo',       price: 0, currency: 'chest' },
+  { id: 'knit',        price: 0, currency: 'chest' },
+  { id: 'bamboo',      price: 0, currency: 'chest' },
+  { id: 'honey',       price: 0, currency: 'chest' },
+  { id: 'sushi',       price: 0, currency: 'chest' },
+  { id: 'mosaic',      price: 0, currency: 'chest' },
+  { id: 'celtic',      price: 0, currency: 'chest' },
+  { id: 'origami',     price: 0, currency: 'chest' },
+  { id: 'chess',       price: 0, currency: 'chest' },
+  { id: 'music',       price: 0, currency: 'chest' },
+  { id: 'mushroom',    price: 0, currency: 'chest' },
+  { id: 'lace',        price: 0, currency: 'chest' },
+  { id: 'egypt',       price: 0, currency: 'chest' },
+  { id: 'anchor',      price: 0, currency: 'chest' },
+  { id: 'butterfly',   price: 0, currency: 'chest' },
+  { id: 'artdeco',     price: 0, currency: 'chest' },
+  { id: 'rink',        price: 0, currency: 'chest' },
+  { id: 'gingerbread', price: 0, currency: 'chest' },
+  { id: 'castle',      price: 0, currency: 'chest' },
+  { id: 'moon',        price: 0, currency: 'chest' },
+  { id: 'fireworks',   price: 0, currency: 'chest', anim: true },
+  { id: 'snowglobe',   price: 0, currency: 'chest', anim: true },
+  { id: 'carousel',    price: 0, currency: 'chest', anim: true },
+  { id: 'disco',       price: 0, currency: 'chest', anim: true },
+  { id: 'penguins',    price: 0, currency: 'chest', anim: true },
+  { id: 'candles',     price: 0, currency: 'chest', anim: true },
+  { id: 'radar',       price: 0, currency: 'chest', anim: true },
+  { id: 'jellyfish',   price: 0, currency: 'chest', anim: true },
+  { id: 'balloons',    price: 0, currency: 'chest', anim: true },
+  { id: 'lava',        price: 0, currency: 'chest', anim: true }
 ];
 /* How rare a frame is (the owner, 17 Dec 2026: "la toate ramele le face
    categorie cat de rare sunt, cand le deschizi sa sa deschida cu culoare
@@ -701,7 +734,12 @@ var FRAME_RAR = {
   circuit: 'epic', compass: 'epic', gems: 'epic',
   aura: 'legendary', magical: 'legendary', sakura: 'legendary', mecha: 'legendary', manga: 'legendary',
   northern: 'legendary', blizzard: 'legendary', koipond: 'legendary', firefly: 'legendary', clockwork: 'legendary',
-  deepsea: 'legendary', storm: 'legendary', comet: 'legendary', heartbeat: 'legendary', prism: 'legendary'
+  deepsea: 'legendary', storm: 'legendary', comet: 'legendary', heartbeat: 'legendary', prism: 'legendary',
+  igloo: 'epic', knit: 'epic', bamboo: 'epic', honey: 'epic', sushi: 'epic', mosaic: 'epic', celtic: 'epic',
+  origami: 'epic', chess: 'epic', music: 'epic', mushroom: 'epic', lace: 'epic', egypt: 'epic', anchor: 'epic',
+  butterfly: 'epic', artdeco: 'epic', rink: 'epic', gingerbread: 'epic', castle: 'epic', moon: 'epic',
+  fireworks: 'legendary', snowglobe: 'legendary', carousel: 'legendary', disco: 'legendary', penguins: 'legendary',
+  candles: 'legendary', radar: 'legendary', jellyfish: 'legendary', balloons: 'legendary', lava: 'legendary'
 };
 /* one not named here: Legendary if it moves, else Epic */
 function frameRar(id) {
@@ -736,6 +774,13 @@ function titleWon(save, t) {
    in its own skin, one kept for later, the frame, the title, and how many
    trophies. 42 bits, well inside a double's exact integers. */
 var PROFILE_V = 1;
+/* More than 64 frames (the owner, 17 Dec 2026: fifty found only in
+   chests): a frame from the 65th on goes as version 2, its place's high
+   part in the skin field above its one bit (that field held only 0 or 1).
+   Every card whose frame is among the first 64 stays version 1, the very
+   number it always was; a build before 1.3.17 reads a version 2 card as
+   one it does not know (no card) rather than as the wrong frame. */
+var PROFILE_V2 = 2;
 /* The medals (1.3.3, the owner, 20 Nov 2026: none to three trophies picked
    to show): each a trophy's place in ACHIEVEMENTS plus one (0 an empty
    slot), as one number in base MEDAL_B. Its low six bits go in the field
@@ -766,7 +811,8 @@ function medalsFrom(n) {
 function profileCode(p) {
   var alt = p.alt && ALT_BY_ID[p.alt] && ALT_BY_ID[p.alt].of === p.skin ? 1 : 0;
   var m = medalsCode(p.medals);
-  var f = [PROFILE_V, Math.max(0, idxOf(SKINS, p.skin)), alt, m % 64, Math.max(0, idxOf(FRAMES, p.frame)),
+  var fi = Math.max(0, idxOf(FRAMES, p.frame));
+  var f = [fi < 64 ? PROFILE_V : PROFILE_V2, Math.max(0, idxOf(SKINS, p.skin)), alt + 2 * (fi >> 6), m % 64, fi & 63,
            Math.max(0, idxOf(TITLES, p.title)), Math.min(63, Math.max(0, p.trophies | 0))];
   var n = 0;
   for (var i = 0; i < f.length; i++) n = n * 64 + (f[i] & 63);
@@ -781,10 +827,10 @@ function profileFrom(v) {
   if (!n || !isFinite(n) || n < 0) return null;
   var f = [];
   for (var i = 0; i < 7; i++) { f.unshift(n % 64); n = Math.floor(n / 64); }
-  if (f[0] !== PROFILE_V) return null;
-  var sk = (SKINS[f[1]] || SKINS[0]).id;
+  if (f[0] !== PROFILE_V && f[0] !== PROFILE_V2) return null;
+  var sk = (SKINS[f[1]] || SKINS[0]).id, fi = f[4] + (f[0] === PROFILE_V2 ? 64 * (f[2] >> 1) : 0);
   /* what is left above the 42 bits: the medals' high part */
-  return { skin: sk, alt: f[2] && ALT_OF[sk] ? ALT_OF[sk].id : '',
-           frame: (FRAMES[f[4]] || FRAMES[0]).id, title: (TITLES[f[5]] || TITLES[0]).id, trophies: f[6],
+  return { skin: sk, alt: (f[2] & 1) && ALT_OF[sk] ? ALT_OF[sk].id : '',
+           frame: (FRAMES[fi] || FRAMES[0]).id, title: (TITLES[f[5]] || TITLES[0]).id, trophies: f[6],
            medals: medalsFrom(n * 64 + f[3]) };
 }

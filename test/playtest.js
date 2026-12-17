@@ -2022,15 +2022,16 @@ async function walk(cdp, sid, P) {
     ok(cs.length === 3 && await ev("(function(){var c=document.querySelectorAll('#shop-supply > *');return c[0].classList.contains('chest-card')&&c[1].classList.contains('chest-shop');})()") &&
        cs[0].nm === await ev("t('chest.1')") && cs[2].n === await ev("t('chest.prizes',{n:5})"),
        'Extras: the daily chest, then three for sale (' + cs.map(function (C) { return C.nm + ', ' + C.n; }).join('; ') + ')');
-    var c0 = await readSave(), PRICES = { 1: 400, 2: 700, 3: 1500 };
-    var lvBuy = c0.fish >= 1500 ? 3 : c0.fish >= 700 ? 2 : c0.fish >= 400 ? 1 : 0;
+    var c0 = await readSave(), PRICES = { 1: 350, 2: 700, 3: 1500 };          // the owner's audit, 17 Dec 2026
+    var lvBuy = c0.fish >= 1500 ? 3 : c0.fish >= 700 ? 2 : c0.fish >= 350 ? 1 : 0;
     ok(cs.every(function (C) { return C.off === (c0.fish < PRICES[C.lv]); }), 'and only those the purse can pay for (' + c0.fish + ' fish) can be bought');
     if (lvBuy) {
       await click('#shop-supply [data-buy-chest="' + lvBuy + '"]');
       var c1 = await readSave(), wantPart = await ev("typeof medalWanted==='function'&&medalWanted(" + JSON.stringify(c0.med) + ")");
-      var gained = (c1.gold - c0.gold > 0) + (c1.med.parts > c0.med.parts) + ((c1.lives || 0) > (c0.lives || 0)) + (c1.fish > c0.fish - PRICES[lvBuy]);
+      var looks = (c1.alts.own.length - c0.alts.own.length) + (c1.prof.own.length - c0.prof.own.length);
+      var gained = (c1.gold - c0.gold > 0) + (c1.med.parts > c0.med.parts) + ((c1.lives || 0) > (c0.lives || 0)) + (c1.fish > c0.fish - PRICES[lvBuy]) + (looks > 0);
       ok(await waitFor('#sheet-gift', 2000) && await ev("document.getElementById('gift-title').textContent === t('chest." + lvBuy + "') && document.getElementById('gift-next').classList.contains('hidden')") &&
-         gained >= 1 && (lvBuy < 3 || (c1.gold - c0.gold >= 3 && (!wantPart || c1.med.parts > c0.med.parts))),
+         gained >= 1 && (lvBuy < 3 || ((c1.gold - c0.gold >= 3 || looks > 0) && (!wantPart || c1.med.parts > c0.med.parts || looks > 0))),
          'a chest bought (' + lvBuy + '): paid for, opened under its own name, no "12 hours" line');
       /* one prize at a time, Next to the last (the owner, 17 Dec 2026): a
          count over it, Next under it, Great! only on the last */
@@ -2071,9 +2072,10 @@ async function walk(cdp, sid, P) {
     ok(await waitFor('#sheet-gift', 2000) && rf.prof.own.indexOf(lastChest) >= 0 &&
        await ev("document.getElementById('gift-prize').textContent === t('find.frame',{f:t('prof.f." + lastChest + "')}) && !document.getElementById('gift-look').classList.contains('hidden') && !!document.querySelector('#gift-look .pcard-av.pf-" + lastChest + " canvas')"),
        'the daily chest can hold a frame found only in chests: had, named, shown round the player\'s face (' + lastChest + ')');
-    /* how rare it is (17 Dec 2026): said over its words, in its colour; one that moves comes out moving */
-    ok(await ev("(function(){var r=document.getElementById('gift-rar');return frameRar('" + lastChest + "')==='legendary'&&r.classList.contains('rar-legendary')&&!r.classList.contains('hidden')&&r.textContent===t('rar.legendary')&&document.querySelectorAll('#gift-look .pcard-av.pfx-on > .pfx').length===3;})()"),
-       'a Legendary frame: its rarity over its words, and it comes out moving');
+    /* how rare it is (17 Dec 2026): said over its words, in its colour; one that moves comes out
+       still: it moves only on a profile opened (the owner, 17 Dec 2026) */
+    ok(await ev("(function(){var r=document.getElementById('gift-rar');return frameRar('" + lastChest + "')==='legendary'&&r.classList.contains('rar-legendary')&&!r.classList.contains('hidden')&&r.textContent===t('rar.legendary')&&!document.querySelector('#gift-look .pfx-on, #gift-look .pfx');})()"),
+       'a Legendary frame: its rarity over its words, and it comes out still (it moves on a profile)');
     await click('#gift-art');
     await waitFor('#sheet-gift.gift-done', 4000);
     await shot('16l-chest-rare-frame');
@@ -2081,7 +2083,7 @@ async function walk(cdp, sid, P) {
     var rs0 = await readSave();
     await rigged([0.005, 0], '#shop-supply [data-buy-chest="1"]');
     var rs1 = await readSave(), newAlt = rs1.alts.own.filter(function (a) { return rs0.alts.own.indexOf(a) < 0; })[0];
-    ok(await waitFor('#sheet-gift', 2000) && !!newAlt && rs1.fish === rs0.fish - 400 &&
+    ok(await waitFor('#sheet-gift', 2000) && !!newAlt && rs1.fish === rs0.fish - PRICES[1] &&
        await ev("(function(){var A=ALT_BY_ID['" + newAlt + "'];return document.getElementById('gift-prize').textContent === t('find.skin',{skin:t('alt.'+A.id),who:t('skin.'+A.of+'.name')}) && !!document.querySelector('#gift-look .pcard-av canvas');})()"),
        'a bought chest can hold a skin for a creature the player has, no rarity over it (' + (await ev("document.getElementById('gift-rar').classList.contains('hidden')")) + ', ' + (await ev("document.getElementById('gift-prize').textContent")) + ')');
     await click('#gift-art');

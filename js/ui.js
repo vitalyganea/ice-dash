@@ -2698,10 +2698,12 @@
      with fish, each less worn than the last (chest.js lv 1-3). Each prize
      is a catch of 250-500 fish, 3-5 golden fish, a spare life or a
      medallion's part; the five-prize chest always has golden fish and,
-     while a medallion is still to be made, a part. Prices to be settled
-     with the owner (proposed 400 / 700 / 1,500; about 290-350 fish a
-     prize, the bigger chest the better buy). */
-  var CHESTS = [{ lv: 1, n: 1, price: 400 }, { lv: 2, n: 2, price: 700 }, { lv: 3, n: 5, price: 1500 }];
+     while a medallion is still to be made, a part. Prices after the
+     owner's audit (17 Dec 2026, "da, go"; SYSTEMS 261): 350 / 700 / 1,500,
+     about 0.95, 0.95 and 1.12 of their price back in fish, golden fish
+     (87 fish of play each) and lives, the biggest the best buy at all of it,
+     its two set prizes given the look chance too. */
+  var CHESTS = [{ lv: 1, n: 1, price: 350 }, { lv: 2, n: 2, price: 700 }, { lv: 3, n: 5, price: 1500 }];
   function chestGold() { return { kind: 'gold', n: 3 + Math.floor(Math.random() * 3) }; }
   /* Now and then a look out of a chest (the owner, 17 Dec 2026: "in
      cazuri foarte rare sa nimereasca skin-uri la personajele care le ai +
@@ -2773,10 +2775,10 @@
       if (typeof drawPortrait === 'function') drawPortrait(cv, size, skin, alt);
       else Game.drawSkinPreview(cv, skin, size, alt);
       ring.appendChild(cv);
-      var FR = p.kind === 'frame' ? FRAMES[idxOf(FRAMES, frame)] : null;
-      if (FR && FR.anim) ring.classList.add('pfx-on');
-      if (FR && FR.anim)                              // a frame that moves comes out moving, as on the big card
-        ['a', 'c', 'b'].forEach(function (k) { var fx = document.createElement('i'); fx.className = 'pfx pfx-' + k; fx.setAttribute('aria-hidden', 'true'); ring.appendChild(fx); });
+      /* a frame that moves comes out still: it moves, for ever, only on a
+         profile opened, the player's own or anyone's (the owner, 17 Dec 2026:
+         "ele trebuie sa fie animate infinit doar cand deschizi profilul cuiva
+         sau al tau"; profileCard with hero) */
       box.appendChild(ring);
     });
   }
@@ -2833,7 +2835,14 @@
     if (!ch || !canSave || save.fish < ch.price) { Sfx.click(); return; }
     save.fish -= ch.price;
     var list = [];
-    if (ch.n >= 5) { list.push(chestGold()); list.push(medWanted() ? { kind: 'part', n: 1 } : chestGold()); }
+    /* the treasure chest's two set prizes, golden fish and a part (or more
+       golden fish), each with the look chance first like every other prize:
+       without it the biggest chest drew the fewest looks for its fish (500
+       a draw against 350-400; the owner's audit, 17 Dec 2026) */
+    if (ch.n >= 5) {
+      var g1 = rareRoll([]); list.push(g1 || chestGold());
+      var g2 = rareRoll(g1 ? [g1.id] : []); list.push(g2 || (medWanted() ? { kind: 'part', n: 1 } : chestGold()));
+    }
     while (list.length < ch.n) list.push(chestRoll(list.filter(isLook).map(function (L) { return L.id; })));
     list.forEach(function (p) {
       if (isLook(p)) giveLook(p);
