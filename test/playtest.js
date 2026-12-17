@@ -1282,7 +1282,8 @@ async function walk(cdp, sid, P) {
   ok(!(await visible('#btn-back')), 'and it is gone again on the title');
   /* the badge said something new was affordable; having looked, it is out,
      though the purse could still buy it */
-  ok(!(await visible('#market-badge')), 'and the Market badge is out once the shelf has been seen');
+  ok(await ev("(function(){var b=document.getElementById('market-badge');return b.classList.contains('hidden') || (b.classList.contains('badge-dot') && !b.textContent);})()"),
+     'and the Market\'s red ! is out once the shelf has been seen (the daily chest\'s yellow dot stays until it is opened)');
 
   ok(await visible('#ach-badge'), 'the Trophies button says a reward is waiting');
   await clickFor('[data-action="trophies"]', '#screen-ach');
@@ -1912,12 +1913,24 @@ async function walk(cdp, sid, P) {
       await click('#sheet-frame .sheet-x');
     }
     await clickFor('#btn-back', '#screen-title');
+    /* the free gift is the daily chest in the Market (17 Dec 2026): no gift
+       on the title; yellow dots lead to it, the Market's button, the
+       Extras tab, the chest's card, Free on it */
+    ok(await ev("!document.getElementById('btn-gift') && document.getElementById('market-badge').classList.contains('badge-dot') && !document.getElementById('market-badge').classList.contains('hidden')"),
+       'no gift on the title: a yellow dot on the Market while the daily chest waits');
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    ok(await visible('#tab-ex-dot') && await ev("document.querySelector('#screen-shop [data-stab=\"cr\"]').classList.contains('on')"),
+       'the Market opens on its creatures, the dot on its Extras tab');
+    await click('#screen-shop [data-stab="ex"]');
+    ok(await ev("(function(){var c=document.querySelector('#shop-supply').firstElementChild,b=c&&c.querySelector('.chest-open');return !!(c&&c.classList.contains('chest-card')&&c.classList.contains('ready')&&c.querySelector('.badge-dot')&&b&&b.textContent===t('chest.free'));})()"),
+       'Extras: the daily chest first, with its dot, Free');
+    await shot('16e-chest-ready');
     /* the medallions' first part (17 Dec 2026): once, before the free gift
        and on no clock of its own; then a hand shows the way to Medallions,
        one tap at a time, and the rest of the screen is shut until Got it */
-    if (await visible('#btn-gift')) {
+    if (await visible('#shop-supply .chest-open')) {
       var mg0 = await readSave();
-      await click('#btn-gift');
+      await click('#shop-supply .chest-open');
       var mg1 = await readSave();
       /* the free gift was ready (this save never opened one): the part takes
          its place, one gift, and its 12 hours start (17 Dec 2026) */
@@ -1927,18 +1940,14 @@ async function walk(cdp, sid, P) {
       await click('#gift-art');
       await waitFor('#sheet-gift.gift-done', 4000);
       await click('#sheet-gift [data-action="close-sheet"]');
-      ok(await waitFor('#med-tour', 2000) && await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.market')"),
-         'then the hand points at the Market');
-      await shot('16f-tour-market');
-      var tb = await ev("(function(){var r=document.querySelector('#screen-title [data-action=\"settings\"]').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()");
+      /* opened in the Market, so the hand starts there, on the creatures */
+      ok(await waitFor('#med-tour', 2000) && await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.creature') && document.querySelector('#screen-shop [data-stab=\"cr\"]').classList.contains('on')"),
+         'then the hand points at the creature being ridden, the Market back on its creatures');
+      await shot('16g-tour-creature');
+      var tb = await ev("(function(){var r=document.getElementById('btn-back').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()");
       await tapAt(tb.x, tb.y);
       await sleep(400);
-      ok(await visible('#screen-title') && !(await visible('#screen-settings')), 'a tap beside it does nothing (Settings stays shut)');
-      await click('#screen-title [data-action="shop"]');
-      ok(await waitFor('#screen-shop', 2500), 'the Market opens through the ring');
-      await sleep(400);
-      ok(await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.creature')"), 'and the hand points at the creature being ridden');
-      await shot('16g-tour-creature');
+      ok(await visible('#screen-shop') && !(await visible('#screen-title')), 'a tap beside it does nothing (the back arrow stays put)');
       var eqd = (await readSave()).equipped;
       await click('#shop-grid [data-pick="' + (eqd === 'snowcap' ? 'mitten' : 'snowcap') + '"]');
       await sleep(300);
@@ -1958,19 +1967,25 @@ async function walk(cdp, sid, P) {
       ok((await readSave()).med.intro === 2 && !(await visible('#med-tour')) && await visible('#sheet-medal'), 'Got it ends it for good, Medallions still open');
       await click('#sheet-medal .sheet-x');
       await click('#sheet-skin .sheet-x');
+      await click('#screen-shop [data-stab="ex"]');
+      ok(await ev("(function(){var c=document.querySelector('#shop-supply .chest-card'),b=c&&c.querySelector('.chest-wait');return !!(c&&!c.classList.contains('ready')&&!c.querySelector('.badge-dot')&&b&&b.disabled&&/12/.test(b.textContent));})()") && !(await visible('#tab-ex-dot')),
+         'and no second gift comes after it: the chest stands open, its button counts down (' + (await ev("(document.querySelector('#shop-supply .chest-wait')||{}).textContent")) + ')');
+      await shot('16j-chest-opened');
       await clickFor('#btn-back', '#screen-title');
-      await sleep(300);
-      ok(!(await visible('#btn-gift')), 'and no second gift comes after it');
-    } else ok(false, 'the medallions\' first part is on the title for a save that never had it');
+      ok(await ev("!document.getElementById('market-badge').classList.contains('badge-dot')"), 'and the yellow dot is off the Market');
+    } else ok(false, 'the medallions\' first part is in the Market\'s daily chest for a save that never had it');
     /* today's free gift opened already: the first part comes all the same,
        and leaves the free gift's clock alone */
     var since = Date.now() - 3600e3;
     await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.med.intro=0;s.gift=" + since + ";localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
     await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
     for (var lg2 = 0; lg2 < 60 && !(await visible('#screen-title')); lg2++) await sleep(200);
-    ok(await waitFor('#btn-gift', 4000), 'with today\'s gift opened an hour ago, the first part\'s gift is there all the same');
+    await waitFor('#market-badge', 4000);
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    await click('#screen-shop [data-stab="ex"]');
+    ok(await waitFor('#shop-supply .chest-open', 4000), 'with today\'s chest opened an hour ago, the first part\'s chest is there all the same');
     var mh0 = await readSave();
-    await click('#btn-gift');
+    await click('#shop-supply .chest-open');
     var mh1 = await readSave();
     ok(await waitFor('#sheet-gift', 2000) && mh1.med.parts === mh0.med.parts + 1 && mh1.gift === since && !(await visible('#gift-next')),
        'a part again, and the free gift\'s clock is left as it was (no "12 hours" line)');
@@ -1978,21 +1993,20 @@ async function walk(cdp, sid, P) {
     await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.med.intro=2;s.gift=0;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
     await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
     for (var lg3 = 0; lg3 < 60 && !(await visible('#screen-title')); lg3++) await sleep(200);
-    await waitFor('#btn-gift', 4000);
-    /* the Market once in this page again, as before the reloads: the frames
-       check below reads its list */
+    await waitFor('#market-badge', 4000);
+    /* the free gift (1.3.3), the daily chest in the Market since 17 Dec
+       2026: a tap pays fish, a golden fish, a life or (1.3.16) a medallion's
+       part, and it stands open for 12 hours. This opens the Market in this
+       page again too: the frames check below reads its list. */
     await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
-    await clickFor('#btn-back', '#screen-title');
-    /* the free gift beside the Market (1.3.3): there on the title, a tap
-       pays fish, a golden fish, a life or (1.3.16) a medallion's part, and it
-       is gone for 12 hours */
-    if (await visible('#btn-gift')) {
+    await click('#screen-shop [data-stab="ex"]');
+    if (await visible('#shop-supply .chest-open')) {
       var g0 = await readSave();
-      await click('#btn-gift');
+      await click('#shop-supply .chest-open');
       var g1 = await readSave();
       ok(await waitFor('#sheet-gift', 2000) && (g1.fish > g0.fish || g1.gold > g0.gold || (g1.lives || 0) > (g0.lives || 0) ||
           ((g1.med || {}).parts || 0) > ((g0.med || {}).parts || 0)) &&
-         g1.gift > 0 && !(await visible('#btn-gift')),
+         g1.gift > 0 && !(await ev("!!document.querySelector('#shop-supply .chest-open')")),
          'the free gift opens, pays (' + (await ev("document.getElementById('gift-prize').textContent")) + ') and is gone until the next');
       /* a tap on it while it shakes opens it at once (14 Dec 2026): the
          words come long before the 1.6 s it takes when left alone */
@@ -2001,15 +2015,98 @@ async function walk(cdp, sid, P) {
       ok(early && await waitFor('#sheet-gift.gift-done', 4000) && Date.now() - gt0 < 1100,
          'and a tap while it shakes opens it at once, the words and the button with it (' + (Date.now() - gt0) + ' ms)');
       await click('#sheet-gift [data-action="close-sheet"]');
-    } else ok(false, 'the free gift is on the title for a save that never opened one');
+    } else ok(false, 'the daily chest is in the Market for a save that never opened one');
+    /* the three chests for sale (17 Dec 2026): after the daily one, 1, 2
+       and 5 prizes for fish; the dearest the purse can pay for is bought */
+    var cs = await ev("[].map.call(document.querySelectorAll('#shop-supply .chest-tile'),function(e){var b=e.querySelector('[data-buy-chest]');return {nm:e.querySelector('.chest-nm').textContent,n:e.querySelector('.chest-n').textContent,lv:+b.getAttribute('data-buy-chest'),off:b.disabled};})");
+    ok(cs.length === 3 && await ev("(function(){var c=document.querySelectorAll('#shop-supply > *');return c[0].classList.contains('chest-card')&&c[1].classList.contains('chest-shop');})()") &&
+       cs[0].nm === await ev("t('chest.1')") && cs[2].n === await ev("t('chest.prizes',{n:5})"),
+       'Extras: the daily chest, then three for sale (' + cs.map(function (C) { return C.nm + ', ' + C.n; }).join('; ') + ')');
+    var c0 = await readSave(), PRICES = { 1: 400, 2: 700, 3: 1500 };
+    var lvBuy = c0.fish >= 1500 ? 3 : c0.fish >= 700 ? 2 : c0.fish >= 400 ? 1 : 0;
+    ok(cs.every(function (C) { return C.off === (c0.fish < PRICES[C.lv]); }), 'and only those the purse can pay for (' + c0.fish + ' fish) can be bought');
+    if (lvBuy) {
+      await click('#shop-supply [data-buy-chest="' + lvBuy + '"]');
+      var c1 = await readSave(), wantPart = await ev("typeof medalWanted==='function'&&medalWanted(" + JSON.stringify(c0.med) + ")");
+      var gained = (c1.gold - c0.gold > 0) + (c1.med.parts > c0.med.parts) + ((c1.lives || 0) > (c0.lives || 0)) + (c1.fish > c0.fish - PRICES[lvBuy]);
+      ok(await waitFor('#sheet-gift', 2000) && await ev("document.getElementById('gift-title').textContent === t('chest." + lvBuy + "') && document.getElementById('gift-next').classList.contains('hidden')") &&
+         gained >= 1 && (lvBuy < 3 || (c1.gold - c0.gold >= 3 && (!wantPart || c1.med.parts > c0.med.parts))),
+         'a chest bought (' + lvBuy + '): paid for, opened under its own name, no "12 hours" line');
+      /* one prize at a time, Next to the last (the owner, 17 Dec 2026): a
+         count over it, Next under it, Great! only on the last */
+      var NPZ = { 1: 1, 2: 2, 3: 5 }[lvBuy], seen = [], stepsOk = true;
+      await click('#gift-art');
+      for (var si = 0; si < NPZ; si++) {
+        stepsOk = await waitFor('#sheet-gift.gift-done', 4000) && stepsOk;
+        var st = await ev("(function(){var v=function(id){return !document.getElementById(id).classList.contains('hidden');};return {cnt:document.getElementById('gift-count').textContent,cntOn:v('gift-count'),next:v('gift-step'),done:v('gift-ok'),words:document.getElementById('gift-prize').textContent};})()");
+        var lastStep = si === NPZ - 1;
+        stepsOk = stepsOk && !!st.words && st.next === !lastStep && st.done === lastStep && (NPZ < 2 ? !st.cntOn : st.cntOn && st.cnt === (si + 1) + ' / ' + NPZ);
+        seen.push(st.words);
+        if (si === 0) await shot('16k-chest-bought');
+        if (!lastStep) { await click('#gift-step'); await sleep(120); }
+      }
+      await shot('16k2-chest-last');
+      ok(stepsOk, 'its prizes come one at a time, Next to the last, then Great!: ' + JSON.stringify(seen));
+      await click('#gift-ok');
+    }
+    /* a rare look out of a chest (17 Dec 2026): each prize 1 in 100 a skin
+       for a creature the player has, 2 in 100 a frame not had, a chest's own
+       among them. Math.random is set for the one tap only: the first draw
+       picks the kind, the second which one (the last of the frames not had,
+       a chest's own; the first skin, the zombie, taken away for it and
+       worn again after) */
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.gift=0;s.fish=Math.max(s.fish,5000);s.alts.own=s.alts.own.filter(function(a){return a!=='zombie';});delete s.alts.on.snowcap;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
+    for (var lg4 = 0; lg4 < 60 && !(await visible('#screen-title')); lg4++) await sleep(200);
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    await click('#screen-shop [data-stab="ex"]');
+    await waitFor('#shop-supply .chest-open', 4000);
+    function rigged(q, sel) {
+      return ev("(function(){var q=" + JSON.stringify(q) + ",R=Math.random;Math.random=function(){return q.length?q.shift():R();};try{document.querySelector('" + sel + "').click();}finally{Math.random=R;}return 1;})()");
+    }
+    var lastChest = await ev("FRAMES[FRAMES.length-1].id");
+    /* the draws: a frame, then how rare (the last kind, Legendary), then which (the last of them) */
+    await rigged([0.015, 0.999, 0.999], '#shop-supply .chest-open');
+    var rf = await readSave();
+    ok(await waitFor('#sheet-gift', 2000) && rf.prof.own.indexOf(lastChest) >= 0 &&
+       await ev("document.getElementById('gift-prize').textContent === t('find.frame',{f:t('prof.f." + lastChest + "')}) && !document.getElementById('gift-look').classList.contains('hidden') && !!document.querySelector('#gift-look .pcard-av.pf-" + lastChest + " canvas')"),
+       'the daily chest can hold a frame found only in chests: had, named, shown round the player\'s face (' + lastChest + ')');
+    /* how rare it is (17 Dec 2026): said over its words, in its colour; one that moves comes out moving */
+    ok(await ev("(function(){var r=document.getElementById('gift-rar');return frameRar('" + lastChest + "')==='legendary'&&r.classList.contains('rar-legendary')&&!r.classList.contains('hidden')&&r.textContent===t('rar.legendary')&&document.querySelectorAll('#gift-look .pcard-av.pfx-on > .pfx').length===3;})()"),
+       'a Legendary frame: its rarity over its words, and it comes out moving');
+    await click('#gift-art');
+    await waitFor('#sheet-gift.gift-done', 4000);
+    await shot('16l-chest-rare-frame');
+    await click('#sheet-gift [data-action="close-sheet"]');
+    var rs0 = await readSave();
+    await rigged([0.005, 0], '#shop-supply [data-buy-chest="1"]');
+    var rs1 = await readSave(), newAlt = rs1.alts.own.filter(function (a) { return rs0.alts.own.indexOf(a) < 0; })[0];
+    ok(await waitFor('#sheet-gift', 2000) && !!newAlt && rs1.fish === rs0.fish - 400 &&
+       await ev("(function(){var A=ALT_BY_ID['" + newAlt + "'];return document.getElementById('gift-prize').textContent === t('find.skin',{skin:t('alt.'+A.id),who:t('skin.'+A.of+'.name')}) && !!document.querySelector('#gift-look .pcard-av canvas');})()"),
+       'a bought chest can hold a skin for a creature the player has, no rarity over it (' + (await ev("document.getElementById('gift-rar').classList.contains('hidden')")) + ', ' + (await ev("document.getElementById('gift-prize').textContent")) + ')');
+    await click('#gift-art');
+    await waitFor('#sheet-gift.gift-done', 4000);
+    await shot('16m-chest-rare-skin');
+    await click('#sheet-gift [data-action="close-sheet"]');
+    await click('#screen-shop [data-stab="fr"]');
+    ok(!(await ev("FRAMES.some(function(F){return F.currency==='chest'&&!!document.querySelector('#shop-frames [data-frame=\"'+F.id+'\"]');})")),
+       'the chest frames are never for sale in the Market');
+    ok(await ev("[].every.call(document.querySelectorAll('#shop-frames .look-tile'),function(e){var c=e.querySelector('.rar-chip');return c&&c.classList.contains('rar-'+frameRar(e.getAttribute('data-frame')));})"),
+       'every frame in the Market says how rare it is');
+    /* the zombie worn again, as the checks below have it */
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.alts.on.snowcap='zombie';localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
+    for (var lg5 = 0; lg5 < 60 && !(await visible('#screen-title')); lg5++) await sleep(200);
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    await clickFor('#btn-back', '#screen-title');
     await clickFor('[data-action="profile"]', '#screen-profile');
     /* only what the player has (1.3.3): the frames owned, the titles won,
        no price and no word on how to get anything; the frames are bought
        in the Market */
     ok(await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));return !!document.querySelector('#prof-preview .pcard.hero') && document.querySelectorAll('#prof-frames .look-tile').length === s.prof.own.length && document.querySelectorAll('#prof-titles .title-row').length === TITLES.filter(function(T){return titleWon(s,T);}).length && !document.querySelector('#screen-profile .tag-price, #screen-profile .tag-event, #screen-profile .title-row.locked, #screen-profile .look-buy') && !!document.querySelector('#prof-avatars [data-av=\"snowcap:zombie\"]');})()"),
        'My profile: the big card, the avatars (the zombie among them), only the frames owned and the titles won, nothing to buy');
-    ok(await ev("document.querySelectorAll('#screen-shop [data-stab=\"fr\"]').length === 1 && document.querySelectorAll('#shop-frames .look-tile').length === FRAMES.filter(function(F){return F.currency!=='event';}).length"),
-       'and the Market has the frames to buy');
+    ok(await ev("document.querySelectorAll('#screen-shop [data-stab=\"fr\"]').length === 1 && document.querySelectorAll('#shop-frames .look-tile').length === FRAMES.filter(function(F){return F.currency!=='event'&&F.currency!=='chest';}).length"),
+       'and the Market has the frames to buy (not the chests\' own)');
     /* the medals (1.3.3): none to three of the trophies earned */
     await click('#screen-profile [data-ptab="me"]');
     var mt = await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));return {tiles:document.querySelectorAll('#prof-medals .medal-tile').length,earned:s.ach.length};})()");

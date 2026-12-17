@@ -74,8 +74,26 @@ ok(SKINS.every(function (sk) { var n = ALT_SKINS.filter(function (A) { return A.
    ALT_SKINS.every(function (A) { return !!SKIN_BY_ID[A.of]; }),
    'every creature has exactly one skin of its own (' + ALT_SKINS.length + ')');
 ok(ALT_SKINS.every(function (L) { return L.price > 0 && (L.currency === 'fish' || L.currency === 'gold'); }) &&
-   FRAMES[0].price === 0 && FRAMES.slice(1).every(function (F) { return F.price > 0 || (F.currency === 'event' && !!F.event); }),
-   'every skin and frame but the first frame has a price in fish or gold, or is an event\'s prize');
+   FRAMES[0].price === 0 && FRAMES.slice(1).every(function (F) { return F.price > 0 || (F.currency === 'event' && !!F.event) || (F.currency === 'chest' && !F.price); }),
+   'every skin and frame but the first frame has a price in fish or gold, or is an event\'s prize, or is found only in chests');
+/* the frames found only in chests (17 Dec 2026): after every other, so no
+   frame already on a card moves; and the card keeps a frame in six bits */
+var firstChest = FRAMES.findIndex(function (F) { return F.currency === 'chest'; });
+ok(firstChest > 0 && FRAMES.slice(firstChest).every(function (F) { return F.currency === 'chest'; }),
+   'the chest frames come last (' + (FRAMES.length - firstChest) + ')');
+ok(FRAMES.length <= 64, 'every frame fits the card\'s six bits (' + FRAMES.length + ' of 64)');
+var css = fs.readFileSync(DIR + '../css/frames.css', 'utf8') + fs.readFileSync(DIR + '../css/style.css', 'utf8');
+var bare = FRAMES.filter(function (F) { return css.indexOf('.pf-' + F.id + '{') < 0; }).map(function (F) { return F.id; });
+ok(bare.length === 0, 'every frame has its picture in the CSS' + (bare.length ? ' — missing ' + bare.join(', ') : ''));
+/* how rare each frame is (17 Dec 2026): named for every one, one of the
+   four, and every frame that moves has its three layers */
+var unrated = FRAMES.filter(function (F) { return RARITIES.indexOf(FRAME_RAR[F.id]) < 0; }).map(function (F) { return F.id; });
+ok(unrated.length === 0, 'every frame has its rarity' + (unrated.length ? ' — missing ' + unrated.join(', ') : ''));
+ok(FRAMES.every(function (F) { return !F.anim || frameRar(F.id) === 'legendary'; }), 'every frame that moves is Legendary');
+ok(RARITIES.every(function (R) { ['en', 'ru', 'ro', 'es', 'pt', 'de'].forEach(function (l) { if (!STRINGS['rar.' + R] || !STRINGS['rar.' + R][l]) missing.push(l + ':rar.' + R); }); return true; }) && missing.length === 0,
+   'the four rarities named in six languages');
+var still = FRAMES.filter(function (F) { return F.anim && ['a', 'b', 'c'].some(function (L) { return css.indexOf('.pf-' + F.id + ' > .pfx-' + L + '{') < 0; }); }).map(function (F) { return F.id; });
+ok(still.length === 0, 'every frame that moves has its three layers' + (still.length ? ' — missing ' + still.join(', ') : ''));
 
 console.log('\nC. paint, on its creature');
 var H = require('./harness.js'), G = global.Game;

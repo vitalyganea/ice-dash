@@ -652,8 +652,64 @@ var FRAMES = [
   { id: 'magical', price: 0,  currency: 'event', event: 'anime', anim: true },
   { id: 'sakura',  price: 0,  currency: 'event', event: 'anime', anim: true },
   { id: 'mecha',   price: 0,  currency: 'event', event: 'anime', anim: true },
-  { id: 'manga',   price: 0,  currency: 'event', event: 'anime', anim: true }
+  { id: 'manga',   price: 0,  currency: 'event', event: 'anime', anim: true },
+  /* found only in chests (the owner, 17 Dec 2026: "rame ... care nu v-or
+     fi in magazin) care le vei putea primi doar din asa chests"): never in
+     the Market, 2 in 100 a prize out of any chest (ui.js rareRoll); the
+     pictures by tools/chestframes.py, in frames.css. Always at the end:
+     profileCode keeps a frame's place in six bits, so 64 frames at most
+     (test/looks.js) */
+  { id: 'rope',     price: 0, currency: 'chest' },
+  { id: 'pearl',    price: 0, currency: 'chest' },
+  { id: 'treasure', price: 0, currency: 'chest' },
+  { id: 'runes',    price: 0, currency: 'chest' },
+  { id: 'paws',     price: 0, currency: 'chest' },
+  { id: 'stained',  price: 0, currency: 'chest' },
+  { id: 'candy',    price: 0, currency: 'chest' },
+  { id: 'circuit',  price: 0, currency: 'chest' },
+  { id: 'compass',  price: 0, currency: 'chest' },
+  { id: 'gems',     price: 0, currency: 'chest' },
+  /* and ten that move (the owner, 17 Dec 2026: "next 10 animate"), all
+     Legendary: still everywhere, moving on the big card and as they come
+     out of a chest (ui.js profileCard, giftLook), as the ANIME frames */
+  { id: 'northern',  price: 0, currency: 'chest', anim: true },
+  { id: 'blizzard',  price: 0, currency: 'chest', anim: true },
+  { id: 'koipond',   price: 0, currency: 'chest', anim: true },
+  { id: 'firefly',   price: 0, currency: 'chest', anim: true },
+  { id: 'clockwork', price: 0, currency: 'chest', anim: true },
+  { id: 'deepsea',   price: 0, currency: 'chest', anim: true },
+  { id: 'storm',     price: 0, currency: 'chest', anim: true },
+  { id: 'comet',     price: 0, currency: 'chest', anim: true },
+  { id: 'heartbeat', price: 0, currency: 'chest', anim: true },
+  { id: 'prism',     price: 0, currency: 'chest', anim: true }
 ];
+/* How rare a frame is (the owner, 17 Dec 2026: "la toate ramele le face
+   categorie cat de rare sunt, cand le deschizi sa sa deschida cu culoare
+   diferita in dependenta de raretate"): every frame has one of four, by
+   how hard it is to come by. The plain and cheap ones Common; Rare up to
+   120 golden fish; Epic the dearest, the events' and the chests' still
+   ones; Legendary those that move. A chest gives the rarer ones less
+   often (ui.js rareRoll, RAR_WEIGHT), opens each in its own colour and
+   says which it is; the Market and My profile mark each tile. */
+var RARITIES = ['common', 'rare', 'epic', 'legendary'];
+var FRAME_RAR = {
+  ice: 'common', snow: 'common', buoy: 'common', jungle: 'common', pixel: 'common', icicle: 'common', fishring: 'common',
+  neon: 'rare', gold: 'rare', web: 'rare', comic: 'rare', wheel: 'rare', shield: 'rare', space: 'rare',
+  aurora: 'epic', japan: 'epic', fire: 'epic', gear: 'epic', crystal: 'epic', laurel: 'epic', royal: 'epic',
+  wreath: 'epic', thaw: 'epic',
+  rope: 'epic', pearl: 'epic', treasure: 'epic', runes: 'epic', paws: 'epic', stained: 'epic', candy: 'epic',
+  circuit: 'epic', compass: 'epic', gems: 'epic',
+  aura: 'legendary', magical: 'legendary', sakura: 'legendary', mecha: 'legendary', manga: 'legendary',
+  northern: 'legendary', blizzard: 'legendary', koipond: 'legendary', firefly: 'legendary', clockwork: 'legendary',
+  deepsea: 'legendary', storm: 'legendary', comet: 'legendary', heartbeat: 'legendary', prism: 'legendary'
+};
+/* one not named here: Legendary if it moves, else Epic */
+function frameRar(id) {
+  if (FRAME_RAR[id]) return FRAME_RAR[id];
+  var F = FRAMES[idxOf(FRAMES, id)];
+  return F && F.anim ? 'legendary' : 'epic';
+}
+
 /* ach: the trophy that wins it ('*' every trophy, null from the start) */
 var TITLES = [
   { id: 'rookie', ach: null },

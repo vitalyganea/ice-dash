@@ -157,11 +157,11 @@
       </button>
     </div>
     <div class="btn-row">
-      <!-- the free gift, every twelve hours, hangs off the Market's left
-           side so the Market stays in the middle (1.3.3) -->
+      <!-- the free gift is the daily chest in the Market (17 Dec 2026): a
+           yellow dot on the Market while it waits, the red ! for a creature
+           newly within reach -->
       <span class="market-wrap">
       <button class="btn btn-gold market-btn" data-action="shop"><span data-i18n="btn.market">Market</span><span id="market-badge" class="badge hidden" aria-hidden="true">!</span></button>
-      <button class="gift-btn hidden" id="btn-gift" data-action="gift" data-i18n-aria="gift.aria" aria-label="A free gift"><canvas></canvas></button>
       </span>
     </div>
     <button id="title-tasks" class="tasks-chip hidden" data-action="trophies"></button>
@@ -331,9 +331,14 @@
       <button class="prof-tab on" data-stab="cr" role="tab" aria-selected="true" data-i18n="prof.creatures">Creatures</button>
       <button class="prof-tab" data-stab="fr" role="tab" aria-selected="false" data-i18n="prof.frames">Frames</button>
       <button class="prof-tab" data-stab="up" role="tab" aria-selected="false" data-i18n="up.tab">Upgrades</button>
+      <!-- the lives and the chests (the owner, 17 Dec 2026), and more later;
+           its yellow dot while the daily chest waits -->
+      <button class="prof-tab" data-stab="ex" role="tab" aria-selected="false"><span data-i18n="shop.tab.extra">Extras</span><span id="tab-ex-dot" class="badge badge-dot hidden" aria-hidden="true"></span></button>
+    </div>
+    <div id="shop-pane-extra" class="shop-pane hidden" data-spane="ex">
+      <div id="shop-supply" class="shop-supply"></div>
     </div>
     <div id="shop-pane-creatures" class="shop-pane" data-spane="cr">
-      <div id="shop-supply" class="shop-supply"></div>
       <p id="shop-note" class="shop-note" data-i18n="shop.note">Tap a creature to see what it does.</p>
       <div id="shop-grid" class="shop-grid"></div>
     </div>
@@ -684,6 +689,8 @@
   <div class="panel sheet-card">
     <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
     <h3 id="sheet-frame-name" class="sheet-name"></h3>
+    <!-- how rare the frame is (17 Dec 2026) -->
+    <div id="sheet-frame-rar" class="sheet-rar hidden"></div>
     <div id="sheet-frame-card" class="prof-preview"></div>
     <div class="btn-row"><button id="sheet-frame-btn" class="btn"></button><span id="sheet-frame-tag" class="chosen-tag hidden"></span></div>
   </div>
@@ -694,10 +701,16 @@
   <div class="panel sheet-card gift-card">
     <h2 class="panel-title-text" id="gift-title" data-i18n="gift.title">A gift for you!</h2>
     <canvas id="gift-art" class="gift-art" aria-hidden="true" width="220" height="220"></canvas>
+    <!-- a rare look out of a chest: the skin or the frame on the player's own face (ui.js giftLook) -->
+    <div id="gift-look" class="gift-look hidden" aria-hidden="true"></div>
+    <!-- how rare a frame out of a chest is (17 Dec 2026) -->
+    <span id="gift-rar" class="rar-chip hidden"></span>
     <p id="gift-prize" class="gift-prize" role="status"></p>
+    <!-- a bought chest's prizes one at a time, Next to the last (the owner, 17 Dec 2026): which of how many -->
+    <p id="gift-count" class="gift-count hidden"></p>
     <div class="btn-row"><button id="gift-sell" class="btn btn-gold hidden" data-action="sell-life"></button></div>
     <p class="shop-note" id="gift-next" data-i18n="gift.next">The next one comes in 12 hours.</p>
-    <div class="btn-row"><button class="btn btn-green" data-action="close-sheet" data-i18n="gift.ok">Great!</button></div>
+    <div class="btn-row"><button id="gift-step" class="btn btn-green hidden" data-action="gift-step" data-i18n="chest.next">Next</button><button id="gift-ok" class="btn btn-green" data-action="close-sheet" data-i18n="gift.ok">Great!</button></div>
   </div>
 </div>
 
@@ -743,6 +756,7 @@
 <script src="js/album.js"></script>
 <script src="js/comic.js"></script>
 <script src="js/medals.js"></script>
+<script src="js/chest.js"></script>
 <script src="js/game.js"></script>
 <script src="js/portraits.js"></script>
 <script src="js/events.js"></script>

@@ -455,6 +455,9 @@
     if (name === 'event') buildEvent();
     if (name === 'dragon') buildEgg();
     if (evTimer && name !== 'event') { clearInterval(evTimer); evTimer = null; }
+    /* it opens on the creatures; while the daily chest waits, yellow dots
+       lead to it: the Market's button, the Extras tab, the chest's card
+       (the owner, 17 Dec 2026: "conducem utilizatorul pana la free chest") */
     if (name === 'shop') { shopTabTo('cr'); buildShop(); seeMarket(); }
     if (name === 'settings') buildSettings();
     if (name === 'ach') { buildTasks(); buildAch(); }
@@ -467,12 +470,11 @@
     if (name === 'title' || name === 'shop') tourSoon();
     if (name === 'title') {
       profileBtn();
-      giftBtn();
       /* the hill comes alive behind the menu (unless a run is only paused) */
       if (!Game.isRunning()) Game.attract(save.equipped);
       if (Game.isDemo() && Game.isPaused()) Game.resume();
       refreshModes();
-      $('market-badge').classList.toggle('hidden', !marketNews().length);
+      marketBadge();
       $('ach-badge').classList.toggle('hidden', !achUnclaimed(save).length);
       /* today's tasks, as a line on the title that opens the list */
       var tchip = $('title-tasks'), nd = todaysDone().length;
@@ -1352,7 +1354,14 @@
                      gold: ['#fff1a8', '#f0b020', '255,210,90'],
                      life: ['#ffd0dc', '#ff5a8a', '255,120,170'],
                      part: ['#e4f3fc', '#7fb4dc', '190,225,250'],
-                     best: ['#fff1a8', '#ff6b8a', '255,220,120'] };
+                     best: ['#fff1a8', '#ff6b8a', '255,220,120'],
+                     skin: ['#f0dcff', '#a35ee8', '200,150,255'],
+                     frame: ['#f0dcff', '#a35ee8', '200,150,255'],
+                     /* a frame out of a chest, in the colour of how rare it is (17 Dec 2026) */
+                     'rar-common':    ['#eef4f8', '#9fb2c0', '205,220,232'],
+                     'rar-rare':      ['#d6ecff', '#2f8fe6', '120,190,255'],
+                     'rar-epic':      ['#f0dcff', '#a35ee8', '200,150,255'],
+                     'rar-legendary': ['#fff1b8', '#ff9f1a', '255,200,90'] };
   var burstRaf = null;
   function screenBurst(kind, x, y) {
     var cv = $('fx-burst'); if (!cv || !cv.getContext) return;
@@ -1703,6 +1712,7 @@
       case 'retry':      Sfx.click(); ride(lastCourse, lastMode); break;
       case 'next-line':  Sfx.click(); ride($('over-next').getAttribute('data-run')); break;
       case 'close-sheet': Sfx.click(); closeSheet(); break;
+      case 'gift-step':  giftNext(); break;
       case 'medals':      Sfx.click(); if (sheetSkin) openMedals(sheetSkin); break;
       case 'med-make':    medDo('make', el); break;
       case 'med-put':     medDo('put', el); break;
@@ -2145,6 +2155,9 @@
     if (!box) return;
     box.textContent = '';
     var n = save.lives || 0, full = n >= LIFE_CAP, broke = save.fish < LIFE_PRICE;
+    if (canSave) { box.appendChild(chestCard()); box.appendChild(chestShop()); }   // the daily chest, then the three for sale
+    var dot = $('tab-ex-dot');
+    if (dot) dot.classList.toggle('hidden', !chestReady());
 
     var card = document.createElement('div');
     card.className = 'supply-card';
@@ -2295,17 +2308,24 @@
     if (!fr) return;
     fr.textContent = '';
     FRAMES.forEach(function (F) {
-      if (F.currency === 'event') return;
+      if (F.currency === 'event' || F.currency === 'chest') return;      // won, or found only in a chest
       var own = save.prof.own.indexOf(F.id) >= 0;
       var el = document.createElement('button');
       el.className = 'look-tile frame-tile' + (own ? ' owned' : '') + (save.prof.frame === F.id ? ' on' : '');
       el.setAttribute('data-frame', F.id);
       var sw = document.createElement('span'); sw.className = 'pf-swatch pf-' + F.id; el.appendChild(sw);
       var nm = document.createElement('span'); nm.className = 'look-name'; nm.textContent = t('prof.f.' + F.id); el.appendChild(nm);
+      el.appendChild(rarChip(F.id));
       if (own) { var w = document.createElement('span'); w.className = 'skin-tag tag-worn'; w.textContent = '✓'; el.appendChild(w); }
       else el.appendChild(priceTag(F, 'skin-tag tag-price'));
       fr.appendChild(el);
     });
+  }
+  /* how rare a frame is, on its tile and in its window (skins.js FRAME_RAR) */
+  function rarChip(id) {
+    var R = frameRar(id), c = document.createElement('span');
+    c.className = 'rar-chip rar-' + R; c.textContent = t('rar.' + R);
+    return c;
   }
   /* The window a frame or an avatar opens (14 Dec 2026, the owner: in the
      Market a tap should show the frame on the player's own card, and in My
@@ -2327,6 +2347,10 @@
     }
     sheetLook = look;
     $('sheet-frame-name').textContent = name;
+    var rc = $('sheet-frame-rar');
+    rc.textContent = '';
+    rc.classList.toggle('hidden', !look.frame);
+    if (look.frame) rc.appendChild(rarChip(look.frame));
     var box = $('sheet-frame-card');
     box.textContent = '';
     box.appendChild(profileCard(card, { best: save.best, size: 118, hero: true, mine: true }));
@@ -2451,6 +2475,7 @@
        owner, 10 Dec 2026): three layers drawn in style.css (.pfx-a the
        entrance, .pfx-c what follows it, .pfx-b what keeps going) */
     var FR = FRAMES[idxOf(FRAMES, p.frame || 'ice')];
+    if (o.hero && FR && FR.anim) av.classList.add('pfx-on');     // the chest frames' still picture gives way to the layers (frames.css)
     if (o.hero && FR && FR.anim)
       ['a', 'c', 'b'].forEach(function (k) { var fx = document.createElement('i'); fx.className = 'pfx pfx-' + k; fx.setAttribute('aria-hidden', 'true'); av.appendChild(fx); });
     el.appendChild(av);
@@ -2535,6 +2560,7 @@
       el.setAttribute('data-frame', F.id);
       var sw = document.createElement('span'); sw.className = 'pf-swatch pf-' + F.id; el.appendChild(sw);
       var nm = document.createElement('span'); nm.className = 'look-name'; nm.textContent = t('prof.f.' + F.id); el.appendChild(nm);
+      el.appendChild(rarChip(F.id));
       if (on) { var w = document.createElement('span'); w.className = 'skin-tag tag-worn'; w.textContent = '✓'; el.appendChild(w); }
       fr.appendChild(el);
     });
@@ -2591,25 +2617,294 @@
     if (typeof drawPortrait === 'function') drawPortrait(cv, 36, c.skin, c.alt || '');
     b.appendChild(cv);
   }
-  /* The free gift beside the Market (the owner, 20 Nov 2026): every
-     twelve hours a little gift, the same ones as on the hill; a tap opens
-     it (fish, a golden fish or a life), and it is gone until the next. */
+  /* The free gift (the owner, 20 Nov 2026): every twelve hours fish, a
+     golden fish, a life or a medallion's part. It was a box beside the
+     Market; it is the daily chest in the Market now (the owner, 17 Dec
+     2026: "sa mutam daily chest in magazin, sa fie free si de fiecare data
+     cand apare unul nou daily sa adaugam punct galben de parca ar fi ceva
+     nou in magazin, conducem utilizatorul pana la free chest, dupa ce il
+     deschide sa scrie peste cate ore va fi next in loc de cuvantul free si
+     sa ramana vizual deschis"; "el sa nu mai fie in meniul principal"):
+     the first card in the Market, Free while it waits, with a yellow dot
+     on it and on the Market's button; opened, it stands open and its
+     button says how long until the next. */
   var GIFT_EVERY = 12 * 3600 * 1000;
   function giftReady() { return Date.now() - (save.gift || 0) >= GIFT_EVERY; }
-  var giftLook = -1;
-  function giftBtn() {
-    var b = $('btn-gift');
+  /* the chest waits: the free gift's twelve hours are up, or the
+     medallions' first part is still to be given */
+  function chestReady() { return canSave && (giftReady() || medGiftDue()); }
+  /* the Market's badge: the yellow dot while the chest waits, else the red
+     ! for a creature newly within reach */
+  function marketBadge() {
+    var b = $('market-badge');
     if (!b) return;
-    var on = canSave && (giftReady() || medGiftDue());
-    b.classList.toggle('hidden', !on);
-    if (on && giftLook < 0) {
-      giftLook = Math.floor(Math.random() * 6);     // a colour, and which way it faces; always the box
-      if (Game.drawGift) Game.drawGift(b.querySelector('canvas'), 52, giftLook % 3, giftLook >= 3, 0);
-    }
+    var chest = chestReady(), news = !chest && marketNews().length > 0;
+    b.classList.toggle('hidden', !chest && !news);
+    b.classList.toggle('badge-dot', chest);
+    b.textContent = chest ? '' : '!';
   }
-  /* it comes back while the title is up, too */
-  setInterval(function () { if (currentScreen === 'title') giftBtn(); }, 30000);
+  function chestWait() {
+    var m = Math.max(1, Math.ceil((GIFT_EVERY - (Date.now() - (save.gift || 0))) / 60000)), h = Math.floor(m / 60);
+    m -= h * 60;
+    return t('chest.in', { t: h ? (m ? t('chest.hm', { h: h, m: m }) : t('chest.h', { h: h })) : t('chest.m', { m: m }) });
+  }
+  /* a chest's picture, S css pixels square */
+  function chestPic(S, mode, lv) {
+    var pic = document.createElement('span');
+    pic.className = 'chest-pic';
+    pic.style.width = pic.style.height = S + 'px';
+    var cv = document.createElement('canvas'), k = Math.min(window.devicePixelRatio || 1, 2.5);
+    cv.setAttribute('aria-hidden', 'true');
+    cv.width = Math.round(S * k); cv.height = Math.round(S * k);
+    var c = cv.getContext && cv.getContext('2d');
+    if (c && typeof paintChest === 'function') { c.scale(k, k); paintChest(c, S, mode, lv, true); }
+    pic.appendChild(cv);
+    return pic;
+  }
+  function chestCard() {
+    var ready = chestReady();
+    var card = document.createElement('div');
+    card.className = 'supply-card chest-card' + (ready ? ' ready' : '');
+    /* opened, it stays as it opened: the lid thrown right back, lit from
+       inside (the owner, 17 Dec 2026: "sa ramana full deschis cum l-ai
+       deschis initial") */
+    var pic = chestPic(104, ready ? 'closed' : 'open', 0);
+    if (ready) pic.setAttribute('data-action', 'gift');
+    card.appendChild(pic);
+    var mid = document.createElement('div');
+    mid.className = 'supply-mid';
+    var nm = document.createElement('div');
+    nm.className = 'nm'; nm.textContent = t('chest.name');
+    var ds = document.createElement('div');
+    ds.className = 'pk'; ds.textContent = t('chest.desc');
+    mid.appendChild(nm); mid.appendChild(ds);
+    card.appendChild(mid);
+    var b = document.createElement('button');
+    b.className = 'btn ' + (ready ? 'btn-green chest-open' : 'btn-ghost chest-wait');
+    b.disabled = !ready;
+    if (ready) b.setAttribute('data-action', 'gift');
+    b.textContent = ready ? t('chest.free') : chestWait();
+    card.appendChild(b);
+    if (ready) {
+      var dot = document.createElement('span');
+      dot.className = 'badge badge-dot'; dot.setAttribute('aria-hidden', 'true');
+      card.appendChild(dot);
+    }
+    return card;
+  }
+  /* The Market's three chests (the owner, 17 Dec 2026: "1 va fi ca cadoul
+     zilnic, cel mai ieftin primesti un singur premiu din el, next vei
+     primi 2 premii, inca unul cu 5 premii"; "adauga si restul"): bought
+     with fish, each less worn than the last (chest.js lv 1-3). Each prize
+     is a catch of 250-500 fish, 3-5 golden fish, a spare life or a
+     medallion's part; the five-prize chest always has golden fish and,
+     while a medallion is still to be made, a part. Prices to be settled
+     with the owner (proposed 400 / 700 / 1,500; about 290-350 fish a
+     prize, the bigger chest the better buy). */
+  var CHESTS = [{ lv: 1, n: 1, price: 400 }, { lv: 2, n: 2, price: 700 }, { lv: 3, n: 5, price: 1500 }];
+  function chestGold() { return { kind: 'gold', n: 3 + Math.floor(Math.random() * 3) }; }
+  /* Now and then a look out of a chest (the owner, 17 Dec 2026: "in
+     cazuri foarte rare sa nimereasca skin-uri la personajele care le ai +
+     rame din magazin (plus o sa adaugam circa 50 rame care nu v-or fi in
+     magazin) care le vei putea primi doar din asa chests"): in every chest,
+     the daily one too, each prize 1 in 100 a skin for a creature the player
+     has, not had yet; 2 in 100 a frame not had, the Market's or one of the
+     chests' own (currency 'chest', never in the Market). taken: ids already
+     in this chest, so one chest never gives the same look twice. */
+  var RARE_SKIN = 0.01, RARE_FRAME = 0.02;
+  /* a frame from a chest: Common the most often, Legendary the least
+     (the owner, 17 Dec 2026; skins.js FRAME_RAR) */
+  var RAR_WEIGHT = { common: 45, rare: 30, epic: 18, legendary: 7 };
+  function rareRoll(taken) {
+    taken = taken || [];
+    var r = Math.random(), pool, kind;
+    if (r < RARE_SKIN) {
+      kind = 'skin';
+      pool = ALT_SKINS.filter(function (A) { return owns(A.of) && !ownsAlt(A.id) && taken.indexOf(A.id) < 0; });
+    } else if (r < RARE_SKIN + RARE_FRAME) {
+      kind = 'frame';
+      var all = FRAMES.filter(function (F) {
+        return (F.currency === 'fish' || F.currency === 'gold' || F.currency === 'chest') && save.prof.own.indexOf(F.id) < 0 && taken.indexOf(F.id) < 0;
+      });
+      /* first how rare (RAR_WEIGHT, among the kinds still to be had), then which */
+      var tiers = RARITIES.filter(function (R) { return all.some(function (F) { return frameRar(F.id) === R; }); });
+      if (tiers.length) {
+        var tw = 0, x, tier = tiers[tiers.length - 1];
+        tiers.forEach(function (R) { tw += RAR_WEIGHT[R]; });
+        x = Math.random() * tw;
+        for (var ti = 0; ti < tiers.length; ti++) { x -= RAR_WEIGHT[tiers[ti]]; if (x < 0) { tier = tiers[ti]; break; } }
+        pool = all.filter(function (F) { return frameRar(F.id) === tier; });
+      }
+    }
+    if (!pool || !pool.length) return null;
+    return { kind: kind, id: pool[Math.floor(Math.random() * pool.length)].id, n: 1 };
+  }
+  function isLook(p) { return p.kind === 'skin' || p.kind === 'frame'; }
+  /* how rare a frame out of a chest is, over its words (skins.js FRAME_RAR) */
+  function giftRar(p) {
+    var el = $('gift-rar'), R = p && p.kind === 'frame' ? frameRar(p.id) : '';
+    if (!el) return;
+    el.className = 'rar-chip' + (R ? ' rar-' + R : ' hidden');
+    el.textContent = R ? t('rar.' + R) : '';
+  }
+  function giveLook(p) {
+    if (p.kind === 'skin') { if (!ownsAlt(p.id)) save.alts.own.push(p.id); }
+    else if (save.prof.own.indexOf(p.id) < 0) save.prof.own.push(p.id);
+  }
+  function lookWords(p) {
+    if (p.kind === 'skin') return t('find.skin', { skin: t('alt.' + p.id, null, p.id), who: t('skin.' + ALT_BY_ID[p.id].of + '.name') });
+    return t('find.frame', { f: t('prof.f.' + p.id, null, p.id) });
+  }
+  /* the looks won, on the player's own face: a skin on its creature, a
+     frame round the face on the player's card; side by side when a chest
+     gave more than one */
+  function giftLook(list) {
+    var box = $('gift-look');
+    if (!box) return;
+    box.textContent = '';
+    box.classList.toggle('hidden', !list.length);
+    var size = list.length > 1 ? 64 : 84;
+    list.forEach(function (p) {
+      var av = avatarOf(), skin = av.skin, alt = av.alt || '', frame = save.prof.frame || 'ice';
+      if (p.kind === 'skin') { skin = ALT_BY_ID[p.id].of; alt = p.id; } else frame = p.id;
+      var ring = document.createElement('div');
+      ring.className = 'pcard-av pf-' + frame;
+      var cv = document.createElement('canvas');
+      if (typeof drawPortrait === 'function') drawPortrait(cv, size, skin, alt);
+      else Game.drawSkinPreview(cv, skin, size, alt);
+      ring.appendChild(cv);
+      var FR = p.kind === 'frame' ? FRAMES[idxOf(FRAMES, frame)] : null;
+      if (FR && FR.anim) ring.classList.add('pfx-on');
+      if (FR && FR.anim)                              // a frame that moves comes out moving, as on the big card
+        ['a', 'c', 'b'].forEach(function (k) { var fx = document.createElement('i'); fx.className = 'pfx pfx-' + k; fx.setAttribute('aria-hidden', 'true'); ring.appendChild(fx); });
+      box.appendChild(ring);
+    });
+  }
+  function chestRoll(taken) {
+    var rare = rareRoll(taken);
+    if (rare) return rare;
+    var r = Math.random();
+    if (r < 0.22) return chestGold();
+    if (r < 0.45) return { kind: 'life', n: 1 };
+    if (r < 0.65 && medWanted()) return { kind: 'part', n: 1 };
+    return { kind: 'fish', n: 250 + 50 * Math.floor(Math.random() * 6) };    // 250 to 500
+  }
+  function chestShop() {
+    var wrap = document.createElement('div');
+    wrap.className = 'chest-shop';
+    var row = document.createElement('div');
+    row.className = 'chest-row';
+    CHESTS.forEach(function (ch) {
+      var tile = document.createElement('div');
+      tile.className = 'chest-tile';
+      tile.appendChild(chestPic(76, 'closed', ch.lv));
+      var nm = document.createElement('div');
+      nm.className = 'chest-nm'; nm.textContent = t('chest.' + ch.lv);
+      tile.appendChild(nm);
+      var n = document.createElement('div');
+      n.className = 'chest-n'; n.textContent = t('chest.prizes', { n: ch.n });
+      tile.appendChild(n);
+      /* the price on a tag of its own and Buy under it, the whole tile wide
+         (the owner, 17 Dec 2026: the words and the fish looked crammed
+         into the button) */
+      var afford = save.fish >= ch.price;
+      var pr = document.createElement('div');
+      pr.className = 'chest-price' + (afford ? '' : ' short');
+      pr.appendChild(coin('fish', 20));
+      pr.appendChild(document.createTextNode(num(ch.price)));
+      tile.appendChild(pr);
+      var b = document.createElement('button');
+      b.className = 'btn chest-buy ' + (afford ? 'btn-green' : 'btn-ghost');
+      b.disabled = !afford;
+      b.setAttribute('data-buy-chest', String(ch.lv));
+      b.setAttribute('aria-label', t('chest.' + ch.lv) + ': ' + t('shop.buy') + ' ' + ch.price + ' ' + t('cur.fish', { n: ch.price }));
+      b.textContent = t('shop.buy');
+      tile.appendChild(b);
+      row.appendChild(tile);
+    });
+    wrap.appendChild(row);
+    var note = document.createElement('p');
+    note.className = 'shop-note chest-note'; note.textContent = t('chest.shop.desc');
+    wrap.appendChild(note);
+    return wrap;
+  }
+  function buyChest(lv) {
+    var ch = CHESTS.filter(function (C) { return C.lv === lv; })[0];
+    if (!ch || !canSave || save.fish < ch.price) { Sfx.click(); return; }
+    save.fish -= ch.price;
+    var list = [];
+    if (ch.n >= 5) { list.push(chestGold()); list.push(medWanted() ? { kind: 'part', n: 1 } : chestGold()); }
+    while (list.length < ch.n) list.push(chestRoll(list.filter(isLook).map(function (L) { return L.id; })));
+    list.forEach(function (p) {
+      if (isLook(p)) giveLook(p);
+      else if (p.kind === 'part') save.med.parts++;
+      else if (p.kind === 'gold') save.gold += p.n;
+      else if (p.kind === 'life' && (save.lives || 0) < LIFE_CAP) save.lives = (save.lives || 0) + 1;
+      else if (p.kind === 'life') { save.fish += LIFE_PRICE; p.sold = LIFE_PRICE; }    // no room: its price in fish
+      else save.fish += p.n;
+      p.info = { n: p.n, part: save.med.parts, id: p.id };
+    });
+    store();                                          // all of it had at once: closing halfway loses nothing
+    Sfx.click(); buzz(15);
+    lifeSale = ''; sellButton('gift-sell');
+    $('gift-title').textContent = t('chest.' + lv);
+    $('gift-next').classList.add('hidden');
+    buildShop();                                      // the purse, and what it can still buy
+    /* One prize at a time, Next to the last (the owner, 17 Dec 2026:
+       "pentru chesturile unde primesti 2-3-5 cadouri vreau sa facem ca sa
+       apara fiecare cadou aparte si sa apesi next, next next pana la
+       ultimul"): the best kept for the end, a rare look last of all; the
+       chest opens once and each prize comes up out of it on its own. */
+    list.sort(function (a, b) { return (PRIZE_RANK[a.kind] || 0) - (PRIZE_RANK[b.kind] || 0); });
+    giftSteps = { list: list, at: 0, lv: lv };
+    var sh = $('sheet-gift');
+    sh.classList.remove('hidden');
+    giftStep(false);
+  }
+  /* what one prize of a bought chest says (as the daily chest's words) */
+  function stepWords(p) {
+    if (isLook(p)) return lookWords(p);
+    if (p.kind === 'part') return t('find.part', { n: medCount(p.info.part) });
+    if (p.kind === 'gold') return t('find.gold', { n: p.n });
+    if (p.kind === 'life') return p.sold ? t('find.lifefull', { n: p.sold }) : t('find.life');
+    return t('find.fish', { n: p.n });
+  }
+  var giftSteps = null;
+  function giftStep(opened) {
+    var G = giftSteps, p = G.list[G.at], n = G.list.length, last = G.at === n - 1;
+    giftLook(isLook(p) ? [p] : []);
+    giftRar(p);
+    $('gift-prize').textContent = stepWords(p);
+    $('gift-prize').className = 'gift-prize gp-' + p.kind;
+    var cnt = $('gift-count');
+    cnt.textContent = (G.at + 1) + ' / ' + n;
+    cnt.classList.toggle('hidden', n < 2);
+    $('gift-step').classList.toggle('hidden', last);
+    $('gift-ok').classList.toggle('hidden', !last);
+    $('sheet-gift').classList.remove('gift-done');
+    giftStage([{ kind: p.kind, info: p.info }], G.lv, opened);
+  }
+  function giftNext() {
+    if (!giftSteps || giftSteps.at >= giftSteps.list.length - 1) return;
+    Sfx.click();
+    giftSteps.at++;
+    giftStep(true);
+  }
+  /* the daily chest: one prize, no count, Great! */
+  function giftOne() {
+    giftSteps = null;
+    $('gift-count').classList.add('hidden');
+    $('gift-step').classList.add('hidden');
+    $('gift-ok').classList.remove('hidden');
+  }
+  /* the dot comes while the title is up, the minutes go down in the Market */
+  setInterval(function () {
+    if (currentScreen === 'title') marketBadge();
+    else if (currentScreen === 'shop') buildSupply();
+  }, 30000);
   function giftRoll() {
+    var rare = rareRoll();
+    if (rare) return rare;
     var r = Math.random();
     if (r < 0.15) return { kind: 'gold', n: 1 };
     if (r < 0.40) return { kind: 'life', n: 1 };     // with all five, offered for sale
@@ -2619,9 +2914,10 @@
   }
   function openGift() {
     var first = medGiftDue();                         // the medallions' first part: once, on no clock
-    if (!first && !giftReady()) { giftBtn(); return; }
+    if (!first && !giftReady()) { buildSupply(); return; }
     var p = first ? { kind: 'part', n: 1 } : giftRoll(), msg;
-    if (p.kind === 'part') { save.med.parts++; msg = t('find.part', { n: medCount(save.med.parts) }); }
+    if (isLook(p)) { giveLook(p); msg = lookWords(p); }
+    else if (p.kind === 'part') { save.med.parts++; msg = t('find.part', { n: medCount(save.med.parts) }); }
     else if (p.kind === 'gold') { save.gold += p.n; msg = t('find.gold', { n: p.n }); }
     else if (p.kind === 'life' && (save.lives || 0) < LIFE_CAP) { save.lives = (save.lives || 0) + 1; msg = t('find.life'); }
     else if (p.kind === 'life') { lifeSale = 'gift'; msg = t('life.full', { m: LIFE_CAP }); }
@@ -2637,17 +2933,19 @@
     if (!first || wasReady) save.gift = Date.now();
     store();
     $('gift-next').classList.toggle('hidden', first && !wasReady);
-    var b = $('btn-gift');
     Sfx.click(); buzz(15);
+    $('gift-title').textContent = t('gift.title');   // a bought chest puts its own name there
+    giftOne();
+    giftLook(isLook(p) ? [p] : []);
+    giftRar(p);
     $('gift-prize').textContent = msg;
     $('gift-prize').className = 'gift-prize gp-' + p.kind;
     sellButton('gift-sell');
-    b.classList.add('hidden');
+    buildShop();                                      // the purse, and the chest under the window: open, and the time to the next
     var sh = $('sheet-gift');
     sh.classList.remove('gift-done');
     sh.classList.remove('hidden');
-    giftStage(p.kind, Math.max(0, giftLook), { n: p.n, part: save.med.parts });
-    giftLook = -1;
+    giftStage([{ kind: p.kind, info: { n: p.n, part: save.med.parts, id: p.id } }], 0);
   }
   /* ---- The medallions' first part, and the way to them (the owner,
      17 Dec 2026: "cand jucatorul intra in joaca sa aiba daily gift
@@ -2791,25 +3089,76 @@
     if (tour.el) tour.el.classList.add('hidden');
   }
   /* The gift opened as a little scene (the owner, 20 Nov 2026: more to
-     it): the box shakes harder and harder and sparkles, a flash, the lid
-     flies off, and the prize jumps out over turning rays in its colour,
-     with confetti; then the words and the button. Without motion, the end
-     at once. */
-  var GIFT_RAYS = { fish: ['#bfe8ff', '#4fb0ea'], gold: ['#fff1a8', '#f0b020'], life: ['#ffd0dc', '#ff5a8a'], part: ['#e4f3fc', '#7fb4dc'] };
+     it): the chest (17 Dec 2026; a box until then) shakes harder and
+     harder and sparkles, a flash, the lock springs and the lid jumps, and
+     the prize comes up out of it, lit from inside, over turning rays in its
+     colour, with confetti; the chest stays open under it; then the words
+     and the button. Without motion, the end at once. */
+  var GIFT_RAYS = { fish: ['#bfe8ff', '#4fb0ea'], gold: ['#fff1a8', '#f0b020'], life: ['#ffd0dc', '#ff5a8a'], part: ['#e4f3fc', '#7fb4dc'],
+                    skin: ['#f0dcff', '#a35ee8'], frame: ['#f0dcff', '#a35ee8'],
+                    'rar-common': ['#eef4f8', '#9fb2c0'], 'rar-rare': ['#d6ecff', '#2f8fe6'],
+                    'rar-epic': ['#f0dcff', '#a35ee8'], 'rar-legendary': ['#fff1b8', '#ff9f1a'] };
   var giftRaf = null, giftSkip = null;
   /* a tap on the card while the box shakes opens it at once (the owner,
      14 Dec 2026), and the words come with it */
   document.querySelector('#sheet-gift .gift-card').addEventListener('pointerdown', function () { if (giftSkip) giftSkip(); });
-  function giftStage(kind, look, info) {
+  var PRIZE_RANK = { skin: 6, frame: 5, part: 4, gold: 3, life: 2, fish: 1 };
+  /* a rare look in the scene: a star in violet light (the look itself is
+     shown under it, on the player's own face: giftLook) */
+  function rareStar(c, x, y, r, s, tone) {
+    tone = tone || BURST_TONE.skin;                    // a skin violet; a frame the colour of how rare it is
+    var pop = Math.min(1, s / 0.42), e = Math.max(0.2, 1 - Math.pow(1 - pop, 3));
+    var g = c.createRadialGradient(x, y, 0, x, y, r * 1.6 * e);
+    g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.4, 'rgba(' + tone[2] + ',.6)'); g.addColorStop(1, 'rgba(' + tone[2] + ',0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.6 * e, 0, 7); c.fill();
+    c.save(); c.translate(x, y); c.rotate(s * 0.6); c.scale(e, e);
+    var sg = c.createLinearGradient(-r, -r, r, r); sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.5, tone[0]); sg.addColorStop(1, tone[1]);
+    c.fillStyle = sg; c.beginPath();
+    for (var q = 0; q < 8; q++) { var rr = q % 2 ? r * 0.3 : r * 0.85, an = q * Math.PI / 4 - Math.PI / 2; c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(90,30,150,.6)'; c.lineWidth = 1; c.stroke();
+    c.restore();
+  }
+  /* opened: the chest already stands open (a bought chest's next prize):
+     no shake, no lock; the prize comes straight up out of it */
+  function giftStage(items, lv, opened) {
+    /* one picture for each kind of prize, the best first and in the
+       middle's colour: two parts are one part over its count, the fish
+       together one catch (at most four, side by side) */
+    var groups = [];
+    items.forEach(function (it) {
+      var g = groups.filter(function (G) { return G.kind === it.kind; })[0];
+      if (g) g.info = { n: g.info.n + (it.info.n || 0), part: it.info.part, id: g.info.id };
+      else groups.push({ kind: it.kind, info: { n: it.info.n || 0, part: it.info.part, id: it.info.id } });
+    });
+    groups.sort(function (a, b) { return (PRIZE_RANK[b.kind] || 0) - (PRIZE_RANK[a.kind] || 0); });
+    items = groups;
+    var kind = items[0].kind, info = items[0].info, NP = items.length;
     var cv = $('gift-art'), S = 220;
     if (!cv.getContext) return;
+    /* wider for more than one, as far as the card allows */
+    var room = cv.parentElement ? cv.parentElement.clientWidth - 24 : S;
+    var SW = NP > 1 ? Math.max(S, Math.min(NP > 2 ? 320 : 280, room)) : S;
     var k = Math.min(window.devicePixelRatio || 1, 2.5);
-    cv.width = Math.round(S * k); cv.height = Math.round(S * k);
-    cv.style.width = S + 'px'; cv.style.height = S + 'px';
+    cv.width = Math.round(SW * k); cv.height = Math.round(S * k);
+    cv.style.width = SW + 'px'; cv.style.height = S + 'px';
     var c = cv.getContext('2d');
-    /* the gift and the prize, painted once */
-    var G = document.createElement('canvas'), GS = 150;
-    var gi = Game.drawGift ? Game.drawGift(G, GS, look % 3, look >= 3, 0) : null;
+    /* the chest in its three moments, and the prize, painted once */
+    var GS = 150, BY = S - 6, PY = S / 2 - 40, MOUTH = BY - 70;   // the chest's width, where it stands, where the prize ends, its mouth
+    function chestPic(mode) {
+      var g = document.createElement('canvas'); g.width = g.height = Math.round(GS * k);
+      var gc = g.getContext('2d');
+      if (gc && typeof paintChest === 'function') { gc.scale(k, k); paintChest(gc, GS, mode, lv || 0, false); }
+      return g;
+    }
+    var CL = chestPic('closed'), LI = chestPic('lift'), OP = chestPic('open');
+    /* where each prize ends: one in the middle; two side by side; more in a
+       shallow arc, smaller, each a beat after the last */
+    var spots = items.map(function (it, i) {
+      if (NP === 1) return { x: SW / 2, y: PY, r: 62 };
+      var m = (NP - 1) / 2, r = NP === 2 ? 40 : NP === 3 ? 32 : 27, dx = Math.min(r * 3.1, (SW - r * 3) / (NP - 1));
+      return { x: SW / 2 + (i - m) * dx, y: PY + 2 + Math.abs(i - m) * 14, r: r };
+    });
     var P = document.createElement('canvas');
     if (kind === 'part' && typeof paintPart === 'function') {
       P.width = P.height = Math.round(96 * k);
@@ -2824,13 +3173,13 @@
       pm.addColorStop(0, '#000'); pm.addColorStop(1, 'rgba(0,0,0,0)');
       pc.fillStyle = pm; pc.fillRect(0, 0, pw, pw); pc.globalCompositeOperation = 'source-over';
     }
-    /* where the lid ends, as the icon draws it: all above is the lid */
-    var cut = GS * ((gi && gi.lidBottom) || 0.52);
-    function lidPath(g) { g.beginPath(); g.rect(-5, -5, GS + 10, cut + 5); }
-    var col = GIFT_RAYS[kind] || GIFT_RAYS.fish;
+    /* a frame in the colour of how rare it is (17 Dec 2026) */
+    var tone = kind === 'frame' && info.id ? 'rar-' + frameRar(info.id) : kind;
+    var col = GIFT_RAYS[tone] || GIFT_RAYS[kind] || GIFT_RAYS.fish;
     var sparks = [], t0 = performance.now(), popped = false, still = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var OPEN = 1150, skipped = false;
     giftSkip = function () { if (popped || still) return; skipped = true; t0 = performance.now() - OPEN - 20; };
+    if (opened) t0 = performance.now() - OPEN - 170;
     function spark(x, y, sp, life, big) {
       var a = Math.random() * 6.283;
       sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - sp * 0.3, life: life, t: life, r: big ? 3 + Math.random() * 3 : 1.5 + Math.random() * 2,
@@ -2847,12 +3196,12 @@
     function frame(now) {
       var sh = $('sheet-gift');
       if (sh.classList.contains('hidden')) { giftRaf = null; return; }
-      var tt = still ? OPEN + 2000 : now - t0, cx = S / 2, cy = S / 2;
-      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, S, S);
+      var tt = still ? OPEN + 2000 : now - t0, cx = SW / 2, cy = S / 2;
+      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, SW, S);
       /* behind: the rays, once open, turning */
       if (tt > OPEN) {
         var ra = Math.min(1, (tt - OPEN) / 350);
-        c.save(); c.translate(cx, cy); c.rotate(tt * 0.0004);
+        c.save(); c.translate(cx, PY); c.rotate(tt * 0.0004);
         /* rays in the prize's own deeper colour, fading out to the edge */
         var gr = c.createRadialGradient(0, 0, 14, 0, 0, S * 0.47);
         gr.addColorStop(0, col[1]); gr.addColorStop(.55, col[0]); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -2869,40 +3218,40 @@
       }
       if (tt < OPEN) {
         /* the shake: harder as it goes, with a hop near the end */
-        var f = tt / OPEN, amp = 0.03 + 0.2 * f * f, ang = Math.sin(tt * (0.025 + f * 0.03)) * amp;
-        var hop = f > 0.7 ? -Math.abs(Math.sin((f - 0.7) * 30)) * 8 * f : 0, sc = 1 + 0.06 * f + 0.03 * Math.sin(tt * 0.04);
-        c.save(); c.translate(cx, cy + 30 + hop); c.rotate(ang); c.scale(sc, sc);
-        c.drawImage(G, -GS / 2, -GS * 0.75, GS, GS);
+        var f = tt / OPEN, amp = 0.02 + 0.13 * f * f, ang = Math.sin(tt * (0.025 + f * 0.03)) * amp;
+        var hop = f > 0.7 ? -Math.abs(Math.sin((f - 0.7) * 30)) * 8 * f : 0, sc = 1 + 0.05 * f + 0.02 * Math.sin(tt * 0.04);
+        c.save(); c.translate(cx, BY + hop); c.rotate(ang); c.scale(sc, sc);
+        c.drawImage(CL, -GS / 2, -GS * 0.94, GS, GS);
         c.restore();
-        if (Math.random() < 0.15 + f * 0.6) spark(cx + (Math.random() - 0.5) * 90, cy + 10 + (Math.random() - 0.5) * 60, 0.6 + f * 1.4, 500, false);
+        if (Math.random() < 0.15 + f * 0.6) spark(cx + (Math.random() - 0.5) * 130, MOUTH + 10 + (Math.random() - 0.5) * 60, 0.6 + f * 1.4, 500, false);
       } else {
         var o = tt - OPEN;
         if (!popped) {
           popped = true;
-          for (var n = 0; n < 40; n++) spark(cx, cy + 10, 2 + Math.random() * 4, 900 + Math.random() * 500, true);
+          for (var n = 0; n < 40; n++) spark(cx, MOUTH, 2 + Math.random() * 4, 900 + Math.random() * 500, true);
           var r = cv.getBoundingClientRect();
-          if (!still) screenBurst(kind, r.left + r.width / 2, r.top + r.height / 2);
+          if (!still) screenBurst(tone, r.left + r.width / 2, r.top + r.height / 2);
           if (Sfx.boom) Sfx.boom();
           Sfx.gold(); buzz(kind === 'fish' ? [40, 30, 60] : [60, 30, 100]);
           setTimeout(function () { sh.classList.add('gift-done'); }, still || skipped ? 0 : 450);
         }
-        /* the box: drops a little and fades; the lid: flies up, turning */
-        if (o < 650) {
-          var fa = 1 - o / 650;
-          c.save(); c.globalAlpha = fa;
-          c.translate(cx, cy + 30 + ease(o / 650) * 22);
-          c.save(); c.translate(-GS / 2, -GS * 0.75); c.beginPath(); c.rect(-5, -5, GS + 10, GS + 10); lidPath(c); c.clip('evenodd'); c.drawImage(G, 0, 0, GS, GS); c.restore();
-          c.restore();
-          c.save(); c.globalAlpha = fa;
-          c.translate(cx - ease(o / 650) * 50, cy + 30 - ease(o / 650) * 110); c.rotate(-ease(o / 650) * 1.1);
-          c.translate(-GS / 2, -GS * 0.75); lidPath(c); c.clip(); c.drawImage(G, 0, 0, GS, GS);
-          c.restore();
-        }
-        /* the prize, out of the box and up into the middle, with a bounce */
-        var pe = elastic(Math.min(1, o / 700)), py = cy + 26 - 26 * ease(Math.min(1, o / 500)), bob = Math.sin(o * 0.004) * 3;
-        /* drawn by what it is (game.js prizeFx: fish out of a splash, gold
-           turning over, a heart beating, a part flying into its place) */
-        if (Game.prizeFx) Game.prizeFx(c, kind, info, o / 1000, cx, py, 62, (BURST_TONE[kind] || BURST_TONE.fish)[2]);
+        /* the chest: the lock springs and the lid jumps, then it stands
+           open, lit from inside, and stays so */
+        c.save(); c.translate(cx, BY);
+        if (o < 170) { var pop = 1 + 0.05 * Math.sin(o / 170 * Math.PI); c.scale(pop, pop); c.drawImage(LI, -GS / 2, -GS * 0.94, GS, GS); }
+        else c.drawImage(OP, -GS / 2, -GS * 0.94, GS, GS);
+        c.restore();
+        /* the prizes, up out of the chest to above it, with a bounce,
+           drawn by what each is (game.js prizeFx: fish out of a splash,
+           gold turning over, a heart beating, a part flying into its place) */
+        var pe = elastic(Math.min(1, o / 700)), py = MOUTH + (PY - MOUTH) * ease(Math.min(1, o / 500)), bob = Math.sin(o * 0.004) * 3;
+        if (Game.prizeFx) items.forEach(function (it, i) {
+          var oi = o - i * 110, sp = spots[i];
+          if (oi < 0) return;
+          var e = ease(Math.min(1, oi / 500));
+          if (isLook(it)) rareStar(c, cx + (sp.x - cx) * e, MOUTH + (sp.y - MOUTH) * e, sp.r, oi / 1000, it.kind === 'frame' && it.info.id ? BURST_TONE['rar-' + frameRar(it.info.id)] : null);
+          else Game.prizeFx(c, it.kind, it.info, oi / 1000, cx + (sp.x - cx) * e, MOUTH + (sp.y - MOUTH) * e, sp.r, (BURST_TONE[it.kind] || BURST_TONE.fish)[2]);
+        });
         else {
           c.save(); c.translate(cx, py + bob); c.scale(pe * 1.75, pe * 1.75); c.rotate(Math.sin(o * 0.003) * 0.06);
           c.drawImage(P, -48, -48, 96, 96); c.restore();
@@ -2910,7 +3259,7 @@
         /* the flash */
         if (o < 380) { c.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - o / 380)) + ')'; c.beginPath(); c.arc(cx, cy, S * 0.5, 0, 7); c.fill(); }
         /* now and then a twinkle round the prize */
-        if (Math.random() < 0.12) spark(cx + (Math.random() - 0.5) * 120, cy + (Math.random() - 0.5) * 110, 0.3, 700, false);
+        if (Math.random() < 0.12) spark(cx + (Math.random() - 0.5) * (SW - 100), PY + (Math.random() - 0.5) * 100, 0.3, 700, false);
       }
       /* the sparks */
       var dt = 16;
@@ -3891,6 +4240,8 @@
   });
 
   $('shop-supply').addEventListener('click', function (e) {
+    var cb = e.target.closest ? e.target.closest('[data-buy-chest]') : null;
+    if (cb) { if (!cb.disabled) buyChest(parseInt(cb.getAttribute('data-buy-chest'), 10)); return; }
     var b = e.target.closest ? e.target.closest('[data-buy-life]') : null;
     if (!b || b.disabled) return;
     if (save.fish < LIFE_PRICE || (save.lives || 0) >= LIFE_CAP) { Sfx.click(); return; }

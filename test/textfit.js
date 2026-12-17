@@ -76,6 +76,8 @@ var SCREENS = [
   ['title'], ['help', 'help'], ['modes', 'modes'], ['runs', 'runs'],
   ['shop-creatures', 'shop', '[data-stab="cr"]'], ['shop-frames', 'shop', '[data-stab="fr"]'],
   ['shop-upgrades', 'shop', '[data-stab="up"]'],
+  /* the Extras (17 Dec 2026): the daily chest, the three for sale, the lives */
+  ['shop-extras', 'shop', '[data-stab="ex"]'],
   /* a frame tapped in the Market: the player's card in it, its name over it (14 Dec 2026) */
   ['frame-sheet', 'shop', ['[data-stab="fr"]', '#shop-frames [data-frame="fishring"]']],
   ['skin-sheet-owned', 'shop', '#shop-grid [data-pick="mitten"]'],

@@ -90,14 +90,26 @@ work always starts at the top.
    **Built 17 Dec 2026 on 1.3.0 (SYSTEMS row 255). Release:** 1.3.17, Android and iPhone together.
 23. The pause button on the left for a left thumb: Settings, Controls, Pause button Right / Left
    (the owner, 17 Dec 2026). **Built 17 Dec 2026 on 1.3.0 (SYSTEMS row 256). Release:** 1.3.17.
-24. The free gift a look of its own, from the game's world, not the New Year box it shares with the
-   event's gifts on the hill (the owner, 17 Dec 2026: "arata ca un cadou banal de anul nou"). Ideas
-   given (an ice-fishing hole with a flag, a block of ice, a fisherman's crate, a raven's parcel, a
-   snowball); the owner picks which to see as pictures first. **Release:** to be decided.
-25. Gifts for sale in the Market (the owner, 17 Dec 2026): kinds at different prices, one prize (as the
-   free gift), two, five. Ideas given (fish as the price, what is inside, a guarantee in the big one,
-   a daily limit, prices through the days simulation); waits on the owner's choices and on 24's look.
-   **Release:** to be decided.
+24. The free gift is the daily chest, in the Market (the owner, 17 Dec 2026: "arata ca un cadou
+   banal de anul nou", then the chest chosen from pictures, then moved off the title into the
+   Market's new Extras tab, beside the lives). Yellow dots lead to it (the Market's button, the
+   Extras tab, its card), Free while it waits, then it stands open with the time to the next; a
+   little worn, the Market's dearer chests less so. **Built 17 Dec 2026 on 1.3.0 (SYSTEMS row 257).
+   Release:** 1.3.17, with 22.
+25. Chests for sale in the Market's Extras (the owner, 17 Dec 2026): one prize (as the daily chest),
+   two, five, each less worn than the last; "adauga si restul". **Built 17 Dec 2026 on 1.3.0 (SYSTEMS
+   row 257)** with the proposed prices, 400 / 700 / 1,500 fish, and prizes (250-500 fish, 3-5 golden
+   fish, a life or a part; the five always golden fish and a part): the owner to settle them, then
+   the days simulation. **Release:** 1.3.17 with 24, once the prices are agreed.
+26. Rare looks out of chests (the owner, 17 Dec 2026: "in cazuri foarte rare sa nimereasca skin-uri
+   la personajele care le ai + rame din magazin (plus o sa adaugam circa 50 rame care nu v-or fi in
+   magazin) care le vei putea primi doar din asa chests"): every prize of every chest, the daily one
+   too, 1 in 100 a skin for a creature had, 2 in 100 a frame not had (the Market's or a chest's own).
+   **Built 17 Dec 2026 on 1.3.0 (SYSTEMS row 258)** with the first 10 chest-only frames. Next: the
+   rest toward the 50 (the card holds 64 frames, 48 now: past 16 more it needs a wider frame field,
+   PROFILE_V 2), and the owner to confirm the odds. Then rarities for every frame (Common, Rare,
+   Epic, Legendary; a chest opens each in its colour and gives the rarer less often) and 10 more chest
+   frames that move (SYSTEMS row 259): 20 chest frames, 48 of the card's 64. **Release:** 1.3.17 with 24-25.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
