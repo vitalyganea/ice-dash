@@ -41,7 +41,7 @@ var PAGE = '<!DOCTYPE html><html><head><meta charset="utf-8">' +
   '<link rel="stylesheet" href="/css/font.css"><link rel="stylesheet" href="/css/style.css"></head><body>' +
   '<div id="stage"><canvas id="game"></canvas><div id="light" class="light" aria-hidden="true"></div></div>' +
   '<script src="/js/i18n.js"></script><script src="/js/audio.js"></script><script src="/js/biomes.js"></script>' +
-  '<script src="/js/skins.js"></script><script src="/js/props.js"></script><script src="/js/creatures.js"></script><script src="/js/game.js"></script></body></html>';
+  '<script src="/js/skins.js"></script><script src="/js/props.js"></script><script src="/js/creatures.js"></script><script src="/js/effects.js"></script><script src="/js/hud.js"></script><script src="/js/game.js"></script></body></html>';
 var MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
 function serve() {
   return new Promise(function (res) {

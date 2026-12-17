@@ -28,6 +28,8 @@ js/medals.js
 js/chest.js
 js/props.js
 js/creatures.js
+js/effects.js
+js/hud.js
 js/game.js
 js/portraits.js
 js/events.js

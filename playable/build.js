@@ -97,7 +97,7 @@ css = css.replace(/url\((["']?)\.\.\/img\/[^)]*\)/g, 'none')    // no picture fr
 var shell = fs.readFileSync(path.join(HERE, 'playable.js'), 'utf8');
 if (!/\/\*STORE\{\*\/[\s\S]*?\/\*\}STORE\*\//.test(shell)) die('playable.js lost its STORE markers');
 shell = "var PA_NET = 'google';\n" + shell.replace(/\/\*STORE\{\*\/[\s\S]*?\/\*\}STORE\*\//, '');
-var js = [words(), read('js/audio.js'), read('js/biomes.js'), read('js/skins.js'), read('js/props.js'), read('js/creatures.js'), read('js/game.js'),
+var js = [words(), read('js/audio.js'), read('js/biomes.js'), read('js/skins.js'), read('js/props.js'), read('js/creatures.js'), read('js/effects.js'), read('js/hud.js'), read('js/game.js'),
           read('js/portraits.js'), shell]
   .join('\n;\n').replace(/<\/(script)/gi, '<\\/$1');
 

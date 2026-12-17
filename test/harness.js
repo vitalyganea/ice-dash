@@ -47,6 +47,8 @@ global.courseById=courseById; global.courseStars=courseStars; global.TUTORIAL=TU
 global.dailyKey=dailyKey; global.dailyCourse=dailyCourse; global.dailyPrevKey=dailyPrevKey; global.dailyRng=dailyRng;
 eval(fs.readFileSync(DIR+'props.js','utf8'));       // the hill's things, drawn (SYSTEMS 263)
 eval(fs.readFileSync(DIR+'creatures.js','utf8'));   // the creatures' painters, game.js uses them (SYSTEMS 263)
+eval(fs.readFileSync(DIR+'effects.js','utf8'));     // haze, snow, the avalanche, light (SYSTEMS 263)
+eval(fs.readFileSync(DIR+'hud.js','utf8'));         // the HUD (SYSTEMS 263)
 eval(fs.readFileSync(DIR+'game.js','utf8'));   global.Game=Game;
 let T=0;
 module.exports={ setSeed:s=>{seed=s;}, byId, calls,

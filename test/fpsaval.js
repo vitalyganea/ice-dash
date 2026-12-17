@@ -37,26 +37,28 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 var OLD_GAME = cp.execFileSync('git', ['show', OLD + ':js/game.js'], { cwd: ROOT, maxBuffer: 64 << 20 }).toString();
 /* the creatures' painters, in their own file since 17 Dec 2026 (SYSTEMS 263): the old one's if it had it */
 function oldFile(f) { try { return cp.execFileSync('git', ['show', OLD + ':js/' + f], { cwd: ROOT, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { return null; } }
-var OLD_CRE = oldFile('creatures.js'), OLD_PRP = oldFile('props.js');
+var OLD_CRE = oldFile('creatures.js'), OLD_PRP = oldFile('props.js'), OLD_EFX = oldFile('effects.js'), OLD_HUD = oldFile('hud.js');
 
-function page(game, cre, prp) {
+function page(game, cre, prp, efx, hud) {
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<link rel="stylesheet" href="/css/font.css"><link rel="stylesheet" href="/css/style.css"></head><body>' +
     '<div id="stage"><canvas id="game"></canvas><div id="light" class="light" aria-hidden="true"></div></div>' +
     '<script src="/js/i18n.js"></script><script src="/js/audio.js"></script><script src="/js/biomes.js"></script>' +
-    '<script src="/js/skins.js"></script>' + (prp ? '<script src="' + prp + '"></script>' : '') + (cre ? '<script src="' + cre + '"></script>' : '') + '<script src="' + game + '"></script></body></html>';
+    '<script src="/js/skins.js"></script>' + (prp ? '<script src="' + prp + '"></script>' : '') + (cre ? '<script src="' + cre + '"></script>' : '') + (efx ? '<script src="' + efx + '"></script>' : '') + (hud ? '<script src="' + hud + '"></script>' : '') + '<script src="' + game + '"></script></body></html>';
 }
 var MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
 function serve() {
   return new Promise(function (res) {
     var s = http.createServer(function (q, r) {
       var p = decodeURIComponent(q.url.split('?')[0]);
-      if (p === '/new.html') { r.writeHead(200, { 'content-type': 'text/html' }); r.end(page('/js/game.js', '/js/creatures.js', '/js/props.js')); return; }
-      if (p === '/old.html') { r.writeHead(200, { 'content-type': 'text/html' }); r.end(page('/old-game.js', OLD_CRE ? '/old-creatures.js' : '', OLD_PRP ? '/old-props.js' : '')); return; }
+      if (p === '/new.html') { r.writeHead(200, { 'content-type': 'text/html' }); r.end(page('/js/game.js', '/js/creatures.js', '/js/props.js', '/js/effects.js', '/js/hud.js')); return; }
+      if (p === '/old.html') { r.writeHead(200, { 'content-type': 'text/html' }); r.end(page('/old-game.js', OLD_CRE ? '/old-creatures.js' : '', OLD_PRP ? '/old-props.js' : '', OLD_EFX ? '/old-effects.js' : '', OLD_HUD ? '/old-hud.js' : '')); return; }
       if (p === '/old-game.js') { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end(OLD_GAME); return; }
       if (p === '/old-creatures.js' && OLD_CRE) { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end(OLD_CRE); return; }
       if (p === '/old-props.js' && OLD_PRP) { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end(OLD_PRP); return; }
+      if (p === '/old-effects.js' && OLD_EFX) { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end(OLD_EFX); return; }
+      if (p === '/old-hud.js' && OLD_HUD) { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end(OLD_HUD); return; }
       var f = path.join(ROOT, p);
       if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
       r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
