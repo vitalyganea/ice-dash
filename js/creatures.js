@@ -4569,19 +4569,12 @@ function makeCreatures(GX) {
          a rolled map in the right), the blue sleeping mat rolled across its
          top with ridged foam and two ties, a tin mug on a carabiner
          swinging at the belt;
-       - the ski goggles lie on his forehead in the bare patch between his
-         eyes and his ears, clear of both (the ears begin 5.9 out at that
-         height, the eyes 4.6 out further forward): one wide mirrored lens
-         in a thick frame with a foam rim pressing into the fur and a small
-         contact shadow, metal clips at its sides. Their strap goes round
-         his head under his chin, not over his crown (the owner, 18 Dec
-         2026): from above, a piece of it runs from each clip out under
-         his ear (it passes behind his eye, not over it), and shows again
-         in front of the ear on his cheek, on the edge of his head beyond
-         the eye, before it turns in under his jaw. It is cut round his ears (they stand over it) and his
-         whiskers are drawn again over it.
+       - the ski goggles, at last (the owner, 18 Dec 2026, after the
+         strap had gone over his crown and then under his chin): over his
+         eyes, in their place, bigger, and no strap at all; wide, wrapped
+         round the front of his head, their ends back under his ears.
        The parts that never change shape are pictures made once (wornPic:
-       the pack with its straps; the goggles with theirs), the
+       the pack with its straps; the goggles), the
        pennant and the mug, which move, are painted each frame. Everything
        bounds with him (the stretch of bodyPika) and throws its shadow to
        the bottom right like everything on the hill. */
@@ -4591,7 +4584,6 @@ function makeCreatures(GX) {
         c.save(); c.scale(1 - 0.03 * b, 1 + 0.06 * b);
         c.lineCap = 'round'; c.lineJoin = 'round';
         var RED = '#d8412c', RED_D = '#8c2418', RED_L = '#f2705a', WEB = '#6a1e14', BUCK = '#e3c25a';
-        var GY = -15.2;                                     // the goggles' middle, on his forehead
         /* the pennant, its stick in the left pocket, leaning back, the flag
            streaming behind with a white mountain on it */
         var fl = run ? Math.sin(g * 6) : 0.3;
@@ -4701,80 +4693,65 @@ function makeCreatures(GX) {
         c.fillStyle = '#4a5260'; c.beginPath(); c.arc(0, 3.8, 1.35, 0, 6.2832); c.fill();
         c.strokeStyle = '#8a93a2'; c.lineWidth = 0.5; c.beginPath(); c.arc(2.1, 3.8, 0.8, -1.4, 1.4); c.stroke();
         c.restore();
-        wornPic(c, 'explorerGoggles', 0, -17.2, 10.8, function (c) {
-          /* the strap, from each clip under his ear and down his cheek to
-             under his chin: a band along a curve, cut round his ears */
+        wornPic(c, 'explorerGoggles', 0, -18.3, 11.5, function (c) {
+          /* ski goggles over his eyes, wrapped round the front of his head:
+             a band along a curve through both eyes and over the top of his
+             snout, wider at the lenses, narrower at the bridge; one wide
+             mirrored lens in a thick frame, a foam rim and a contact
+             shadow. No strap (the owner). Their ends go back under his
+             ears, which stand over them (cut round the ears, an even-odd
+             clip); his whiskers are drawn again where they cross them. */
+          var n = 28, L = [], R = [], LL = [], LR = [], i, t, u, x, y, dx, dy, d, hw;
+          var A = [-8.8, -16.2], B = [0, -21.8], D = [8.8, -16.2];
+          for (i = 0; i <= n; i++) {
+            t = i / n; u = 1 - t;
+            x = u * u * A[0] + 2 * u * t * B[0] + t * t * D[0]; y = u * u * A[1] + 2 * u * t * B[1] + t * t * D[1];
+            dx = 2 * u * (B[0] - A[0]) + 2 * t * (D[0] - B[0]); dy = 2 * u * (B[1] - A[1]) + 2 * t * (D[1] - B[1]);
+            d = Math.sqrt(dx * dx + dy * dy) || 1;
+            hw = 2.75 - 0.85 * Math.exp(-Math.pow((t - 0.5) / 0.12, 2));
+            L.push([x + dy / d * hw, y - dx / d * hw]); R.push([x - dy / d * hw, y + dx / d * hw]);
+            var hl = hw - 0.72;
+            LL.push([x + dy / d * hl, y - dx / d * hl]); LR.push([x - dy / d * hl, y + dx / d * hl]);
+          }
+          var band = function (P, Q, ox, oy, a, b) {
+            c.beginPath(); c.moveTo(P[a][0] + ox, P[a][1] + oy);
+            for (i = a + 1; i <= b; i++) c.lineTo(P[i][0] + ox, P[i][1] + oy);
+            for (i = b; i >= a; i--) c.lineTo(Q[i][0] + ox, Q[i][1] + oy);
+            c.closePath();
+          };
+          var along = function (P, Q, f, a, b) {
+            c.beginPath();
+            for (i = a; i <= b; i++) { var mx = P[i][0] * (1 - f) + Q[i][0] * f, my = P[i][1] * (1 - f) + Q[i][1] * f; if (i > a) c.lineTo(mx, my); else c.moveTo(mx, my); }
+          };
           c.save();
           c.beginPath(); c.rect(-20, -34, 40, 40);
           [-1, 1].forEach(function (k) { var a0 = k * 0.42; c.moveTo(k * 10 + 4.8 * Math.cos(a0), -13 + 4.8 * Math.sin(a0)); c.ellipse(k * 10, -13, 4.8, 6.2, a0, 0, 6.2832); });
           c.clip('evenodd');
+          c.fillStyle = 'rgba(40,26,16,.42)'; band(L, R, 0.3, 0.55, 0, n); c.fill();         // the contact shadow, close under
+          c.fillStyle = '#3a3f4c'; band(L, R, 0, 0.25, 0, n); c.fill();                      // the foam rim on the fur
+          var fr = c.createLinearGradient(0, -22, 0, -14); fr.addColorStop(0, '#5a6274'); fr.addColorStop(1, '#14171f');
+          c.fillStyle = fr; band(L, R, 0, 0, 0, n); c.fill();                                 // the frame
+          var lg = c.createLinearGradient(-9, -20, 9, -15);
+          lg.addColorStop(0, '#ffe08a'); lg.addColorStop(0.35, '#ff7a3c'); lg.addColorStop(0.7, '#c2477a'); lg.addColorStop(1, '#5a3ca8');
+          c.fillStyle = lg; band(LL, LR, 0, 0, 1, n - 1); c.fill();                           // the mirrored lens
+          c.save(); band(LL, LR, 0, 0, 1, n - 1); c.clip();
+          c.strokeStyle = 'rgba(255,255,255,.72)'; c.lineWidth = 0.75; along(LL, LR, 0.28, 3, 12); c.stroke();   // the sky in it
+          c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.4; along(LL, LR, 0.55, 5, 10); c.stroke();
+          c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(LL[21][0] * 0.6 + LR[21][0] * 0.4, LL[21][1] * 0.6 + LR[21][1] * 0.4, 0.8, 0.35, 0.5, 0, 6.2832); c.fill();
+          c.restore();
+          var m = n / 2;                                                                     // the bridge on his snout: a slim bar of the frame
+          c.strokeStyle = '#1c2029'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(LL[m][0], LL[m][1]); c.lineTo(LR[m][0], LR[m][1]); c.stroke();
+          /* his whiskers over them, drawn again only where they lie */
+          c.save(); band(L, R, 0, 0, 0, n); c.clip();
+          c.strokeStyle = S.whisker || 'rgba(34,24,16,.7)'; c.lineWidth = 0.55; c.lineCap = 'round';
+          c.beginPath();
           [-1, 1].forEach(function (k) {
-            var P = [[4.3, GY + 0.05], [8.2, GY + 0.7], [11.2, -17.6], [6.6, -21.2]], L = [], R = [], n = 18, i, t, u, x, y, dx, dy, d;
-            for (i = 0; i <= n; i++) {
-              t = i / n; u = 1 - t;
-              x = u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0];
-              y = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1];
-              dx = 3 * u * u * (P[1][0] - P[0][0]) + 6 * u * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]);
-              dy = 3 * u * u * (P[1][1] - P[0][1]) + 6 * u * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1]);
-              d = Math.sqrt(dx * dx + dy * dy) || 1;
-              var hw = 0.85 * (1 - 0.35 * t * t);                       // narrower as it turns under his jaw
-              L.push([k * (x - dy / d * hw), y + dx / d * hw]); R.push([k * (x + dy / d * hw), y - dx / d * hw]);
-            }
-            var band = function (ox, oy) {
-              c.beginPath(); c.moveTo(L[0][0] + ox, L[0][1] + oy);
-              for (i = 1; i <= n; i++) c.lineTo(L[i][0] + ox, L[i][1] + oy);
-              for (i = n; i >= 0; i--) c.lineTo(R[i][0] + ox, R[i][1] + oy);
-              c.closePath();
-            };
-            var mid = function (f, ox, oy) {
-              c.beginPath();
-              for (i = 0; i <= n; i++) { var mx = (L[i][0] * (1 - f) + R[i][0] * f) + ox, my = (L[i][1] * (1 - f) + R[i][1] * f) + oy; if (i) c.lineTo(mx, my); else c.moveTo(mx, my); }
-            };
-            c.fillStyle = 'rgba(40,26,16,.38)'; band(0.25, 0.45); c.fill();            // its shadow on the fur
-            c.fillStyle = '#262b36'; band(0, 0); c.fill();
-            c.strokeStyle = '#e8642a'; c.lineWidth = 0.45; mid(0.5, 0, 0); c.stroke();  // its orange stripe
-            c.strokeStyle = 'rgba(190,205,225,.4)'; c.lineWidth = 0.22; mid(0.12, 0, 0); c.stroke();
-            /* his whiskers over it, drawn again only where it lies */
-            c.save(); band(0, 0); c.clip();
-            c.strokeStyle = S.whisker || 'rgba(34,24,16,.7)'; c.lineWidth = 0.55; c.lineCap = 'round';
-            c.beginPath();
             c.moveTo(k * 2.6, -23); c.quadraticCurveTo(k * 8, -25.8, k * 13.4, -27);
             c.moveTo(k * 2.8, -22); c.quadraticCurveTo(k * 8.4, -22.6, k * 14, -21.8);
             c.moveTo(k * 2.6, -21.2); c.quadraticCurveTo(k * 7.6, -19.8, k * 12.4, -17.6);
-            c.stroke(); c.restore();
           });
+          c.stroke(); c.restore();
           c.restore();
-          /* ski goggles: one wide mirrored lens in a thick frame, bent
-             round the front of his crown, a foam rim under it pressing
-             into the fur, clips at its sides where the strap goes in */
-          var gog = function (dx, dy, sc) {
-            var w = 3.6 * sc, f = GY - 2 * sc, r = GY + 1.7 * sc;
-            c.beginPath(); c.moveTo(-w + dx, GY - 0.15 + dy);
-            c.quadraticCurveTo(-w + dx, f + 0.5 + dy, -w * 0.55 + dx, f + 0.4 + dy);
-            c.quadraticCurveTo(0 + dx, f - 0.3 + dy, w * 0.55 + dx, f + 0.4 + dy);
-            c.quadraticCurveTo(w + dx, f + 0.5 + dy, w + dx, GY - 0.15 + dy);
-            c.quadraticCurveTo(w + dx, r + dy, w * 0.5 + dx, r - 0.1 + dy);
-            c.quadraticCurveTo(0 + dx, r - 1 * sc + dy, -w * 0.5 + dx, r - 0.1 + dy);    // the notch over his nose
-            c.quadraticCurveTo(-w + dx, r + dy, -w + dx, GY - 0.15 + dy); c.closePath();
-          };
-          c.fillStyle = 'rgba(40,26,16,.42)'; gog(0.3, 0.5, 1.08); c.fill();             // the contact shadow, close under
-          c.fillStyle = '#3a3f4c'; gog(0, 0.22, 1.07); c.fill();                          // the foam rim, on the fur
-          var fr = c.createLinearGradient(0, GY - 2.2, 0, GY + 1.8); fr.addColorStop(0, '#5a6274'); fr.addColorStop(1, '#14171f');
-          c.fillStyle = fr; gog(0, 0, 1); c.fill();                                       // the frame
-          var lg = c.createLinearGradient(-3, GY - 1.4, 3, GY + 1.2);
-          lg.addColorStop(0, '#ffe08a'); lg.addColorStop(0.4, '#ff7a3c'); lg.addColorStop(0.75, '#c2477a'); lg.addColorStop(1, '#5a3ca8');
-          c.fillStyle = lg; gog(0, -0.05, 0.78); c.fill();                                // the mirrored lens
-          c.save(); gog(0, -0.05, 0.78); c.clip();
-          c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath();                            // the sky caught in it
-          c.moveTo(-3, GY - 0.3); c.quadraticCurveTo(-0.6, GY - 1.9, 1.8, GY - 1.4); c.lineTo(1.4, GY - 0.9); c.quadraticCurveTo(-0.8, GY - 1.2, -2.7, GY + 0.2); c.closePath(); c.fill();
-          c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(2, GY + 0.5, 0.65, 0.28, -0.3, 0, 6.2832); c.fill();
-          c.restore();
-          [-1, 1].forEach(function (k) {                                                  // the clips
-            var cx = k * 3.95;
-            c.fillStyle = 'rgba(40,26,16,.35)'; c.fillRect(cx - 0.55 + 0.2, GY - 0.8 + 0.35, 1.1, 1.7);
-            var cg = c.createLinearGradient(cx - 0.55, 0, cx + 0.55, 0); cg.addColorStop(0, '#e8edf4'); cg.addColorStop(1, '#8a94a4');
-            c.fillStyle = cg; c.fillRect(cx - 0.55, GY - 0.8, 1.1, 1.7);
-          });
         });
         c.restore();
       }
