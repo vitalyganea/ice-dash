@@ -3097,7 +3097,7 @@ PORTRAIT_ALT.circus = function (c, S) {
 /* the pika explorer (redrawn 18 Dec 2026, the owner: the goggles sat on
    his ears, more detail; then "check the goggles from scratch"): the blue
    sleeping mat rolled across his back, showing past both shoulders; the
-   goggles over his eyes, no strap; the rucksack's
+   goggles over his eyes, their strap round his head (on the hill none); the rucksack's
    shoulder straps with their buckles and a chest strap across between
    them; the pennant over his left shoulder, a white mountain on it */
 PORTRAIT_ALT.explorer = function (c, S) {
@@ -3158,6 +3158,20 @@ PORTRAIT_ALT.explorer = function (c, S) {
      which show past its edge), a notch over his nose, a foam rim on the
      fur and a contact shadow. The same goggles as on the hill. */
   var GX0 = 50, GY0 = 46, GW = 21.5, GT = 8.4, GB = 7.6;
+  /* only here, in the avatar, the strap (the owner, 18 Dec 2026): wide,
+     dark with an orange stripe, from each side of the goggles out to the
+     edge of his head and round it out of sight (cut just past the
+     outline, as a band round a head shows at its edge); a metal clip
+     where it goes into the frame */
+  c.save(); ptEll(c, 50, 50, 26.7, 23.7); c.clip();
+  var strap = function (s, dx, dy) { c.beginPath(); c.moveTo(GX0 + s * (GW - 2) + dx, GY0 - 0.6 + dy); c.quadraticCurveTo(GX0 + s * (GW + 3) + dx, GY0 - 0.2 + dy, GX0 + s * (GW + 8) + dx, GY0 + 1.8 + dy); };
+  [-1, 1].forEach(function (s) {
+    c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 6.2; strap(s, 0.8, 1); c.stroke();
+    c.strokeStyle = '#262b36'; c.lineWidth = 5.6; strap(s, 0, 0); c.stroke();
+    c.strokeStyle = '#e8642a'; c.lineWidth = 1.4; strap(s, 0, 0); c.stroke();
+    c.strokeStyle = 'rgba(190,205,225,.35)'; c.lineWidth = 0.6; strap(s, 0, -2.2); c.stroke();
+  });
+  c.restore();
   var gog = function (dx, dy, sc) {
     var w = GW * sc, t = GY0 - GT * sc, b = GY0 + GB * sc;
     c.beginPath(); c.moveTo(GX0 - w + dx, GY0 + dy);
@@ -3183,6 +3197,12 @@ PORTRAIT_ALT.explorer = function (c, S) {
   c.fillStyle = 'rgba(255,255,255,.35)'; ptEll(c, GX0 + 13, GY0 + 3, 3.4, 1.2, -0.3); c.fill();
   c.restore();
   c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 0.8; gog(0, -0.3, 0.99); c.stroke();
+  [-1, 1].forEach(function (s) {                                                 // the clips
+    var cx = GX0 + s * (GW - 0.4);
+    c.fillStyle = 'rgba(15,22,40,.3)'; c.fillRect(cx - 1.6 + 0.6, GY0 - 3.4 + 0.8, 3.2, 6.4);
+    var cg = c.createLinearGradient(cx - 1.6, 0, cx + 1.6, 0); cg.addColorStop(0, '#e8edf4'); cg.addColorStop(1, '#8a94a4');
+    c.fillStyle = cg; c.fillRect(cx - 1.6, GY0 - 3.4, 3.2, 6.4);
+  });
 };
 /* the lemming miner: a yellow hard hat with a lamp on the front, its beam
    up and out, coal dust on his face, and a pickaxe over his shoulder */
