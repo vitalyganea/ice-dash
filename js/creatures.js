@@ -4684,29 +4684,61 @@ function makeCreatures(GX) {
           c.beginPath(); c.ellipse(x0 + (x0 > 0 ? 0.5 : -0.5), -5.5, 0.4, 0.9, 0, 0, 6.2832); c.stroke();
         });
         c.fillStyle = WEB; c.fillRect(-4.6, -8, 1, 5); c.fillRect(3.6, -8, 1, 5);
-        /* the goggles' strap: round his head from the lenses, under his
-           ears and across the back of his crown; then the ears over it */
-        c.strokeStyle = SHD; c.lineWidth = 1.5;
-        c.beginPath(); c.moveTo(-4.4 + 0.5, -16.6 + 0.8); c.bezierCurveTo(-7.6 + 0.5, -15.6 + 0.8, -7.4 + 0.5, -10.6 + 0.8, 0 + 0.5, -9.8 + 0.8); c.bezierCurveTo(7.4 + 0.5, -10.6 + 0.8, 7.6 + 0.5, -15.6 + 0.8, 4.4 + 0.5, -16.6 + 0.8); c.stroke();
-        c.strokeStyle = '#2e3442'; c.lineWidth = 1.3;
-        c.beginPath(); c.moveTo(-4.4, -16.6); c.bezierCurveTo(-7.6, -15.6, -7.4, -10.6, 0, -9.8); c.bezierCurveTo(7.4, -10.6, 7.6, -15.6, 4.4, -16.6); c.stroke();
-        c.strokeStyle = 'rgba(255,140,60,.75)'; c.lineWidth = 0.35; c.setLineDash([0.9, 0.9]);
-        c.beginPath(); c.moveTo(-4.4, -16.6); c.bezierCurveTo(-7.6, -15.6, -7.4, -10.6, 0, -9.8); c.bezierCurveTo(7.4, -10.6, 7.6, -15.6, 4.4, -16.6); c.stroke();
-        c.setLineDash([]);
-        pikaEars(c, S);
-        /* the goggles on his forehead, between his eyes: two mirrored
-           lenses in a dark frame, a bridge between */
-        var gy = -16.9;
-        c.fillStyle = SHD; c.beginPath(); c.ellipse(0.6, gy + 0.9, 4.9, 1.9, 0, 0, 6.2832); c.fill();
-        c.fillStyle = '#2a2f3a'; c.beginPath(); c.ellipse(0, gy, 4.8, 1.85, 0, 0, 6.2832); c.fill();
-        [-1, 1].forEach(function (k) {
-          var lx = k * 2.3;
-          var lg = c.createLinearGradient(lx - 1.8, gy - 1.3, lx + 1.8, gy + 1.3);
-          lg.addColorStop(0, '#ffe08a'); lg.addColorStop(0.45, '#ff7a3c'); lg.addColorStop(1, '#7a3ca8');
-          c.fillStyle = lg; c.beginPath(); c.ellipse(lx, gy, 1.85, 1.3, 0, 0, 6.2832); c.fill();
-          c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(lx - 0.7, gy - 0.5, 0.65, 0.32, -0.4, 0, 6.2832); c.fill();
+        /* The goggles, pushed up onto the crown between his ears and lying
+           on it (the owner, 18 Dec 2026: from above they did not look fixed
+           to his head). The strap comes out of the frame's two ends at
+           metal clips and runs close round his head, under his ears and
+           round the back of his skull, pressed into the fur (tufts lie
+           over its edges); the frame follows the curve of the crown and
+           throws only a small shadow, as a thing lying on him does. */
+        var gy = -15.4;
+        var strapPath = function (dx, dy) {
+          c.beginPath(); c.moveTo(-5.5 + dx, gy + dy);
+          c.bezierCurveTo(-8.6 + dx, gy + 0.8 + dy, -8.2 + dx, -10.4 + dy, 0 + dx, -9.4 + dy);
+          c.bezierCurveTo(8.2 + dx, -10.4 + dy, 8.6 + dx, gy + 0.8 + dy, 5.5 + dx, gy + dy);
+        };
+        c.strokeStyle = 'rgba(40,26,16,.38)'; c.lineWidth = 2.5; strapPath(0.25, 0.45); c.stroke();
+        c.strokeStyle = '#262b36'; c.lineWidth = 2; strapPath(0, 0); c.stroke();
+        c.strokeStyle = '#e8642a'; c.lineWidth = 0.55; strapPath(0, 0); c.stroke();        // its orange stripe
+        c.strokeStyle = 'rgba(190,205,225,.35)'; c.lineWidth = 0.25; strapPath(0, -0.75); c.stroke();
+        /* tufts of fur lying over the strap's edges */
+        c.strokeStyle = S.body[0]; c.lineWidth = 0.5; c.globalAlpha = 0.85; c.beginPath();
+        [[-7.3, -12.8], [-6.2, -10.6], [-3, -9.6], [2.4, -9.6], [5.8, -10.4], [7.2, -12.4]].forEach(function (q) {
+          c.moveTo(q[0], q[1] - 0.9); c.quadraticCurveTo(q[0] + 0.3, q[1], q[0] + 0.1, q[1] + 0.9);
         });
-        c.fillStyle = '#4a5160'; c.fillRect(-0.4, gy - 0.6, 0.8, 1.2);
+        c.stroke(); c.globalAlpha = 1;
+        pikaEars(c, S);
+        /* ski goggles: one wide mirrored lens in a thick frame, bent round
+           the front of the crown, a foam rim under it pressing into the
+           fur, the strap's ends clipped into the frame's sides */
+        var gog = function (dx, dy, sc) {
+          var w = 5.4 * sc, f = gy - 2.4 * sc, r = gy + 1.9 * sc;
+          c.beginPath(); c.moveTo(-w + dx, gy - 0.2 + dy);
+          c.quadraticCurveTo(-w + dx, f + 0.6 + dy, -w * 0.55 + dx, f + 0.45 + dy);
+          c.quadraticCurveTo(0 + dx, f - 0.35 + dy, w * 0.55 + dx, f + 0.45 + dy);
+          c.quadraticCurveTo(w + dx, f + 0.6 + dy, w + dx, gy - 0.2 + dy);
+          c.quadraticCurveTo(w + dx, r + dy, w * 0.5 + dx, r - 0.1 + dy);
+          c.quadraticCurveTo(0 + dx, r - 1.1 * sc + dy, -w * 0.5 + dx, r - 0.1 + dy);   // the notch over his nose
+          c.quadraticCurveTo(-w + dx, r + dy, -w + dx, gy - 0.2 + dy); c.closePath();
+        };
+        c.fillStyle = 'rgba(40,26,16,.42)'; gog(0.3, 0.55, 1.08); c.fill();            // the contact shadow, close under
+        c.fillStyle = '#3a3f4c'; gog(0, 0.25, 1.06); c.fill();                          // the foam rim, on the fur
+        var fr = c.createLinearGradient(0, gy - 2.6, 0, gy + 2); fr.addColorStop(0, '#5a6274'); fr.addColorStop(1, '#14171f');
+        c.fillStyle = fr; gog(0, 0, 1); c.fill();                                       // the frame
+        var lg = c.createLinearGradient(-4.4, gy - 1.6, 4.4, gy + 1.4);
+        lg.addColorStop(0, '#ffe08a'); lg.addColorStop(0.4, '#ff7a3c'); lg.addColorStop(0.75, '#c2477a'); lg.addColorStop(1, '#5a3ca8');
+        c.fillStyle = lg; gog(0, -0.05, 0.8); c.fill();                                 // the mirrored lens
+        c.save(); gog(0, -0.05, 0.8); c.clip();
+        c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath();                            // the sky caught in it
+        c.moveTo(-4.4, gy - 0.4); c.quadraticCurveTo(-1, gy - 2.2, 2.6, gy - 1.6); c.lineTo(2, gy - 1); c.quadraticCurveTo(-1.2, gy - 1.4, -4, gy + 0.2); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(3, gy + 0.6, 0.9, 0.35, -0.3, 0, 6.2832); c.fill();
+        c.restore();
+        [-1, 1].forEach(function (k) {                                                  // the clips at its sides
+          var cx = k * 5.5;
+          c.fillStyle = 'rgba(40,26,16,.35)'; c.fillRect(cx - 0.65 + 0.2, gy - 0.9 + 0.35, 1.3, 1.9);
+          var cg = c.createLinearGradient(cx - 0.65, 0, cx + 0.65, 0); cg.addColorStop(0, '#e8edf4'); cg.addColorStop(1, '#8a94a4');
+          c.fillStyle = cg; c.fillRect(cx - 0.65, gy - 0.9, 1.3, 1.9);
+        });
         c.restore();
       }
     },
