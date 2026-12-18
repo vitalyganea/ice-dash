@@ -3094,37 +3094,81 @@ PORTRAIT_ALT.circus = function (c, S) {
   c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.7; ptEll(c, bx, by, br, br); c.stroke();
 };
 
-/* the pika explorer: ski goggles pushed up on his forehead, mirrored
-   orange, the strap round his head; the straps of his red rucksack over
-   his shoulders, and the tip of his yellow pennant over one */
+/* the pika explorer (redrawn 18 Dec 2026, the owner: the goggles sat on
+   his ears, more detail): the blue sleeping mat rolled across his back,
+   showing past both shoulders; the goggles on his forehead above his
+   eyes, their strap round his head below the ears; the rucksack's
+   shoulder straps with their buckles and a chest strap across between
+   them; the pennant over his left shoulder, a white mountain on it */
 PORTRAIT_ALT.explorer = function (c, S) {
+  /* the mat, rolled, behind him: drawn first, so the bust covers its
+     middle and its two rolled ends show past his shoulders */
+  c.save(); ptClip(c);
+  var X0 = 9, X1 = 91, Y0 = 73, Y1 = 90, YM = (Y0 + Y1) / 2, R = (Y1 - Y0) / 2;
+  c.fillStyle = 'rgba(15,22,40,.3)'; c.fillRect(X0 + 1, Y0 + 1.4, X1 - X0, Y1 - Y0);
+  var mg = c.createLinearGradient(0, Y0, 0, Y1); mg.addColorStop(0, '#8cc8ff'); mg.addColorStop(0.45, '#2f7fd0'); mg.addColorStop(1, '#1a4f8c');
+  c.fillStyle = mg; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  c.strokeStyle = 'rgba(15,45,95,.45)'; c.lineWidth = 0.6; c.beginPath();
+  for (var x = X0 + 3; x < X1 - 2; x += 3) { c.moveTo(x, Y0 + 0.6); c.lineTo(x, Y1 - 0.6); }
+  c.stroke();
+  c.strokeStyle = 'rgba(210,235,255,.7)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(X0, Y0 + 2); c.lineTo(X1, Y0 + 2); c.stroke();
+  /* the rolled ends: the foam wound round itself */
+  [X0, X1].forEach(function (ex) {
+    c.fillStyle = '#3d8ad8'; ptEll(c, ex, YM, R * 0.42, R); c.fill();
+    c.strokeStyle = 'rgba(15,45,95,.8)'; c.lineWidth = 0.7; ptEll(c, ex, YM, R * 0.42, R); c.stroke();
+    c.strokeStyle = 'rgba(15,45,95,.6)'; c.lineWidth = 0.6; c.beginPath();
+    for (var t = 0; t < 14; t += 0.2) { var rr = R * (0.92 - t / 16), px = ex + Math.cos(t) * rr * 0.42, py = YM + Math.sin(t) * rr; if (t === 0) c.moveTo(px, py); else c.lineTo(px, py); }
+    c.stroke();
+  });
+  /* its two ties */
+  c.fillStyle = '#6a1e14'; c.fillRect(17, Y0 - 0.4, 3, Y1 - Y0 + 0.8); c.fillRect(80, Y0 - 0.4, 3, Y1 - Y0 + 0.8);
+  c.restore();
   PORTRAIT.pika(c, S);
   c.save(); ptClip(c);
   /* the pennant's stick and flag over his left shoulder */
-  c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 2; c.beginPath(); c.moveTo(25, 100); c.lineTo(17, 58); c.stroke();
-  c.strokeStyle = '#7a5530'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(24, 99); c.lineTo(16, 57); c.stroke();
-  var fg = c.createLinearGradient(16, 57, 4, 70); fg.addColorStop(0, '#ffe066'); fg.addColorStop(1, '#f0a818');
-  c.fillStyle = fg; c.beginPath(); c.moveTo(16, 57); c.quadraticCurveTo(8, 60, 2, 64); c.quadraticCurveTo(10, 65, 17.6, 65); c.closePath(); c.fill();
-  /* the rucksack's straps */
+  c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 2; c.beginPath(); c.moveTo(25, 100); c.lineTo(17, 54); c.stroke();
+  c.strokeStyle = '#7a5530'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(24, 99); c.lineTo(16, 53); c.stroke();
+  c.fillStyle = '#c9a040'; c.beginPath(); c.arc(16, 53, 1.4, 0, 6.2832); c.fill();
+  var fg = c.createLinearGradient(16, 55, 2, 64); fg.addColorStop(0, '#ffe066'); fg.addColorStop(1, '#f0a818');
+  c.fillStyle = 'rgba(15,22,40,.25)'; c.beginPath(); c.moveTo(17.4, 56); c.quadraticCurveTo(9, 59, 3, 63.6); c.quadraticCurveTo(11, 64.6, 19, 65); c.closePath(); c.fill();
+  c.fillStyle = fg; c.beginPath(); c.moveTo(16.4, 55); c.quadraticCurveTo(8, 58, 2, 62.6); c.quadraticCurveTo(10, 63.6, 18, 64); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.9; c.beginPath();
+  c.moveTo(14.6, 61.4); c.lineTo(11.8, 58.6); c.lineTo(10.2, 60.2); c.lineTo(8.6, 58.8); c.lineTo(6.2, 61.8); c.stroke();
+  /* the shoulder straps, their buckles, the chest strap between them */
   [-1, 1].forEach(function (s) {
-    c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 5; c.beginPath(); c.moveTo(50 + s * 17 + 1, 72); c.quadraticCurveTo(50 + s * 15 + 1, 86, 50 + s * 18 + 1, 100); c.stroke();
-    c.strokeStyle = '#c2382a'; c.lineWidth = 4.4; c.beginPath(); c.moveTo(50 + s * 17, 71); c.quadraticCurveTo(50 + s * 15, 85, 50 + s * 18, 100); c.stroke();
-    c.strokeStyle = 'rgba(255,200,180,.45)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(50 + s * 16, 72); c.quadraticCurveTo(50 + s * 14, 85, 50 + s * 17, 99); c.stroke();
-    c.fillStyle = '#e8c45a'; c.fillRect(50 + s * 15.6 - 1.6, 86, 3.2, 2.4);
+    var st = function (dx, dy) { c.beginPath(); c.moveTo(50 + s * 18 + dx, 70 + dy); c.quadraticCurveTo(50 + s * 15.4 + dx, 85 + dy, 50 + s * 17.4 + dx, 101 + dy); };
+    c.strokeStyle = 'rgba(15,22,40,.3)'; st(1, 1); c.lineWidth = 6; c.stroke();
+    c.strokeStyle = '#8c2418'; st(0, 0); c.lineWidth = 5.6; c.stroke();
+    c.strokeStyle = '#d8412c'; st(0, 0); c.lineWidth = 4.2; c.stroke();
+    c.save(); c.setLineDash([1.4, 1.2]); c.strokeStyle = 'rgba(255,220,200,.6)'; c.lineWidth = 0.5;
+    st(-s * 1.5, 0); c.stroke(); st(s * 1.5, 0); c.stroke(); c.restore();
+    c.fillStyle = 'rgba(15,22,40,.3)'; c.fillRect(50 + s * 15.9 - 2.6 + 0.8, 79 + 0.8, 5.2, 3);
+    c.fillStyle = '#e3c25a'; c.fillRect(50 + s * 15.9 - 2.6, 79, 5.2, 3);
+    c.fillStyle = '#8a6a1c'; c.fillRect(50 + s * 15.9 - 1.6, 79.8, 3.2, 1.4);
   });
+  c.fillStyle = 'rgba(15,22,40,.3)'; c.fillRect(35.4 + 0.8, 88 + 0.8, 29.2, 2.8);
+  c.fillStyle = '#2e3442'; c.fillRect(35.4, 88, 29.2, 2.8);
+  c.fillStyle = 'rgba(200,210,230,.35)'; c.fillRect(35.4, 88, 29.2, 0.6);
+  c.fillStyle = '#e3c25a'; c.beginPath(); c.moveTo(46, 87.2); c.lineTo(54, 87.2); c.lineTo(55, 89.4); c.lineTo(54, 91.6); c.lineTo(46, 91.6); c.lineTo(45, 89.4); c.closePath(); c.fill();
+  c.fillStyle = '#2a2f3a'; c.fillRect(49.4, 87.8, 1.2, 3.2);
   c.restore();
-  /* the goggles on his forehead */
-  c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(25, 38); c.quadraticCurveTo(50, 30, 75, 38); c.stroke();
-  c.strokeStyle = '#2e3442'; c.lineWidth = 3; c.beginPath(); c.moveTo(25, 37); c.quadraticCurveTo(50, 29, 75, 37); c.stroke();
+  /* the goggles' strap round his head, below his ears */
+  var strap = function (dx, dy) { c.beginPath(); c.moveTo(24.6 + dx, 45 + dy); c.quadraticCurveTo(50 + dx, 36 + dy, 75.4 + dx, 45 + dy); };
+  c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 3.6; strap(0.8, 1); c.stroke();
+  c.strokeStyle = '#2e3442'; c.lineWidth = 3.2; strap(0, 0); c.stroke();
+  c.save(); c.setLineDash([1.6, 1.6]); c.strokeStyle = 'rgba(255,140,60,.8)'; c.lineWidth = 0.7; strap(0, 0); c.stroke(); c.restore();
+  /* the goggles on his forehead, above his eyes */
+  c.fillStyle = 'rgba(15,22,40,.3)'; ptEll(c, 51, 37.6, 17, 6.6); c.fill();
+  c.fillStyle = '#2a2f3a'; ptEll(c, 50, 36.4, 16.8, 6.4); c.fill();
   [-1, 1].forEach(function (s) {
-    var lx = 50 + s * 8.6, ly = 33;
-    c.fillStyle = 'rgba(15,22,40,.3)'; ptEll(c, lx + 1, ly + 1.4, 8, 6); c.fill();
-    c.fillStyle = '#2a2f3a'; ptEll(c, lx, ly, 8, 6); c.fill();
-    var lg = c.createLinearGradient(lx - 6, ly - 5, lx + 6, ly + 5); lg.addColorStop(0, '#ffd27a'); lg.addColorStop(0.45, '#ff7a3c'); lg.addColorStop(1, '#7a3ca8');
-    c.fillStyle = lg; ptEll(c, lx, ly, 6.4, 4.6); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.75)'; ptEll(c, lx - 2.4, ly - 1.6, 2.2, 1.1, -0.4); c.fill();
+    var lx = 50 + s * 8, ly = 36.4;
+    var lg = c.createLinearGradient(lx - 6, ly - 4.6, lx + 6, ly + 4.6); lg.addColorStop(0, '#ffe08a'); lg.addColorStop(0.45, '#ff7a3c'); lg.addColorStop(1, '#7a3ca8');
+    c.fillStyle = lg; ptEll(c, lx, ly, 6.6, 4.6); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 0.6; ptEll(c, lx, ly, 6.6, 4.6); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.75)'; ptEll(c, lx - 2.6, ly - 1.6, 2.2, 1, -0.35); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.3)'; ptEll(c, lx + 2.4, ly + 1.6, 1.2, 0.5, -0.35); c.fill();
   });
-  c.fillStyle = '#2a2f3a'; c.fillRect(48.4, 31, 3.2, 3.6);
+  c.fillStyle = '#4a5160'; c.fillRect(48.6, 34.4, 2.8, 4);
 };
 /* the lemming miner: a yellow hard hat with a lamp on the front, its beam
    up and out, coal dust on his face, and a pickaxe over his shoulder */
