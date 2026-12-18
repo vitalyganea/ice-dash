@@ -410,6 +410,24 @@ var SKINS = [
     cream: 'rgba(246,234,210,.6)', earTip: 'rgba(150,164,184,.7)',
     trim: '#b2bfcd', trimEdge: 'rgba(36,48,66,.45)',
     accent: null, accessory: null
+  },
+  {
+    /* The pika (18 Dec 2026, the owner: a new creature for new players,
+       cheap enough to buy and pick right after the tutorial, so the
+       creatures already priced are left as they are). Price and perk still
+       to settle: the price is what the tutorial gives. */
+    id: 'pika', name: 'Pika', price: 30, currency: 'fish',
+    blurb: 'Small, round and always first out of the burrow.',
+    perkText: 'The first fish of every run count double.',
+    perk: {},
+    shape: 'pika', cat: true,
+    body: ['#c9b39a', '#9a836c', '#665242'],
+    flipper: ['#b09a82', '#8a745e', '#5e4a3a'],
+    paw: '#d6c4ae', mark: '#ece0ce', snout: 'rgba(236,224,206,.85)',
+    earRim: '#f2e8d8', earIn: 'rgba(150,118,104,.95)',
+    nose: '#2b201a', whisker: 'rgba(34,24,16,.72)', outline: 'rgba(56,40,28,.55)',
+    trim: '#9a836c', trimEdge: 'rgba(70,50,30,.4)',
+    accent: null, accessory: null
   }
 ];
 
@@ -581,6 +599,7 @@ var ALT_SKINS = [
      player has some soon (the owner: "skinuri usor de cumparat pentru
      unele creaturi de la inceput"), then up to some eight hours each. */
   { id: 'zombie',    of: 'snowcap',  price: 15,     currency: 'gold' },
+  { id: 'explorer',  of: 'pika',     price: 1,      currency: 'gold' },   // the new player's first skin (18 Dec 2026)
   { id: 'elf',       of: 'mitten',   price: 20,     currency: 'gold' },
   { id: 'pirate',    of: 'puffin',   price: 30,     currency: 'gold' },
   { id: 'circus',    of: 'seal',     price: 45,     currency: 'gold' },

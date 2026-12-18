@@ -2934,6 +2934,34 @@ PORTRAIT.fox = function (c, S, o) {
   c.stroke();
   c.fillStyle = 'rgba(' + SH + ',.35)'; ptEll(c, 50, 65.2, 3.6, 1.2); c.fill();  // the chin's shade
 };
+/* The pika (18 Dec 2026, the first friend after the tutorial): a round
+   face on a round body, the ears his mark: big, round and upright, a
+   cream rim round each; dark eyes, bigger than a lemming's beads, a pale
+   snout with a small dark nose, and long dark whiskers. The face is one
+   shape (the owner's rule for the fox, 16 Dec 2026): the snout by its
+   paler fur only. */
+PORTRAIT.pika = function (c, S) {
+  var b = S.body;
+  ptBust(c, b, { front: S.mark, fw: 16 });
+  /* the ears, behind the head: the cream rim, the furred back, the opening */
+  [-1, 1].forEach(function (s) {
+    var ex = 50 + s * 21, ey = 28;
+    c.fillStyle = 'rgba(15,22,40,.25)'; ptEll(c, ex + 1.2, ey + 1.6, 12, 12.6, s * 0.25); c.fill();
+    c.fillStyle = S.earRim; ptEll(c, ex, ey, 12, 12.6, s * 0.25); c.fill();
+    c.strokeStyle = ptOutlineCol(b[2]); c.lineWidth = 0.9; c.stroke();
+    c.fillStyle = ptRound(c, ex, ey + 0.8, 9.8, 10.4, [ptLit(b[1], 0.1), b[1], b[2]]); ptEll(c, ex + s * 0.4, ey + 0.8, 9.8, 10.4, s * 0.25); c.fill();
+    var ig = c.createRadialGradient(ex + s * 1.2, ey + 2.4, 0.5, ex + s * 0.8, ey + 2, 7);
+    ig.addColorStop(0, ptLit(S.earIn, -0.15)); ig.addColorStop(1, S.earIn);
+    c.fillStyle = ig; ptEll(c, ex + s * 0.8, ey + 2, 6.4, 7, s * 0.25); c.fill();
+  });
+  ptHead(c, 50, 50, 26, 23, b, true);
+  ptMuzzle(c, 50, 59, 10.6, 7.6, S.mark);
+  ptEyes(c, 50, 46.6, 11.6, 4.8, { iris: '#160f0a' });
+  ptNose(c, 50, 55.6, 2.6, '#4a3028');
+  c.strokeStyle = 'rgba(70,46,30,.55)'; c.lineWidth = 0.6; c.beginPath();
+  c.moveTo(50, 57.6); c.lineTo(50, 60); c.moveTo(46.8, 60.8); c.quadraticCurveTo(50, 62.4, 53.2, 60.8); c.stroke();
+  ptWhiskers(c, 50, 58.6, 'rgba(36,26,18,.72)', 17);
+};
 
 function ptWith(S, pal) { var o = {}, k; for (k in S) o[k] = S[k]; for (k in pal) o[k] = pal[k]; return o; }
 var PORTRAIT_ALT = {};
@@ -3066,6 +3094,38 @@ PORTRAIT_ALT.circus = function (c, S) {
   c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.7; ptEll(c, bx, by, br, br); c.stroke();
 };
 
+/* the pika explorer: ski goggles pushed up on his forehead, mirrored
+   orange, the strap round his head; the straps of his red rucksack over
+   his shoulders, and the tip of his yellow pennant over one */
+PORTRAIT_ALT.explorer = function (c, S) {
+  PORTRAIT.pika(c, S);
+  c.save(); ptClip(c);
+  /* the pennant's stick and flag over his left shoulder */
+  c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 2; c.beginPath(); c.moveTo(25, 100); c.lineTo(17, 58); c.stroke();
+  c.strokeStyle = '#7a5530'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(24, 99); c.lineTo(16, 57); c.stroke();
+  var fg = c.createLinearGradient(16, 57, 4, 70); fg.addColorStop(0, '#ffe066'); fg.addColorStop(1, '#f0a818');
+  c.fillStyle = fg; c.beginPath(); c.moveTo(16, 57); c.quadraticCurveTo(8, 60, 2, 64); c.quadraticCurveTo(10, 65, 17.6, 65); c.closePath(); c.fill();
+  /* the rucksack's straps */
+  [-1, 1].forEach(function (s) {
+    c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 5; c.beginPath(); c.moveTo(50 + s * 17 + 1, 72); c.quadraticCurveTo(50 + s * 15 + 1, 86, 50 + s * 18 + 1, 100); c.stroke();
+    c.strokeStyle = '#c2382a'; c.lineWidth = 4.4; c.beginPath(); c.moveTo(50 + s * 17, 71); c.quadraticCurveTo(50 + s * 15, 85, 50 + s * 18, 100); c.stroke();
+    c.strokeStyle = 'rgba(255,200,180,.45)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(50 + s * 16, 72); c.quadraticCurveTo(50 + s * 14, 85, 50 + s * 17, 99); c.stroke();
+    c.fillStyle = '#e8c45a'; c.fillRect(50 + s * 15.6 - 1.6, 86, 3.2, 2.4);
+  });
+  c.restore();
+  /* the goggles on his forehead */
+  c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(25, 38); c.quadraticCurveTo(50, 30, 75, 38); c.stroke();
+  c.strokeStyle = '#2e3442'; c.lineWidth = 3; c.beginPath(); c.moveTo(25, 37); c.quadraticCurveTo(50, 29, 75, 37); c.stroke();
+  [-1, 1].forEach(function (s) {
+    var lx = 50 + s * 8.6, ly = 33;
+    c.fillStyle = 'rgba(15,22,40,.3)'; ptEll(c, lx + 1, ly + 1.4, 8, 6); c.fill();
+    c.fillStyle = '#2a2f3a'; ptEll(c, lx, ly, 8, 6); c.fill();
+    var lg = c.createLinearGradient(lx - 6, ly - 5, lx + 6, ly + 5); lg.addColorStop(0, '#ffd27a'); lg.addColorStop(0.45, '#ff7a3c'); lg.addColorStop(1, '#7a3ca8');
+    c.fillStyle = lg; ptEll(c, lx, ly, 6.4, 4.6); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.75)'; ptEll(c, lx - 2.4, ly - 1.6, 2.2, 1.1, -0.4); c.fill();
+  });
+  c.fillStyle = '#2a2f3a'; c.fillRect(48.4, 31, 3.2, 3.6);
+};
 /* the lemming miner: a yellow hard hat with a lamp on the front, its beam
    up and out, coal dust on his face, and a pickaxe over his shoulder */
 PORTRAIT_ALT.miner = function (c, S) {

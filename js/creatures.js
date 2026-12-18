@@ -1942,6 +1942,105 @@ function makeCreatures(GX) {
     c.restore();
   }
 
+  /* The pika (the first friend after the tutorial, the owner, 18 Dec 2026:
+     "hai atunci pika"): a little round haymaker of the cold mountain
+     screes, cousin of the hare but with none of his length. From above: an
+     egg of fur wider behind than in front, no tail at all, the head one
+     with the body (no neck to speak of), a short round snout, and the ears
+     that tell him from the lemming at once: big, round, standing up off
+     the crown, each with a cream rim. The coat is a warm grey-brown,
+     peppered light and dark, paler round the snout; long dark whiskers.
+     He bounds rather than scurries: the forefeet land together, then the
+     hind feet together, and the body stretches long and bunches short
+     between them, where the lemming rocks side to side. The tones are in
+     skins.js: body (light, mid, dark), mark (the snout and the pale fur),
+     earRim, earIn, nose, outline. */
+  function pikaBound(o) {
+    o = o || {};
+    return o.still || (o.lift || 0) > 0.05 ? 0 : Math.sin((o.gait || 0) * 1.7);
+  }
+  function bodyPika(c, S, ang, wag, o) {
+    var lift = o.lift || 0, b = pikaBound(o), air = lift > 0.05;
+    var LEGS = [];
+    [-1, 1].forEach(function (k) {
+      /* forefeet together, hind feet together, each pair the other way */
+      var a = o.still ? 0.25 : air ? 1 : b;
+      LEGS.push(runLegSpec(k, k * 6.4, -7, k * 8.8, -12 - 3.2 * a, 3.1, 2.1, 0, true));
+      LEGS.push(runLegSpec(k, k * 8.2, 5.5, k * 11, 11 + (air ? -2.5 : 3.6 * a), 3.9, 2.6, 0, false));
+    });
+    c.save();
+    c.scale(1 - 0.03 * b, 1 + 0.06 * b);            // the bound: long, then bunched
+    function build(cc) {
+      lump(cc, 0, 5.5, 13, 11, 0);                   // haunches, the widest
+      lump(cc, 0, -2, 12.8, 11.6, 0);                // body, round as a ball
+      lump(cc, 0, -9.5, 11, 8.6, 0);                 // shoulders
+      lump(cc, 0, -15.5, 9.4, 7.8, 0);               // head, round, one with the body
+      lump(cc, 0, -20.6, 5.6, 4, 0);                 // snout, short and blunt
+    }
+    LEGS.forEach(function (L) { runLeg(c, S, L); });
+    LEGS.forEach(function (L) { pawTop(c, L, S, L.sy > 0 ? 4.4 : 3.3, L.sy > 0 ? 2.2 : 1.9, S.paw || '#cdb9a3', true); });
+    var bg = c.createLinearGradient(-12, -24, 12, 20);
+    bg.addColorStop(0, S.body[0]); bg.addColorStop(0.55, S.body[1]); bg.addColorStop(1, S.body[2]);
+    oneSilhouette(c, S, build, bg);
+    c.save();
+    c.beginPath(); build(c); c.clip();
+    /* the back a shade darker down the middle, the sides paler */
+    var st = c.createLinearGradient(-12, 0, 12, 0);
+    st.addColorStop(0, 'rgba(255,245,225,.18)'); st.addColorStop(0.5, 'rgba(70,52,36,.28)'); st.addColorStop(1, 'rgba(255,245,225,.12)');
+    c.fillStyle = st; c.fillRect(-13, -20, 26, 40);
+    sphere(c, 0, 0, 12.8, 12.6, 0, 0.55);
+    sphere(c, 0, -15.5, 9.4, 7.8, 0, 0.55);
+    softPatch(c, 0, -20.4, 5.2, 3.8, S.snout || 'rgba(236,224,206,.85)');   // pale snout
+    furStrokes(c, null, -12, 12, -18, 15, 'rgba(255,240,215,.14)', 'rgba(40,28,16,.1)');
+    /* peppered: the agouti coat, every hair banded, light and dark grains
+       (two paths, not a draw each) */
+    if (DETAIL) {
+      for (var pass = 0; pass < 2; pass++) {
+        c.fillStyle = pass ? 'rgba(50,36,24,.3)' : 'rgba(255,246,228,.32)';
+        c.beginPath();
+        for (var i = 0; i < 46; i++) {
+          var h1 = Math.sin(i * 12.9898 + pass * 7.3) * 43758.5453; h1 -= Math.floor(h1);
+          var h2 = Math.sin(i * 78.233 + pass * 3.1) * 12345.6789; h2 -= Math.floor(h2);
+          var gx = (h1 * 2 - 1) * 11, gy = -17 + h2 * 32;
+          c.moveTo(gx + 0.55, gy); c.arc(gx, gy, 0.55, 0, 6.2832);
+        }
+        c.fill();
+      }
+    }
+    c.restore();
+    /* the ears: big and round, standing up at the sides of the crown and
+       turned a little out, so from above each is a cupped flap past the
+       head's edge, its opening forward and its cream rim round the back
+       (drawn as rings on top they read as a second pair of eyes) */
+    [-1, 1].forEach(function (k) {
+      c.save();
+      c.translate(k * 10, -13); c.rotate(k * 0.42);
+      c.fillStyle = 'rgba(30,40,60,.2)';                            // the shadow it throws
+      c.beginPath(); c.ellipse(1.2 * k + 0.6, 1.6, 4.2, 5.6, 0, 0, 6.2832); c.fill();
+      c.fillStyle = S.earRim;
+      c.beginPath(); c.ellipse(0, 0, 4.2, 5.6, 0, 0, 6.2832); c.fill();
+      if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 1.2; c.stroke(); }
+      c.fillStyle = S.body[1];                                      // the furred back of the ear
+      c.beginPath(); c.ellipse(-k * 0.5, 0.7, 3.1, 4.3, 0, 0, 6.2832); c.fill();
+      c.fillStyle = S.earIn;                                        // the opening, forward
+      c.beginPath(); c.ellipse(-k * 0.7, -1.2, 2.1, 3, 0, 0, 6.2832); c.fill();
+      c.restore();
+    });
+    sideEyes(c, 6.2, -17.6, 1.65, null);
+    c.fillStyle = S.nose;
+    c.beginPath(); c.ellipse(0, -24.3, 1.5, 1.1, 0, 0, 6.2832); c.fill();
+    /* the whiskers: long and dark, a fan each side of the snout */
+    c.strokeStyle = S.whisker || 'rgba(34,24,16,.7)'; c.lineWidth = 0.55; c.lineCap = 'round';
+    c.beginPath();
+    [-1, 1].forEach(function (k) {
+      c.moveTo(k * 2.6, -23); c.quadraticCurveTo(k * 8, -25.8, k * 13.4, -27);
+      c.moveTo(k * 2.8, -22); c.quadraticCurveTo(k * 8.4, -22.6, k * 14, -21.8);
+      c.moveTo(k * 2.6, -21.2); c.quadraticCurveTo(k * 7.6, -19.8, k * 12.4, -17.6);
+    });
+    c.stroke();
+    c.restore();
+  }
+
   /* The snow leopard: long and low, a small round head with short round
      ears set wide, big furred paws, and the tail that is the length of the
      body again, thick as an arm, carried out behind and swinging. A cat's
@@ -3431,7 +3530,7 @@ function makeCreatures(GX) {
                  reindeer: bodyReindeer, orca: bodyOrca, dragon: bodyDragon,
                  hare: bodyHare, lemming: bodyLemming, leopard: bodyLeopard, owl: bodyOwl,
                  husky: bodyHusky, bear: bodyBear, wolverine: bodyWolverine, monkey: bodyMonkey, raven: bodyRaven,
-                 mammoth: bodyMammoth, fox: bodyFox };
+                 mammoth: bodyMammoth, fox: bodyFox, pika: bodyPika };
 
   /* The dispatch behind drawHint. Everything is drawn at the size it has
      on the hill and then scaled to the box, so the proportions between one
@@ -3706,7 +3805,7 @@ function makeCreatures(GX) {
   }
   var SHADOW_K = { penguin: [1, 1], lemming: [0.55, 0.62], hare: [0.62, 0.95], leopard: [0.62, 1.0],
                    husky: [0.6, 1.0], bear: [0.82, 1.12], wolverine: [0.68, 0.82], monkey: [0.66, 0.78],
-                   mammoth: [1.05, 1.25], fox: [0.56, 0.9] };
+                   mammoth: [1.05, 1.25], fox: [0.56, 0.9], pika: [0.55, 0.6] };
   /* ================== a creature's own skin (1.3.0) ==================
      Each creature has one skin of its own, a whole new character, not a
      hat that every animal shares (the owner, 17 Nov 2026: "zombie penguin
@@ -3736,7 +3835,8 @@ function makeCreatures(GX) {
     monkey:  { hy: -19.4, hr: 9, ey: -20.1, es: 2.5 },
     raven:   { hy: -14, hr: 5,  ey: -15.5, es: 3.5 },
     mammoth: { hy: -28, hr: 10, ey: -32.4, es: 7 },
-    fox:     { hy: -28, hr: 8.6, ey: -31.4, es: 3.8 }
+    fox:     { hy: -28, hr: 8.6, ey: -31.4, es: 3.8 },
+    pika:    { hy: -15.5, hr: 8.8, ey: -17.6, es: 6.2 }
   };
   function wearAt(S) { return (S.shape === 'reindeer' && S.horns) ? WEAR_AT.ox : (WEAR_AT[S.shape] || WEAR_AT.penguin); }
   function shade(col, t) { return t >= 0 ? mixHex(col, '#ffffff', t) : mixHex(col, '#000000', -t); }
@@ -4453,6 +4553,79 @@ function makeCreatures(GX) {
         c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.7; c.beginPath(); c.arc(0, by, br, 0, 6.2832); c.stroke();
         c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-3, by - 3.4, 2, 1, -0.6, 0, 6.2832); c.fill();
       } },
+    /* Pika — the little explorer (18 Dec 2026; one golden fish, the one the
+       tutorial teaches, the first skin a new player puts on): ski goggles
+       pushed up on his forehead between the ears, a small red rucksack on
+       his back with a blue sleeping mat rolled across its top and two
+       straps over his shoulders, and a yellow pennant on a stick tied to
+       it, streaming back and fluttering as he bounds. Everything bounds
+       with him (the same stretch as bodyPika) and throws its shadow to the
+       bottom right like everything on the hill. */
+    explorer: {
+      paint: function (c, S, A, o) {
+        var run = (o && !o.still) ? 1 : 0, g = run ? (o.gait || 0) : 0, b = pikaBound(o);
+        c.save(); c.scale(1 - 0.03 * b, 1 + 0.06 * b);
+        /* the pennant first, under the pack: a stick leaning back, the
+           flag streaming behind it */
+        var fl = run ? Math.sin(g * 6) : 0.3;
+        c.lineCap = 'round';
+        c.strokeStyle = SHD; c.lineWidth = 1.1; c.beginPath(); c.moveTo(5.2 + 1, 0 + 1.4); c.lineTo(8.6 + 1, 15 + 1.4); c.stroke();
+        c.strokeStyle = '#7a5530'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(5.2, 0); c.lineTo(8.6, 15); c.stroke();
+        var flag = function (dx, dy) {
+          c.beginPath(); c.moveTo(7.5 + dx, 10 + dy);
+          c.quadraticCurveTo(10.5 + fl * 0.8 + dx, 12.6 + dy, 13.6 + fl * 1.6 + dx, 16.4 + dy);
+          c.quadraticCurveTo(10.6 - fl * 0.6 + dx, 15.4 + dy, 8.4 + dx, 14.4 + dy); c.closePath();
+        };
+        c.fillStyle = SHD; flag(1, 1.4); c.fill();
+        var fg = c.createLinearGradient(7.5, 10, 13.6, 16.4); fg.addColorStop(0, '#ffe066'); fg.addColorStop(1, '#f0a818');
+        c.fillStyle = fg; flag(0, 0); c.fill();
+        c.strokeStyle = 'rgba(150,100,10,.55)'; c.lineWidth = 0.4; flag(0, 0); c.stroke();
+        c.save(); c.translate(0, 1.6); c.scale(0.84, 0.84);   // straps, pack and mat: a little one, so more of him shows
+        /* the straps, over his shoulders to the pack */
+        [-1, 1].forEach(function (k) {
+          c.strokeStyle = SHD; c.lineWidth = 1.6; c.beginPath(); c.moveTo(k * 5 + 0.8, -3 + 1.2); c.quadraticCurveTo(k * 8.6 + 0.8, -8 + 1.2, k * 5.4 + 0.8, -11.4 + 1.2); c.stroke();
+          c.strokeStyle = '#8c2a1c'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(k * 5, -3); c.quadraticCurveTo(k * 8.6, -8, k * 5.4, -11.4); c.stroke();
+        });
+        /* the pack: a rounded block, its flap and buckle */
+        var pack = function (dx, dy) {
+          c.beginPath(); c.moveTo(-6 + dx, -3 + dy); c.quadraticCurveTo(0 + dx, -4.6 + dy, 6 + dx, -3 + dy);
+          c.quadraticCurveTo(7.4 + dx, 3.5 + dy, 6 + dx, 9.6 + dy); c.quadraticCurveTo(0 + dx, 11.4 + dy, -6 + dx, 9.6 + dy);
+          c.quadraticCurveTo(-7.4 + dx, 3.5 + dy, -6 + dx, -3 + dy); c.closePath();
+        };
+        c.fillStyle = SHD; pack(1.2, 1.8); c.fill();
+        var pg = c.createLinearGradient(-6, -3, 6, 10); pg.addColorStop(0, '#f2705a'); pg.addColorStop(0.5, '#d8412c'); pg.addColorStop(1, '#94241a');
+        c.fillStyle = pg; pack(0, 0); c.fill();
+        c.strokeStyle = 'rgba(90,20,12,.7)'; c.lineWidth = 0.7; pack(0, 0); c.stroke();
+        c.fillStyle = 'rgba(120,28,18,.55)'; c.beginPath(); c.moveTo(-5.2, -1.6); c.quadraticCurveTo(0, 0.8, 5.2, -1.6); c.lineTo(4.6, 3.4); c.quadraticCurveTo(0, 5, -4.6, 3.4); c.closePath(); c.fill();
+        c.fillStyle = '#e8c45a'; c.fillRect(-1.1, 2.6, 2.2, 1.6);
+        c.strokeStyle = 'rgba(255,220,200,.45)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(-4.8, -2.2); c.quadraticCurveTo(-5.8, 3, -4.8, 8.4); c.stroke();
+        /* the sleeping mat rolled across its top */
+        c.fillStyle = SHD; c.beginPath(); c.ellipse(1, -4.2 + 1.4, 8.6, 2.2, 0, 0, 6.2832); c.fill();
+        var mg = c.createLinearGradient(0, -6.4, 0, -2.2); mg.addColorStop(0, '#7cc0ff'); mg.addColorStop(0.5, '#2f7fd0'); mg.addColorStop(1, '#1a4f8c');
+        c.fillStyle = mg; c.beginPath(); c.moveTo(-7.6, -6.4); c.lineTo(7.6, -6.4); c.quadraticCurveTo(9, -4.3, 7.6, -2.2); c.lineTo(-7.6, -2.2); c.quadraticCurveTo(-9, -4.3, -7.6, -6.4); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(10,30,70,.5)'; c.lineWidth = 0.5; c.stroke();
+        c.strokeStyle = 'rgba(20,50,100,.6)'; c.lineWidth = 0.5; c.beginPath();
+        [-7.6, 7.6].forEach(function (x0) { c.moveTo(x0, -6.2); c.quadraticCurveTo(x0 + (x0 > 0 ? 1 : -1), -4.3, x0, -2.4); });
+        c.stroke();
+        c.strokeStyle = '#8c2a1c'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-3.6, -6.6); c.lineTo(-3.6, -2); c.moveTo(3.6, -6.6); c.lineTo(3.6, -2); c.stroke();
+        c.restore();
+        /* the goggles, pushed up on his forehead: the strap round his head
+           between the ears, two mirrored lenses */
+        var gy = -13.4;
+        c.strokeStyle = SHD; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-8.6 + 0.8, gy + 1.6 + 1.2); c.quadraticCurveTo(0 + 0.8, gy - 1.4 + 1.2, 8.6 + 0.8, gy + 1.6 + 1.2); c.stroke();
+        c.strokeStyle = '#2e3442'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-8.6, gy + 1.6); c.quadraticCurveTo(0, gy - 1.4, 8.6, gy + 1.6); c.stroke();
+        [-1, 1].forEach(function (k) {
+          var lx = k * 2.8;
+          c.fillStyle = SHD; c.beginPath(); c.ellipse(lx + 0.8, gy + 1.1, 2.6, 2, k * 0.15, 0, 6.2832); c.fill();
+          c.fillStyle = '#2a2f3a'; c.beginPath(); c.ellipse(lx, gy, 2.6, 2, k * 0.15, 0, 6.2832); c.fill();
+          var lg = c.createLinearGradient(lx - 2.4, gy - 1.8, lx + 2.4, gy + 1.8);
+          lg.addColorStop(0, '#ffd27a'); lg.addColorStop(0.45, '#ff7a3c'); lg.addColorStop(1, '#7a3ca8');
+          c.fillStyle = lg; c.beginPath(); c.ellipse(lx, gy, 2, 1.45, k * 0.15, 0, 6.2832); c.fill();
+          c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(lx - 0.8, gy - 0.6, 0.8, 0.45, -0.5, 0, 6.2832); c.fill();
+        });
+        c.restore();
+      }
+    },
     /* Lemming — the miner: a yellow hard hat pushed back on his head, a
        lamp on its front whose beam lights the snow ahead (it flickers and
        sways as he runs), a pickaxe slung across his back on a leather
