@@ -3095,9 +3095,10 @@ PORTRAIT_ALT.circus = function (c, S) {
 };
 
 /* the pika explorer (redrawn 18 Dec 2026, the owner: the goggles sat on
-   his ears, more detail): the blue sleeping mat rolled across his back,
-   showing past both shoulders; the goggles on his forehead above his
-   eyes, their strap round his head below the ears; the rucksack's
+   his ears, more detail; then "check the goggles from scratch"): the blue
+   sleeping mat rolled across his back, showing past both shoulders; the
+   goggles on his forehead between his ears and above his eyes, their
+   strap round his head; the rucksack's
    shoulder straps with their buckles and a chest strap across between
    them; the pennant over his left shoulder, a white mountain on it */
 PORTRAIT_ALT.explorer = function (c, S) {
@@ -3152,42 +3153,52 @@ PORTRAIT_ALT.explorer = function (c, S) {
   c.fillStyle = '#e3c25a'; c.beginPath(); c.moveTo(46, 87.2); c.lineTo(54, 87.2); c.lineTo(55, 89.4); c.lineTo(54, 91.6); c.lineTo(46, 91.6); c.lineTo(45, 89.4); c.closePath(); c.fill();
   c.fillStyle = '#2a2f3a'; c.fillRect(49.4, 87.8, 1.2, 3.2);
   c.restore();
-  /* the goggles' strap round his head, below his ears */
-  var strap = function (dx, dy) { c.beginPath(); c.moveTo(24.6 + dx, 45 + dy); c.quadraticCurveTo(50 + dx, 36 + dy, 75.4 + dx, 45 + dy); };
-  c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 3.6; strap(0.8, 1); c.stroke();
-  c.strokeStyle = '#2e3442'; c.lineWidth = 3.2; strap(0, 0); c.stroke();
-  c.save(); c.setLineDash([1.6, 1.6]); c.strokeStyle = 'rgba(255,140,60,.8)'; c.lineWidth = 0.7; strap(0, 0); c.stroke(); c.restore();
-  /* the ski goggles on his forehead, above his eyes: one wide mirrored
-     lens in a thick frame, a foam rim on the fur, clips at the sides
-     where the strap goes in (the same goggles as on the hill) */
+  /* the ski goggles on his forehead, inside his head's outline, clear of
+     his ears (behind his head, they show past its edge) and of his eyes:
+     at their middle the head is 22 either side, at their top 18, the eyes
+     begin at 41.8. One wide mirrored lens in a thick frame, a foam rim on
+     the fur, clips at its sides; from each clip the strap runs out to the
+     edge of his head and round it out of sight (cut at the outline). The
+     same goggles as on the hill. */
+  var GX0 = 50, GY0 = 37.8, GW = 14.5, GT = 4.4, GB = 3.8;
+  c.save(); ptEll(c, 50, 50, 25.3, 22.3); c.clip();
+  var strap = function (s, dx, dy) { c.beginPath(); c.moveTo(GX0 + s * (GW - 1) + dx, GY0 + dy); c.quadraticCurveTo(GX0 + s * (GW + 6) + dx, GY0 + 0.6 + dy, GX0 + s * (GW + 14) + dx, GY0 + 4.4 + dy); };
+  [-1, 1].forEach(function (s) {
+    c.strokeStyle = 'rgba(15,22,40,.3)'; c.lineWidth = 4.2; strap(s, 0.8, 1); c.stroke();
+    c.strokeStyle = '#262b36'; c.lineWidth = 3.6; strap(s, 0, 0); c.stroke();
+    c.strokeStyle = '#e8642a'; c.lineWidth = 1; strap(s, 0, 0); c.stroke();
+    c.strokeStyle = 'rgba(190,205,225,.35)'; c.lineWidth = 0.5; strap(s, 0, -1.4); c.stroke();
+  });
+  c.restore();
   var gog = function (dx, dy, sc) {
-    var w = 17.5 * sc, t = 36.4 - 7 * sc, b = 36.4 + 6.4 * sc;
-    c.beginPath(); c.moveTo(50 - w + dx, 36.4 + dy);
-    c.quadraticCurveTo(50 - w + dx, t + dy, 50 - w * 0.5 + dx, t + 0.4 + dy);
-    c.quadraticCurveTo(50 + dx, t - 1.2 + dy, 50 + w * 0.5 + dx, t + 0.4 + dy);
-    c.quadraticCurveTo(50 + w + dx, t + dy, 50 + w + dx, 36.4 + dy);
-    c.quadraticCurveTo(50 + w + dx, b + dy, 50 + w * 0.45 + dx, b + dy);
-    c.quadraticCurveTo(50 + dx, b - 4 * sc + dy, 50 - w * 0.45 + dx, b + dy);      // the notch over his nose
-    c.quadraticCurveTo(50 - w + dx, b + dy, 50 - w + dx, 36.4 + dy); c.closePath();
+    var w = GW * sc, t = GY0 - GT * sc, b = GY0 + GB * sc;
+    c.beginPath(); c.moveTo(GX0 - w + dx, GY0 + dy);
+    c.quadraticCurveTo(GX0 - w + dx, t + dy, GX0 - w * 0.5 + dx, t + 0.3 + dy);
+    c.quadraticCurveTo(GX0 + dx, t - 1 * sc + dy, GX0 + w * 0.5 + dx, t + 0.3 + dy);
+    c.quadraticCurveTo(GX0 + w + dx, t + dy, GX0 + w + dx, GY0 + dy);
+    c.quadraticCurveTo(GX0 + w + dx, b + dy, GX0 + w * 0.45 + dx, b + dy);
+    c.quadraticCurveTo(GX0 + dx, b - 3 * sc + dy, GX0 - w * 0.45 + dx, b + dy);      // the notch over his nose
+    c.quadraticCurveTo(GX0 - w + dx, b + dy, GX0 - w + dx, GY0 + dy); c.closePath();
   };
-  c.fillStyle = 'rgba(15,22,40,.32)'; gog(0.9, 1.3, 1.05); c.fill();
-  c.fillStyle = '#3a3f4c'; gog(0, 0.6, 1.05); c.fill();
-  var fr = c.createLinearGradient(0, 29, 0, 43); fr.addColorStop(0, '#5a6274'); fr.addColorStop(1, '#14171f');
+  c.fillStyle = 'rgba(15,22,40,.32)'; gog(0.8, 1.1, 1.04); c.fill();            // the contact shadow, close under
+  c.fillStyle = '#3a3f4c'; gog(0, 0.5, 1.05); c.fill();                          // the foam rim
+  var fr = c.createLinearGradient(0, GY0 - GT, 0, GY0 + GB); fr.addColorStop(0, '#5a6274'); fr.addColorStop(1, '#14171f');
   c.fillStyle = fr; gog(0, 0, 1); c.fill();
-  var lg = c.createLinearGradient(36, 31, 64, 42);
+  var lg = c.createLinearGradient(GX0 - GW, GY0 - GT, GX0 + GW, GY0 + GB);
   lg.addColorStop(0, '#ffe08a'); lg.addColorStop(0.4, '#ff7a3c'); lg.addColorStop(0.75, '#c2477a'); lg.addColorStop(1, '#5a3ca8');
-  c.save(); c.translate(50, 36.4); c.scale(0.82, 0.74); c.translate(-50, -36.4);
+  c.save(); c.translate(GX0, GY0); c.scale(0.8, 0.72); c.translate(-GX0, -GY0);
   c.fillStyle = lg; gog(0, 0, 1); c.fill();
   gog(0, 0, 1); c.clip();
-  c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath();
-  c.moveTo(33, 36); c.quadraticCurveTo(45, 28, 60, 30.6); c.lineTo(58, 33.2); c.quadraticCurveTo(46, 31.6, 34, 38.6); c.closePath(); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.35)'; ptEll(c, 60, 39.4, 3.2, 1.2, -0.3); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath();                          // the sky caught in it
+  c.moveTo(GX0 - GW, GY0 - 0.4); c.quadraticCurveTo(GX0 - 4, GY0 - 7, GX0 + 8, GY0 - 5.4); c.lineTo(GX0 + 6.5, GY0 - 3);
+  c.quadraticCurveTo(GX0 - 3.6, GY0 - 4, GX0 - GW + 1, GY0 + 2.2); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.35)'; ptEll(c, GX0 + 9, GY0 + 2, 2.4, 0.9, -0.3); c.fill();
   c.restore();
-  [-1, 1].forEach(function (s) {
-    var cx = 50 + s * 17.8;
-    c.fillStyle = 'rgba(15,22,40,.3)'; c.fillRect(cx - 2 + 0.7, 33.4 + 0.9, 4, 6.4);
-    var cg = c.createLinearGradient(cx - 2, 0, cx + 2, 0); cg.addColorStop(0, '#e8edf4'); cg.addColorStop(1, '#8a94a4');
-    c.fillStyle = cg; c.fillRect(cx - 2, 33.4, 4, 6.4);
+  [-1, 1].forEach(function (s) {                                                 // the clips
+    var cx = GX0 + s * (GW - 0.6);
+    c.fillStyle = 'rgba(15,22,40,.3)'; c.fillRect(cx - 1.5 + 0.6, GY0 - 2.4 + 0.8, 3, 4.8);
+    var cg = c.createLinearGradient(cx - 1.5, 0, cx + 1.5, 0); cg.addColorStop(0, '#e8edf4'); cg.addColorStop(1, '#8a94a4');
+    c.fillStyle = cg; c.fillRect(cx - 1.5, GY0 - 2.4, 3, 4.8);
   });
 };
 /* the lemming miner: a yellow hard hat with a lamp on the front, its beam

@@ -1964,13 +1964,16 @@ function makeCreatures(GX) {
      head's edge, its opening forward and its cream rim round the back
      (drawn as rings on top they read as a second pair of eyes). Their own
      function: the explorer's goggle strap goes round his head under them,
-     so his painter draws them again over it. */
-  function pikaEars(c, S) {
+     so his painter draws them again over it (again: without the shadow,
+     already thrown). */
+  function pikaEars(c, S, again) {
     [-1, 1].forEach(function (k) {
       c.save();
       c.translate(k * 10, -13); c.rotate(k * 0.42);
-      c.fillStyle = 'rgba(30,40,60,.2)';                            // the shadow it throws
-      c.beginPath(); c.ellipse(1.2 * k + 0.6, 1.6, 4.2, 5.6, 0, 0, 6.2832); c.fill();
+      if (!again) {                                                 // the shadow it throws (once)
+        c.fillStyle = 'rgba(30,40,60,.2)';
+        c.beginPath(); c.ellipse(1.2 * k + 0.6, 1.6, 4.2, 5.6, 0, 0, 6.2832); c.fill();
+      }
       c.fillStyle = S.earRim;
       c.beginPath(); c.ellipse(0, 0, 4.2, 5.6, 0, 0, 6.2832); c.fill();
       if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 1.2; c.stroke(); }
@@ -4560,23 +4563,37 @@ function makeCreatures(GX) {
       } },
     /* Pika — the little explorer (18 Dec 2026; one golden fish, the one the
        tutorial teaches, the first skin a new player puts on). Redrawn the
-       same day (the owner: the rucksack did not look fastened to him and
-       the goggles sat on his ears; more detail): the rucksack sits close
-       on his back, its shoulder straps going over his shoulders and down
-       out of sight, a hip belt round his middle; a top flap with stitching
-       and two buckles, side pockets (the pennant's stick in the left, a
-       rolled map in the right), the blue sleeping mat rolled across its
-       top with ridged foam and two ties, a tin mug on a carabiner swinging
-       at the belt. The goggles sit on his forehead between his eyes, their
-       strap round his head under his ears (the ears are drawn again over
-       it). Everything bounds with him (the stretch of bodyPika) and throws
-       its shadow to the bottom right like everything on the hill. */
+       same day at the owner's word: the rucksack did not look fastened to
+       him and the goggles sat on his ears; then, from above, the goggles
+       did not look fixed to his head; then "check the goggles from
+       scratch". So:
+       - the rucksack sits close on his back, a dark seam where it presses
+         into his fur, its shoulder straps going over his shoulders and down
+         out of sight, a hip belt round his middle; a stitched top flap with
+         two buckled straps, side pockets (the pennant's stick in the left,
+         a rolled map in the right), the blue sleeping mat rolled across its
+         top with ridged foam and two ties, a tin mug on a carabiner
+         swinging at the belt;
+       - the ski goggles lie on his forehead in the bare patch between his
+         eyes and his ears, clear of both (the ears begin 5.9 out at that
+         height, the eyes 4.6 out further forward): one wide mirrored lens
+         in a thick frame with a foam rim pressing into the fur and a small
+         contact shadow, metal clips at its sides; a wide strap (an orange
+         stripe) runs from the clips out under his ears (a piece of it shows
+         between) and round the back of his head, tufts of fur over it;
+         the ears are drawn again over it, without their shadow.
+       The parts that never change shape are pictures made once (wornPic:
+       the pack with its straps and the goggle strap; the goggles), the
+       pennant and the mug, which move, are painted each frame. Everything
+       bounds with him (the stretch of bodyPika) and throws its shadow to
+       the bottom right like everything on the hill. */
     explorer: {
       paint: function (c, S, A, o) {
         var run = (o && !o.still) ? 1 : 0, g = run ? (o.gait || 0) : 0, b = pikaBound(o);
         c.save(); c.scale(1 - 0.03 * b, 1 + 0.06 * b);
         c.lineCap = 'round'; c.lineJoin = 'round';
         var RED = '#d8412c', RED_D = '#8c2418', RED_L = '#f2705a', WEB = '#6a1e14', BUCK = '#e3c25a';
+        var GY = -15.2;                                     // the goggles' middle, on his forehead
         /* the pennant, its stick in the left pocket, leaning back, the flag
            streaming behind with a white mountain on it */
         var fl = run ? Math.sin(g * 6) : 0.3;
@@ -4593,25 +4610,105 @@ function makeCreatures(GX) {
         c.strokeStyle = 'rgba(150,100,10,.55)'; c.lineWidth = 0.35; flag(0, 0); c.stroke();
         c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.45; c.beginPath();
         c.moveTo(-11.6, 14.6); c.lineTo(-12.6, 13.4); c.lineTo(-13.4, 14.4); c.lineTo(-14.2, 13.6); c.lineTo(-15, 15.2); c.stroke();
-        /* the shoulder straps: from the pack's top corners forward over his
-           shoulders and down round them, out of sight under him; a crease
-           of fur where each goes under */
-        [-1, 1].forEach(function (k) {
-          var strap = function (dx, dy) { c.beginPath(); c.moveTo(k * 5 + dx, -5 + dy); c.bezierCurveTo(k * 6.6 + dx, -9.4 + dy, k * 9.6 + dx, -10.6 + dy, k * 11.2 + dx, -8.4 + dy); };
-          c.strokeStyle = SHD; c.lineWidth = 2.2; strap(0.6, 0.9); c.stroke();
-          c.strokeStyle = WEB; c.lineWidth = 2; strap(0, 0); c.stroke();
-          c.strokeStyle = RED; c.lineWidth = 1.3; strap(0, 0); c.stroke();
-          c.strokeStyle = 'rgba(255,215,190,.55)'; c.lineWidth = 0.3; strap(-k * 0.35, -0.35); c.stroke();
-          c.fillStyle = BUCK; c.beginPath(); c.ellipse(k * 7.6, -9.6, 0.8, 0.55, k * 0.6, 0, 6.2832); c.fill();
-          c.strokeStyle = 'rgba(60,40,30,.45)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(k * 10.8, -9.6); c.quadraticCurveTo(k * 11.8, -8.6, k * 11.4, -7.2); c.stroke();
-        });
-        /* the hip belt round his middle, from the pack's lower sides out to
-           his flanks and under */
-        [-1, 1].forEach(function (k) {
-          var belt = function (dx, dy) { c.beginPath(); c.moveTo(k * 7.4 + dx, 6.6 + dy); c.quadraticCurveTo(k * 10.6 + dx, 7.4 + dy, k * 12.9 + dx, 5.4 + dy); };
-          c.strokeStyle = SHD; c.lineWidth = 2; belt(0.6, 0.9); c.stroke();
-          c.strokeStyle = '#2e3442'; c.lineWidth = 1.7; belt(0, 0); c.stroke();
-          c.strokeStyle = 'rgba(200,210,230,.35)'; c.lineWidth = 0.3; belt(0, -0.5); c.stroke();
+        wornPic(c, 'explorerPack', 0, -2.6, 15, function (c) {
+          /* the goggles' strap: from the clips out under his ears, round
+             the back of his head, pressed into the fur */
+          var strap = function (dx, dy) {
+            c.beginPath(); c.moveTo(-4.3 + dx, GY + 0.1 + dy);
+            c.bezierCurveTo(-7.4 + dx, GY + 0.5 + dy, -8.2 + dx, -10.1 + dy, 0 + dx, -9.2 + dy);
+            c.bezierCurveTo(8.2 + dx, -10.1 + dy, 7.4 + dx, GY + 0.5 + dy, 4.3 + dx, GY + 0.1 + dy);
+          };
+          c.strokeStyle = 'rgba(40,26,16,.38)'; c.lineWidth = 2.5; strap(0.25, 0.45); c.stroke();
+          c.strokeStyle = '#262b36'; c.lineWidth = 2; strap(0, 0); c.stroke();
+          c.strokeStyle = '#e8642a'; c.lineWidth = 0.55; strap(0, 0); c.stroke();          // its orange stripe
+          c.strokeStyle = 'rgba(190,205,225,.35)'; c.lineWidth = 0.25; strap(0, -0.75); c.stroke();
+          /* tufts of fur lying over its edges */
+          c.strokeStyle = S.body[0]; c.lineWidth = 0.5; c.globalAlpha = 0.85; c.beginPath();
+          [[-6.1, -10.9], [-3.2, -9.5], [2.6, -9.5], [5.9, -10.7]].forEach(function (q) {
+            c.moveTo(q[0], q[1] - 0.9); c.quadraticCurveTo(q[0] + 0.3, q[1], q[0] + 0.1, q[1] + 0.9);
+          });
+          c.stroke(); c.globalAlpha = 1;
+          /* the shoulder straps: from the pack's top corners forward over
+             his shoulders and down round them, out of sight under him; a
+             crease of fur where each goes under */
+          [-1, 1].forEach(function (k) {
+            var st = function (dx, dy) { c.beginPath(); c.moveTo(k * 5 + dx, -5 + dy); c.bezierCurveTo(k * 6.6 + dx, -9.4 + dy, k * 9.6 + dx, -10.6 + dy, k * 11.2 + dx, -8.4 + dy); };
+            c.strokeStyle = SHD; c.lineWidth = 2.2; st(0.6, 0.9); c.stroke();
+            c.strokeStyle = WEB; c.lineWidth = 2; st(0, 0); c.stroke();
+            c.strokeStyle = RED; c.lineWidth = 1.3; st(0, 0); c.stroke();
+            c.strokeStyle = 'rgba(255,215,190,.55)'; c.lineWidth = 0.3; st(-k * 0.35, -0.35); c.stroke();
+            c.fillStyle = BUCK; c.beginPath(); c.ellipse(k * 7.6, -9.6, 0.8, 0.55, k * 0.6, 0, 6.2832); c.fill();
+            c.strokeStyle = 'rgba(60,40,30,.45)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(k * 10.8, -9.6); c.quadraticCurveTo(k * 11.8, -8.6, k * 11.4, -7.2); c.stroke();
+          });
+          /* the hip belt round his middle, from the pack's lower sides out
+             to his flanks and under */
+          [-1, 1].forEach(function (k) {
+            var belt = function (dx, dy) { c.beginPath(); c.moveTo(k * 7.4 + dx, 6.6 + dy); c.quadraticCurveTo(k * 10.6 + dx, 7.4 + dy, k * 12.9 + dx, 5.4 + dy); };
+            c.strokeStyle = SHD; c.lineWidth = 2; belt(0.6, 0.9); c.stroke();
+            c.strokeStyle = '#2e3442'; c.lineWidth = 1.7; belt(0, 0); c.stroke();
+            c.strokeStyle = 'rgba(200,210,230,.35)'; c.lineWidth = 0.3; belt(0, -0.5); c.stroke();
+          });
+          /* the side pockets, the map in the right one */
+          [-1, 1].forEach(function (k) {
+            var pk = function (dx, dy) { c.beginPath(); c.moveTo(k * 7.2 + dx, -0.6 + dy); c.quadraticCurveTo(k * 10 + dx, -0.2 + dy, k * 9.8 + dx, 3.4 + dy); c.quadraticCurveTo(k * 9.6 + dx, 6.2 + dy, k * 7.2 + dx, 6 + dy); c.closePath(); };
+            c.fillStyle = SHD; pk(0.6, 0.9); c.fill();
+            c.fillStyle = k > 0 ? RED_D : '#a9301f'; pk(0, 0); c.fill();
+            c.strokeStyle = 'rgba(60,14,8,.6)'; c.lineWidth = 0.4; pk(0, 0); c.stroke();
+            c.strokeStyle = 'rgba(255,200,180,.35)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(k * 7.6, 0); c.quadraticCurveTo(k * 9.4, 0.4, k * 9.3, 2.4); c.stroke();
+          });
+          c.save(); c.translate(9.2, -0.4); c.rotate(-0.5);
+          c.fillStyle = SHD; c.fillRect(-0.9, -3.8, 2.4, 4.6);
+          var mp = c.createLinearGradient(-1.2, 0, 1.2, 0); mp.addColorStop(0, '#fff6dc'); mp.addColorStop(1, '#cdbb8c');
+          c.fillStyle = mp; c.fillRect(-1.2, -4.4, 2.4, 4.6);
+          c.fillStyle = '#efe2bc'; c.beginPath(); c.ellipse(0, -4.4, 1.2, 0.5, 0, 0, 6.2832); c.fill();
+          c.strokeStyle = 'rgba(200,50,40,.8)'; c.lineWidth = 0.3; c.beginPath(); c.moveTo(-0.9, -3.2); c.lineTo(-0.2, -2.2); c.lineTo(0.4, -3); c.lineTo(1, -1.6); c.stroke();
+          c.restore();
+          /* the pack itself: close on his back, as round as he is under
+             it, a soft dark seam where it presses into his fur */
+          var pack = function (dx, dy) {
+            c.beginPath(); c.moveTo(-6.2 + dx, -5 + dy); c.quadraticCurveTo(0 + dx, -6.6 + dy, 6.2 + dx, -5 + dy);
+            c.bezierCurveTo(8.4 + dx, -1.6 + dy, 8.6 + dx, 5.6 + dy, 6.8 + dx, 9.4 + dy); c.quadraticCurveTo(0 + dx, 11.6 + dy, -6.8 + dx, 9.4 + dy);
+            c.bezierCurveTo(-8.6 + dx, 5.6 + dy, -8.4 + dx, -1.6 + dy, -6.2 + dx, -5 + dy); c.closePath();
+          };
+          c.fillStyle = 'rgba(40,26,16,.32)'; c.save(); c.scale(1.08, 1.05); pack(0, 0.3); c.fill(); c.restore();
+          c.fillStyle = SHD; pack(0.7, 1); c.fill();
+          var pg = c.createRadialGradient(-2.4, -0.6, 1, 0, 2.4, 10);
+          pg.addColorStop(0, RED_L); pg.addColorStop(0.55, RED); pg.addColorStop(1, RED_D);
+          c.fillStyle = pg; pack(0, 0); c.fill();
+          c.strokeStyle = 'rgba(80,18,10,.75)'; c.lineWidth = 0.6; pack(0, 0); c.stroke();
+          /* its stitched seam round the edge */
+          c.save(); c.setLineDash([0.7, 0.7]); c.strokeStyle = 'rgba(255,210,190,.5)'; c.lineWidth = 0.3;
+          c.translate(0, 2.2); c.scale(0.86, 0.86); c.translate(0, -2.2); pack(0, 0); c.stroke(); c.restore();
+          /* the top flap, its stitching and its two straps with buckles */
+          var flap = function (dx, dy) { c.beginPath(); c.moveTo(-6.6 + dx, -4.4 + dy); c.quadraticCurveTo(0 + dx, -6 + dy, 6.6 + dx, -4.4 + dy); c.quadraticCurveTo(7.2 + dx, 0.6 + dy, 5.6 + dx, 2.6 + dy); c.quadraticCurveTo(0 + dx, 4.4 + dy, -5.6 + dx, 2.6 + dy); c.quadraticCurveTo(-7.2 + dx, 0.6 + dy, -6.6 + dx, -4.4 + dy); c.closePath(); };
+          c.fillStyle = 'rgba(60,12,6,.35)'; flap(0.3, 0.7); c.fill();
+          var fgr = c.createLinearGradient(0, -5.6, 0, 3.6); fgr.addColorStop(0, '#e2523a'); fgr.addColorStop(1, '#a92c1c');
+          c.fillStyle = fgr; flap(0, 0); c.fill();
+          c.save(); c.setLineDash([0.6, 0.6]); c.strokeStyle = 'rgba(255,220,200,.55)'; c.lineWidth = 0.28;
+          c.beginPath(); c.moveTo(-5.4, 1.6); c.quadraticCurveTo(0, 3.2, 5.4, 1.6); c.stroke(); c.restore();
+          [-1, 1].forEach(function (k) {
+            c.fillStyle = WEB; c.fillRect(k * 3 - 0.6, -4.8, 1.2, 9.4);
+            c.fillStyle = 'rgba(255,190,170,.3)'; c.fillRect(k * 3 - 0.6, -4.8, 0.3, 9.4);
+            c.fillStyle = 'rgba(25,32,48,.35)'; c.fillRect(k * 3 - 0.9 + 0.4, 3 + 0.5, 1.8, 1.4);
+            c.fillStyle = BUCK; c.fillRect(k * 3 - 0.9, 3, 1.8, 1.4);
+            c.fillStyle = '#8a6a1c'; c.fillRect(k * 3 - 0.4, 3.3, 0.8, 0.8);
+          });
+          /* the sleeping mat rolled across the top: ridged foam, two ties */
+          c.fillStyle = SHD; c.beginPath(); c.ellipse(0.8, -5.4 + 1.2, 9, 2.3, 0, 0, 6.2832); c.fill();
+          var mat = function () { c.beginPath(); c.moveTo(-8, -7.6); c.lineTo(8, -7.6); c.quadraticCurveTo(9.5, -5.5, 8, -3.4); c.lineTo(-8, -3.4); c.quadraticCurveTo(-9.5, -5.5, -8, -7.6); c.closePath(); };
+          var mg = c.createLinearGradient(0, -7.6, 0, -3.4); mg.addColorStop(0, '#8cc8ff'); mg.addColorStop(0.45, '#2f7fd0'); mg.addColorStop(1, '#1a4f8c');
+          c.fillStyle = mg; mat(); c.fill();
+          c.strokeStyle = 'rgba(10,30,70,.55)'; c.lineWidth = 0.45; mat(); c.stroke();
+          c.strokeStyle = 'rgba(15,45,95,.45)'; c.lineWidth = 0.3; c.beginPath();
+          for (var rx2 = -6.6; rx2 <= 6.8; rx2 += 1.1) { c.moveTo(rx2, -7.3); c.lineTo(rx2, -3.7); }
+          c.stroke();
+          c.strokeStyle = 'rgba(200,230,255,.6)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(-7.6, -6.9); c.lineTo(7.6, -6.9); c.stroke();
+          [-8, 8].forEach(function (x0) {
+            c.strokeStyle = 'rgba(15,45,95,.7)'; c.lineWidth = 0.35; c.beginPath();
+            c.ellipse(x0 + (x0 > 0 ? 0.5 : -0.5), -5.5, 0.9, 1.8, 0, 0, 6.2832); c.stroke();
+            c.beginPath(); c.ellipse(x0 + (x0 > 0 ? 0.5 : -0.5), -5.5, 0.4, 0.9, 0, 0, 6.2832); c.stroke();
+          });
+          c.fillStyle = WEB; c.fillRect(-4.6, -8, 1, 5); c.fillRect(3.6, -8, 1, 5);
         });
         /* the tin mug on its carabiner, at the belt on his right, swinging */
         var sw = run ? Math.sin(g * 2 + 0.8) * 0.5 : 0.1;
@@ -4623,121 +4720,39 @@ function makeCreatures(GX) {
         c.fillStyle = '#4a5260'; c.beginPath(); c.arc(0, 3.8, 1.35, 0, 6.2832); c.fill();
         c.strokeStyle = '#8a93a2'; c.lineWidth = 0.5; c.beginPath(); c.arc(2.1, 3.8, 0.8, -1.4, 1.4); c.stroke();
         c.restore();
-        /* the side pockets, the map in the right one */
-        [-1, 1].forEach(function (k) {
-          var pk = function (dx, dy) { c.beginPath(); c.moveTo(k * 7.2 + dx, -0.6 + dy); c.quadraticCurveTo(k * 10 + dx, -0.2 + dy, k * 9.8 + dx, 3.4 + dy); c.quadraticCurveTo(k * 9.6 + dx, 6.2 + dy, k * 7.2 + dx, 6 + dy); c.closePath(); };
-          c.fillStyle = SHD; pk(0.6, 0.9); c.fill();
-          c.fillStyle = k > 0 ? RED_D : '#a9301f'; pk(0, 0); c.fill();
-          c.strokeStyle = 'rgba(60,14,8,.6)'; c.lineWidth = 0.4; pk(0, 0); c.stroke();
-          c.strokeStyle = 'rgba(255,200,180,.35)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(k * 7.6, 0); c.quadraticCurveTo(k * 9.4, 0.4, k * 9.3, 2.4); c.stroke();
-        });
-        c.save(); c.translate(9.2, -0.4); c.rotate(-0.5);
-        c.fillStyle = SHD; c.fillRect(-0.9, -3.8, 2.4, 4.6);
-        var mp = c.createLinearGradient(-1.2, 0, 1.2, 0); mp.addColorStop(0, '#fff6dc'); mp.addColorStop(1, '#cdbb8c');
-        c.fillStyle = mp; c.fillRect(-1.2, -4.4, 2.4, 4.6);
-        c.fillStyle = '#efe2bc'; c.beginPath(); c.ellipse(0, -4.4, 1.2, 0.5, 0, 0, 6.2832); c.fill();
-        c.strokeStyle = 'rgba(200,50,40,.8)'; c.lineWidth = 0.3; c.beginPath(); c.moveTo(-0.9, -3.2); c.lineTo(-0.2, -2.2); c.lineTo(0.4, -3); c.lineTo(1, -1.6); c.stroke();
-        c.restore();
-        /* the pack itself: close on his back, as round as he is under it, a
-           soft dark seam where it presses into his fur */
-        var pack = function (dx, dy) {
-          c.beginPath(); c.moveTo(-6.2 + dx, -5 + dy); c.quadraticCurveTo(0 + dx, -6.6 + dy, 6.2 + dx, -5 + dy);
-          c.bezierCurveTo(8.4 + dx, -1.6 + dy, 8.6 + dx, 5.6 + dy, 6.8 + dx, 9.4 + dy); c.quadraticCurveTo(0 + dx, 11.6 + dy, -6.8 + dx, 9.4 + dy);
-          c.bezierCurveTo(-8.6 + dx, 5.6 + dy, -8.4 + dx, -1.6 + dy, -6.2 + dx, -5 + dy); c.closePath();
-        };
-        c.fillStyle = 'rgba(40,26,16,.32)'; pack(0, 0.5); c.save(); c.translate(0, 0); c.scale(1.08, 1.05); pack(0, 0.3); c.fill(); c.restore();
-        c.fillStyle = SHD; pack(0.7, 1); c.fill();
-        var pg = c.createRadialGradient(-2.4, -0.6, 1, 0, 2.4, 10);
-        pg.addColorStop(0, RED_L); pg.addColorStop(0.55, RED); pg.addColorStop(1, RED_D);
-        c.fillStyle = pg; pack(0, 0); c.fill();
-        c.strokeStyle = 'rgba(80,18,10,.75)'; c.lineWidth = 0.6; pack(0, 0); c.stroke();
-        /* its stitched seam round the edge */
-        c.save(); c.setLineDash([0.7, 0.7]); c.strokeStyle = 'rgba(255,210,190,.5)'; c.lineWidth = 0.3;
-        c.translate(0, 2.2); c.scale(0.86, 0.86); c.translate(0, -2.2); pack(0, 0); c.stroke(); c.restore();
-        /* the top flap, its stitching and its two straps with buckles */
-        var flap = function (dx, dy) { c.beginPath(); c.moveTo(-6.6 + dx, -4.4 + dy); c.quadraticCurveTo(0 + dx, -6 + dy, 6.6 + dx, -4.4 + dy); c.quadraticCurveTo(7.2 + dx, 0.6 + dy, 5.6 + dx, 2.6 + dy); c.quadraticCurveTo(0 + dx, 4.4 + dy, -5.6 + dx, 2.6 + dy); c.quadraticCurveTo(-7.2 + dx, 0.6 + dy, -6.6 + dx, -4.4 + dy); c.closePath(); };
-        c.fillStyle = 'rgba(60,12,6,.35)'; flap(0.3, 0.7); c.fill();
-        var fgr = c.createLinearGradient(0, -5.6, 0, 3.6); fgr.addColorStop(0, '#e2523a'); fgr.addColorStop(1, '#a92c1c');
-        c.fillStyle = fgr; flap(0, 0); c.fill();
-        c.save(); c.setLineDash([0.6, 0.6]); c.strokeStyle = 'rgba(255,220,200,.55)'; c.lineWidth = 0.28;
-        c.beginPath(); c.moveTo(-5.4, 1.6); c.quadraticCurveTo(0, 3.2, 5.4, 1.6); c.stroke(); c.restore();
-        [-1, 1].forEach(function (k) {
-          c.fillStyle = WEB; c.fillRect(k * 3 - 0.6, -4.8, 1.2, 9.4);
-          c.fillStyle = 'rgba(255,190,170,.3)'; c.fillRect(k * 3 - 0.6, -4.8, 0.3, 9.4);
-          c.fillStyle = 'rgba(25,32,48,.35)'; c.fillRect(k * 3 - 0.9 + 0.4, 3 + 0.5, 1.8, 1.4);
-          c.fillStyle = BUCK; c.fillRect(k * 3 - 0.9, 3, 1.8, 1.4);
-          c.fillStyle = '#8a6a1c'; c.fillRect(k * 3 - 0.4, 3.3, 0.8, 0.8);
-        });
-        /* the sleeping mat rolled across the top: ridged foam, two ties */
-        c.fillStyle = SHD; c.beginPath(); c.ellipse(0.8, -5.4 + 1.2, 9, 2.3, 0, 0, 6.2832); c.fill();
-        var mat = function () { c.beginPath(); c.moveTo(-8, -7.6); c.lineTo(8, -7.6); c.quadraticCurveTo(9.5, -5.5, 8, -3.4); c.lineTo(-8, -3.4); c.quadraticCurveTo(-9.5, -5.5, -8, -7.6); c.closePath(); };
-        var mg = c.createLinearGradient(0, -7.6, 0, -3.4); mg.addColorStop(0, '#8cc8ff'); mg.addColorStop(0.45, '#2f7fd0'); mg.addColorStop(1, '#1a4f8c');
-        c.fillStyle = mg; mat(); c.fill();
-        c.strokeStyle = 'rgba(10,30,70,.55)'; c.lineWidth = 0.45; mat(); c.stroke();
-        c.strokeStyle = 'rgba(15,45,95,.45)'; c.lineWidth = 0.3; c.beginPath();
-        for (var rx2 = -6.6; rx2 <= 6.8; rx2 += 1.1) { c.moveTo(rx2, -7.3); c.lineTo(rx2, -3.7); }
-        c.stroke();
-        c.strokeStyle = 'rgba(200,230,255,.6)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(-7.6, -6.9); c.lineTo(7.6, -6.9); c.stroke();
-        [-8, 8].forEach(function (x0) {
-          c.strokeStyle = 'rgba(15,45,95,.7)'; c.lineWidth = 0.35; c.beginPath();
-          c.ellipse(x0 + (x0 > 0 ? 0.5 : -0.5), -5.5, 0.9, 1.8, 0, 0, 6.2832); c.stroke();
-          c.beginPath(); c.ellipse(x0 + (x0 > 0 ? 0.5 : -0.5), -5.5, 0.4, 0.9, 0, 0, 6.2832); c.stroke();
-        });
-        c.fillStyle = WEB; c.fillRect(-4.6, -8, 1, 5); c.fillRect(3.6, -8, 1, 5);
-        /* The goggles, pushed up onto the crown between his ears and lying
-           on it (the owner, 18 Dec 2026: from above they did not look fixed
-           to his head). The strap comes out of the frame's two ends at
-           metal clips and runs close round his head, under his ears and
-           round the back of his skull, pressed into the fur (tufts lie
-           over its edges); the frame follows the curve of the crown and
-           throws only a small shadow, as a thing lying on him does. */
-        var gy = -15.4;
-        var strapPath = function (dx, dy) {
-          c.beginPath(); c.moveTo(-5.5 + dx, gy + dy);
-          c.bezierCurveTo(-8.6 + dx, gy + 0.8 + dy, -8.2 + dx, -10.4 + dy, 0 + dx, -9.4 + dy);
-          c.bezierCurveTo(8.2 + dx, -10.4 + dy, 8.6 + dx, gy + 0.8 + dy, 5.5 + dx, gy + dy);
-        };
-        c.strokeStyle = 'rgba(40,26,16,.38)'; c.lineWidth = 2.5; strapPath(0.25, 0.45); c.stroke();
-        c.strokeStyle = '#262b36'; c.lineWidth = 2; strapPath(0, 0); c.stroke();
-        c.strokeStyle = '#e8642a'; c.lineWidth = 0.55; strapPath(0, 0); c.stroke();        // its orange stripe
-        c.strokeStyle = 'rgba(190,205,225,.35)'; c.lineWidth = 0.25; strapPath(0, -0.75); c.stroke();
-        /* tufts of fur lying over the strap's edges */
-        c.strokeStyle = S.body[0]; c.lineWidth = 0.5; c.globalAlpha = 0.85; c.beginPath();
-        [[-7.3, -12.8], [-6.2, -10.6], [-3, -9.6], [2.4, -9.6], [5.8, -10.4], [7.2, -12.4]].forEach(function (q) {
-          c.moveTo(q[0], q[1] - 0.9); c.quadraticCurveTo(q[0] + 0.3, q[1], q[0] + 0.1, q[1] + 0.9);
-        });
-        c.stroke(); c.globalAlpha = 1;
-        pikaEars(c, S);
-        /* ski goggles: one wide mirrored lens in a thick frame, bent round
-           the front of the crown, a foam rim under it pressing into the
-           fur, the strap's ends clipped into the frame's sides */
-        var gog = function (dx, dy, sc) {
-          var w = 5.4 * sc, f = gy - 2.4 * sc, r = gy + 1.9 * sc;
-          c.beginPath(); c.moveTo(-w + dx, gy - 0.2 + dy);
-          c.quadraticCurveTo(-w + dx, f + 0.6 + dy, -w * 0.55 + dx, f + 0.45 + dy);
-          c.quadraticCurveTo(0 + dx, f - 0.35 + dy, w * 0.55 + dx, f + 0.45 + dy);
-          c.quadraticCurveTo(w + dx, f + 0.6 + dy, w + dx, gy - 0.2 + dy);
-          c.quadraticCurveTo(w + dx, r + dy, w * 0.5 + dx, r - 0.1 + dy);
-          c.quadraticCurveTo(0 + dx, r - 1.1 * sc + dy, -w * 0.5 + dx, r - 0.1 + dy);   // the notch over his nose
-          c.quadraticCurveTo(-w + dx, r + dy, -w + dx, gy - 0.2 + dy); c.closePath();
-        };
-        c.fillStyle = 'rgba(40,26,16,.42)'; gog(0.3, 0.55, 1.08); c.fill();            // the contact shadow, close under
-        c.fillStyle = '#3a3f4c'; gog(0, 0.25, 1.06); c.fill();                          // the foam rim, on the fur
-        var fr = c.createLinearGradient(0, gy - 2.6, 0, gy + 2); fr.addColorStop(0, '#5a6274'); fr.addColorStop(1, '#14171f');
-        c.fillStyle = fr; gog(0, 0, 1); c.fill();                                       // the frame
-        var lg = c.createLinearGradient(-4.4, gy - 1.6, 4.4, gy + 1.4);
-        lg.addColorStop(0, '#ffe08a'); lg.addColorStop(0.4, '#ff7a3c'); lg.addColorStop(0.75, '#c2477a'); lg.addColorStop(1, '#5a3ca8');
-        c.fillStyle = lg; gog(0, -0.05, 0.8); c.fill();                                 // the mirrored lens
-        c.save(); gog(0, -0.05, 0.8); c.clip();
-        c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath();                            // the sky caught in it
-        c.moveTo(-4.4, gy - 0.4); c.quadraticCurveTo(-1, gy - 2.2, 2.6, gy - 1.6); c.lineTo(2, gy - 1); c.quadraticCurveTo(-1.2, gy - 1.4, -4, gy + 0.2); c.closePath(); c.fill();
-        c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(3, gy + 0.6, 0.9, 0.35, -0.3, 0, 6.2832); c.fill();
-        c.restore();
-        [-1, 1].forEach(function (k) {                                                  // the clips at its sides
-          var cx = k * 5.5;
-          c.fillStyle = 'rgba(40,26,16,.35)'; c.fillRect(cx - 0.65 + 0.2, gy - 0.9 + 0.35, 1.3, 1.9);
-          var cg = c.createLinearGradient(cx - 0.65, 0, cx + 0.65, 0); cg.addColorStop(0, '#e8edf4'); cg.addColorStop(1, '#8a94a4');
-          c.fillStyle = cg; c.fillRect(cx - 0.65, gy - 0.9, 1.3, 1.9);
+        pikaEars(c, S, true);                                  // over the strap
+        wornPic(c, 'explorerGoggles', 0, GY, 5.8, function (c) {
+          /* ski goggles: one wide mirrored lens in a thick frame, bent
+             round the front of his crown, a foam rim under it pressing
+             into the fur, clips at its sides where the strap goes in */
+          var gog = function (dx, dy, sc) {
+            var w = 3.6 * sc, f = GY - 2 * sc, r = GY + 1.7 * sc;
+            c.beginPath(); c.moveTo(-w + dx, GY - 0.15 + dy);
+            c.quadraticCurveTo(-w + dx, f + 0.5 + dy, -w * 0.55 + dx, f + 0.4 + dy);
+            c.quadraticCurveTo(0 + dx, f - 0.3 + dy, w * 0.55 + dx, f + 0.4 + dy);
+            c.quadraticCurveTo(w + dx, f + 0.5 + dy, w + dx, GY - 0.15 + dy);
+            c.quadraticCurveTo(w + dx, r + dy, w * 0.5 + dx, r - 0.1 + dy);
+            c.quadraticCurveTo(0 + dx, r - 1 * sc + dy, -w * 0.5 + dx, r - 0.1 + dy);    // the notch over his nose
+            c.quadraticCurveTo(-w + dx, r + dy, -w + dx, GY - 0.15 + dy); c.closePath();
+          };
+          c.fillStyle = 'rgba(40,26,16,.42)'; gog(0.3, 0.5, 1.08); c.fill();             // the contact shadow, close under
+          c.fillStyle = '#3a3f4c'; gog(0, 0.22, 1.07); c.fill();                          // the foam rim, on the fur
+          var fr = c.createLinearGradient(0, GY - 2.2, 0, GY + 1.8); fr.addColorStop(0, '#5a6274'); fr.addColorStop(1, '#14171f');
+          c.fillStyle = fr; gog(0, 0, 1); c.fill();                                       // the frame
+          var lg = c.createLinearGradient(-3, GY - 1.4, 3, GY + 1.2);
+          lg.addColorStop(0, '#ffe08a'); lg.addColorStop(0.4, '#ff7a3c'); lg.addColorStop(0.75, '#c2477a'); lg.addColorStop(1, '#5a3ca8');
+          c.fillStyle = lg; gog(0, -0.05, 0.78); c.fill();                                // the mirrored lens
+          c.save(); gog(0, -0.05, 0.78); c.clip();
+          c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath();                            // the sky caught in it
+          c.moveTo(-3, GY - 0.3); c.quadraticCurveTo(-0.6, GY - 1.9, 1.8, GY - 1.4); c.lineTo(1.4, GY - 0.9); c.quadraticCurveTo(-0.8, GY - 1.2, -2.7, GY + 0.2); c.closePath(); c.fill();
+          c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(2, GY + 0.5, 0.65, 0.28, -0.3, 0, 6.2832); c.fill();
+          c.restore();
+          [-1, 1].forEach(function (k) {                                                  // the clips
+            var cx = k * 3.95;
+            c.fillStyle = 'rgba(40,26,16,.35)'; c.fillRect(cx - 0.55 + 0.2, GY - 0.8 + 0.35, 1.1, 1.7);
+            var cg = c.createLinearGradient(cx - 0.55, 0, cx + 0.55, 0); cg.addColorStop(0, '#e8edf4'); cg.addColorStop(1, '#8a94a4');
+            c.fillStyle = cg; c.fillRect(cx - 0.55, GY - 0.8, 1.1, 1.7);
+          });
         });
         c.restore();
       }
