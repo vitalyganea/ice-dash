@@ -1962,18 +1962,13 @@ function makeCreatures(GX) {
   /* the pika's ears: big and round, standing up at the sides of the crown
      and turned a little out, so from above each is a cupped flap past the
      head's edge, its opening forward and its cream rim round the back
-     (drawn as rings on top they read as a second pair of eyes). Their own
-     function: the explorer's goggle strap goes round his head under them,
-     so his painter draws them again over it (again: without the shadow,
-     already thrown). */
-  function pikaEars(c, S, again) {
+     (drawn as rings on top they read as a second pair of eyes). */
+  function pikaEars(c, S) {
     [-1, 1].forEach(function (k) {
       c.save();
       c.translate(k * 10, -13); c.rotate(k * 0.42);
-      if (!again) {                                                 // the shadow it throws (once)
-        c.fillStyle = 'rgba(30,40,60,.2)';
-        c.beginPath(); c.ellipse(1.2 * k + 0.6, 1.6, 4.2, 5.6, 0, 0, 6.2832); c.fill();
-      }
+      c.fillStyle = 'rgba(30,40,60,.2)';                            // the shadow it throws
+      c.beginPath(); c.ellipse(1.2 * k + 0.6, 1.6, 4.2, 5.6, 0, 0, 6.2832); c.fill();
       c.fillStyle = S.earRim;
       c.beginPath(); c.ellipse(0, 0, 4.2, 5.6, 0, 0, 6.2832); c.fill();
       if (S.outline) { c.strokeStyle = S.outline; c.lineWidth = 1.2; c.stroke(); }
@@ -4578,12 +4573,15 @@ function makeCreatures(GX) {
          eyes and his ears, clear of both (the ears begin 5.9 out at that
          height, the eyes 4.6 out further forward): one wide mirrored lens
          in a thick frame with a foam rim pressing into the fur and a small
-         contact shadow, metal clips at its sides; a wide strap (an orange
-         stripe) runs from the clips out under his ears (a piece of it shows
-         between) and round the back of his head, tufts of fur over it;
-         the ears are drawn again over it, without their shadow.
+         contact shadow, metal clips at its sides. Their strap goes round
+         his head under his chin, not over his crown (the owner, 18 Dec
+         2026): from above, a piece of it runs from each clip out under
+         his ear (it passes behind his eye, not over it), and shows again
+         in front of the ear on his cheek, on the edge of his head beyond
+         the eye, before it turns in under his jaw. It is cut round his ears (they stand over it) and his
+         whiskers are drawn again over it.
        The parts that never change shape are pictures made once (wornPic:
-       the pack with its straps and the goggle strap; the goggles), the
+       the pack with its straps; the goggles with theirs), the
        pennant and the mug, which move, are painted each frame. Everything
        bounds with him (the stretch of bodyPika) and throws its shadow to
        the bottom right like everything on the hill. */
@@ -4610,24 +4608,7 @@ function makeCreatures(GX) {
         c.strokeStyle = 'rgba(150,100,10,.55)'; c.lineWidth = 0.35; flag(0, 0); c.stroke();
         c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.45; c.beginPath();
         c.moveTo(-11.6, 14.6); c.lineTo(-12.6, 13.4); c.lineTo(-13.4, 14.4); c.lineTo(-14.2, 13.6); c.lineTo(-15, 15.2); c.stroke();
-        wornPic(c, 'explorerPack', 0, -2.6, 15, function (c) {
-          /* the goggles' strap: from the clips out under his ears, round
-             the back of his head, pressed into the fur */
-          var strap = function (dx, dy) {
-            c.beginPath(); c.moveTo(-4.3 + dx, GY + 0.1 + dy);
-            c.bezierCurveTo(-7.4 + dx, GY + 0.5 + dy, -8.2 + dx, -10.1 + dy, 0 + dx, -9.2 + dy);
-            c.bezierCurveTo(8.2 + dx, -10.1 + dy, 7.4 + dx, GY + 0.5 + dy, 4.3 + dx, GY + 0.1 + dy);
-          };
-          c.strokeStyle = 'rgba(40,26,16,.38)'; c.lineWidth = 2.5; strap(0.25, 0.45); c.stroke();
-          c.strokeStyle = '#262b36'; c.lineWidth = 2; strap(0, 0); c.stroke();
-          c.strokeStyle = '#e8642a'; c.lineWidth = 0.55; strap(0, 0); c.stroke();          // its orange stripe
-          c.strokeStyle = 'rgba(190,205,225,.35)'; c.lineWidth = 0.25; strap(0, -0.75); c.stroke();
-          /* tufts of fur lying over its edges */
-          c.strokeStyle = S.body[0]; c.lineWidth = 0.5; c.globalAlpha = 0.85; c.beginPath();
-          [[-6.1, -10.9], [-3.2, -9.5], [2.6, -9.5], [5.9, -10.7]].forEach(function (q) {
-            c.moveTo(q[0], q[1] - 0.9); c.quadraticCurveTo(q[0] + 0.3, q[1], q[0] + 0.1, q[1] + 0.9);
-          });
-          c.stroke(); c.globalAlpha = 1;
+        wornPic(c, 'explorerPack', 0, 0.4, 14, function (c) {
           /* the shoulder straps: from the pack's top corners forward over
              his shoulders and down round them, out of sight under him; a
              crease of fur where each goes under */
@@ -4720,8 +4701,49 @@ function makeCreatures(GX) {
         c.fillStyle = '#4a5260'; c.beginPath(); c.arc(0, 3.8, 1.35, 0, 6.2832); c.fill();
         c.strokeStyle = '#8a93a2'; c.lineWidth = 0.5; c.beginPath(); c.arc(2.1, 3.8, 0.8, -1.4, 1.4); c.stroke();
         c.restore();
-        pikaEars(c, S, true);                                  // over the strap
-        wornPic(c, 'explorerGoggles', 0, GY, 5.8, function (c) {
+        wornPic(c, 'explorerGoggles', 0, -17.2, 10.8, function (c) {
+          /* the strap, from each clip under his ear and down his cheek to
+             under his chin: a band along a curve, cut round his ears */
+          c.save();
+          c.beginPath(); c.rect(-20, -34, 40, 40);
+          [-1, 1].forEach(function (k) { var a0 = k * 0.42; c.moveTo(k * 10 + 4.8 * Math.cos(a0), -13 + 4.8 * Math.sin(a0)); c.ellipse(k * 10, -13, 4.8, 6.2, a0, 0, 6.2832); });
+          c.clip('evenodd');
+          [-1, 1].forEach(function (k) {
+            var P = [[4.3, GY + 0.05], [8.2, GY + 0.7], [11.2, -17.6], [6.6, -21.2]], L = [], R = [], n = 18, i, t, u, x, y, dx, dy, d;
+            for (i = 0; i <= n; i++) {
+              t = i / n; u = 1 - t;
+              x = u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0];
+              y = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1];
+              dx = 3 * u * u * (P[1][0] - P[0][0]) + 6 * u * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]);
+              dy = 3 * u * u * (P[1][1] - P[0][1]) + 6 * u * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1]);
+              d = Math.sqrt(dx * dx + dy * dy) || 1;
+              var hw = 0.85 * (1 - 0.35 * t * t);                       // narrower as it turns under his jaw
+              L.push([k * (x - dy / d * hw), y + dx / d * hw]); R.push([k * (x + dy / d * hw), y - dx / d * hw]);
+            }
+            var band = function (ox, oy) {
+              c.beginPath(); c.moveTo(L[0][0] + ox, L[0][1] + oy);
+              for (i = 1; i <= n; i++) c.lineTo(L[i][0] + ox, L[i][1] + oy);
+              for (i = n; i >= 0; i--) c.lineTo(R[i][0] + ox, R[i][1] + oy);
+              c.closePath();
+            };
+            var mid = function (f, ox, oy) {
+              c.beginPath();
+              for (i = 0; i <= n; i++) { var mx = (L[i][0] * (1 - f) + R[i][0] * f) + ox, my = (L[i][1] * (1 - f) + R[i][1] * f) + oy; if (i) c.lineTo(mx, my); else c.moveTo(mx, my); }
+            };
+            c.fillStyle = 'rgba(40,26,16,.38)'; band(0.25, 0.45); c.fill();            // its shadow on the fur
+            c.fillStyle = '#262b36'; band(0, 0); c.fill();
+            c.strokeStyle = '#e8642a'; c.lineWidth = 0.45; mid(0.5, 0, 0); c.stroke();  // its orange stripe
+            c.strokeStyle = 'rgba(190,205,225,.4)'; c.lineWidth = 0.22; mid(0.12, 0, 0); c.stroke();
+            /* his whiskers over it, drawn again only where it lies */
+            c.save(); band(0, 0); c.clip();
+            c.strokeStyle = S.whisker || 'rgba(34,24,16,.7)'; c.lineWidth = 0.55; c.lineCap = 'round';
+            c.beginPath();
+            c.moveTo(k * 2.6, -23); c.quadraticCurveTo(k * 8, -25.8, k * 13.4, -27);
+            c.moveTo(k * 2.8, -22); c.quadraticCurveTo(k * 8.4, -22.6, k * 14, -21.8);
+            c.moveTo(k * 2.6, -21.2); c.quadraticCurveTo(k * 7.6, -19.8, k * 12.4, -17.6);
+            c.stroke(); c.restore();
+          });
+          c.restore();
           /* ski goggles: one wide mirrored lens in a thick frame, bent
              round the front of his crown, a foam rim under it pressing
              into the fur, clips at its sides where the strap goes in */
