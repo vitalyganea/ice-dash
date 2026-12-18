@@ -225,8 +225,27 @@ async function play(cdp, C) {
   ok(!rawKey.test(ready) && ready.length > 10, '  the "you are ready" card is in words');
   await shot('3-ready');
 
-  /* 4. First Light, ridden to its end (kept on the hill, as the tutorial taught), then the title */
-  ok(await tapEl('#tutdone-go') && await waitFor('#hud', 5000), '  its button rides First Light');
+  /* 4. The first friend (1.3.19): the ready card's button opens the
+     Market, and the hand leads, one tap in its ring at a time, to the
+     pika, Take, his explorer skin, then Let's ride, which rides First Light */
+  ok(await tapEl('#tutdone-go') && await waitFor('#screen-shop', 5000), '  its button opens the Market for the first friend');
+  var handSay = "(function(){var o=document.getElementById('med-tour');return o&&!o.classList.contains('hidden')?o.querySelector('.mt-text').textContent:'';})()";
+  var said = [];
+  for (var hs = 0; hs < 8; hs++) {
+    await sleep(700);
+    var sNow = await ev(handSay);
+    if (!sNow) break;
+    said.push(sNow);
+    if (await ev("!document.querySelector('#med-tour .mt-ok').classList.contains('hidden')")) break;
+    await ev("(function(){var r=document.querySelector('#med-tour .mt-ring').getBoundingClientRect();" +
+             "document.getElementById('med-tour').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));})();1");
+  }
+  ok(said.length >= 5 && !said.some(function (s) { return rawKey.test(s) || /\bstour\.[a-z]/.test(s); }), '  the hand leads the way in words (' + said.length + ' steps)');
+  var sv2 = await ev("JSON.parse(localStorage.getItem('icedash-save-v1')||'{}')");
+  ok(sv2.owned.indexOf('pika') >= 0 && sv2.equipped === 'pika' && sv2.alts.on.pika === 'explorer' && sv2.fish === sv.fish,
+     '  the pika taken for nothing, ridden, in his explorer skin');
+  ok(await tapEl('#med-tour .mt-ok') && await waitFor('#hud', 5000), '  and Let\'s ride rides First Light');
+  ok((await ev("JSON.parse(localStorage.getItem('icedash-save-v1')).starter")) === 2, '  the tour is not shown again');
   ok(await ev("Game.debug()&&Game.debug().course&&Game.debug().course.id") === 'firstlight', '  which is First Light');
   await ev("(function(){var DR=Game._consts().DRIFT;window.__ride=setInterval(function(){var W=Game.debug();if(!W||W.state!=='run')return;W.invuln=30;" +
     "var r=null;for(var i=0;i<W.rows.length;i++)if(W.rows[i].d>W.dist+30){r=W.rows[i];break;}if(!r)return;" +

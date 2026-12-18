@@ -361,6 +361,12 @@ function makeEffects(EX) {
     ],
     /* a lemming's: tiny prints in pairs, a quick trot (its legs go 1.8
        times the gait's clock) */
+    /* a pika's: bounding like a little hare, the forefeet together, then
+       the longer hind feet together, each pair the other way (pikaBound) */
+    pika: [
+      { on: Math.PI / 2, mul: 1.7, x: -8.8, y: -15.2, k: 'round', r: 1.6 }, { on: Math.PI / 2, mul: 1.7, x: 8.8, y: -15.2, k: 'round', r: 1.6 },
+      { on: -Math.PI / 2, mul: 1.7, x: -11, y: 7.4, k: 'long', r: 2.4 }, { on: -Math.PI / 2, mul: 1.7, x: 11, y: 7.4, k: 'long', r: 2.4 }
+    ],
     lemming: [
       { on: -Math.PI / 2, mul: 1.8, x: -11, y: -18, k: 'round', r: 1.3 }, { on: Math.PI / 2, mul: 1.8, x: 11, y: -18, k: 'round', r: 1.3 },
       { on: Math.PI / 2, mul: 1.8, x: -11.5, y: 11, k: 'round', r: 1.3 }, { on: -Math.PI / 2, mul: 1.8, x: 11.5, y: 11, k: 'round', r: 1.3 }
@@ -410,7 +416,7 @@ function makeEffects(EX) {
     { on: Math.PI / 2, mul: 0.55, x: 23, y: 8, k: 'stroke', r: 2.4 }, { on: Math.PI / 2, mul: 0.55, x: -23, y: 8, k: 'stroke', r: 2.4 }
   ];
   function drawPrints(tr, feet) {
-    var TAU = 6.2832, K = 1.45;                      // the body painter's scale on the hill
+    var TAU = 6.2832, K = 1.45 * ((EX.skin || SKINS[0]).hill || 1);   // the body painter's scale on the hill
     EX.ctx.save();
     for (var i = 1; i < tr.length; i++) {
       var p0 = tr[i - 1], p1 = tr[i];

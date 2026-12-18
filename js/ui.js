@@ -64,6 +64,9 @@
              courses: {},
              /* the first-run tutorial has been finished or skipped */
              tutDone: false,
+             /* the first friend's tour after it (1.3.19, ui-tour.js): 0 never
+                (a player from before), 1 to do, 2 done */
+             starter: 0,
              /* Time Rush keeps its own best, in metres, and the clocks taken */
              bestRush: 0, totClocks: 0,
              /* Avalanche: its own best in metres, and the rings that held it back */
@@ -163,6 +166,7 @@
         if (n > 1) save.lv[S.id] = Math.min(LV_MAX, n);
       });
       save.tutDone = o.tutDone === true;
+      save.starter = o.starter === 1 || o.starter === 2 ? o.starter : 0;
       save.dailyLast = typeof o.dailyLast === 'string' ? o.dailyLast : '';
       save.marketSeen = Object.prototype.toString.call(o.marketSeen) === '[object Array]'
                       ? o.marketSeen.filter(function (id) { return !!SKIN_BY_ID[id]; }) : [];
@@ -453,7 +457,8 @@
     $('btn-back').classList.toggle('hidden', !BACKABLE[name]);
     tutChrome();
     if (name === 'tutdone')
-      $('tutdone-go').textContent = t('tut.done.go', { n: t('course.' + COURSES[0].id + '.name') });
+      $('tutdone-go').textContent = save.starter === 1 ? t('stour.go')
+                                  : t('tut.done.go', { n: t('course.' + COURSES[0].id + '.name') });
     if (name === 'help') buildHints();
     if (name === 'profile') buildProfile();
     if (name === 'event') buildEvent();
@@ -642,6 +647,8 @@
   }
   /* Done is done, finished or skipped: it is never forced on anyone twice. */
   function endTutorial() {
+    /* a new player (no runs, no pika yet): the first friend's tour next */
+    if (!save.tutDone && !save.runs && save.owned.indexOf('pika') < 0) save.starter = 1;
     save.tutDone = true;
     waitingFor = null;
     hideLesson();
@@ -1401,7 +1408,7 @@
         if (!freeUnlocked()) { Sfx.click(); show('runs'); break; }
         Sfx.click(); ride(null, 'avalanche'); break;
       case 'tut-skip':   Sfx.click(); skipTutorial(); break;
-      case 'tut-first':  Sfx.click(); ride(COURSES[0].id); break;
+      case 'tut-first':  Sfx.click(); if (save.starter === 1) { shopBack = 'title'; show('shop'); } else ride(COURSES[0].id); break;
       case 'shop':
         /* 1.3.6 (the owner): no Market while a run waits behind the title.
            What was bought there could not reach the run anyway (1.3.5,
@@ -1857,7 +1864,11 @@
     shopTabTo: shopTabTo,
     store: store,
     get canSave() { return canSave; },
-    get currentScreen() { return currentScreen; }
+    get currentScreen() { return currentScreen; },
+    get sheetSkin() { return sheetSkin; },
+    get closeSheet() { return closeSheet; },
+    get show() { return show; },
+    rideFirst: function () { ride(COURSES[0].id); }
   });
   var isShown = TUR.isShown, medGiftDue = TUR.medGiftDue, tourSoon = TUR.tourSoon;
 

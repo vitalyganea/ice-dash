@@ -36,7 +36,7 @@ FISH_FR = [(i, p) for i, p, c in FRAMES if c == 'fish' and p > 0]
 GOLD_FR = [(i, p) for i, p, c in FRAMES if c == 'gold']
 import math
 LV_SHARE = [0.06, 0.07, 0.08, 0.09, 0.11, 0.12, 0.14, 0.16, 0.17]
-LV_BASE = {'snowcap': 3000, 'aurora': 30000, 'dragon': 30000, 'mammoth': 30000, 'pika': 10000}
+LV_BASE = {'snowcap': 3000, 'aurora': 30000, 'dragon': 30000, 'mammoth': 30000, 'pika': 25000}
 PRICE = {i: p for i, p, c in CRE}
 def lv_cost(i, lv):
     base = LV_BASE.get(i) or PRICE[i]

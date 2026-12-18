@@ -389,7 +389,7 @@ var Game = (function () {
       rushT: 0, lastRush: -1e9, smashed: 0, rushes: 0, grace: 0,
       chillT: 0, sightT: 0, twinT: 0, callT: 0, bog: 0,
       reflexT: 0, reflexN: 0, reflexAt: 0, reflexD: 0, reflexes: 0, reflexSaves: 0, timeAcc: 0,
-      triples: 0,                                    // the pika's: fish that paid three
+      triples: 0, x3T: 0,                            // the pika's: fish that paid three, and the ×3 said
       px: 0, vx: 0, dir: 1, tilt: 0,
       objects: [], rows: [], flakes: [], puffs: [], spray: [], squash: 0, impact: 0, streaks: [],
       lastGap: 0, nextRowD: 320, lastStep: ROW_GAP0,
@@ -1947,7 +1947,7 @@ var Game = (function () {
              a starter's perk, the first fish of every run triple; the
              first 20 as he comes, 35 at level 10). */
           var pay = W.fish <= (perk().tripleFirst || 0) ? 3 : W.fish <= FIRST_CATCH ? 2 : 1;
-          if (pay === 3) W.triples++;
+          if (pay === 3) { W.triples++; W.x3T = 40; }      // said over him: ×3
           W.coins += pay * tw;
           Sfx.berry();
         }
@@ -2426,6 +2426,7 @@ var Game = (function () {
     if (W.reflexD && W.dist > W.reflexD + 40) { W.reflexD = 0; W.reflexSaves++; }
     if (W.sightT > 0) W.sightT--;
     if (W.twinT > 0) W.twinT--;
+    if (W.x3T > 0) W.x3T--;
     if (W.callT  > 0) W.callT--;
     if (!W.course) W.biomeT += W.speed;
     /* Carry the overshoot over instead of dropping it: zeroing here makes
@@ -2543,6 +2544,25 @@ var Game = (function () {
      RAZOR!, a size up, ice-white into blue, with a pop as it comes and a
      cut of light either side of it. PERFECT! (the tap that made it) is the
      step above both, drawn by itself below. */
+  /* The pika's fish that paid three (1.3.19, the owner: show the perk at
+     work): a small gold ×3 rising off him and fading, the first fish of
+     the run only, so it says when it stops too. */
+  function drawTriple() {
+    if (!(W.x3T > 0)) return;
+    var a = Math.min(1, W.x3T / 14), rise = (40 - W.x3T) * 0.8;
+    var pop = 1 + Math.max(0, W.x3T - 32) * 0.05;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.font = '800 27px "Baloo 2", "Comic Sans MS", system-ui, sans-serif';
+    var tx = onScreenX(scrX(W.px) + 32, 48), ty = PLAYER_Y - 22 - rise;
+    ctx.translate(tx, ty); ctx.scale(pop, pop);
+    ctx.lineWidth = 5; ctx.strokeStyle = '#062a78'; ctx.lineJoin = 'round';
+    ctx.strokeText('\u00d73', 0, 0);
+    ctx.fillStyle = '#ffd83d';
+    ctx.fillText('\u00d73', 0, 0);
+    ctx.restore();
+  }
   function drawCloseCall() {
     if (!W.closeT) return;
     var razor = W.closeK === 2;
@@ -3055,6 +3075,7 @@ var Game = (function () {
     if (!SKIP.penguin) drawPenguin();
     if (!SKIP.gates) drawGateFronts();     /* after him: he goes THROUGH the hoop */
     if (!SKIP.close) drawCloseCall();
+    drawTriple();
     if (!SKIP.perfect) drawPerfect();
     drawTutWait();
     if (!SKIP.chill) drawChill();
@@ -3663,7 +3684,7 @@ var Game = (function () {
     /* curling up as the snow wraps him; all snowball, he is not drawn */
     if (roll < 0.98) paintCreature(ctx, S, {
       ang: ang, wag: Math.sin(gait) * 0.1, gait: gait, turn: turn,
-      scale: 1.45 * (1 - 0.42 * roll), lift: lift, air: airborne(), squash: W.squash || 0,
+      scale: 1.45 * (S.hill || 1) * (1 - 0.42 * roll), lift: lift, air: airborne(), squash: W.squash || 0,
       shield: (W.shield > 0 && !crashed) ? W.t : -1, alt: CRE.PLAYER_ALT
     });
     if (roll > 0) {

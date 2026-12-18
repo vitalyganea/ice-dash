@@ -33,7 +33,36 @@ function makeTour(UX) {
      gift's, a new version's) puts it away until that is closed. Left
      halfway, it starts again at the next title. ---- */
   /* past the first-run tutorial, or a player from before it (runs, never a tutorial) */
-  function medGiftDue() { return !!(save.med && save.med.intro === 0 && (save.tutDone || save.runs > 0) && UX.canSave); }
+  function medGiftDue() { return !!(save.med && save.med.intro === 0 && (save.tutDone || save.runs > 0) && UX.canSave && !starterOn()); }
+  /* ---- The first friend (1.3.19; the owner, 18 Dec 2026: after the
+     tutorial, show the new player how to take a creature, the free pika,
+     and put on its skin, free with it). Only for a save that starts with
+     the tutorial (save.starter: 1 while it runs, 2 done; 0, an older
+     player, never). The same hand, one tap at a time: the Market, the
+     pika, Take, the explorer skin, then Play. It comes before the
+     medallions' tour, which waits for it. ---- */
+  var STARTER = 'pika', STARTER_ALT = 'explorer';
+  function starterOn() { return save.starter === 1; }
+  function starterWhere() {
+    var skin = $('sheet-skin'), other = false;
+    Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (sh) {
+      if (sh !== skin && isShown(sh)) other = true;
+    });
+    if (other) return null;
+    var owned = save.owned.indexOf(STARTER) >= 0, worn = owned && save.alts.on[STARTER] === STARTER_ALT;
+    if (isShown(skin)) {
+      if (UX.sheetSkin !== STARTER) return null;
+      if (!owned) return { at: 's-take', els: [$('sheet-skin-btn')], say: 'stour.take' };
+      if (!worn) return { at: 's-alt', els: [document.querySelector('#sheet-alts [data-alt="' + STARTER_ALT + '"]')], say: 'stour.skin' };
+      return { at: 's-done', els: [$('sheet-skin-pic')], say: 'stour.done', ok: 'stour.play' };
+    }
+    if (UX.currentScreen === 'shop')
+      return { at: 'shop', els: [document.querySelector('#shop-grid [data-pick="' + STARTER + '"]')], say: 'stour.pika' };
+    if (UX.currentScreen === 'title' && !(Game.isRunning() && Game.isPaused()))
+      return { at: 'title', els: [document.querySelector('#screen-title .market-btn[data-action="shop"]')], say: 'stour.market' };
+    return null;
+  }
+  function tourOn() { return starterOn() || !!(save.med && save.med.intro === 1); }
   /* the hand is the playable ad's (playable/playable.js HAND, the owner's
      drawing, 4 Dec 2026) */
   var TOUR_HAND = '<svg viewBox="-2 -4 64 84" aria-hidden="true">' +
@@ -61,6 +90,7 @@ function makeTour(UX) {
   function isShown(el) { return !!el && !el.classList.contains('hidden'); }
   /* where the player is, and what the hand points at there */
   function tourWhere() {
+    if (starterOn()) return starterWhere();
     if (!save.med || save.med.intro !== 1) return null;
     var med = $('sheet-medal'), skin = $('sheet-skin'), other = false;
     Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (sh) {
@@ -95,7 +125,7 @@ function makeTour(UX) {
     var r = w ? tourRect(w.els) : null;
     if (!r) {
       o.classList.add('hidden'); tour.at = '';
-      if (!save.med || save.med.intro !== 1 || (UX.currentScreen !== 'title' && UX.currentScreen !== 'shop')) tourStop();
+      if (!tourOn() || (UX.currentScreen !== 'title' && UX.currentScreen !== 'shop')) tourStop();
       return;
     }
     if (w.at !== tour.at) {
@@ -103,7 +133,7 @@ function makeTour(UX) {
       if (w.at === 'shop' && w.els[0].scrollIntoView) { w.els[0].scrollIntoView({ block: 'center' }); r = tourRect(w.els); }
       o.querySelector('.mt-text').textContent = t(w.say);
       var ok = o.querySelector('.mt-ok');
-      ok.textContent = t('medtour.ok');
+      ok.textContent = t(typeof w.ok === 'string' ? w.ok : 'medtour.ok');
       ok.classList.toggle('hidden', !w.ok);
       o.classList.toggle('mt-last', !!w.ok);
       o.querySelector('.mt-ring').style.borderRadius = w.ok ? '18px' : getComputedStyle(w.els[0]).borderRadius;
@@ -137,6 +167,12 @@ function makeTour(UX) {
   }
   function tourTap(e) {
     if (e.target.closest && e.target.closest('.mt-ok')) {
+      if (starterOn()) {                              // the first friend chosen and dressed: off to ride
+        save.starter = 2; store();
+        Sfx.click(); tourStop();
+        UX.closeSheet(); UX.rideFirst();               // First Light, as the ready card's button did
+        return;
+      }
       save.med.intro = 2; store();
       Sfx.click(); tourStop();
       return;
@@ -147,7 +183,7 @@ function makeTour(UX) {
     setTimeout(tourStep, 0);
   }
   function tourSoon() {
-    if (!save.med || save.med.intro !== 1 || tour.timer) return;
+    if (!tourOn() || tour.timer) return;
     tour.timer = setInterval(tourStep, 200);
     setTimeout(tourStep, 0);
   }
@@ -159,6 +195,7 @@ function makeTour(UX) {
   return {
     isShown: isShown,
     medGiftDue: medGiftDue,
+    starterOn: starterOn,
     tourSoon: tourSoon
   };
 }

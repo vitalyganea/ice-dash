@@ -418,11 +418,16 @@ var SKINS = [
        player can take him (the owner, 18 Dec 2026: "il punem gratis"), and
        his explorer skin comes with him. His perk, the owner's pick of two:
        the first fish of every run pay three, not two (FIRST_CATCH). His
-       levels are priced from LV_BASE, by what the perk gives. */
+       levels are priced from LV_BASE, by what the perk gives. On the hill he
+       is drawn bigger (`hill`). */
     id: 'pika', name: 'Pika', price: 0, currency: 'fish', starter: true,
     blurb: 'Small, round and always first out of the burrow.',
     perkText: 'The first fish of every run pay triple.',
     perk: { tripleFirst: 20 }, shape: 'pika', cat: true,
+    /* drawn as big as a pika is, he was a speck on the hill (the owner,
+       18 Dec 2026: "parca este prea mic pe banda"): on the hill only, and
+       only his picture; what he hits is everyone's */
+    hill: 1.35,
     body: ['#c9b39a', '#9a836c', '#665242'], flipper: ['#b09a82', '#8a745e', '#5e4a3a'],
     paw: '#d6c4ae', mark: '#ece0ce', snout: 'rgba(236,224,206,.85)', earRim: '#f2e8d8', earIn: 'rgba(150,118,104,.95)',
     nose: '#2b201a', whisker: 'rgba(34,24,16,.72)', outline: 'rgba(56,40,28,.55)', trim: '#9a836c', trimEdge: 'rgba(70,50,30,.4)', accent: null, accessory: null
@@ -531,15 +536,17 @@ var LEVELS = {
      at 10), and ready again sooner (5 s after it came, 2.5 s at 10) */
   fox:       { reflexSlow: [0.4, 0.25], reflexEvery: [300, 285, 270, 250, 230, 210, 195, 180, 165, 150] },
   /* the pika's triple fish last longer: the first 20 of a run, 35 at 10 */
-  pika:      { tripleFirst: [20, 35] }
+  pika:      { tripleFirst: [20, 22, 23, 25, 27, 28, 30, 32, 33, 35] }
 };
 /* what each of the nine steps costs, as a share of the creature's price
    (0.6 in all, each dearer than the one before) */
 var LV_SHARE = [0.036, 0.042, 0.048, 0.054, 0.066, 0.072, 0.084, 0.096, 0.102];
 /* the ones not sold for fish are priced as if they were */
-/* the pika is free, but his levels are priced by what his perk gives:
-   about the fish of the Compass (10,000) */
-var LV_BASE = { snowcap: 3000, aurora: 30000, dragon: 30000, mammoth: 30000, pika: 10000 };
+/* the pika is free, but his levels are priced by what his perk gives at
+   level 10 (1.62x Snowcap's fish, past the Compass's 1.45x): as a 25,000
+   creature, so a player who has the others does not ride him to the top
+   for next to nothing (18 Dec 2026) */
+var LV_BASE = { snowcap: 3000, aurora: 30000, dragon: 30000, mammoth: 30000, pika: 25000 };
 
 function lvOf(save, id) {
   var n = save && save.lv ? parseInt(save.lv[id], 10) || 1 : 1;
