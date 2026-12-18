@@ -389,6 +389,7 @@ var Game = (function () {
       rushT: 0, lastRush: -1e9, smashed: 0, rushes: 0, grace: 0,
       chillT: 0, sightT: 0, twinT: 0, callT: 0, bog: 0,
       reflexT: 0, reflexN: 0, reflexAt: 0, reflexD: 0, reflexes: 0, reflexSaves: 0, timeAcc: 0,
+      triples: 0,                                    // the pika's: fish that paid three
       px: 0, vx: 0, dir: 1, tilt: 0,
       objects: [], rows: [], flakes: [], puffs: [], spray: [], squash: 0, impact: 0, streaks: [],
       lastGap: 0, nextRowD: 320, lastStep: ROW_GAP0,
@@ -1941,7 +1942,13 @@ var Game = (function () {
           if (steered) comboUp(); else W.lvGain++;
           var tw = W.twinT > 0 ? 2 : 1;                    // the twin fish: every catch counts twice
           W.fish++; W.score += 25 * comboMult() * tw; W.fishFrom = W.dist;
-          W.coins += ((W.fish <= FIRST_CATCH) ? 2 : 1) * tw;   // early catch pays double
+          /* Early catch pays double (FIRST_CATCH, every creature); the
+             pika's first ones pay three (1.3.19, the owner, 18 Dec 2026:
+             a starter's perk, the first fish of every run triple; the
+             first 20 as he comes, 35 at level 10). */
+          var pay = W.fish <= (perk().tripleFirst || 0) ? 3 : W.fish <= FIRST_CATCH ? 2 : 1;
+          if (pay === 3) W.triples++;
+          W.coins += pay * tw;
           Sfx.berry();
         }
         else if (o.t === 'gold') {
@@ -2721,7 +2728,7 @@ var Game = (function () {
                      fishTotal: W.fishTotal,
                      finds: W.finds, revives: W.revives, lives: W.lives, skin: skin ? skin.id : '',
                      lvGain: W.lvGain || 0, soars: W.soars || 0, lv: skin ? (LV[skin.id] || 1) : 1,
-                     reflexes: W.reflexSaves || 0,
+                     reflexes: W.reflexSaves || 0, triples: W.triples || 0,
                      dry: W.dryBest || 0, clean: W.cleanBest || 0, noSnow: W.snowBest || 0,
                      rushes: W.rushes, smashed: W.smashed, rollBroken: W.rollBroken || 0, forks: W.forks,
                      /* Only a crash, the clock or the snow can be walked

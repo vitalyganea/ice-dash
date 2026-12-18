@@ -217,6 +217,7 @@
             if (SKIN_BY_ID[ak2] && ALT_BY_ID[aid2] && ALT_BY_ID[aid2].of === ak2 && save.alts.own.indexOf(aid2) >= 0) save.alts.on[ak2] = aid2;
           }
       }
+      giveWithSkins(save);
       /* the events: a count and the steps claimed, for events this build knows */
       /* the dragon's egg (1.3.4) */
       var eg = o.egg && typeof o.egg === 'object' ? o.egg : {};
@@ -2019,6 +2020,11 @@
       tp.textContent = '★ ' + (open ? t('shop.trophyfree') : achDone() + '/' + ACHIEVEMENTS.length);
       el.appendChild(tp);
       el.classList.add('trophy-card');
+    } else if (!owns(sk.id) && !sk.price && sk.currency === 'fish') {
+      /* the pika, free for every new player (1.3.19) */
+      var fr = document.createElement('span');
+      fr.className = 'skin-tag tag-price can'; fr.textContent = t('shop.free');
+      el.appendChild(fr);
     } else if (!owns(sk.id)) {
       var p = document.createElement('span');
       var afford = balance(sk.currency) >= sk.price;
@@ -2113,6 +2119,8 @@
         b.textContent = t('shop.trophyneed', { a: achDone(), b: ACHIEVEMENTS.length }) + '  ›';
         b.className += ' btn-blue'; b.setAttribute('data-go', 'trophies');
       }
+    } else if (!sk.price && sk.currency === 'fish') {
+      b.textContent = t('shop.take'); b.className += ' btn-green';   // the pika: free (1.3.19)
     } else {
       var canAfford = balance(sk.currency) >= sk.price;
       b.appendChild(document.createTextNode(t('shop.buy') + '  '));

@@ -24,7 +24,9 @@ CRE = [(m.group(1), int(m.group(2)), m.group(3)) for m in
 FISH_CRE = [(i, p) for i, p, c in CRE if c == 'fish' and p > 0]
 ALTS = [(m.group(1), m.group(2), int(m.group(3))) for m in
         re.finditer(r"\{ id: '(\w+)',\s+of: '(\w+)',\s+price: (\d+),\s+currency: 'gold' \}", sk)]
-BUYABLE = set(['snowcap'] + [i for i, p, c in CRE if c == 'fish' and p > 0])
+# the starter (the pika, 1.3.19): free, taken after the tutorial and ridden
+STARTERS = re.findall(r"id: '(\w+)', name: '[^']+', price: 0, currency: 'fish', starter: true", sk)
+BUYABLE = set(['snowcap'] + STARTERS + [i for i, p, c in CRE if c == 'fish' and p > 0])
 ALTS = [a for a in ALTS if a[1] in BUYABLE]     # galaxy is Aurora's, a trophy creature: left out
 fr = sk[sk.index('var FRAMES'):]
 fr = fr[:fr.index('];')]
@@ -34,7 +36,7 @@ FISH_FR = [(i, p) for i, p, c in FRAMES if c == 'fish' and p > 0]
 GOLD_FR = [(i, p) for i, p, c in FRAMES if c == 'gold']
 import math
 LV_SHARE = [0.06, 0.07, 0.08, 0.09, 0.11, 0.12, 0.14, 0.16, 0.17]
-LV_BASE = {'snowcap': 3000, 'aurora': 30000, 'dragon': 30000, 'mammoth': 30000}
+LV_BASE = {'snowcap': 3000, 'aurora': 30000, 'dragon': 30000, 'mammoth': 30000, 'pika': 10000}
 PRICE = {i: p for i, p, c in CRE}
 def lv_cost(i, lv):
     base = LV_BASE.get(i) or PRICE[i]
@@ -117,7 +119,7 @@ def simulate(mins_a_day, days, ads=False, gifts_a_day=None, log=False):
         gifts_a_day = 1 if mins_a_day < 45 else 2
     fish = gold = 0.0
     parts = 0.0; magnet = False
-    owned = ['snowcap']; wearing = 'snowcap'; alts = set(); frames = set(); ups = [0] * UP_LINES
+    owned = ['snowcap'] + STARTERS; wearing = STARTERS[0] if STARTERS else 'snowcap'; alts = set(); frames = set(); ups = [0] * UP_LINES
     lv = {i: 1 for i, p, c in CRE}
     hrs = 0.0; buys = []           # (hours played, day, what)
     troph = sorted(TROPHY_AT); ti = 0; wear3 = wearAll = False

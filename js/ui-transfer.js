@@ -245,6 +245,7 @@ function makeTransfer(UX) {
       if (balance(sk.currency) < sk.price) return;
       if (sk.currency === 'gold') save.gold -= sk.price; else save.fish -= sk.price;
       save.owned.push(sk.id);
+      giveWithSkins(save);          // the pika's explorer comes with him
       Sfx.gold();
     } else {
       Sfx.click();

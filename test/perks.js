@@ -436,6 +436,23 @@ var fx2 = lateTap('fox', 999);
 ok(fx2.moments === 1 && !fx2.alive && fx2.saves === 0, 'it only gives him time: if he never turns, the boulder still stops him, and no save is counted');
 ok(lateTap('fox', 50, { shield: 1 }).moments === 0, 'with a bubble to burst, the moment does not come');
 
+/* ---- the pika (1.3.19) ---- */
+skin('pika', 'the first fish of every run pay triple, not double');
+/* one fish caught as the run's n-th: what it pays */
+function nth(id, n, lv) {
+  var lv0 = {}; if (lv) lv0[id] = lv; G.setLevels(lv0);
+  var W = clean(id); W.fish = n - 1;
+  W.objects.push({ t: 'fish', x: W.px, d: W.dist + 12, r: 15, got: false, ph: 0 });
+  var c0 = W.coins; hold(20);
+  var D = G.debug(), r = { pay: D.coins - c0, triples: D.triples }; G.stop(); G.setLevels({}); return r;
+}
+var pk1 = nth('pika', 1), sc1 = nth('snowcap', 1);
+ok(pk1.pay === 3 && sc1.pay === 2 && pk1.triples === 1 && sc1.triples === 0,
+   'the first fish of a run: ' + pk1.pay + ' to him, ' + sc1.pay + ' to Snowcap, and counted');
+ok(nth('pika', 20).pay === 3 && nth('pika', 21).pay === 1 && nth('snowcap', 21).pay === 1,
+   'triple to the 20th, then one fish a fish, as for anyone');
+ok(nth('pika', 35, 10).pay === 3 && nth('pika', 36, 10).pay === 1, 'at level 10, triple to the 35th');
+
 /* ---- the rule for new creatures ----
    Every creature brings something of its own. A new one must carry at
    least one perk key no other creature has — a new mechanic, not a reused
@@ -445,8 +462,9 @@ ok(lateTap('fox', 50, { shield: 1 }).moments === 0, 'with a bubble to burst, the
    id here only once its new perk is in game.js, skinsafe.js and above. */
 var FOUNDING = ['snowcap', 'mitten', 'puffin', 'seal', 'lemming', 'muskox', 'bubbles', 'otter', 'hare',
                 'leopard', 'compass', 'owl', 'walrus', 'narwhal', 'reindeer', 'emperor', 'orca', 'aurora', 'dragon'];
-/* (the newer ones, each proved here first: the fox's reflex, 1.3.16, is a
-   key no one else has, and is not in this list) */
+/* (the newer ones, each proved here first: the fox's reflex, 1.3.16, and
+   the pika's tripleFirst, 1.3.19, are keys no one else has, and are not
+   in this list) */
 console.log('\nthe rule for new creatures');
 var sets = {}, keyOwners = {};
 SKINS.forEach(function (sk) {

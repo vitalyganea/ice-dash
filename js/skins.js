@@ -414,20 +414,18 @@ var SKINS = [
   {
     /* The pika (18 Dec 2026, the owner: a new creature for new players,
        cheap enough to buy and pick right after the tutorial, so the
-       creatures already priced are left as they are). Price and perk still
-       to settle: the price is what the tutorial gives. */
-    id: 'pika', name: 'Pika', price: 30, currency: 'fish',
+       creatures already priced are left as they are). Free, so every new
+       player can take him (the owner, 18 Dec 2026: "il punem gratis"), and
+       his explorer skin comes with him. His perk, the owner's pick of two:
+       the first fish of every run pay three, not two (FIRST_CATCH). His
+       levels are priced from LV_BASE, by what the perk gives. */
+    id: 'pika', name: 'Pika', price: 0, currency: 'fish', starter: true,
     blurb: 'Small, round and always first out of the burrow.',
-    perkText: 'The first fish of every run count double.',
-    perk: {},
-    shape: 'pika', cat: true,
-    body: ['#c9b39a', '#9a836c', '#665242'],
-    flipper: ['#b09a82', '#8a745e', '#5e4a3a'],
-    paw: '#d6c4ae', mark: '#ece0ce', snout: 'rgba(236,224,206,.85)',
-    earRim: '#f2e8d8', earIn: 'rgba(150,118,104,.95)',
-    nose: '#2b201a', whisker: 'rgba(34,24,16,.72)', outline: 'rgba(56,40,28,.55)',
-    trim: '#9a836c', trimEdge: 'rgba(70,50,30,.4)',
-    accent: null, accessory: null
+    perkText: 'The first fish of every run pay triple.',
+    perk: { tripleFirst: 20 }, shape: 'pika', cat: true,
+    body: ['#c9b39a', '#9a836c', '#665242'], flipper: ['#b09a82', '#8a745e', '#5e4a3a'],
+    paw: '#d6c4ae', mark: '#ece0ce', snout: 'rgba(236,224,206,.85)', earRim: '#f2e8d8', earIn: 'rgba(150,118,104,.95)',
+    nose: '#2b201a', whisker: 'rgba(34,24,16,.72)', outline: 'rgba(56,40,28,.55)', trim: '#9a836c', trimEdge: 'rgba(70,50,30,.4)', accent: null, accessory: null
   }
 ];
 
@@ -531,13 +529,17 @@ var LEVELS = {
   mammoth:   { smashMore: [0, 0.5], smashTree: [0, 0, 0, 0, 0.35, 0.42, 0.5, 0.58, 0.66, 0.75] },
   /* the arctic fox's moment deeper (the hill to 40% of its pace, to 25%
      at 10), and ready again sooner (5 s after it came, 2.5 s at 10) */
-  fox:       { reflexSlow: [0.4, 0.25], reflexEvery: [300, 285, 270, 250, 230, 210, 195, 180, 165, 150] }
+  fox:       { reflexSlow: [0.4, 0.25], reflexEvery: [300, 285, 270, 250, 230, 210, 195, 180, 165, 150] },
+  /* the pika's triple fish last longer: the first 20 of a run, 35 at 10 */
+  pika:      { tripleFirst: [20, 35] }
 };
 /* what each of the nine steps costs, as a share of the creature's price
    (0.6 in all, each dearer than the one before) */
 var LV_SHARE = [0.036, 0.042, 0.048, 0.054, 0.066, 0.072, 0.084, 0.096, 0.102];
 /* the ones not sold for fish are priced as if they were */
-var LV_BASE = { snowcap: 3000, aurora: 30000, dragon: 30000, mammoth: 30000 };
+/* the pika is free, but his levels are priced by what his perk gives:
+   about the fish of the Compass (10,000) */
+var LV_BASE = { snowcap: 3000, aurora: 30000, dragon: 30000, mammoth: 30000, pika: 10000 };
 
 function lvOf(save, id) {
   var n = save && save.lv ? parseInt(save.lv[id], 10) || 1 : 1;
@@ -599,7 +601,6 @@ var ALT_SKINS = [
      player has some soon (the owner: "skinuri usor de cumparat pentru
      unele creaturi de la inceput"), then up to some eight hours each. */
   { id: 'zombie',    of: 'snowcap',  price: 15,     currency: 'gold' },
-  { id: 'explorer',  of: 'pika',     price: 1,      currency: 'gold' },   // the new player's first skin (18 Dec 2026)
   { id: 'elf',       of: 'mitten',   price: 20,     currency: 'gold' },
   { id: 'pirate',    of: 'puffin',   price: 30,     currency: 'gold' },
   { id: 'circus',    of: 'seal',     price: 45,     currency: 'gold' },
@@ -623,10 +624,21 @@ var ALT_SKINS = [
   { id: 'lumberjack', of: 'wolverine', price: 380,    currency: 'gold' },
   { id: 'painter',    of: 'monkey',    price: 400,    currency: 'gold' },
   { id: 'detective',  of: 'raven',     price: 425,    currency: 'gold' },
-  { id: 'hockey',     of: 'bear',      price: 450,    currency: 'gold' }
+  { id: 'hockey',     of: 'bear',      price: 450,    currency: 'gold' },
+  /* the pika's (18 Dec 2026): it comes with him, free (`withSkin`, the
+     owner: "costum gratis cu pika"); the price is only what the shelf
+     would show. Last, as profileCode wants. */
+  { id: 'explorer',   of: 'pika',      price: 1,      currency: 'gold', withSkin: true }
 ];
 var ALT_BY_ID = {}, ALT_OF = {};
 for (var _a = 0; _a < ALT_SKINS.length; _a++) { ALT_BY_ID[ALT_SKINS[_a].id] = ALT_SKINS[_a]; ALT_OF[ALT_SKINS[_a].of] = ALT_SKINS[_a]; }
+/* a skin that comes with its creature (`withSkin`): owned once he is */
+function giveWithSkins(save) {
+  if (!save || !save.owned || !save.alts) return;
+  ALT_SKINS.forEach(function (A) {
+    if (A.withSkin && save.owned.indexOf(A.of) >= 0 && save.alts.own.indexOf(A.id) < 0) save.alts.own.push(A.id);
+  });
+}
 
 var FRAMES = [
   { id: 'ice',    price: 0,    currency: 'fish' },

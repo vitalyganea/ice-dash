@@ -24,7 +24,7 @@ var WAY = {
   grip: 1, slim: -1, comboStart: 1, rampBoost: 1, soarLen: 1, avSlow: -1, findRate: 1,
   geyserLong: 1, geyserWide: 1, glideLen: 1, spanWide: 1, smashMore: 1,
   rampShare: 1, spanShare: 1, comboFloor: 1, startShield: 1, geyserMore: 1, spineGlide: 1,
-  smashTree: 1, sightFish: 1, crevMore: 1, geyserFar: 1, graze: 1, reflexSlow: -1, reflexEvery: -1
+  smashTree: 1, sightFish: 1, crevMore: 1, geyserFar: 1, graze: 1, reflexSlow: -1, reflexEvery: -1, tripleFirst: 1
 };
 /* what a key new with the levels is at level 1: nothing yet */
 var NEUTRAL = { fishPay: 1, goldReach: 1, comboEvery: 10, bogScore: 0, grace: 1, shieldBack: 0,
@@ -219,6 +219,18 @@ var x1 = reflex(1), x10 = reflex(10);
 ok(x10.slow < x1.slow - 0.12 && x10.wait <= x1.wait * 0.5,
    'fox: in the moment the hill slows to ' + Math.round(x1.slow * 100) + '% of its pace at level 1, ' + Math.round(x10.slow * 100) +
    '% at level 10; ready again ' + (x1.wait / 60).toFixed(1) + ' s after it came, ' + (x10.wait / 60).toFixed(1) + ' s at 10');
+
+/* the pika: how many of a run's first fish pay him three */
+function triples(lv) {
+  var W = clean('pika', lv), n = 0;
+  for (var k = 0; k < 40; k++) {
+    W = G.debug(); W.objects.push({ t: 'fish', x: W.px, d: W.dist + 12, r: 15, got: false, ph: 0 });
+    var c0 = W.coins; hold(20); if (G.debug().coins - c0 === 3) n++;
+  }
+  done(); return n;
+}
+var t1 = triples(1), t10 = triples(10);
+ok(t1 === 20 && t10 === 35, 'pika: ' + t1 + ' fish paid triple at level 1, ' + t10 + ' at level 10');
 
 console.log('\n' + (fail ? fail + ' FAILURE(S)' : 'level checks passed'));
 process.exit(fail ? 1 : 0);

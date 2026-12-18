@@ -33,3 +33,4 @@
 {"who":"good","id":"reindeer","up":0,"n":10,"fishH":4124.850418827284,"goldH":39.48942959712804,"findsH":10.769844435580374,"secs":100.28}
 {"who":"good","id":"bear","up":0,"n":10,"fishH":4368.286445012787,"goldH":75.02131287297527,"findsH":23.870417732310315,"secs":105.57000000000001}
 {"who":"casual","id":"fox","up":0,"n":60,"fishH":3877,"goldH":39.6,"findsH":12.4,"secs":72.7}
+{"who":"casual","id":"pika","up":0,"n":30,"fishH":5056,"goldH":36.5,"findsH":13.4,"secs":62.5}

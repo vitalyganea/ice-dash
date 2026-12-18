@@ -69,7 +69,9 @@ var ALLOWED = { reach: 'up', shoal: 'up',
                 /* the arctic fox (1.3.16): time slows round him just before a
                    crash (slower is always safe: every row is proved at the
                    hill's own pace); the moment deeper, and back sooner */
-                reflex: 'flag', reflexSlow: 'down', reflexEvery: 'fewer' };
+                reflex: 'flag', reflexSlow: 'down', reflexEvery: 'fewer',
+                /* the pika (1.3.19): more of the first fish pay three */
+                tripleFirst: 'more' };
 /* how the levels' perks move, from one level to the next */
 var GROWS = { up: 1, more: 1, share: 1, down: -1, fewer: -1 };
 
