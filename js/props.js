@@ -793,17 +793,30 @@ function makeProps(PX) {
     return kind === 'ring' ? { y: -r * 0.02, rx: r * 0.24, ry: r * 0.18 }
                            : { y: -r * 0.02, rx: r * 0.26, ry: r * 0.19 };
   }
-  function geyserGround(r, rnd, lobe, kind, B) {
-    var k, j, T = geyserTop(kind, r);
+  /* The geyser's colours, all from the stretch's own ice and snow (the
+     owner, 21 Dec 2026: in some stretches it stood out in blue on a run of
+     another colour): the run's ice, darker for cracks and water, paler for
+     plates and frost. */
+  function geyserTint(B) {
+    B = B || PX.PAL || {};
+    var Z = { I0: rgbOf(B.iceTop || '#b6e2f7'), I1: rgbOf(B.iceBot || '#8ccbec'), SN: rgbOf(B.snowA || '#f2f8fc'),
+              WH: [255, 255, 255], DK: [4, 14, 24] };
+    Z.mx = function (A, C, t) { return [Math.round(A[0] + (C[0] - A[0]) * t), Math.round(A[1] + (C[1] - A[1]) * t), Math.round(A[2] + (C[2] - A[2]) * t)]; };
+    Z.rgb = function (A, a) { return a === undefined ? 'rgb(' + A.join(',') + ')' : 'rgba(' + A.join(',') + ',' + a + ')'; };
+    Z.deep = Z.mx(Z.I1, Z.DK, 0.7); Z.dark = Z.mx(Z.I1, Z.DK, 0.4); Z.mid = Z.mx(Z.I1, Z.DK, 0.15);
+    Z.pale = Z.mx(Z.I0, Z.WH, 0.45); Z.paler = Z.mx(Z.I0, Z.WH, 0.7);
+    return Z;
+  }
+  function geyserGround(r, rnd, lobe, kind, B, inPic) {
+    var k, j, T = geyserTop(kind, r), Z = geyserTint(B), rgb = Z.rgb, mx = Z.mx;
     var mg = PX.ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.25);  // wet, darkened ice round it
-    mg.addColorStop(0, 'rgba(40,104,152,.34)'); mg.addColorStop(1, 'rgba(40,104,152,0)');
+    mg.addColorStop(0, rgb(Z.dark, .34)); mg.addColorStop(1, rgb(Z.dark, 0));
     PX.ctx.fillStyle = mg;
     PX.ctx.beginPath(); PX.ctx.ellipse(0, 0, r * 1.25, r * 1.02, 0, 0, 6.2832); PX.ctx.fill();
-    PX.ctx.strokeStyle = 'rgba(255,255,255,.3)'; PX.ctx.lineWidth = 1.2;      // glazed where the spray froze
+    PX.ctx.strokeStyle = rgb(Z.paler, .3); PX.ctx.lineWidth = 1.2;      // glazed where the spray froze
     PX.ctx.beginPath(); PX.ctx.ellipse(0, 0, r * 1.06, r * 0.86, 0, 3.4, 4.9); PX.ctx.stroke();
-    /* its shadow on the ice, thrown down and to the right */
-    PX.ctx.fillStyle = 'rgba(30,64,100,.2)';
-    PX.ctx.beginPath(); PX.ctx.ellipse(r * 0.22, r * 0.16, r * 0.82, r * 0.6, 0.35, 0, 6.2832); PX.ctx.fill();
+    /* No shadow of its own: it is a hole in the ice of the run, not a thing
+       lying on it (the owner, 21 Dec 2026: "un tot intreg cu traseul"). */
 
     {
       /* ---- the ice, broken round the vent ---- */
@@ -828,15 +841,15 @@ function makeProps(PX) {
           L.push([P[q][0] - dy / dl * w, P[q][1] + dx / dl * w]); R.push([P[q][0] + dy / dl * w, P[q][1] - dx / dl * w]);
         }
         var g = PX.ctx.createLinearGradient(P[0][0], P[0][1], P[n - 1][0], P[n - 1][1]);
-        g.addColorStop(0, '#0a2c46'); g.addColorStop(1, '#3f86b4');
+        g.addColorStop(0, rgb(Z.deep)); g.addColorStop(1, rgb(Z.mid));
         PX.ctx.fillStyle = g;
         PX.ctx.beginPath(); PX.ctx.moveTo(L[0][0], L[0][1]);
         for (q = 1; q < n; q++) PX.ctx.lineTo(L[q][0], L[q][1]);
         for (q = n - 1; q >= 0; q--) PX.ctx.lineTo(R[q][0], R[q][1]);
         PX.ctx.closePath(); PX.ctx.fill();
-        PX.ctx.strokeStyle = 'rgba(255,255,255,.75)'; PX.ctx.lineWidth = 1;        // the lit lip
+        PX.ctx.strokeStyle = rgb(Z.paler, .75); PX.ctx.lineWidth = 1;        // the lit lip
         PX.ctx.beginPath(); PX.ctx.moveTo(L[0][0], L[0][1] - 0.5); for (q = 1; q < n; q++) PX.ctx.lineTo(L[q][0], L[q][1] - 0.5); PX.ctx.stroke();
-        PX.ctx.strokeStyle = 'rgba(14,50,80,.5)'; PX.ctx.lineWidth = 0.9;
+        PX.ctx.strokeStyle = rgb(Z.deep, .5); PX.ctx.lineWidth = 0.9;
         PX.ctx.beginPath(); PX.ctx.moveTo(R[0][0], R[0][1] + 0.5); for (q = 1; q < n; q++) PX.ctx.lineTo(R[q][0], R[q][1] + 0.5); PX.ctx.stroke();
       };
       if (kind === 'burst') {
@@ -870,19 +883,19 @@ function makeProps(PX) {
           var plate = lifted.concat(outer.slice().reverse());
           var side = lifted.concat(inner.slice().reverse());
           var eg = PX.ctx.createLinearGradient(0, -th - hy, 0, hy);
-          eg.addColorStop(0, '#7fbde0'); eg.addColorStop(1, '#2f6f9c');
+          eg.addColorStop(0, rgb(mx(Z.I1, Z.WH, 0.2))); eg.addColorStop(1, rgb(Z.dark));
           PX.ctx.fillStyle = eg; polyPath(PX.ctx, side); PX.ctx.fill();
-          PX.ctx.strokeStyle = 'rgba(220,244,255,.5)'; PX.ctx.lineWidth = 0.8;     // layers in its broken edge
+          PX.ctx.strokeStyle = rgb(Z.paler, .5); PX.ctx.lineWidth = 0.8;     // layers in its broken edge
           PX.ctx.beginPath();
           for (j = 0; j <= 6; j++) PX.ctx.lineTo(inner[j][0], inner[j][1] - th * 0.5);
           PX.ctx.stroke();
           var pg2 = PX.ctx.createLinearGradient(-ro, -ro, ro, ro);
-          pg2.addColorStop(0, '#d4eef9'); pg2.addColorStop(1, '#9ccbe6');
+          pg2.addColorStop(0, rgb(Z.pale)); pg2.addColorStop(1, rgb(Z.I1));
           PX.ctx.fillStyle = pg2; polyPath(PX.ctx, plate); PX.ctx.fill();
-          PX.ctx.strokeStyle = 'rgba(255,255,255,.95)'; PX.ctx.lineWidth = 1.2;
+          PX.ctx.strokeStyle = rgb(Z.paler, .95); PX.ctx.lineWidth = 1.2;
           PX.ctx.beginPath(); PX.ctx.moveTo(lifted[0][0], lifted[0][1]); for (j = 1; j <= 6; j++) PX.ctx.lineTo(lifted[j][0], lifted[j][1]); PX.ctx.stroke();
-          PX.ctx.strokeStyle = 'rgba(20,70,110,.4)'; PX.ctx.lineWidth = 1; polyPath(PX.ctx, plate); PX.ctx.stroke();
-          PX.ctx.strokeStyle = 'rgba(255,255,255,.35)'; PX.ctx.lineWidth = 0.8;   // a crack across the plate
+          PX.ctx.strokeStyle = rgb(Z.dark, .4); PX.ctx.lineWidth = 1; polyPath(PX.ctx, plate); PX.ctx.stroke();
+          PX.ctx.strokeStyle = rgb(Z.paler, .35); PX.ctx.lineWidth = 0.8;   // a crack across the plate
           PX.ctx.beginPath(); PX.ctx.moveTo(lerp(lifted[2][0], outer[2][0], 0.2), lerp(lifted[2][1], outer[2][1], 0.2));
           PX.ctx.lineTo(lerp(lifted[4][0], outer[4][0], 0.7), lerp(lifted[4][1], outer[4][1], 0.7)); PX.ctx.stroke();
         }
@@ -896,12 +909,12 @@ function makeProps(PX) {
           PX.ctx.beginPath(); PX.ctx.ellipse(0, 0, R, R * 0.8, 0, Math.PI, 0, false);
           PX.ctx.ellipse(0, hgt, R, R * 0.8, 0, 0, Math.PI, true); PX.ctx.closePath(); PX.ctx.fill();
         };
-        PX.ctx.fillStyle = 'rgba(40,110,160,.14)';      // the outer ring, a little down
+        PX.ctx.fillStyle = rgb(Z.dark, .14);      // the outer ring, a little down
         PX.ctx.beginPath(); PX.ctx.ellipse(0, step * 0.5, R2, R2 * 0.8, 0, 0, 6.2832); PX.ctx.fill();
-        wall(R2, step * 0.7, '#9cc9e3', '#5f9cc6');
-        PX.ctx.fillStyle = 'rgba(30,96,148,.2)';        // the inner one, further down
+        wall(R2, step * 0.7, rgb(Z.I1), rgb(Z.mid));
+        PX.ctx.fillStyle = rgb(Z.dark, .2);        // the inner one, further down
         PX.ctx.beginPath(); PX.ctx.ellipse(0, step * 1.2, R1, R1 * 0.8, 0, 0, 6.2832); PX.ctx.fill();
-        wall(R1, step * 1.2, '#7fb6d9', '#3f7fae');
+        wall(R1, step * 1.2, rgb(mx(Z.I1, Z.DK, 0.08)), rgb(Z.dark));
         /* cracks round each step, broken, and a few running out */
         var ringCrack = function (R, w, sd, gaps, dy) {
           for (var q = 0; q < 14; q++) {
@@ -922,11 +935,11 @@ function makeProps(PX) {
         }
         /* the crust of frozen spray on the rim, and icicles hanging from its
            far side into the water */
-        PX.ctx.fillStyle = 'rgba(70,120,165,.45)';
+        PX.ctx.fillStyle = rgb(Z.dark, .45);
         lobe(hx * 1.55, hy * 1.6, 20, 0.14, 1800); PX.ctx.save(); PX.ctx.translate(1, 2); PX.ctx.fill(); PX.ctx.restore();
-        PX.ctx.fillStyle = '#f2f8fc';
+        PX.ctx.fillStyle = rgb(Z.SN);
         lobe(hx * 1.55, hy * 1.6, 20, 0.14, 1800); PX.ctx.fill();
-        PX.ctx.fillStyle = '#ffffff';
+        PX.ctx.fillStyle = rgb(mx(Z.SN, Z.WH, 0.6));
         for (k = 0; k < 9; k++) {                     // its lumps
           var la = k / 9 * 6.2832 + rnd(k + 1820), lr = r * (0.04 + 0.03 * rnd(k + 1830));
           PX.ctx.beginPath(); PX.ctx.arc(Math.cos(la) * hx * 1.35, Math.sin(la) * hy * 1.4 - lr * 0.3, lr, 0, 6.2832); PX.ctx.fill();
@@ -934,7 +947,7 @@ function makeProps(PX) {
         for (k = 0; k < 7; k++) {                     // icicles off the far rim
           var ia = Math.PI * (1.15 + 0.7 * k / 6), il = r * (0.05 + 0.07 * rnd(k + 1840)), iw = r * 0.022;
           var ix = Math.cos(ia) * hx * 1.12, iy = Math.sin(ia) * hy * 1.12;
-          PX.ctx.fillStyle = 'rgba(214,240,252,.95)';
+          PX.ctx.fillStyle = rgb(Z.paler, .95);
           PX.ctx.beginPath(); PX.ctx.moveTo(ix - iw, iy); PX.ctx.lineTo(ix + iw, iy); PX.ctx.lineTo(ix + iw * 0.2, iy + il); PX.ctx.closePath(); PX.ctx.fill();
         }
       }
@@ -942,20 +955,30 @@ function makeProps(PX) {
       for (k = 0; k < 12; k++) {
         var sa = rnd(k + 1300) * 6.2832, sd2 = r * (0.6 + 0.7 * rnd(k + 1310)), ss = r * (0.025 + 0.035 * rnd(k + 1320));
         var sxp = Math.cos(sa) * sd2, syp = Math.sin(sa) * sd2 * 0.8;
-        PX.ctx.fillStyle = 'rgba(30,80,120,.25)';
+        PX.ctx.fillStyle = rgb(Z.dark, .25);
         PX.ctx.beginPath(); PX.ctx.ellipse(sxp + ss * 0.4, syp + ss * 0.5, ss, ss * 0.5, 0, 0, 6.2832); PX.ctx.fill();
-        PX.ctx.fillStyle = '#eaf7fd';
+        PX.ctx.fillStyle = rgb(Z.paler);
         polyPath(PX.ctx, [[sxp - ss * (0.8 + 0.4 * rnd(k + 1330)), syp], [sxp - ss * 0.2, syp - ss * (0.6 + 0.6 * rnd(k + 1340))], [sxp + ss, syp - ss * 0.2], [sxp + ss * 0.3, syp + ss * 0.6]]); PX.ctx.fill();
-        PX.ctx.fillStyle = '#9fcde6';
+        PX.ctx.fillStyle = rgb(Z.I1);
         polyPath(PX.ctx, [[sxp + ss * 0.3, syp + ss * 0.6], [sxp + ss, syp - ss * 0.2], [sxp + ss * 0.9, syp + ss * 0.3]]); PX.ctx.fill();
       }
+      /* the broken ice fades into the run's own ice at its edge, so it is
+         part of the run rather than a disc laid on it (only in its picture:
+         drawn straight onto a comic it would wipe what is under it) */
+      if (inPic) {
+        PX.ctx.save(); PX.ctx.scale(1, 0.82); PX.ctx.globalCompositeOperation = 'destination-in';
+        var fm = PX.ctx.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.45);
+        fm.addColorStop(0, 'rgba(0,0,0,1)'); fm.addColorStop(1, 'rgba(0,0,0,0)');
+        PX.ctx.fillStyle = fm; PX.ctx.fillRect(-r * 1.6, -r * 1.6, r * 3.2, r * 3.2);
+        PX.ctx.restore();
+      }
       /* the hole: open water, its edge broken ice */
-      PX.ctx.fillStyle = '#d9effa';
+      PX.ctx.fillStyle = rgb(Z.pale);
       lobe(hx * 1.12, hy * 1.12, 14, 0.12, 1400); PX.ctx.fill();
     }
     /* the crater: turquoise going down into the dark */
     var hg = PX.ctx.createRadialGradient(0, T.y + T.ry * 0.2, 1, 0, T.y, T.rx);
-    hg.addColorStop(0, '#031827'); hg.addColorStop(0.55, '#0b4a6e'); hg.addColorStop(1, '#3fb3d0');
+    hg.addColorStop(0, rgb(mx(Z.I1, Z.DK, 0.92))); hg.addColorStop(0.55, rgb(mx(Z.I1, Z.DK, 0.6))); hg.addColorStop(1, rgb(mx(Z.I1, Z.WH, 0.1)));
     PX.ctx.fillStyle = hg;
     PX.ctx.beginPath(); PX.ctx.ellipse(0, T.y, T.rx, T.ry, 0, 0, 6.2832); PX.ctx.fill();
     PX.ctx.strokeStyle = 'rgba(40,30,20,.35)'; PX.ctx.lineWidth = 1; PX.ctx.stroke();
@@ -983,14 +1006,17 @@ function makeProps(PX) {
     }
     PX.ctx.save();
     PX.ctx.translate(x, y);
-    var GB = B || PX.PAL || {};
-    var pic = PX.HILL
-      ? pictureOf(o, 'geyser|' + kind + '|' + PX.drawK, function () {
-          return spriteOf(-r * 1.5, -r * 1.3, r * 1.5, r * 1.3, function (ox, oy) {
-            PX.ctx.save(); PX.ctx.translate(ox, oy); geyserGround(r, rnd, lobe, kind, GB); PX.ctx.restore();
-          });
-        }, 1)
-      : null;
+    var GB = B || PX.PAL || {}, Z = geyserTint(GB);
+    /* its ice painted once into a picture in the stretch's colours, made
+       again for the next stretch and crossfaded through the change, as the
+       stones are (drawPictured); the key had no colours in it, so it kept
+       the first stretch's blue for good */
+    function groundKey(P) { return 'geyser|' + kind + '|' + P.iceTop + P.iceBot + P.snowA + '|' + PX.drawK; }
+    function groundPic(P) {
+      return spriteOf(-r * 1.5, -r * 1.3, r * 1.5, r * 1.3, function (ox, oy) {
+        PX.ctx.save(); PX.ctx.translate(ox, oy); geyserGround(r, rnd, lobe, kind, P, true); PX.ctx.restore();
+      });
+    }
     if (up) {
       /* the column's shadow, thrown down the hill along the ice; laid
          down before the geyser itself, which stands in it */
@@ -1004,15 +1030,15 @@ function makeProps(PX) {
       PX.ctx.closePath(); PX.ctx.fill();
       PX.ctx.restore();
     }
-    if (pic) blit(pic, 0, 0); else geyserGround(r, rnd, lobe, kind, GB);
+    if (!drawPictured(o, 0, 0, GB, groundKey, groundPic)) geyserGround(r, rnd, lobe, kind, GB, false);
 
     /* the water in the crater: rising as its turn comes, rippling faster,
        boiling, then swelling into a dome — the warning from far up the hill */
     PX.ctx.translate(0, T.y);
     var vr = T.rx, vy = T.ry, lv = 0.35 + 0.65 * w8;
     var wg = PX.ctx.createRadialGradient(-vr * 0.2 * lv, -vy * 0.25 * lv, 0.5, 0, 0, vr * lv);
-    wg.addColorStop(0, 'rgba(150,232,246,' + (0.4 + 0.5 * w8).toFixed(2) + ')');
-    wg.addColorStop(1, 'rgba(24,130,170,' + (0.25 + 0.45 * w8).toFixed(2) + ')');
+    wg.addColorStop(0, Z.rgb(Z.mx(Z.I0, Z.WH, 0.3), (0.4 + 0.5 * w8).toFixed(2)));
+    wg.addColorStop(1, Z.rgb(Z.mx(Z.I1, Z.DK, 0.3), (0.25 + 0.45 * w8).toFixed(2)));
     PX.ctx.fillStyle = wg;
     PX.ctx.beginPath(); PX.ctx.ellipse(0, 0, vr * lv * 0.92, vy * lv * 0.92, 0, 0, 6.2832); PX.ctx.fill();
     if (!up && w8 > 0.35) {                           // boiling
@@ -1027,7 +1053,7 @@ function makeProps(PX) {
     if (!up && w8 > 0.86) {                           // the blue dome, the instant before
       var dm = (w8 - 0.86) / 0.14, dr = vr * (0.6 + 0.9 * dm);
       var dg = PX.ctx.createRadialGradient(-dr * 0.3, -dr * 0.4 - dm * 3, 0.5, 0, -dm * 3, dr);
-      dg.addColorStop(0, 'rgba(230,252,255,.95)'); dg.addColorStop(0.5, 'rgba(90,200,228,.9)'); dg.addColorStop(1, 'rgba(30,140,184,.75)');
+      dg.addColorStop(0, Z.rgb(Z.paler, 0.95)); dg.addColorStop(0.5, Z.rgb(Z.I1, 0.9)); dg.addColorStop(1, Z.rgb(Z.mx(Z.I1, Z.DK, 0.3), 0.75));
       PX.ctx.fillStyle = dg;
       PX.ctx.beginPath(); PX.ctx.ellipse(0, -dm * 3, dr, dr * 0.8, 0, 0, 6.2832); PX.ctx.fill();
     }
