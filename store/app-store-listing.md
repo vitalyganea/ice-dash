@@ -32,6 +32,58 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.18 (21 Dec 2026)
+
+The Pika free for every new player with his tour, the ice-pillow buttons and one red badge, the geysers in rifts with steam and deep snow in heaps, chests under snow with a sound for each rarity, turning as fast both ways, the trophies sent to Play Games and Game Center (once they are made in the consoles). The same four lines on both stores.
+
+en:
+```
+• Meet the Pika: every new player gets the Pika for free, with his explorer outfit and a short tour.
+• New buttons: every button is now a soft pillow of ice, and one red badge shows what's waiting.
+• Geysers and deep snow: geysers burst from long rifts with steam, and deep snow lies in real heaps.
+• Chests under snow: chests shake off their snow as they open, with a sound for each rarity.
+```
+
+ro:
+```
+• Faceți cunoștință cu Pika: fiecare jucător nou primește gratuit pe Pika, cu costumul de explorator și un scurt tur.
+• Butoane noi: fiecare buton e acum o pernă moale de gheață, iar o singură bulină roșie arată ce te așteaptă.
+• Gheizere și zăpadă adâncă: gheizerele țâșnesc din crăpături lungi cu aburi, iar zăpada adâncă stă în troiene adevărate.
+• Cufere sub zăpadă: cuferele își scutură zăpada când se deschid, cu un sunet pentru fiecare raritate.
+```
+
+ru:
+```
+• Знакомьтесь, Пищуха: каждый новый игрок получает Пищуху бесплатно, в костюме исследователя и с короткой экскурсией.
+• Новые кнопки: каждая кнопка теперь мягкая ледяная подушка, а один красный значок показывает, что тебя ждёт.
+• Гейзеры и глубокий снег: гейзеры бьют из длинных трещин с паром, а глубокий снег лежит настоящими сугробами.
+• Сундуки под снегом: открываясь, сундуки стряхивают снег, и у каждой редкости свой звук.
+```
+
+es (Spain and Mexico):
+```
+• Conoce a la Pika: cada jugador nuevo recibe la Pika gratis, con su traje de explorador y un breve recorrido.
+• Botones nuevos: cada botón es ahora un cojín suave de hielo, y una sola insignia roja muestra lo que te espera.
+• Géiseres y nieve profunda: los géiseres brotan de grietas largas con vapor, y la nieve profunda forma montones de verdad.
+• Cofres bajo la nieve: los cofres se sacuden la nieve al abrirse, con un sonido para cada rareza.
+```
+
+pt-BR:
+```
+• Conheça o Pika: todo jogador novo ganha o Pika de graça, com a roupa de explorador e um pequeno tour.
+• Botões novos: cada botão agora é uma almofada macia de gelo, e um só selo vermelho mostra o que está esperando você.
+• Gêiseres e neve funda: os gêiseres jorram de fendas longas com vapor, e a neve funda forma montes de verdade.
+• Baús sob a neve: os baús sacodem a neve ao abrir, com um som para cada raridade.
+```
+
+de:
+```
+• Das Pika ist da: Jeder neue Spieler bekommt das Pika gratis, mit Forscheroutfit und einer kurzen Tour.
+• Neue Tasten: Jede Taste ist jetzt ein weiches Kissen aus Eis, und ein einziges rotes Abzeichen zeigt, was wartet.
+• Geysire und Tiefschnee: Geysire schießen mit Dampf aus langen Spalten, und Tiefschnee liegt in echten Haufen.
+• Truhen unter Schnee: Truhen schütteln beim Öffnen den Schnee ab, mit einem eigenen Klang für jede Seltenheit.
+```
+
 ## What's New in 1.3.17 (17 Dec 2026)
 
 Chests in the Market and the free gift as the daily chest (SYSTEMS 257), rare looks out of chests (258), rarities for every frame (259), fifty chest-only frames, twenty that move on an opened profile (259-260), the chests' prices after the audit (261), the medallions' first part and the hand that shows the way (255), the pause button on the left (256). Not the achievements (the owner sees the list first). Android: these six lines (1.3.16 is live there). iPhone: these six, then the six of 1.3.16 below (the iPhone skipped 1.3.16).
