@@ -325,6 +325,12 @@ body{
 }
 
 .subtitle{ margin:4px 0 14px; font-size:clamp(14px,2.2vw,18px); color:var(--ink-soft); font-weight:600; }
+/* the title's changing line (ui.js): two lines kept for it, so a short one
+   and a long one leave the menu under it where it was; it fades between */
+#screen-title .subtitle{ min-height:2.9em; line-height:1.45; display:flex; align-items:center; justify-content:center;
+  transition:opacity .45s ease; }
+#screen-title .subtitle.tag-out{ opacity:0; }
+@media (prefers-reduced-motion: reduce){ #screen-title .subtitle{ transition:none; } }
 
 .hero-emoji{ font-size:clamp(48px,10vw,76px); line-height:1; animation:bob 2.2s ease-in-out infinite; }
 .win-emoji{ font-size:clamp(44px,9vw,68px); line-height:1; animation:pop2 .6s cubic-bezier(.2,1.7,.4,1) both; }
@@ -960,17 +966,27 @@ body{
 .market-btn{ position:relative; }
 /* a run waits behind the title (1.3.6): the Market sleeps until it is over */
 .btn.market-off{ filter:grayscale(.9); opacity:.55; }
+/* ---- the one mark for "something waits for you" (the owner, 21 Dec
+   2026: "trebuie sa avem o singura solutie"; his pick of the proposal) ----
+   A glossy red bubble with a white ring, at the top right corner of what
+   it is on: a number when the things can be counted (trophies to claim,
+   chests waiting), ! when not (a creature within reach, today's Daily Line,
+   a prize owed), NOU for a new event, the same bubble drawn long. It was a
+   red ! ringed in navy, a yellow dot of two sizes, a small gold dot inside
+   the mode buttons and a red NEW tag tilted at their left corner. */
 .badge{
   position:absolute; top:-10px; right:-10px; z-index:2;
-  width:26px; height:26px; border-radius:50%;
-  display:grid; place-items:center;
-  font-size:16px; font-weight:800; line-height:1; color:#fff; text-shadow:none;
-  background:#e8384f; border:3px solid #062a78;
-  box-shadow:0 2px 0 rgba(6,42,120,.4);
+  display:grid; place-items:center; box-sizing:border-box;
+  min-width:25px; height:25px; padding:0 7px; border-radius:13px;
+  font-family:var(--display); font-size:14px; font-weight:900; line-height:1; letter-spacing:.02em;
+  color:#fff; text-shadow:0 1px 0 rgba(110,0,20,.45);
+  background:radial-gradient(circle at 35% 28%, #ff9a9a 0%, #f03a4e 48%, #c4142e 100%);
+  border:2.5px solid #fff;
+  box-shadow:0 3px 7px rgba(196,20,46,.45), inset 0 -2px 3px rgba(110,0,20,.3);
   animation:badgeBob 1.6s ease-in-out infinite;
 }
 @keyframes badgeBob{ 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(-3px) } }
-@media (prefers-reduced-motion: reduce){ .badge{ animation:none; } }
+@media (prefers-reduced-motion: reduce){ .badge, .todo-dot, .tag-new{ animation:none; } }
 .won-row{
   font-weight:800; font-size:clamp(13px,2.1vw,16px);
   color:var(--gold-ink);
@@ -1395,10 +1411,17 @@ body{
 .btn-thaw::after{ left:50%; right:auto; width:34px; margin-left:-17px; top:-17px; bottom:auto; height:34px;
   background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 .6L14.1 5.6H9.9Z M12 23.4L9.9 18.4H14.1Z M.6 12L5.6 9.9V14.1Z M23.4 12L18.4 14.1V9.9Z M3.9 3.9L8.9 5.9L5.9 8.9Z M20.1 20.1L15.1 18.1L18.1 15.1Z M20.1 3.9L18.1 8.9L15.1 5.9Z M3.9 20.1L5.9 15.1L8.9 18.1Z%22 fill=%22%23ffa424%22 stroke=%22%23a84f00%22 stroke-width=%22.9%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%226.4%22 fill=%22%23ffdc48%22 stroke=%22%23a84f00%22 stroke-width=%221.1%22/%3E%3Cpath d=%22M8.6 11.2Q9.6 10 10.6 11.2M13.4 11.2Q14.4 10 15.4 11.2M9.8 13.6Q12 15.6 14.2 13.6%22 fill=%22none%22 stroke=%22%23a84f00%22 stroke-width=%221%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center/contain no-repeat; }
 .mode-event{ position:relative; }
-.tag-new{ position:absolute; left:-8px; top:-12px; z-index:2; padding:3px 10px 4px; border-radius:6px;
-  background:linear-gradient(180deg,#e0262e,#a80f18); color:#fff; font-family:var(--display); font-weight:900;
-  font-size:13px; letter-spacing:.06em; line-height:1; text-shadow:0 1px 0 rgba(0,0,0,.25);
-  box-shadow:0 0 0 2px #ffd34a, 0 3px 0 rgba(0,0,0,.25); transform:rotate(-8deg); }
+.tag-new{ position:absolute; top:-10px; right:-10px; z-index:2;
+  display:grid; place-items:center; box-sizing:border-box;
+  min-width:25px; height:25px; padding:0 7px; border-radius:13px;
+  font-family:var(--display); font-size:14px; font-weight:900; line-height:1; letter-spacing:.02em;
+  color:#fff; text-shadow:0 1px 0 rgba(110,0,20,.45);
+  background:radial-gradient(circle at 35% 28%, #ff9a9a 0%, #f03a4e 48%, #c4142e 100%);
+  border:2.5px solid #fff;
+  box-shadow:0 3px 7px rgba(196,20,46,.45), inset 0 -2px 3px rgba(110,0,20,.3);
+  animation:badgeBob 1.6s ease-in-out infinite;
+  font-size:12px; padding:0 8px; letter-spacing:.05em; }
+.tag-new.hidden{ display:none; }
 
 .revive-score{ margin:2px 0 12px; }
 .revive-score-line{ font-family:var(--display); color:var(--ink); line-height:1; }
@@ -2052,12 +2075,20 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 /* ---- today's Daily Line, not yet finished: a quiet mark on its button ----
    A child of its own, because a button's ::before and ::after are its snow. */
 .todo-dot{
-  display:none; position:absolute; top:12px; right:14px; z-index:3;
-  width:12px; height:12px; border-radius:50%;
-  background:#ffd84a; border:2px solid #062a78;
-  box-shadow:0 0 0 3px rgba(255,216,74,.35);
+  position:absolute; top:-10px; right:-10px; z-index:3;
+  display:grid; place-items:center; box-sizing:border-box;
+  min-width:25px; height:25px; padding:0 7px; border-radius:13px;
+  font-family:var(--display); font-size:14px; font-weight:900; line-height:1; letter-spacing:.02em;
+  color:#fff; text-shadow:0 1px 0 rgba(110,0,20,.45);
+  background:radial-gradient(circle at 35% 28%, #ff9a9a 0%, #f03a4e 48%, #c4142e 100%);
+  border:2.5px solid #fff;
+  box-shadow:0 3px 7px rgba(196,20,46,.45), inset 0 -2px 3px rgba(110,0,20,.3);
+  animation:badgeBob 1.6s ease-in-out infinite;
+  display:none;
 }
-.mode-btn.todo .todo-dot{ display:block; }
+.todo-dot::after{ content:'!'; }
+.mode-btn.todo .todo-dot{ display:grid; }
+.mode-btn.locked .todo-dot, .btn:disabled .todo-dot{ display:none; }   /* nothing to do yet where it cannot be pressed */
 
 /* ---- the best score: a plaque of amber ice ----
    The same ice as the buttons, amber: bubbles and cracks in it, a lit rim,
@@ -2503,6 +2534,12 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 @keyframes giftRock{ 0%,60%,100%{ transform:rotate(0) scale(1); } 68%{ transform:rotate(-9deg) scale(1.06); } 76%{ transform:rotate(8deg) scale(1.06); } 84%{ transform:rotate(-5deg); } 92%{ transform:rotate(3deg); } }
 .gift-card{ text-align:center; }
 .gift-art{ display:block; width:220px; height:220px; margin:-6px auto -10px; }   /* wider for a chest of several prizes, as far as the card allows (ui.js giftStage) */
+/* a low screen (a phone on its side): the picture gives way so the words and
+   the button under it stay in sight; it keeps its shape (21 Dec 2026, found
+   by test/newplayer.js at 844x390, where Great! had gone under the edge) */
+@media (max-height:600px){
+  #sheet-gift .gift-art{ height:max(110px, calc(100vh - 290px)) !important; width:auto !important; }
+}
 /* the words and the button wait for the gift to open */
 #sheet-gift .gift-prize, #sheet-gift .shop-note, #sheet-gift .btn-row{ opacity:0; transform:translateY(8px); transition:opacity .35s, transform .35s; pointer-events:none; }
 #sheet-gift.gift-done .gift-prize, #sheet-gift.gift-done .shop-note, #sheet-gift.gift-done .btn-row{ opacity:1; transform:none; pointer-events:auto; }
@@ -2534,8 +2571,7 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 @keyframes giftTwinkle{ 0%,100%{ opacity:.2; transform:scale(.9) rotate(0); } 50%{ opacity:1; transform:scale(1.05) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce){ .chest-card.ready .chest-pic, .chest-card.ready .chest-pic::before, .chest-card.ready .chest-pic::after{ animation:none; } }
 /* the yellow dot: something waits in the Market, as new things do */
-.badge.badge-dot{ width:22px; height:22px; background:#ffd23f; }
-.chest-card > .badge-dot{ top:-7px; right:-7px; }
+.chest-card > .badge{ top:-9px; right:-9px; }
 /* the Extras, everything in the middle (the owner, 17 Dec 2026:
    "centreaza-le"): the daily chest, the three for sale, the lives */
 #shop-supply .supply-card{ flex-direction:column; text-align:center; gap:8px; }
@@ -2553,7 +2589,7 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .chest-tile .chest-buy{ width:calc(100% - 6px); min-width:0; min-height:44px; margin-top:4px; padding:8px 2px; font-size:14px; white-space:nowrap; }
 .chest-note{ margin:10px 4px 0; text-align:center; }
 .prof-tab{ position:relative; }
-.prof-tab > .badge-dot{ top:-5px; right:-3px; width:14px; height:14px; border-width:2px; }
+.prof-tab > .badge{ top:-9px; right:-6px; min-width:20px; height:20px; padding:0 5px; font-size:11.5px; border-width:2px; }
 /* four tabs in the Market since Extras (17 Dec 2026): Russian and German
    ran 50-60 px off a 390 px phone; the four share the row, a size smaller
    and closer, and come closer still on the narrowest phones */
@@ -2661,3 +2697,60 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .xfer-input::placeholder{ color:rgba(61,107,134,.35); }
 .xfer-msg{ margin:10px auto 0; max-width:32ch; min-height:1.3em; font-weight:700; font-size:clamp(14px,2.1vw,16px); color:var(--ink-soft); }
 .xfer-msg.bad{ color:#8e0d15; }
+
+/* ---- every other thing that is pressed, a pillow too (the owner, 21 Dec
+   2026: "absolut fiecare buton il stilizez cum trebuie") ----
+   The same swollen ice as the buttons, in the colour of what it does: the
+   blue of play and going on for Back, Pause and the open tab; frost for
+   the quiet ones (the settings' rows and lists, the language, the day's
+   tasks, Skip, the window's ×); green for the option picked. Cards and list
+   rows keep the colour that says their state (worn, owned, earned) and only
+   get the soft swell and shadow. */
+.back-btn, .pause-btn, .prof-tab.on{
+  --p-hi:#b4ebff; --p-face:#55bdf0; --p-lo:#2789d8;
+  --p-sh:rgba(2,47,115,.55); --p-sh2:rgba(4,80,184,.45); --p-dr:rgba(4,80,184,.55); }
+.switch, .q-sel, .q-opt, .lang-btn, .lang-row, .tasks-chip, .tut-skip, .sheet-x{
+  --p-hi:#ffffff; --p-face:#eaf7fd; --p-lo:#cbe8f6;
+  --p-sh:rgba(43,93,134,.3); --p-sh2:rgba(141,188,217,.45); --p-dr:rgba(60,110,150,.35); }
+.q-opt.on, .tasks-chip.all-done{
+  --p-hi:#c6f8e6; --p-face:#45d3a2; --p-lo:#1ea27c;
+  --p-sh:rgba(5,70,58,.55); --p-sh2:rgba(11,117,96,.45); --p-dr:rgba(11,117,96,.5); }
+.back-btn, .pause-btn, .prof-tab.on, .switch, .q-sel, .q-opt, .lang-btn, .lang-row, .tasks-chip, .tut-skip, .sheet-x{
+  border:1.5px solid rgba(255,255,255,.85);
+  background:
+    linear-gradient(var(--glow,rgba(255,255,255,0)), var(--glow,rgba(255,255,255,0))),
+    var(--ice-tex) 0 0 / 240px 80px,
+    radial-gradient(120% 90% at 50% 18%, var(--p-hi) 0%, var(--p-face) 45%, var(--p-lo) 100%);
+  box-shadow:
+    inset 0 7px 9px -4px rgba(255,255,255,.95), inset 0 -9px 12px -4px var(--p-sh),
+    inset 7px 0 10px -6px rgba(255,255,255,.55), inset -7px 0 10px -6px var(--p-sh2),
+    0 9px 16px -3px var(--p-dr), 0 2px 3px rgba(0,0,0,.12);
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+.prof-tab.on{ border-width:1px; box-shadow:inset 0 4px 6px -3px rgba(255,255,255,.9), inset 0 -5px 8px -3px var(--p-sh), 0 5px 10px -3px var(--p-dr); }
+.q-opt.on, .tasks-chip.all-done{ color:#fff; text-shadow:0 1px 0 rgba(5,70,58,.45); }
+/* the list keeps its arrow, over the pillow */
+.q-sel{
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230f3a55' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 14px center / 12px 8px no-repeat,
+    var(--ice-tex) 0 0 / 240px 80px,
+    radial-gradient(120% 90% at 50% 18%, var(--p-hi) 0%, var(--p-face) 45%, var(--p-lo) 100%);
+}
+.back-btn:active, .pause-btn:active, .switch:active, .q-sel:active, .q-opt:active, .lang-btn:active, .lang-row:active,
+.tasks-chip:active, .tut-skip:active, .sheet-x:active{
+  transform:translateY(3px);
+  box-shadow:
+    inset 0 5px 8px -4px rgba(255,255,255,.8), inset 0 -6px 10px -4px var(--p-sh),
+    inset 7px 0 10px -6px rgba(255,255,255,.45), inset -7px 0 10px -6px var(--p-sh2),
+    0 3px 7px -2px var(--p-dr), 0 1px 2px rgba(0,0,0,.12);
+}
+/* the round avatar: its frame stays, it swells and floats like the rest */
+.prof-orb{ box-shadow:inset 0 4px 6px -2px rgba(255,255,255,.8), inset 0 -5px 8px -3px rgba(4,40,90,.35), 0 8px 14px -3px rgba(4,40,90,.4), 0 2px 3px rgba(0,0,0,.12); }
+.prof-orb:active{ box-shadow:inset 0 3px 5px -2px rgba(255,255,255,.7), inset 0 -4px 6px -3px rgba(4,40,90,.35), 0 3px 7px -2px rgba(4,40,90,.4); }
+/* cards and rows: their colour as it was, a soft swell and a soft shadow */
+.skin-card, .look-tile{
+  box-shadow:inset 0 6px 8px -4px rgba(255,255,255,.95), inset 0 -8px 12px -5px rgba(43,93,134,.22),
+             0 8px 14px -4px rgba(43,93,134,.3), 0 1px 2px rgba(0,0,0,.08); }
+.ach-row.go, .task-row.go{
+  box-shadow:inset 0 5px 7px -4px rgba(255,255,255,.95), inset 0 -6px 10px -5px rgba(43,93,134,.2),
+             0 5px 10px -4px rgba(43,93,134,.28); }

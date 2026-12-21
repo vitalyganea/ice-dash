@@ -484,7 +484,9 @@
       if (Game.isDemo() && Game.isPaused()) Game.resume();
       refreshModes();
       marketBadge();
-      $('ach-badge').classList.toggle('hidden', !achUnclaimed(save).length);
+      var achN = achUnclaimed(save).length;            // the trophies to claim, counted
+      $('ach-badge').classList.toggle('hidden', !achN);
+      $('ach-badge').textContent = achN > 99 ? '99+' : String(achN);
       /* today's tasks, as a line on the title that opens the list */
       var tchip = $('title-tasks'), nd = todaysDone().length;
       tchip.classList.toggle('hidden', !freeUnlocked());
@@ -1762,7 +1764,7 @@
     var n = save.lives || 0, full = n >= LIFE_CAP, broke = save.fish < LIFE_PRICE;
     if (canSave) { box.appendChild(chestCard()); box.appendChild(chestShop()); }   // the daily chest, then the three for sale
     var dot = $('tab-ex-dot');
-    if (dot) dot.classList.toggle('hidden', !chestReady());
+    if (dot) { dot.classList.toggle('hidden', !chestReady()); dot.textContent = String(CHT.chestsWaiting()); }
 
     var card = document.createElement('div');
     card.className = 'supply-card';
@@ -2272,7 +2274,7 @@
                                             : t('ev.have' + evPick(evS), { n: num(St.g) }) + ' / ' + num(evS.goal)) +
                                             ' · ' + evLeftText(evS);
       $('event' + k + '-badge').classList.toggle('hidden', !owed);
-      $('event' + k + '-new').classList.toggle('hidden', !!St.seen || !eventOn(evS));
+      $('event' + k + '-new').classList.toggle('hidden', !!St.seen || !eventOn(evS) || owed);   // one bubble in the corner: a prize owed says ! over NOU
     });
     /* the dragon's egg, while it can be fed (or hatched) */
     /* shown to the event's end, hatched or not (hatched, it thanks the player) */
@@ -2620,6 +2622,34 @@
   show('title');
   /* the title was measured in the fallback font; measure it again in its own */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitScreen);
+
+  /* The title's line under the logo changes every 8 to 10 s (the owner,
+     21 Dec 2026): the first is always the old tagline, then the other 29
+     in a shuffled round, none twice before all have been. It fades out
+     and the next fades in; it only changes while the title is in sight
+     and the app is in front, and its key goes on it, so a change of
+     language puts the same line in the new language. */
+  (function () {
+    var el = document.querySelector('#screen-title .subtitle'), N = 29, bag = [];
+    if (!el) return;
+    function next() {
+      if (!bag.length) { for (var i = 1; i <= N; i++) bag.push(i); for (var j = bag.length - 1; j > 0; j--) { var r = Math.floor(Math.random() * (j + 1)), x = bag[j]; bag[j] = bag[r]; bag[r] = x; } }
+      return 'title.tag.' + bag.pop();
+    }
+    function later() { setTimeout(tick, 8000 + Math.random() * 2000); }
+    function tick() {
+      if (currentScreen !== 'title' || document.hidden) return later();
+      el.classList.add('tag-out');
+      setTimeout(function () {
+        var k = next();
+        el.setAttribute('data-i18n', k);
+        el.textContent = t(k);
+        el.classList.remove('tag-out');
+        later();
+      }, 450);
+    }
+    later();
+  })();
 
   requestAnimationFrame(function () {
     loadSave().then(function () {
