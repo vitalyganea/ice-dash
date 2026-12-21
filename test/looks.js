@@ -16,6 +16,7 @@ global.window = {}; global.document = { documentElement: {}, querySelectorAll: f
 eval(fs.readFileSync(DIR + 'skins.js', 'utf8'));
 eval(fs.readFileSync(DIR + 'achievements.js', 'utf8'));
 eval(fs.readFileSync(DIR + 'i18n.js', 'utf8'));
+['ro', 'es', 'pt', 'de'].forEach(function (l) { eval(fs.readFileSync(DIR + 'i18n-' + l + '.js', 'utf8')); });   // the other languages (SYSTEMS 263)
 
 console.log('A. the card comes back as it went');
 var all = 0, bad = 0;

@@ -6,7 +6,8 @@
 //   PRICES=350,700,1500 node tools/economy/chests.js  other prices
 var fs = require('fs'), path = require('path');
 var G = path.join(__dirname, '..', '..') + path.sep;
-var UI = fs.readFileSync(G + 'js/ui.js', 'utf8');
+var UI = ['ui.js'].concat(fs.readdirSync(G + 'js').filter(function (f) { return /^ui-.*\.js$/.test(f); }))
+  .map(function (f) { return fs.readFileSync(G + 'js/' + f, 'utf8'); }).join('\n');   // ui.js and its parts (SYSTEMS 263)
 global.window = global; global.document = {};
 eval(fs.readFileSync(G + 'js/skins.js', 'utf8') + '; global.FRAMES=FRAMES; global.FRAME_RAR=FRAME_RAR; global.ALT_SKINS=ALT_SKINS; global.RARITIES=RARITIES; global.SKINS=SKINS;');
 
