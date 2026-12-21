@@ -268,8 +268,10 @@ var Game = (function () {
   /* The chute snakes down the mountain. One function decides where its
      centre is at any distance, and everything else is placed relative to it. */
   function chuteAt(d) {
-    return Math.sin(d * 0.0016) * 96 + Math.sin(d * 0.00061 + 1.7) * 62 + (W && W.bends ? bendX(d) : 0);
+    return chuteSway(d) + (W && W.bends ? bendX(d) : 0);
   }
+  /* the run's own gentle sway from side to side, under the bends */
+  function chuteSway(d) { return Math.sin(d * 0.0016) * 96 + Math.sin(d * 0.00061 + 1.7) * 62; }
   /* chuteHere(), which every point of every edge asks for, a few
      hundred times a frame: worked out once for each distance */
   var hereD = NaN, hereC = 0;
@@ -1831,10 +1833,15 @@ var Game = (function () {
     if (W.bog > 0) W.bog--;
     var distWas = W.dist, hWas = W.bends.length ? W.px - chuteAt(W.dist) : 0;
     W.dist += W.speed;
-    W.carryV = 0;
+    /* The run's sway carries him with it, as a bend does (the owner, 21 Dec
+       2026: a tap one way went slowly and the other way too fast). Left out,
+       he crossed the run at 0.62 of the slide one way and 0.94 the other
+       wherever it swayed, though a tap means the same turn both ways. */
+    W.carryV = chuteSway(W.dist) - chuteSway(distWas);
+    W.px += W.carryV;
     if (W.bends.length) {
-      W.carryV = carryBy(distWas, W.dist, hWas, hWas);  // a steep bend carries him part of its way
-      W.px += W.carryV;
+      var cb = carryBy(distWas, W.dist, hWas, hWas);  // a steep bend carries him part of its way
+      W.carryV += cb; W.px += cb;
       if (W.bends[0].d0 + W.bends[0].len < W.dist - BEHIND - 400) {
         var ob = W.bends.shift(), ok = ob.dir * ob.s * ob.len * (1 - BEND_EASE);   // long behind: its sideways kept, the bend let go
         W.bendBase += ok; W.bendBaseC += ok * ob.c;
@@ -2781,7 +2788,9 @@ var Game = (function () {
     if (airborne() || rushing() || W.invuln > 0 || W.grace > 0 || W.shield > 0) return;
     var sp = Math.max(1, W.speed), x = W.px, v = W.vx, tr = turnRate(), aim = W.dir * DRIFT * sp, k;
     RX_PATH.length = 0;
-    for (k = 0; k <= REFLEX_LOOK; k++) { RX_PATH.push(x); v += (aim - v) * tr; x += v; }
+    /* carried by the run as he goes, its sway and its bends (stepCore) */
+    var c0 = chuteAt(W.dist);
+    for (k = 0; k <= REFLEX_LOOK; k++) { RX_PATH.push(x + chuteAt(W.dist + k * sp) - c0); v += (aim - v) * tr; x += v; }
     function at(d) { var q = Math.max(0, Math.min(REFLEX_LOOK, Math.round((d - W.dist) / sp))); return RX_PATH[q]; }
     var far = W.dist + sp * REFLEX_LOOK, hitD = 0;
     for (var i = 0; i < W.objects.length && !hitD; i++) {
