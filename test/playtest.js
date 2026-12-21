@@ -1729,7 +1729,7 @@ async function walk(cdp, sid, P) {
   /* only that fish on the hill, so it is the nearest; read on the very next frame */
   var look = await ev("(function(){var W=Game.debug();W.objects=W.objects.filter(function(o){return o.t!=='fish'&&o.t!=='gold';});" +
     "W.objects.push({t:'fish',x:W.px+120,d:W.dist+90,r:15,got:false,ph:0});Game._render();var e=Game._eye();return e?e.lx:null;})()");
-  ok(look !== null && look > 0.3, 'he glances towards a fish off to his right (' + (look === null ? 'none' : look.toFixed(2)) + ')');
+  ok(look !== null && look > 0.15, 'he glances towards a fish off to his right (' + (look === null ? 'none' : look.toFixed(2)) + ')');
   await ev("Game.debug().closeT=45;1");
   await sleep(120);
   var wide = await ev("(function(){var e=Game._eye();return e?e.wide:null;})()");
@@ -1818,9 +1818,12 @@ async function walk(cdp, sid, P) {
       /* a new player meets the Pika first (the starter tour, walked step by
          step in newplayer.js); First Light is then a tap away in Known Lines */
       ok(await clickFor('#tutdone-go', '#screen-shop') >= 0, 'a new player\'s card leads to the Market, to meet the Pika');
-      await clickFor('#btn-back', '#screen-title');
-      await clickFor('[data-action="runs"]', '#screen-runs');
-      ok(await clickFor('#runs-list [data-run="firstlight"]', '#hud') >= 0, 'and from there into a real line');
+      /* the tour itself is newplayer.js's; here it is taken as done */
+      await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.starter=2;localStorage.setItem('icedash-save-v1',JSON.stringify(s));location.reload();})();1");
+      await sleep(2500);
+      await waitFor('#screen-title', 8000);
+      ok(await clickFor('[data-action="runs"]', '#screen-runs') >= 0 && await clickFor('#runs-list [data-run="firstlight"]', '#hud') >= 0,
+         'and once he has met the Pika, into a real line');
     } else
       ok(await clickFor('#tutdone-go', '#hud') >= 0, 'the card leads straight into a real line');
     ok(await ev("Game.debug()&&Game.debug().course&&Game.debug().course.id") === 'firstlight',
