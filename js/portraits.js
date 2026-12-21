@@ -3984,6 +3984,38 @@ var EMBLEM_GLYPH = {
     c.save(); c.globalCompositeOperation = 'destination-out'; c.lineWidth = .07;
     c.beginPath(); c.moveTo(-.75, -.25); c.lineTo(.75, -.25); c.moveTo(-.2, -.68); c.lineTo(-.3, -.25); c.lineTo(0, .7); c.moveTo(.2, -.68); c.lineTo(.3, -.25); c.stroke(); c.restore();
   },
+  /* four of their own (the owner, 21 Dec 2026), so no two trophies share a medal */
+  nofish: function (c) {                       // a fish struck through: none caught
+    EMBLEM_GLYPH.fish(c);
+    c.save(); c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round';
+    c.lineWidth = .34; c.beginPath(); c.moveTo(-.72, .66); c.lineTo(.72, -.66); c.stroke(); c.restore();
+    c.lineCap = 'round'; c.lineWidth = .14; c.beginPath(); c.moveTo(-.72, .66); c.lineTo(.72, -.66); c.stroke();
+  },
+  hand: function (c) {                         // an open hand, held steady
+    c.lineCap = 'round'; c.lineWidth = .2;
+    [[-.34, -.52], [-.12, -.74], [.1, -.72], [.31, -.54]].forEach(function (f) {
+      c.beginPath(); c.moveTo(f[0], .05); c.lineTo(f[0], f[1]); c.stroke();
+    });
+    c.beginPath(); c.moveTo(-.44, .2); c.lineTo(-.44, -.02); c.quadraticCurveTo(-.44, -.12, -.34, -.12);
+    c.lineTo(.34, -.12); c.quadraticCurveTo(.44, -.12, .44, -.02); c.lineTo(.44, .38);
+    c.quadraticCurveTo(.44, .82, 0, .82); c.quadraticCurveTo(-.44, .82, -.44, .38); c.closePath(); c.fill();
+    c.lineWidth = .21; c.beginPath(); c.moveTo(-.38, .4); c.quadraticCurveTo(-.62, .22, -.74, -.08); c.stroke();
+  },
+  x3: function (c) {                           // the catch at x3
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = .2;
+    c.beginPath(); c.moveTo(-.78, -.22); c.lineTo(-.28, .3); c.moveTo(-.28, -.22); c.lineTo(-.78, .3); c.stroke();
+    c.lineWidth = .21;
+    c.beginPath(); c.arc(.36, -.3, .26, Math.PI * 1.1, Math.PI * 2.45); c.stroke();
+    c.beginPath(); c.arc(.36, .3, .3, Math.PI * 1.55, Math.PI * 2.9); c.stroke();
+  },
+  step: function (c) {                         // a light footprint
+    c.beginPath(); c.ellipse(.04, -.08, .3, .46, .12, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(-.06, .56, .23, .24, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-.22, .1); c.lineTo(.17, .2); c.lineTo(.12, .5); c.lineTo(-.26, .5); c.closePath(); c.fill();
+    [[-.2, -.72, .12], [.01, -.8, .1], [.17, -.77, .085], [.3, -.68, .075], [.39, -.56, .065]].forEach(function (b) {
+      c.beginPath(); c.arc(b[0], b[1], b[2], 0, 7); c.fill();
+    });
+  },
   bolt: function (c) {
     c.beginPath(); c.moveTo(.2, -.9); c.lineTo(-.55, .12); c.lineTo(-.05, .12); c.lineTo(-.22, .9); c.lineTo(.58, -.18); c.lineTo(.06, -.18); c.closePath(); c.fill();
   },
@@ -4017,7 +4049,7 @@ var ACH_GLYPH = {
   find1: 'gem', find10: 'gem', rush5: 'bolt', smash50: 'burst', revive1: 'heart', forks10: 'fork', lines1: 'path', linesAll: 'path',
   stars18: 'star', rush500: 'watch', rush2000: 'watch', clocks50: 'watch', daily1: 'calendar', streak3: 'calendar', streak7: 'calendar',
   av500: 'avalanche', av1500: 'avalanche', avrings50: 'ring',
-  dry500: 'fish', clean1000: 'shield', gold5run: 'coin', combo3: 'bolt', nosnow1500: 'mountain', spans10: 'path'
+  dry500: 'nofish', clean1000: 'hand', gold5run: 'coin', combo3: 'x3', nosnow1500: 'step', spans10: 'path'
 };
 /* a medal's metal from what the trophy pays */
 var MEDAL_METAL = {
