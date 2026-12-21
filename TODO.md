@@ -59,6 +59,53 @@ work always starts at the top.
 16. Play Games / Game Center achievements: all 39 trophies one to one, unlocked at the same
    moment (the owner chose it, 15 Dec 2026). The owner sees the final list first (17 Dec 2026:
    "as vrea sa le vad mai intii, dar asta maine"); not in 1.3.16 nor 1.3.17. **Release:** the next version after 1.3.17.
+   **The list, approved by the owner 21 Dec 2026** ("da, go"): the 39 below, points split by each
+   trophy's fish reward over 700 (695 after rounding to 5s), so about 300 of the 1000 each store
+   allows stay for trophies added later (the owner asked whether new ones can come: yes, Game
+   Center takes 100 in all; past the 39th the card's medalsCode needs a version 2). A published
+   achievement cannot be deleted, only hidden. "progres n" = incremental with n steps.
+
+   | # | id | Romanian name | kind | points |
+   |---|---|---|---|---|
+   | 1 | `first` | De sus | o dată | 5 |
+   | 2 | `dist500` | Încălzit | progres 500 | 5 |
+   | 3 | `dist2000` | Drum lung | progres 3000 | 10 |
+   | 4 | `dist5000` | Tot muntele | progres 8000 | 25 |
+   | 5 | `runfish30` | Captură bună | progres 30 | 5 |
+   | 6 | `fish500` | Sătul | progres 1000 | 5 |
+   | 7 | `fish3000` | Ai golit marea | progres 10000 | 25 |
+   | 8 | `gold1` | Ceva strălucitor | o dată | 5 |
+   | 9 | `gold25` | Goana după aur | progres 60 | 20 |
+   | 10 | `gates100` | Cititor de gheață | progres 250 | 10 |
+   | 11 | `jump1` | În aer | o dată | 5 |
+   | 12 | `jump50` | Nu mai atinge pământul | progres 150 | 15 |
+   | 13 | `saves10` | Bine învelit | progres 25 | 10 |
+   | 14 | `wear3` | O garderobă | progres 3 | 5 |
+   | 15 | `wearAll` | Toată menajeria | o dată | 35 |
+   | 16 | `find1` | Ceva înăuntru | o dată | 10 |
+   | 17 | `find10` | Căutător | progres 25 | 35 |
+   | 18 | `rush5` | Bulgăre de zăpadă | progres 15 | 15 |
+   | 19 | `smash50` | Drept prin ele | progres 150 | 20 |
+   | 20 | `revive1` | Al doilea suflu | o dată | 5 |
+   | 21 | `forks10` | Ocolul stâncii | progres 30 | 20 |
+   | 22 | `lines1` | Linie învățată | o dată | 10 |
+   | 23 | `linesAll` | Toate liniile | o dată | 50 |
+   | 24 | `stars18` | Nimic de învățat | o dată | 80 |
+   | 25 | `rush500` | Contra cronometru | progres 500 | 10 |
+   | 26 | `rush2000` | Timp împrumutat | progres 3000 | 25 |
+   | 27 | `clocks50` | Păzitorul timpului | progres 150 | 15 |
+   | 28 | `daily1` | Linia zilei | o dată | 5 |
+   | 29 | `streak3` | Trei la rând | progres 3 | 15 |
+   | 30 | `streak7` | O săptămână întreagă | progres 7 | 50 |
+   | 31 | `av500` | Am scăpat de ea | progres 500 | 10 |
+   | 32 | `av1500` | Zăpada n-a ajuns | progres 2500 | 30 |
+   | 33 | `avrings50` | Am ținut-o în loc | progres 120 | 20 |
+   | 34 | `dry500` | Pe nemâncate | progres 500 | 10 |
+   | 35 | `clean1000` | Mână sigură | progres 1000 | 15 |
+   | 36 | `gold5run` | Lacom | progres 5 | 25 |
+   | 37 | `combo3` | În ritm | progres 20 | 10 |
+   | 38 | `nosnow1500` | Pas ușor | progres 1500 | 15 |
+   | 39 | `spans10` | Pe punte | progres 10 | 10 |
 17. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
    deployed (checked 15 Dec); ships in 1.3.15 (sent to both stores 15 Dec, on the
    owner's word). Left: Data safety / App Privacy checked against it, then a real
