@@ -106,6 +106,14 @@ work always starts at the top.
    | 37 | `combo3` | În ritm | progres 20 | 10 |
    | 38 | `nosnow1500` | Pas ușor | progres 1500 | 15 |
    | 39 | `spans10` | Pe punte | progres 10 | 10 |
+
+   **Done 21 Dec 2026, in 1.3.18 (the owner: "fa push pe live ios + android deasemenea la toate
+   achevements pe live"):** on Play Games the 39 imported and published, their ids in `play-ids.xml`
+   (b329ed9), Android 1.3.18 (41) sent for review; on Game Center the 39 created in seven
+   localizations, but Apple takes a game's first achievements only with an app version, so they wait
+   in a draft submission for 1.3.18 sent again or 1.3.19 (the owner chooses; store/app-store.md). The store icons are the medals on a block of ice (the owner chose
+   variant A of idea 1, 21 Dec; ~/Desktop/trofee-gheata-A with the drawing script ice-icons.js);
+   `store/achievements/icons` still holds the first, blue ones made by `tools/achievements/make.js`.
 17. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
    deployed (checked 15 Dec); ships in 1.3.15 (sent to both stores 15 Dec, on the
    owner's word). Left: Data safety / App Privacy checked against it, then a real
@@ -341,7 +349,9 @@ personal data.
 
 ## Google Play achievements (and Game Center on the iPhone)
 
-**Status (22 Nov 2026):** not started. It can go out with the transfer code above.
+**Status (21 Dec 2026):** done in 1.3.18, 39 trophies on both stores (see item 16 above).
+
+*(22 Nov 2026:* not started. It can go out with the transfer code above.)
 
 The game's 33 lasting trophies (`ACHIEVEMENTS` in `js/achievements.js`)
 become Play Games achievements. Each reads one number out of the save. The
