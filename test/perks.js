@@ -408,6 +408,9 @@ function lateTap(id, tapF, opts) {
   function ahead(w) {
     var x = w.px, v = w.vx, tr = G._turnRate(), sp = w.speed, aim = w.dir * K.DRIFT * sp;
     for (var k = 0; k < 60; k++) { v += (aim - v) * tr; x += v; }
+    /* the run's sway carries him on the way there (1.3.18), so the boulder
+       goes where he will be, not where the drift alone would take him */
+    x += G._chuteAt(w.dist + sp * 60) - G._chuteAt(w.dist);
     w.objects.push({ t: 'rock', x: x, d: w.dist + sp * 60, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
   }
   ahead(W);
