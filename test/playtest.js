@@ -1178,7 +1178,7 @@ async function walk(cdp, sid, P) {
     await clickFor('#btn-back', '#screen-title');
     await sleep(300);
     /* the red badges sit over a button's corner on purpose; only words count */
-    var over = await ev("(function(){var bd=document.querySelectorAll('#screen-title .badge');bd.forEach(function(e){e.style.display='none';});" +
+    var over = await ev("(function(){var bd=document.querySelectorAll('#screen-title .badge, #screen-title .todo-dot, #screen-title .tag-new');bd.forEach(function(e){e.style.display='none';});" +
       "var bad=[];document.querySelectorAll('#screen-title .btn, #screen-title .mode-btn').forEach(function(b){if(b.offsetParent&&(b.scrollWidth>b.clientWidth+6))bad.push(b.textContent.trim().slice(0,20));});" +
       "bd.forEach(function(e){e.style.display='';});return bad;})()");
     ok(over.length === 0, lg + ': no title button overflows its words (' + (over.join(' | ') || 'all fit') + ')');
@@ -1262,7 +1262,7 @@ async function walk(cdp, sid, P) {
   ok(unowned, 'an affordable creature shows its price on the tile (' + unowned + ')');
   await clickFor('#shop-grid [data-pick="' + unowned + '"]', '#sheet-skin');
   var buyTxt = await ev("document.getElementById('sheet-skin-btn').textContent");
-  ok(/^Buy/.test(buyTxt) && await ev("!document.getElementById('sheet-skin-btn').disabled"),
+  ok(/^(Buy|Take)/.test(buyTxt) && await ev("!document.getElementById('sheet-skin-btn').disabled"),   // Take: the pika is free since the starter tour
      'and its window offers to buy it (' + buyTxt.replace(/\s+/g, ' ') + ')');
   await clickFor('#btn-back', null);
   ok(!(await visible('#sheet-skin')) && await visible('#screen-shop'),
@@ -1282,8 +1282,8 @@ async function walk(cdp, sid, P) {
   ok(!(await visible('#btn-back')), 'and it is gone again on the title');
   /* the badge said something new was affordable; having looked, it is out,
      though the purse could still buy it */
-  ok(await ev("(function(){var b=document.getElementById('market-badge');return b.classList.contains('hidden') || (b.classList.contains('badge-dot') && !b.textContent);})()"),
-     'and the Market\'s red ! is out once the shelf has been seen (the daily chest\'s yellow dot stays until it is opened)');
+  ok(await ev("(function(){var b=document.getElementById('market-badge');return b.classList.contains('hidden') || (b.classList.contains('badge-dot') && b.textContent !== '!');})()"),
+     'and the Market\'s ! is out once the shelf has been seen (the daily chest\'s count stays until it is opened)');
 
   ok(await visible('#ach-badge'), 'the Trophies button says a reward is waiting');
   await clickFor('[data-action="trophies"]', '#screen-ach');
@@ -1814,7 +1814,15 @@ async function walk(cdp, sid, P) {
     var sv = await readSave();
     ok(sv.tutDone === true, 'and the save remembers it was done');
     await shot('16-tut-done');
-    ok(await clickFor('#tutdone-go', '#hud') >= 0, 'the card leads straight into a real line');
+    if (sv.starter === 1) {
+      /* a new player meets the Pika first (the starter tour, walked step by
+         step in newplayer.js); First Light is then a tap away in Known Lines */
+      ok(await clickFor('#tutdone-go', '#screen-shop') >= 0, 'a new player\'s card leads to the Market, to meet the Pika');
+      await clickFor('#btn-back', '#screen-title');
+      await clickFor('[data-action="runs"]', '#screen-runs');
+      ok(await clickFor('#runs-list [data-run="firstlight"]', '#hud') >= 0, 'and from there into a real line');
+    } else
+      ok(await clickFor('#tutdone-go', '#hud') >= 0, 'the card leads straight into a real line');
     ok(await ev("Game.debug()&&Game.debug().course&&Game.debug().course.id") === 'firstlight',
        'which is First Light');
     ok(!(await visible('#tut-skip')), 'with no tutorial chrome left over');

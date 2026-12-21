@@ -34,7 +34,9 @@ function makeLevelsUi(UX) {
     spineGlide: 'every', smashTree: 'share', sightFish: 'flag', crevMore: 'share', geyserFar: 'x', graze: 'share',
     /* the arctic fox (1.3.16): how much the moment slows the hill, and how
        long after it came before it can again ('wait': fewer seconds is better) */
-    reflexSlow: 'less', reflexEvery: 'wait'
+    reflexSlow: 'less', reflexEvery: 'wait',
+    /* the pika (1.3.19): how many of a run's first fish pay three */
+    tripleFirst: 'n'
   };
   function lvDec(v) {
     var s = String(Math.round(v * 100) / 100);
@@ -173,6 +175,7 @@ function makeLevelsUi(UX) {
       case 'raven':     return res.glides || 0;
       case 'mammoth':   return res.boulders || 0;
       case 'fox':       return res.reflexes || 0;
+      case 'pika':      return res.triples || 0;
       case 'monkey':    return res.geysers || 0;
       case 'bear':      return res.spans || 0;
       case 'orca': case 'narwhal': return res.jumps || 0;

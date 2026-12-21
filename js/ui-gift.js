@@ -78,7 +78,17 @@ function makeGiftStage(UX) {
       if (gc && typeof paintChest === 'function') { gc.scale(k, k); paintChest(gc, GS, mode, lv || 0, false); }
       return g;
     }
-    var CL = chestPic('closed'), LI = chestPic('lift'), OP = chestPic('open');
+    var CL = chestPic(typeof paintChestSnow === 'function' ? 'bare' : 'closed'), LI = chestPic('lift'), OP = chestPic('open');
+    /* the snow heaped on it, its own picture: it shivers as the chest
+       shakes, crumbs falling off it, and when the lock springs it jumps
+       off in lumps, a puff of powder with them (the owner, 21 Dec 2026:
+       "la deschidere sa fie animatie de parca zapada ar sari de pe ele") */
+    var SN = null;
+    if (typeof paintChestSnow === 'function' && !opened) {
+      SN = document.createElement('canvas'); SN.width = SN.height = Math.round(GS * k);
+      var snc = SN.getContext('2d'); if (snc) { snc.scale(k, k); paintChestSnow(snc, GS, lv || 0, false); }
+    }
+    var lumps = [], crumbs = [];
     /* where each prize ends: one in the middle; two side by side; more in a
        shallow arc, smaller, each a beat after the last */
     var spots = items.map(function (it, i) {
@@ -120,6 +130,30 @@ function makeGiftStage(UX) {
     function ease(x) { return 1 - Math.pow(1 - x, 3); }
     function elastic(x) { return x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * 9.5); }
     if (giftRaf) cancelAnimationFrame(giftRaf);
+    /* the snow coming off in lumps, behind the prizes, before the chest's light */
+    function drawLumps(tt, front) {
+      if (!lumps.length || tt <= OPEN) return;
+      {
+        var ls = (tt - OPEN) / 16, sgs = SN.width;
+        lumps.forEach(function (L) {
+          if (!!L.at !== !!front) return;
+          /* coming at the player: bigger, and falling less across the card */
+          var mx = SW / 2, z = 1 + L.vz * ls, x = mx + (L.x - mx + L.vx * ls) * (1 + (z - 1) * 0.5), y = L.y + L.vy * ls + 0.26 * ls * ls / z;
+          var al = Math.max(0, Math.min(1, ((L.at ? 24 : 50) - ls) / (L.at ? 8 : 14)));
+          if (al <= 0 || y > S + 80) return;
+          c.save(); c.globalAlpha = al; c.translate(x, y + GS * 0.36); c.rotate(L.va * ls * 0.1); c.scale(z, z);
+          /* each lump a rounded clod, not a slice: its own broken outline */
+          var lw = L.sw * GS * 0.62, lh = GS * 0.12;
+          c.beginPath();
+          for (var q = 0; q < L.bl.length; q++) { var qa = q / L.bl.length * 6.2832; c.lineTo(Math.cos(qa) * lw * L.bl[q], Math.sin(qa) * lh * L.bl[q]); }
+          c.closePath(); c.clip();
+          c.drawImage(SN, L.sx * sgs - L.sw * sgs * 0.25, 0, L.sw * sgs * 1.5, sgs * 0.55, -L.sw * GS * 0.75, -GS * 0.36, L.sw * GS * 1.5, GS * 0.55);
+          c.restore();
+        });
+        c.globalAlpha = 1;
+        if (ls > 52) lumps = [];
+      }
+    }
     function frame(now) {
       var sh = $('sheet-gift');
       if (sh.classList.contains('hidden')) { giftRaf = null; return; }
@@ -149,17 +183,62 @@ function makeGiftStage(UX) {
         var hop = f > 0.7 ? -Math.abs(Math.sin((f - 0.7) * 30)) * 8 * f : 0, sc = 1 + 0.05 * f + 0.02 * Math.sin(tt * 0.04);
         c.save(); c.translate(cx, BY + hop); c.rotate(ang); c.scale(sc, sc);
         c.drawImage(CL, -GS / 2, -GS * 0.94, GS, GS);
+        if (SN) {
+          /* the snow lags the shake a little, settling */
+          var lag = Math.sin(tt * (0.025 + f * 0.03) - 0.9) * amp * 0.6;
+          c.rotate(lag - ang * 0.3); c.drawImage(SN, -GS / 2, -GS * 0.94 + f * f * 1.5, GS, GS);
+        }
         c.restore();
+        /* crumbs shaken off its edges, more as it shakes harder */
+        if (SN && Math.random() < 0.1 + f * 0.8) {
+          var side = Math.random() < 0.5 ? -1 : 1;
+          crumbs.push({ x: cx + side * GS * (0.3 + Math.random() * 0.12), y: BY + hop - GS * (0.6 + Math.random() * 0.1),
+                        vx: side * (0.2 + Math.random() * 0.8), vy: -0.4 - Math.random() * 0.8, r: 1 + Math.random() * 1.8, t: 900 });
+        }
         if (Math.random() < 0.15 + f * 0.6) spark(cx + (Math.random() - 0.5) * 130, MOUTH + 10 + (Math.random() - 0.5) * 60, 0.6 + f * 1.4, 500, false);
       } else {
         var o = tt - OPEN;
         if (!popped) {
           popped = true;
+          if (SN && !still) {
+            /* the blanket breaks into lumps along its length, each leaping up
+               and away from the middle, turning, and falling past the chest */
+            /* the outer ones flung hard out to the sides; the middle ones at
+               the player, growing as they come, over everything (the owner,
+               21 Dec 2026: "sa sara prin parti sau spre jucator") */
+            var NL = 9, x0 = 0.09, x1 = 0.91;
+            for (var L = 0; L < NL; L++) {
+              var u0 = x0 + (x1 - x0) * L / NL, u1 = x0 + (x1 - x0) * (L + 1) / NL, um = (u0 + u1) / 2 - 0.5;
+              var bl = [];                                  // its broken outline, round
+              for (var q = 0; q < 11; q++) bl.push(0.7 + Math.random() * 0.45);
+              var at = Math.abs(um) < 0.2 || Math.random() < 0.2;
+              lumps.push({ sx: u0, sw: u1 - u0, x: cx + um * GS, y: BY - GS * 0.94, bl: bl, at: at,
+                           vx: at ? um * 14 + (um < 0 ? -1 : 1) * (2 + Math.random() * 3) : um * 16 + (um < 0 ? -1 : 1) * (2 + Math.random() * 3),
+                           vy: at ? -2 - Math.random() * 1.4 : -4.4 - Math.random() * 2.6,
+                           vz: at ? 0.09 + Math.random() * 0.05 : 0.004 + Math.random() * 0.008,
+                           va: (um + (Math.random() - 0.5) * 0.5) * 0.5 });
+            }
+            for (var pn = 0; pn < 60; pn++) {                 // the powder
+              var pa = Math.random() * Math.PI, ps = 1 + Math.random() * 3.2;
+              crumbs.push({ x: cx + (Math.random() - 0.5) * GS * 0.75, y: BY - GS * (0.6 + Math.random() * 0.12),
+                            vx: Math.cos(pa) * ps * 1.6, vy: -Math.sin(pa) * ps * 1.3 - 0.6, r: 1.8 + Math.random() * 4.2, t: 700 + Math.random() * 600, puff: true });
+            }
+            for (var gn = 0; gn < 26; gn++) {                 // and grains thrown wide
+              var ga = Math.random() * Math.PI, gs2 = 3 + Math.random() * 5;
+              crumbs.push({ x: cx + (Math.random() - 0.5) * GS * 0.6, y: BY - GS * 0.66,
+                            vx: Math.cos(ga) * gs2, vy: -Math.sin(ga) * gs2, r: 0.9 + Math.random() * 1.6, t: 900 });
+            }
+          }
           for (var n = 0; n < 40; n++) spark(cx, MOUTH, 2 + Math.random() * 4, 900 + Math.random() * 500, true);
           var r = cv.getBoundingClientRect();
           if (!still) screenBurst(tone, r.left + r.width / 2, r.top + r.height / 2);
           if (Sfx.boom) Sfx.boom();
-          Sfx.gold(); buzz(kind === 'fish' ? [40, 30, 60] : [60, 30, 100]);
+          if (SN && Sfx.snowOff) Sfx.snowOff();
+          /* how rare the best of it is: its own sound, and a harder buzz */
+          var rar = kind === 'frame' && info.id ? frameRar(info.id) : '';
+          var tier = kind === 'fish' ? 1 : kind === 'gold' || kind === 'life' ? 2 : kind === 'skin' || rar === 'epic' ? 4 : rar === 'legendary' ? 5 : 3;
+          if (Sfx.chest) Sfx.chest(tier); else Sfx.gold();
+          buzz([[40, 30, 60], [60, 30, 100], [60, 30, 120], [80, 40, 80, 40, 140], [100, 40, 100, 40, 200]][tier - 1]);
           setTimeout(function () { sh.classList.add('gift-done'); }, still || skipped ? 0 : 450);
         }
         /* the chest: the lock springs and the lid jumps, then it stands
@@ -168,6 +247,7 @@ function makeGiftStage(UX) {
         if (o < 170) { var pop = 1 + 0.05 * Math.sin(o / 170 * Math.PI); c.scale(pop, pop); c.drawImage(LI, -GS / 2, -GS * 0.94, GS, GS); }
         else c.drawImage(OP, -GS / 2, -GS * 0.94, GS, GS);
         c.restore();
+        drawLumps(tt, false);
         /* the prizes, up out of the chest to above it, with a bounce,
            drawn by what each is (game.js prizeFx: fish out of a splash,
            gold turning over, a heart beating, a part flying into its place) */
@@ -183,11 +263,23 @@ function makeGiftStage(UX) {
           c.save(); c.translate(cx, py + bob); c.scale(pe * 1.75, pe * 1.75); c.rotate(Math.sin(o * 0.003) * 0.06);
           c.drawImage(P, -48, -48, 96, 96); c.restore();
         }
+        drawLumps(tt, true);
         /* the flash */
         if (o < 380) { c.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - o / 380)) + ')'; c.beginPath(); c.arc(cx, cy, S * 0.5, 0, 7); c.fill(); }
         /* now and then a twinkle round the prize */
         if (Math.random() < 0.12) spark(cx + (Math.random() - 0.5) * (SW - 100), PY + (Math.random() - 0.5) * 100, 0.3, 700, false);
       }
+      /* the snow's crumbs and powder */
+      for (var ci = crumbs.length - 1; ci >= 0; ci--) {
+        var cr = crumbs[ci]; cr.t -= 16;
+        if (cr.t <= 0) { crumbs.splice(ci, 1); continue; }
+        cr.x += cr.vx; cr.y += cr.vy; cr.vy += cr.puff ? 0.06 : 0.16; cr.vx *= cr.puff ? 0.95 : 0.99;
+        if (cr.puff) { cr.r *= 1.012; c.globalAlpha = Math.min(1, cr.t / 500) * 0.8; }
+        else c.globalAlpha = Math.min(1, cr.t / 300);
+        c.fillStyle = cr.puff ? '#f4f9fd' : '#ffffff';
+        c.beginPath(); c.arc(cr.x, cr.y, cr.r, 0, 7); c.fill();
+      }
+      c.globalAlpha = 1;
       /* the sparks */
       var dt = 16;
       for (var i = sparks.length - 1; i >= 0; i--) {

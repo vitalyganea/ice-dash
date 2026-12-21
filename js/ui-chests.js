@@ -34,6 +34,7 @@ function makeChests(UX) {
   /* the chest waits: the free gift's twelve hours are up, or the
      medallions' first part is still to be given */
   function chestReady() { return UX.canSave && (giftReady() || UX.medGiftDue()); }
+  function chestsWaiting() { return UX.canSave ? (giftReady() ? 1 : 0) + (UX.medGiftDue() ? 1 : 0) : 0; }
   /* the Market's badge: the yellow dot while the chest waits, else the red
      ! for a creature newly within reach */
   function marketBadge() {
@@ -41,8 +42,8 @@ function makeChests(UX) {
     if (!b) return;
     var chest = chestReady(), news = !chest && marketNews().length > 0;
     b.classList.toggle('hidden', !chest && !news);
-    b.classList.toggle('badge-dot', chest);
-    b.textContent = chest ? '' : '!';
+    b.classList.toggle('badge-dot', chest);                      // (a mark for the tests: it is the chest's)
+    b.textContent = chest ? String(chestsWaiting()) : '!';      // the chests waiting, counted; a creature in reach, !
   }
   function chestWait() {
     var m = Math.max(1, Math.ceil((GIFT_EVERY - (Date.now() - (save.gift || 0))) / 60000)), h = Math.floor(m / 60);
@@ -88,7 +89,7 @@ function makeChests(UX) {
     card.appendChild(b);
     if (ready) {
       var dot = document.createElement('span');
-      dot.className = 'badge badge-dot'; dot.setAttribute('aria-hidden', 'true');
+      dot.className = 'badge badge-dot'; dot.setAttribute('aria-hidden', 'true'); dot.textContent = '1';
       card.appendChild(dot);
     }
     return card;
@@ -370,6 +371,7 @@ function makeChests(UX) {
     buyChest: buyChest,
     chestCard: chestCard,
     chestReady: chestReady,
+    chestsWaiting: chestsWaiting,
     chestShop: chestShop,
     giftNext: giftNext,
     isLook: isLook,

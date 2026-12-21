@@ -85,7 +85,7 @@ function makeProps(PX) {
       c.rotate(ang);
       PX.paintCreature(c, PX.skin || SKINS[0],
                     { ang: 0, wag: 0, gait: PX.W.t * 0.2, turn: 0,
-                      scale: 1.2, lift: 0, air: false, shield: -1, alt: PX.CRE.PLAYER_ALT });
+                      scale: 1.2 * ((PX.skin || SKINS[0]).hill || 1), lift: 0, air: false, shield: -1, alt: PX.CRE.PLAYER_ALT });
       c.restore();
       c.globalCompositeOperation = 'source-in';
       c.fillStyle = '#20364f';
@@ -1376,7 +1376,7 @@ function makeProps(PX) {
       if (c && c.getImageData) {
         c.translate(n / 2, n / 2);
         var keepEye = PX.CRE.EYE; PX.CRE.EYE = null;
-        try { PX.paintCreature(c, S, { ang: 0, wag: 0, scale: 1.45, shield: -1, still: true }); }
+        try { PX.paintCreature(c, S, { ang: 0, wag: 0, scale: 1.45 * (S.hill || 1), shield: -1, still: true }); }
         finally { PX.CRE.EYE = keepEye; }
         var d = c.getImageData(0, 0, n, n).data, rs = [];
         for (var y = 0; y < n; y += 2)

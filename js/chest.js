@@ -10,7 +10,7 @@
    taken.
 
    paintChest(c, S, mode, lv, fit): onto c, already scaled to css pixels,
-   in an S x S square. mode: 'closed' (locked, snow on the lid), 'lift'
+   in an S x S square. mode: 'closed' (locked, snow heaped over it), 'bare' (the same without its snow), 'lift'
    (the lock sprung, the lid jumping, light out of the gap), 'open' (the lid
    thrown back, lit from inside), 'empty' (open, unlit). fit: fill the
    square (a button), else the chest sits low with room above for what
@@ -45,8 +45,15 @@
 
   function ell(c, x, y, rx, ry) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); }
   function poly(c, p) { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.closePath(); }
+  /* where it stands: only a soft dark close under its foot, fading out a
+     little past its sides (the owner, 21 Dec 2026: the wide grey disc
+     under it, the snow mound gone, looked strange) */
   function shadow(c, x, y, rx, ry) {
-    for (var k = 0; k < 3; k++) { c.fillStyle = 'rgba(12,30,60,' + (0.13 - k * 0.035).toFixed(3) + ')'; ell(c, x, y, rx * (1 + k * 0.14), ry * (1 + k * 0.3)); c.fill(); }
+    c.save(); c.translate(x, y - 2); c.scale(1, ry / rx);
+    var g = c.createRadialGradient(0, 0, 0, 0, 0, rx * 0.9);
+    g.addColorStop(0, 'rgba(12,30,60,.3)'); g.addColorStop(0.55, 'rgba(12,30,60,.14)'); g.addColorStop(1, 'rgba(12,30,60,0)');
+    c.fillStyle = g; ell(c, 0, 0, rx * 0.9, rx * 0.9); c.fill();
+    c.restore();
   }
   function twinkle(c, x, y, r, col) {
     c.fillStyle = col || '#fff';
@@ -343,19 +350,73 @@
     }
     rivet(c, 20.9, 49, 0.6); rivet(c, 79.1, 49, 0.6);
     crest(c);
-    /* snow settled on it, a shadow under its edge */
-    c.fillStyle = 'rgba(30,60,100,.18)';
-    c.beginPath(); c.moveTo(20, 38.5); c.quadraticCurveTo(40, 38.2, 50, 39.2); c.quadraticCurveTo(66, 38, 80, 38.6); c.lineTo(80, 40.2); c.quadraticCurveTo(50, 41, 20, 40.2); c.fill();
-    var sg = c.createLinearGradient(0, 29, 0, 38); sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#d6e7f5');
-    c.fillStyle = sg;
-    c.beginPath(); c.moveTo(19.5, 38.5); c.quadraticCurveTo(19, 30.5, 27, 29.6); c.quadraticCurveTo(40, 28.4, 50, 29.2); c.quadraticCurveTo(64, 28.2, 73, 29.6);
-    c.quadraticCurveTo(81, 30.5, 80.6, 38.4);
-    [[77, 37.2], [75, 40], [73, 37.3], [67, 37.8], [63, 36.8], [58, 38.2], [55, 37.5], [53.6, 41.5], [52, 37.8], [46, 37.2], [41, 38.4], [36, 36.9], [31, 37.6], [28.5, 40.3], [26, 37.4], [22, 38]]
-      .forEach(function (p) { c.lineTo(p[0], p[1]); });
-    c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(150,185,215,.8)'; c.lineWidth = 0.45; c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.9)'; ell(c, 33, 30.6, 5, 0.8); c.fill(); ell(c, 60, 30.2, 6, 0.8); c.fill();
     spill(c);
+  }
+  /* The snow lying over it (the owner, 21 Dec 2026: "as vrea zapada sa fie
+     peste ele"): a thick blanket heaped on the lid, hanging over its edges
+     and its ends in rounded lumps, thinner over the hasp so the crest
+     shows; its shadow on the wood below its edge. Its own picture
+     (paintChestSnow), so that on opening it can jump off. */
+  var CAP_TOP = [[15.6, 40.5], [15.2, 34], [17, 28.6], [21.5, 25], [27, 23.2], [33, 21.4], [39.5, 21.8], [44, 23.2], [49, 22.4],
+                 [55, 20.6], [61.5, 21], [67, 22.6], [72.5, 23.4], [78.5, 25.6], [83, 29.4], [84.8, 34.6], [84.4, 40.6]];
+  /* its front edge, right to left: lumps hanging down, short over the hasp */
+  var CAP_EDGE = [[84.4, 40.6], [82.6, 43.4], [80, 42.2], [77.6, 44.8], [74.6, 41.4], [71, 40.6], [68.4, 43.6], [65, 40.2], [61, 39.4],
+                  [57.6, 37.6], [54.6, 38.4], [50, 37.6], [45.6, 38.2], [42.6, 37.4], [39, 39.6], [35.6, 42.6], [32.6, 40], [28.6, 40.8],
+                  [25.6, 44], [22.4, 41.2], [19.6, 43.4], [17.2, 42.6], [15.6, 40.5]];
+  function capPath(c, dy) {
+    dy = dy || 0;
+    c.beginPath(); c.moveTo(CAP_TOP[0][0], CAP_TOP[0][1] + dy);
+    for (var i = 1; i < CAP_TOP.length; i++) {
+      var p = CAP_TOP[i - 1], q = CAP_TOP[i];
+      c.quadraticCurveTo(p[0], p[1] + dy, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + dy);
+    }
+    c.lineTo(CAP_TOP[CAP_TOP.length - 1][0], CAP_TOP[CAP_TOP.length - 1][1] + dy);
+    for (i = 1; i < CAP_EDGE.length; i++) {
+      var a = CAP_EDGE[i - 1], b = CAP_EDGE[i], up = i % 2 ? 1.6 : -1.2;   // rounded lumps, a dip between
+      c.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + up + dy, b[0], b[1] + dy);
+    }
+    c.closePath();
+  }
+  function snowCap(c) {
+    /* its shadow on the lid and the end caps below its edge */
+    c.save(); c.translate(0.6, 2.2); c.fillStyle = 'rgba(20,45,80,.28)'; capPath(c); c.fill(); c.restore();
+    c.save(); c.translate(0.3, 1); c.fillStyle = 'rgba(20,45,80,.2)'; capPath(c); c.fill(); c.restore();
+    /* the snow: white where the light falls, blue in its folds */
+    var g = c.createLinearGradient(0, 20, 0, 44);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#f4f9fd'); g.addColorStop(0.8, '#d9e9f6'); g.addColorStop(1, '#b9d3ea');
+    c.fillStyle = g; capPath(c); c.fill();
+    c.save(); capPath(c); c.clip();
+    /* the far side in shade, the lumps along the front each rounded */
+    var sh = c.createLinearGradient(16, 0, 85, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.7, 'rgba(160,195,225,0)'); sh.addColorStop(1, 'rgba(140,180,215,.45)');
+    c.fillStyle = sh; c.fillRect(14, 18, 72, 30);
+    CAP_EDGE.forEach(function (p, i) {
+      if (i % 2 || i === 0) return;
+      var lg = c.createRadialGradient(p[0] - 0.8, p[1] - 2.6, 0.2, p[0], p[1] - 1.6, 3.6);
+      lg.addColorStop(0, 'rgba(255,255,255,.9)'); lg.addColorStop(0.6, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(120,165,205,.35)');
+      c.fillStyle = lg; ell(c, p[0], p[1] - 1.6, 3.8, 3.4); c.fill();
+    });
+    /* the hollows between the heaps on top, and their soft lit crowns */
+    [[36.5, 27.5, 9, 2.4], [58.5, 26.8, 10, 2.6], [74, 29.6, 6, 2]].forEach(function (h) {
+      var hg = c.createRadialGradient(h[0] + 1, h[1] + 1, 0.3, h[0], h[1], h[2]);
+      hg.addColorStop(0, 'rgba(150,190,225,.35)'); hg.addColorStop(1, 'rgba(150,190,225,0)');
+      c.fillStyle = hg; ell(c, h[0], h[1], h[2], h[3]); c.fill();
+    });
+    c.fillStyle = 'rgba(255,255,255,.95)';
+    [[30, 24.4, 5.5, 1.1], [52, 23.8, 6, 1.1], [66, 24.6, 4.5, 0.9], [21, 28, 3, 0.9]].forEach(function (h) { ell(c, h[0], h[1], h[2], h[3]); c.fill(); });
+    /* its edge, thick: a band of blue under the lip of each lump */
+    c.strokeStyle = 'rgba(120,165,205,.55)'; c.lineWidth = 1.6;
+    c.beginPath();
+    for (var i = 1; i < CAP_EDGE.length; i++) { var a = CAP_EDGE[i - 1], b = CAP_EDGE[i]; if (i === 1) c.moveTo(a[0], a[1] + 0.4); c.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + (i % 2 ? 1.6 : -1.2) + 0.4, b[0], b[1] + 0.4); }
+    c.stroke();
+    /* grains that catch the light */
+    for (var k = 0; k < 26; k++) {
+      var x = 18 + ((k * 37) % 64), y = 23 + ((k * 13) % 15);
+      c.fillStyle = k % 3 ? 'rgba(255,255,255,.95)' : 'rgba(170,205,235,.7)';
+      ell(c, x, y, 0.35, 0.35); c.fill();
+    }
+    c.restore();
+    capPath(c); c.strokeStyle = 'rgba(120,160,200,.8)'; c.lineWidth = 0.45; c.stroke();
+    twinkle(c, 27, 23.6, 1.3); twinkle(c, 61, 22.4, 1.1); twinkle(c, 80, 31, 0.9);
   }
   function icicles(c) {
     [[26, 4.5], [30.5, 3], [36, 5.5], [41, 2.8], [60, 3.2], [64.5, 5.4], [70, 3], [74.5, 4.6]].forEach(function (p) {
@@ -411,13 +472,6 @@
     escutcheon(c);
     c.strokeStyle = GT.lo; c.lineWidth = 1; c.beginPath(); c.arc(50, 58.6, 1.6, Math.PI, 0); c.stroke();   // the staple
     padlock(c, open);
-  }
-  function mound(c) {
-    var g = c.createLinearGradient(0, 84, 0, 94); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d4e6f4');
-    c.fillStyle = g;
-    c.beginPath(); c.moveTo(10, 92); c.quadraticCurveTo(14, 85, 22, 87.5); c.quadraticCurveTo(28, 84.8, 36, 87.6); c.quadraticCurveTo(44, 85.8, 52, 88);
-    c.quadraticCurveTo(61, 85, 68, 87.5); c.quadraticCurveTo(77, 84.6, 82, 87.4); c.quadraticCurveTo(88, 86, 90, 92); c.quadraticCurveTo(50, 95, 10, 92); c.fill();
-    c.strokeStyle = 'rgba(140,175,205,.75)'; c.lineWidth = 0.5; c.stroke();
   }
   /* Open, as the owner's picture sees one: the lid thrown back, its inside
      facing us (bare boards, canvas, blue velvet, buttoned red velvet), its
@@ -480,8 +534,6 @@
     });
     if (LV >= 2) [32.5, 67.5].forEach(function (x) { vband(c, x - 2, 5, x + 2, 17.6); });
     rust(c, [[26, 16, 2], [73, 9, 1.8]]);
-    c.fillStyle = '#ffffff';
-    [[31, 5, 4], [40, 4.6, 4.6], [58, 4.5, 4.8], [68, 5, 4]].forEach(function (p) { ell(c, p[0], p[1], p[2], 1.5); c.fill(); });
     /* the hasp hangs from it, down over the lid's inside */
     vband(c, 46.8, 5, 53.2, 21);
     c.beginPath(); c.moveTo(45.4, 20); c.lineTo(54.6, 20); c.lineTo(54.6, 25); c.quadraticCurveTo(54.6, 27.2, 52.4, 27.2); c.lineTo(47.6, 27.2); c.quadraticCurveTo(45.4, 27.2, 45.4, 25); c.closePath();
@@ -519,21 +571,18 @@
   }
   function art(c, mode) {
     if (mode === 'open' || mode === 'empty') {
-      shadow(c, 50, 91, 40, 5);
+      shadow(c, 50, 91, 37, 3.2);
       openBack(c, mode === 'open');
       body(c, true);
-      mound(c);
       feet(c);
-      c.fillStyle = '#ffffff';
-      [[10, 80, 3.4], [8, 85, 2.4], [90, 82, 3.2], [92, 87, 2.2]].forEach(function (p) { ell(c, p[0], p[1], p[2], p[2] * 0.75); c.fill(); });
       return;
     }
-    shadow(c, 50, 91, 40, 5);
-    if (mode !== 'lift') {
+    shadow(c, 50, 91, 37, 3.2);
+    if (mode !== 'lift') {                            // 'closed', or 'shut': the same without its snow
       body(c, false);
       lid(c);
       icicles(c);
-      mound(c);
+      if (mode === 'closed') snowCap(c);
       feet(c);
       if (LV >= 3) { twinkle(c, 27, 60, 1.3); twinkle(c, 72, 46, 1.1, '#fff6c0'); twinkle(c, 41, 35.5, 1); }
       return;
@@ -544,16 +593,11 @@
     gg.addColorStop(0, 'rgba(255,240,160,1)'); gg.addColorStop(0.3, 'rgba(255,210,90,.8)'); gg.addColorStop(1, 'rgba(255,210,90,0)');
     c.fillStyle = gg; c.fillRect(8, 30, 84, 30);
     c.save(); c.translate(50, 55); c.rotate(-0.05); c.translate(-50, -62); lid(c); c.restore();
-    mound(c);
     feet(c);
-    c.fillStyle = '#ffffff';
-    [[12, 44, 2.4], [88, 41, 2.6], [10, 56, 1.8], [91, 52, 1.6], [86, 28, 1.4]].forEach(function (p) { ell(c, p[0], p[1], p[2], p[2] * 0.8); c.fill(); });
     twinkle(c, 18, 30, 1.8); twinkle(c, 84, 22, 1.5, '#fff6c0');
   }
-  window.paintChest = function (c, S, mode, lv, fit) {
-    mode = mode || 'closed';
-    c.save();
-    c.lineJoin = 'round'; c.lineCap = 'round';
+  /* the same square as paintChest's, for both */
+  function frame(c, S, mode, lv, fit) {
     c.scale(S / 100, S / 100);
     if (fit) {
       c.translate(50, 50);
@@ -564,7 +608,20 @@
     c.translate(50, 92); c.scale(1.14, 0.96); c.translate(-50, -92);
     LV = Math.max(0, Math.min(3, lv || 0));
     T = TIERS[LV]; GT = METAL[T.metal]; W = 3 - LV;
-    art(c, mode);
+  }
+  /* mode 'bare': shut, without its snow (the gift's window draws the snow
+     itself, with paintChestSnow, to throw it off as it opens) */
+  window.paintChestSnow = function (c, S, lv, fit) {
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    frame(c, S, 'closed', lv, fit); snowCap(c);
+    c.restore();
+  };
+  window.paintChest = function (c, S, mode, lv, fit) {
+    mode = mode || 'closed';
+    c.save();
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    frame(c, S, mode, lv, fit);
+    art(c, mode === 'bare' ? 'shut' : mode);
     c.restore();
   };
 })();

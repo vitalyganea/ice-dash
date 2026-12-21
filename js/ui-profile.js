@@ -239,6 +239,9 @@ function makeProfile(UX) {
       nm.className = 'look-name'; nm.textContent = t(aid ? 'alt.' + aid : 'alt.classic');
       el.appendChild(nm);
       if (own && on === aid) { var w = document.createElement('span'); w.className = 'skin-tag tag-worn'; w.textContent = '✓'; el.appendChild(w); }
+      else if (aid && !ownsAlt(aid) && A.withSkin) {   // the pika's: free with him (1.3.19)
+        var fr = document.createElement('span'); fr.className = 'skin-tag tag-price can'; fr.textContent = t('shop.free'); el.appendChild(fr);
+      }
       else if (aid && !ownsAlt(aid)) el.appendChild(priceTag(A, 'skin-tag tag-price'));
       box.appendChild(el);
     });

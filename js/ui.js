@@ -64,6 +64,9 @@
              courses: {},
              /* the first-run tutorial has been finished or skipped */
              tutDone: false,
+             /* the first friend's tour after it (1.3.19, ui-tour.js): 0 never
+                (a player from before), 1 to do, 2 done */
+             starter: 0,
              /* Time Rush keeps its own best, in metres, and the clocks taken */
              bestRush: 0, totClocks: 0,
              /* Avalanche: its own best in metres, and the rings that held it back */
@@ -163,6 +166,7 @@
         if (n > 1) save.lv[S.id] = Math.min(LV_MAX, n);
       });
       save.tutDone = o.tutDone === true;
+      save.starter = o.starter === 1 || o.starter === 2 ? o.starter : 0;
       save.dailyLast = typeof o.dailyLast === 'string' ? o.dailyLast : '';
       save.marketSeen = Object.prototype.toString.call(o.marketSeen) === '[object Array]'
                       ? o.marketSeen.filter(function (id) { return !!SKIN_BY_ID[id]; }) : [];
@@ -217,6 +221,7 @@
             if (SKIN_BY_ID[ak2] && ALT_BY_ID[aid2] && ALT_BY_ID[aid2].of === ak2 && save.alts.own.indexOf(aid2) >= 0) save.alts.on[ak2] = aid2;
           }
       }
+      giveWithSkins(save);
       /* the events: a count and the steps claimed, for events this build knows */
       /* the dragon's egg (1.3.4) */
       var eg = o.egg && typeof o.egg === 'object' ? o.egg : {};
@@ -453,7 +458,8 @@
     $('btn-back').classList.toggle('hidden', !BACKABLE[name]);
     tutChrome();
     if (name === 'tutdone')
-      $('tutdone-go').textContent = t('tut.done.go', { n: t('course.' + COURSES[0].id + '.name') });
+      $('tutdone-go').textContent = save.starter === 1 ? t('stour.go')
+                                  : t('tut.done.go', { n: t('course.' + COURSES[0].id + '.name') });
     if (name === 'help') buildHints();
     if (name === 'profile') buildProfile();
     if (name === 'event') buildEvent();
@@ -479,7 +485,9 @@
       if (Game.isDemo() && Game.isPaused()) Game.resume();
       refreshModes();
       marketBadge();
-      $('ach-badge').classList.toggle('hidden', !achUnclaimed(save).length);
+      var achN = achUnclaimed(save).length;            // the trophies to claim, counted
+      $('ach-badge').classList.toggle('hidden', !achN);
+      $('ach-badge').textContent = achN > 99 ? '99+' : String(achN);
       /* today's tasks, as a line on the title that opens the list */
       var tchip = $('title-tasks'), nd = todaysDone().length;
       tchip.classList.toggle('hidden', !freeUnlocked());
@@ -642,6 +650,8 @@
   }
   /* Done is done, finished or skipped: it is never forced on anyone twice. */
   function endTutorial() {
+    /* a new player (no runs, no pika yet): the first friend's tour next */
+    if (!save.tutDone && !save.runs && save.owned.indexOf('pika') < 0) save.starter = 1;
     save.tutDone = true;
     waitingFor = null;
     hideLesson();
@@ -1401,7 +1411,7 @@
         if (!freeUnlocked()) { Sfx.click(); show('runs'); break; }
         Sfx.click(); ride(null, 'avalanche'); break;
       case 'tut-skip':   Sfx.click(); skipTutorial(); break;
-      case 'tut-first':  Sfx.click(); ride(COURSES[0].id); break;
+      case 'tut-first':  Sfx.click(); if (save.starter === 1) { shopBack = 'title'; show('shop'); } else ride(COURSES[0].id); break;
       case 'shop':
         /* 1.3.6 (the owner): no Market while a run waits behind the title.
            What was bought there could not reach the run anyway (1.3.5,
@@ -1755,7 +1765,7 @@
     var n = save.lives || 0, full = n >= LIFE_CAP, broke = save.fish < LIFE_PRICE;
     if (canSave) { box.appendChild(chestCard()); box.appendChild(chestShop()); }   // the daily chest, then the three for sale
     var dot = $('tab-ex-dot');
-    if (dot) dot.classList.toggle('hidden', !chestReady());
+    if (dot) { dot.classList.toggle('hidden', !chestReady()); dot.textContent = String(CHT.chestsWaiting()); }
 
     var card = document.createElement('div');
     card.className = 'supply-card';
@@ -1857,7 +1867,11 @@
     shopTabTo: shopTabTo,
     store: store,
     get canSave() { return canSave; },
-    get currentScreen() { return currentScreen; }
+    get currentScreen() { return currentScreen; },
+    get sheetSkin() { return sheetSkin; },
+    get closeSheet() { return closeSheet; },
+    get show() { return show; },
+    rideFirst: function () { ride(COURSES[0].id); }
   });
   var isShown = TUR.isShown, medGiftDue = TUR.medGiftDue, tourSoon = TUR.tourSoon;
 
@@ -2020,6 +2034,11 @@
       tp.textContent = '★ ' + (open ? t('shop.trophyfree') : achDone() + '/' + ACHIEVEMENTS.length);
       el.appendChild(tp);
       el.classList.add('trophy-card');
+    } else if (!owns(sk.id) && !sk.price && sk.currency === 'fish') {
+      /* the pika, free for every new player (1.3.19) */
+      var fr = document.createElement('span');
+      fr.className = 'skin-tag tag-price can'; fr.textContent = t('shop.free');
+      el.appendChild(fr);
     } else if (!owns(sk.id)) {
       var p = document.createElement('span');
       var afford = balance(sk.currency) >= sk.price;
@@ -2114,6 +2133,8 @@
         b.textContent = t('shop.trophyneed', { a: achDone(), b: ACHIEVEMENTS.length }) + '  ›';
         b.className += ' btn-blue'; b.setAttribute('data-go', 'trophies');
       }
+    } else if (!sk.price && sk.currency === 'fish') {
+      b.textContent = t('shop.take'); b.className += ' btn-green';   // the pika: free (1.3.19)
     } else {
       var canAfford = balance(sk.currency) >= sk.price;
       b.appendChild(document.createTextNode(t('shop.buy') + '  '));
@@ -2254,7 +2275,7 @@
                                             : t('ev.have' + evPick(evS), { n: num(St.g) }) + ' / ' + num(evS.goal)) +
                                             ' · ' + evLeftText(evS);
       $('event' + k + '-badge').classList.toggle('hidden', !owed);
-      $('event' + k + '-new').classList.toggle('hidden', !!St.seen || !eventOn(evS));
+      $('event' + k + '-new').classList.toggle('hidden', !!St.seen || !eventOn(evS) || owed);   // one bubble in the corner: a prize owed says ! over NOU
     });
     /* the dragon's egg, while it can be fed (or hatched) */
     /* shown to the event's end, hatched or not (hatched, it thanks the player) */
@@ -2602,6 +2623,34 @@
   show('title');
   /* the title was measured in the fallback font; measure it again in its own */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitScreen);
+
+  /* The title's line under the logo changes every 8 to 10 s (the owner,
+     21 Dec 2026): the first is always the old tagline, then the other 29
+     in a shuffled round, none twice before all have been. It fades out
+     and the next fades in; it only changes while the title is in sight
+     and the app is in front, and its key goes on it, so a change of
+     language puts the same line in the new language. */
+  (function () {
+    var el = document.querySelector('#screen-title .subtitle'), N = 29, bag = [];
+    if (!el) return;
+    function next() {
+      if (!bag.length) { for (var i = 1; i <= N; i++) bag.push(i); for (var j = bag.length - 1; j > 0; j--) { var r = Math.floor(Math.random() * (j + 1)), x = bag[j]; bag[j] = bag[r]; bag[r] = x; } }
+      return 'title.tag.' + bag.pop();
+    }
+    function later() { setTimeout(tick, 8000 + Math.random() * 2000); }
+    function tick() {
+      if (currentScreen !== 'title' || document.hidden) return later();
+      el.classList.add('tag-out');
+      setTimeout(function () {
+        var k = next();
+        el.setAttribute('data-i18n', k);
+        el.textContent = t(k);
+        el.classList.remove('tag-out');
+        later();
+      }, 450);
+    }
+    later();
+  })();
 
   requestAnimationFrame(function () {
     loadSave().then(function () {
