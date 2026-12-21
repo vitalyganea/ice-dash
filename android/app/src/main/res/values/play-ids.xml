@@ -24,4 +24,8 @@
          .apps.googleusercontent.com; its secret is the Worker's
          GOOGLE_CLIENT_SECRET, never here. Empty: no shared board on Android. -->
     <string name="play_server_client_id" translatable="false">378437852809-cbr9hvjake0u4mi56ss1teu6c3nncnm0.apps.googleusercontent.com</string>
+    <!-- The trophies as achievements (TODO 16): ach_<trophy id> holds the id
+         Play Console → Play Games Services → Achievements gave each one
+         (CgkI…). One left out or empty: that achievement is not sent
+         (PlayGamesPlugin.achSet). -->
 </resources>

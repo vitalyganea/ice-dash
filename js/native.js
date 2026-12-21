@@ -462,6 +462,77 @@
     };
   }
 
+  /* ---- the trophies on Play Games and Game Center (1.3.18+) ----
+     The owner's list (TODO 16, 21 Dec 2026): every trophy of
+     ACHIEVEMENTS (achievements.js) is an achievement of the same id, one to
+     one. A trophy with a goal of 2 to 10,000 is counted (Play shows its
+     bar, Game Center its percent); the rest are unlocked at once. A trophy
+     in save.ach is sent as done, whatever its count says (a goal that moved
+     after it was earned). What each store has taken is kept here
+     (localStorage 'icedash-ach': id -> steps sent), so only what grew goes,
+     one call at a time; the first start after the update sends everything
+     the save already has. An id the store does not know yet (not created in
+     Play Console / App Store Connect) answers missing and is left alone
+     until the next start. Not signed in, nothing is kept and it goes again
+     at the next save. */
+  /* What the first look after a start sends is what the player already had
+     (the update's first start, or trophies earned while signed out): it goes
+     without Game Center's banner, or a player with thirty trophies gets
+     thirty banners at once. Only a trophy earned while playing shows one. */
+  var ACH_KEY = 'icedash-ach', achSent = {}, achMissing = {}, achBusy = false, achSave = null, achTimer = 0, achQuiet = true;
+  try { achSent = JSON.parse(localStorage.getItem(ACH_KEY) || '{}') || {}; } catch (e) { achSent = {}; }
+  function achWants(save) {
+    var out = [];
+    if (typeof ACHIEVEMENTS === 'undefined' || typeof achProgress !== 'function' || !save || !save.ach) return out;
+    for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+      var a = ACHIEVEMENTS[i];
+      if (achMissing[a.id]) continue;
+      var counted = a.goal >= 2 && a.goal <= 10000;
+      var total = counted ? a.goal : 1, done = save.ach.indexOf(a.id) >= 0;
+      var steps = done ? total : counted ? Math.min(total - 1, achProgress(a, save).cur || 0) : 0;
+      if (steps > (achSent[a.id] || 0)) out.push({ id: a.id, steps: steps, total: total });
+    }
+    return out;
+  }
+  function achRun() {
+    if (achBusy || !board || !achSave) return;
+    var todo = achWants(achSave);
+    if (!todo.length) { achQuiet = false; return; }   // all there already: what comes next is new
+    achBusy = true;
+    (function next(k) {
+      if (k >= todo.length) { achBusy = false; achQuiet = false; return; }
+      var w = todo[k];
+      w.quiet = achQuiet;
+      PG.achSet(w).then(function (r) {
+        if (r && r.sent) {
+          achSent[w.id] = w.steps;
+          try { localStorage.setItem(ACH_KEY, JSON.stringify(achSent)); } catch (e) {}
+          next(k + 1);
+        } else if (r && r.missing) { achMissing[w.id] = 1; next(k + 1); }
+        else achBusy = false;                      // not signed in, no network: the next save tries again
+      }, function () { achBusy = false; });
+    })(0);
+  }
+  if (PG && PG.achSet) {
+    /* ui.js store(): many saves in a row are one look a moment later */
+    PLAT.achSync = function (save) {
+      achSave = save;
+      clearTimeout(achTimer);
+      achTimer = setTimeout(achRun, 1500);
+    };
+    if (PG.addListener && IOS) PG.addListener('signedIn', achRun);
+    window.addEventListener('icedash-board', achRun);
+  }
+  /* The store's own list of them, from the Trophies screen. */
+  if (PG && PG.achShow) {
+    PLAT.achShow = function () {
+      if (!board || away) return;
+      quiet(true);
+      function back() { quiet(false); achRun(); }
+      PG.achShow().then(back, back);
+    };
+  }
+
   /* ---- one board for both phones (1.3.5) ----
      Asked for by the owner, 22 Nov 2026: Play Games and Game Center cannot
      show each other's players, so the Freeride board, the cards and the
