@@ -32,8 +32,17 @@ function makeTour(UX) {
      Market, any window of the creature's. Another window over it (the
      gift's, a new version's) puts it away until that is closed. Left
      halfway, it starts again at the next title. ---- */
+  /* Only until 20 Jan 2027, the end of the day where the phone is (the
+     owner, 21 Dec 2026: "sa arate tutorialul doar pentru urmatoarele 30 de
+     zile, caci pe viitor asta va ramane un feature simplu"). Past it no
+     gift waits with the first part and no hand shows the way, also for one
+     left halfway; the medallions stay, found the ordinary way, parts out
+     of the chests. */
+  var MED_TOUR_UNTIL = new Date(2027, 0, 21).getTime();
+  function medTourTime() { return Date.now() < MED_TOUR_UNTIL; }
+  function medTourOn() { return !!(save.med && save.med.intro === 1) && medTourTime(); }
   /* past the first-run tutorial, or a player from before it (runs, never a tutorial) */
-  function medGiftDue() { return !!(save.med && save.med.intro === 0 && (save.tutDone || save.runs > 0) && UX.canSave && !starterOn()); }
+  function medGiftDue() { return !!(save.med && save.med.intro === 0 && (save.tutDone || save.runs > 0) && UX.canSave && !starterOn() && medTourTime()); }
   /* ---- The first friend (1.3.19; the owner, 18 Dec 2026: after the
      tutorial, show the new player how to take a creature, the free pika,
      and put on its skin, free with it). Only for a save that starts with
@@ -62,7 +71,7 @@ function makeTour(UX) {
       return { at: 'title', els: [document.querySelector('#screen-title .market-btn[data-action="shop"]')], say: 'stour.market' };
     return null;
   }
-  function tourOn() { return starterOn() || !!(save.med && save.med.intro === 1); }
+  function tourOn() { return starterOn() || medTourOn(); }
   /* the hand is the playable ad's (playable/playable.js HAND, the owner's
      drawing, 4 Dec 2026) */
   var TOUR_HAND = '<svg viewBox="-2 -4 64 84" aria-hidden="true">' +
@@ -91,7 +100,7 @@ function makeTour(UX) {
   /* where the player is, and what the hand points at there */
   function tourWhere() {
     if (starterOn()) return starterWhere();
-    if (!save.med || save.med.intro !== 1) return null;
+    if (!medTourOn()) return null;
     var med = $('sheet-medal'), skin = $('sheet-skin'), other = false;
     Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (sh) {
       if (sh !== med && sh !== skin && isShown(sh)) other = true;

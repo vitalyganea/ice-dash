@@ -17,6 +17,14 @@
        ready" without losing a life or seeing a crash screen;
      - the card leads into First Light; riding it to the end gives the
        results and then the title, with its buttons on screen;
+     - after the first friend's tour and First Light, the medallions' first
+       part waits in the Market's free chest; opened, the hand shows the way
+       to the medallions without coming up over the gift's window or the
+       first friend's, and is gone for good after Got it (the owner, 21 Dec
+       2026: "sa nu aiba conflicte cu tutorialul pentru medalion");
+     - with the phone's clock past 20 Jan 2027 (after: days on from now)
+       the chest gives an ordinary prize and no hand comes: the medallions'
+       tour was for 30 days only;
      - not one script error on the console, start to finish.
    Run: node test/newplayer.js            (every case, ~15 min)
         node test/newplayer.js ro         (only the cases in that language)
@@ -41,7 +49,8 @@ var CASES = [
   { plat: 'ios', lang: 'en', w: 402, h: 874, dpr: 3, who: 'attentive' },
   { plat: 'ios', lang: 'ro', w: 375, h: 667, dpr: 2, who: 'still' },
   { plat: 'ios', lang: 'ru', w: 820, h: 1180, dpr: 2, who: 'attentive' },
-  { plat: 'android', lang: 'en', w: 844, h: 390, dpr: 3, who: 'late' }
+  { plat: 'android', lang: 'en', w: 844, h: 390, dpr: 3, who: 'late' },
+  { plat: 'android', lang: 'ro', w: 390, h: 844, dpr: 3, who: 'attentive', after: 40 }
 ];
 var LOCALE = { en: 'en-US', ro: 'ro-RO', ru: 'ru-RU', de: 'de-DE', es: 'es-ES', pt: 'pt-BR' };
 
@@ -121,7 +130,7 @@ function CDP(url) {
 }
 
 async function play(cdp, C) {
-  var tag = C.plat + '-' + C.lang + '-' + C.w + 'x' + C.h + '-' + C.who;
+  var tag = C.plat + '-' + C.lang + '-' + C.w + 'x' + C.h + '-' + C.who + (C.after ? '-after' + C.after + 'd' : '');
   console.log('\n# ' + tag);
   var t = await cdp.send('Target.createTarget', { url: 'about:blank' });
   var sid = (await cdp.send('Target.attachToTarget', { targetId: t.targetId, flatten: true })).sessionId;
@@ -136,7 +145,7 @@ async function play(cdp, C) {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: C.w, height: C.h, deviceScaleFactor: C.dpr, mobile: true }, sid);
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, sid);
   /* a fresh install: nothing left from the case before (the same origin) */
-  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: "try{if(!sessionStorage.getItem('__np')){localStorage.clear();sessionStorage.setItem('__np','1');}}catch(e){}" + langOf(LOCALE[C.lang]) + stub(C.plat) }, sid);
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: (C.after ? "(function(){var n=Date.now.bind(Date),o=" + C.after * 864e5 + ";Date.now=function(){return n()+o;};})();" : '') + "try{if(!sessionStorage.getItem('__np')){localStorage.clear();sessionStorage.setItem('__np','1');}}catch(e){}" + langOf(LOCALE[C.lang]) + stub(C.plat) }, sid);
   await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/app.html' }, sid);
 
   async function ev(x) {
@@ -218,7 +227,8 @@ async function play(cdp, C) {
   ok(!overTut, '  nothing came up over the tutorial (' + (overTut || 'none') + ')');
   var sv = await ev("JSON.parse(localStorage.getItem('icedash-save-v1')||'{}')");
   ok(sv.tutDone === true, '  the save knows it is done');
-  ok(sv.since > Date.now() - 900000 && sv.since <= Date.now(), '  and keeps the moment he first played (' + new Date(sv.since).toISOString() + ')');
+  var pageNow = await ev("Date.now()");
+  ok(sv.since > pageNow - 900000 && sv.since <= pageNow, '  and keeps the moment he first played (' + new Date(sv.since).toISOString() + ')');
   ok(sv.totTaps >= asked - 1, '  and counts the taps that turned him (' + sv.totTaps + ')');
   ok((sv.lives || 0) === (lives0 || 0), '  and no life was spent on it (' + lives0 + ' -> ' + sv.lives + ')');
   var ready = await ev("document.getElementById('screen-tutdone').innerText");
@@ -269,6 +279,51 @@ async function play(cdp, C) {
   var onTitle = await ev(anySheet);
   ok(!onTitle || onTitle === 'sheet-gift', '  only the welcome gift may greet the title (' + (onTitle || 'none') + ')');
   await shot('5-title');
+
+  /* 6. The medallions' first part, in the Market's free chest, and the
+     hand that shows the way to them; past 20 Jan 2027, neither */
+  if (onTitle) { await tapEl('#gift-ok'); await sleep(600); }
+  var medDue = !C.after;
+  ok(!(await visible('#med-tour')), '  no hand on the title before the chest is opened');
+  ok(await tapEl('#screen-title .market-btn[data-action="shop"]') && await waitFor('#screen-shop', 4000), '  the Market opens');
+  ok(await visible('#tab-ex-dot'), '  its Extras tab shows the dot of a chest waiting');
+  await sleep(900);                                           // the Market still coming in
+  for (var xt = 0; xt < 3 && !(await ev("document.querySelector('.shop-tabs [data-stab=\"ex\"]').classList.contains('on')")); xt++) {
+    await tapEl('.shop-tabs [data-stab="ex"]'); await sleep(600);
+  }
+  ok(await ev("document.querySelector('.shop-tabs [data-stab=\"ex\"]').classList.contains('on')"), '  Extras');
+  await ev("(function(){var e=document.querySelector('.chest-card');if(e)e.scrollIntoView({block:'center'});})();1");
+  await sleep(400);
+  ok(await tapEl('.chest-card .chest-open') && await waitFor('#sheet-gift', 4000), '  its free chest opens');
+  var handOverGift = false;
+  for (var gw = 0; gw < 25; gw++) { await sleep(100); if (await visible('#med-tour')) handOverGift = true; }
+  ok(!handOverGift, '  no hand over the gift\'s window');
+  var sv3 = await ev("JSON.parse(localStorage.getItem('icedash-save-v1')||'{}')");
+  if (medDue) ok(sv3.med && sv3.med.intro === 1 && sv3.med.parts === 1, '  it held the medallions\' first part (' + JSON.stringify(sv3.med) + ')');
+  else ok(sv3.med && sv3.med.intro === 0, '  past 20 Jan 2027 an ordinary prize, not the medallions\' first part (' + JSON.stringify(sv3.med) + ')');
+  await shot('6-gift');
+  ok(await tapEl('#gift-ok'), '  and its window closes');
+  var said2 = [];
+  for (var ms = 0; ms < 8; ms++) {
+    await sleep(800);
+    var mNow = await ev(handSay);
+    if (!mNow) break;
+    ok(!(await ev(anySheet)).split(',').some(function (id) { return id && id !== 'sheet-skin' && id !== 'sheet-medal'; }), '  step ' + (ms + 1) + ': no other window under the hand');
+    said2.push(mNow);
+    if (await ev("!document.querySelector('#med-tour .mt-ok').classList.contains('hidden')")) break;
+    await ev("(function(){var r=document.querySelector('#med-tour .mt-ring').getBoundingClientRect();" +
+             "document.getElementById('med-tour').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));})();1");
+  }
+  if (medDue) {
+    ok(said2.length >= 3 && !said2.some(function (s) { return rawKey.test(s) || /\b(stour|medtour)\.[a-z]/.test(s); }), '  the hand shows the way to the medallions in words (' + said2.length + ' steps)');
+    ok(said2.every(function (s) { return said.indexOf(s) < 0; }), '  in its own words, none of the first friend\'s');
+    await shot('7-medtour');
+    ok(await tapEl('#med-tour .mt-ok'), '  Got it');
+    await sleep(800);
+    ok((await ev("JSON.parse(localStorage.getItem('icedash-save-v1')).med.intro")) === 2 && !(await visible('#med-tour')), '  and the hand is gone for good');
+  } else ok(said2.length === 0, '  and no hand comes (' + said2.join(' / ') + ')');
+  await ev("location.reload();1"); await sleep(3500);
+  ok(!(await visible('#med-tour')), '  nor after the app starts again');
   ok(await ev("__ads.shown") === 0, '  no ad was shown to a new player');
   ok(errs.length === 0, '  no script error from start to finish (' + (errs.length ? errs.slice(0, 3).join(' | ') : 'clean') + ')');
   await cdp.send('Target.closeTarget', { targetId: t.targetId });
