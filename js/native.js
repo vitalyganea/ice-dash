@@ -475,7 +475,11 @@
      Play Console / App Store Connect) answers missing and is left alone
      until the next start. Not signed in, nothing is kept and it goes again
      at the next save. */
-  var ACH_KEY = 'icedash-ach', achSent = {}, achMissing = {}, achBusy = false, achSave = null, achTimer = 0;
+  /* What the first look after a start sends is what the player already had
+     (the update's first start, or trophies earned while signed out): it goes
+     without Game Center's banner, or a player with thirty trophies gets
+     thirty banners at once. Only a trophy earned while playing shows one. */
+  var ACH_KEY = 'icedash-ach', achSent = {}, achMissing = {}, achBusy = false, achSave = null, achTimer = 0, achQuiet = true;
   try { achSent = JSON.parse(localStorage.getItem(ACH_KEY) || '{}') || {}; } catch (e) { achSent = {}; }
   function achWants(save) {
     var out = [];
@@ -493,11 +497,12 @@
   function achRun() {
     if (achBusy || !board || !achSave) return;
     var todo = achWants(achSave);
-    if (!todo.length) return;
+    if (!todo.length) { achQuiet = false; return; }   // all there already: what comes next is new
     achBusy = true;
     (function next(k) {
-      if (k >= todo.length) { achBusy = false; return; }
+      if (k >= todo.length) { achBusy = false; achQuiet = false; return; }
       var w = todo[k];
+      w.quiet = achQuiet;
       PG.achSet(w).then(function (r) {
         if (r && r.sent) {
           achSent[w.id] = w.steps;

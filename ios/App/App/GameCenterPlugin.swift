@@ -300,7 +300,7 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
                 if !known.contains(id) { call.resolve(["sent": false, "missing": true]); return }
                 let a = GKAchievement(identifier: id)
                 a.percentComplete = min(100, Double(steps) * 100 / Double(total))
-                a.showsCompletionBanner = true
+                a.showsCompletionBanner = !(call.getBool("quiet") ?? false)
                 GKAchievement.report([a]) { error in
                     if let error = error {
                         self.log("achievement \(id) refused: \(error.localizedDescription)")
