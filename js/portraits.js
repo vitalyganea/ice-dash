@@ -4064,42 +4064,168 @@ function drawTitleIcon(cv, size, id, plain) {
   c.shadowColor = 'rgba(0,30,60,.4)'; c.shadowOffsetY = size * k * .03; c.shadowBlur = size * k * .03;
   c.drawImage(L, 0, 0); c.restore();
 }
-/* a trophy as a medal: a ribbon, a disc of bronze, silver or gold by what
-   it pays, and the trophy's glyph struck into it */
+/* a trophy as a medal: bronze, silver or gold by what it pays, hung from a
+   ribbon, the trophy's glyph struck into it. Drawn as a real one (the
+   owner, 21 Dec 2026: "mai detaliate, umbre, texture, lumina, panglice mai
+   reale"): a woven ribbon in two strips with stripes, folds and the shade
+   of the ring, a jump ring, a reeded rim with a bevel down to the field,
+   the field spun like turned metal, the glyph raised with light and shade,
+   a shine and a glint, and the whole medal's shadow under it. The fine
+   work (weave, reeding, spun lines, glint) only where there is room for it:
+   a medal on a card is 34 px and must stay clear. */
 function drawMedal(cv, size, achId) {
   if (!cv || !cv.getContext) return;
   var a = null;
   if (typeof ACHIEVEMENTS !== 'undefined') for (var i = 0; i < ACHIEVEMENTS.length; i++) if (ACHIEVEMENTS[i].id === achId) a = ACHIEVEMENTS[i];
-  var M = MEDAL_METAL[medalMetal(a)], c = emblemCanvas(cv, size), s = size;
-  var cx = s / 2, cy = s * .6, r = s * .36;
-  /* the ribbon: two strips crossing behind the disc */
-  [[-1, M[4]], [1, '#ffffff']].forEach(function (q, n) {
-    c.fillStyle = n ? M[4] : M[4]; c.globalAlpha = n ? .85 : 1;
-    c.beginPath(); c.moveTo(cx + q[0] * s * .3, 0); c.lineTo(cx + q[0] * s * .08, 0); c.lineTo(cx - q[0] * s * .14, cy - r * .5); c.lineTo(cx - q[0] * s * .34, cy - r * .7); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.45)';
-    c.beginPath(); c.moveTo(cx + q[0] * s * .22, 0); c.lineTo(cx + q[0] * s * .17, 0); c.lineTo(cx - q[0] * s * .23, cy - r * .58); c.lineTo(cx - q[0] * s * .26, cy - r * .62); c.closePath(); c.fill();
-  });
-  c.globalAlpha = 1;
-  /* the disc */
-  c.fillStyle = 'rgba(0,20,50,.28)'; c.beginPath(); c.arc(cx, cy + s * .03, r, 0, 7); c.fill();
-  var g = c.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r * 1.05);
-  g.addColorStop(0, M[0]); g.addColorStop(.45, M[1]); g.addColorStop(1, M[2]);
-  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
-  c.strokeStyle = M[3]; c.globalAlpha = .55; c.lineWidth = Math.max(1, s * .025);
-  c.beginPath(); c.arc(cx, cy, r * .8, 0, 7); c.stroke(); c.globalAlpha = 1;
-  /* little notches round the rim */
-  c.fillStyle = 'rgba(255,255,255,.55)';
-  for (var j = 0; j < 16; j++) { var an = j * Math.PI / 8; c.beginPath(); c.arc(cx + Math.cos(an) * r * .9, cy + Math.sin(an) * r * .9, s * .012, 0, 7); c.fill(); }
-  /* the glyph, struck: a light edge under, the dark metal on top */
-  var gl = ACH_GLYPH[achId] || 'star';
-  var L = document.createElement('canvas'); L.width = cv.width; L.height = cv.height;
-  var lc = L.getContext('2d'), k = cv.width / s; lc.setTransform(k, 0, 0, k, 0, 0);
-  paintGlyph(lc, gl, cx, cy, r * .56, M[3]);
-  var H = document.createElement('canvas'); H.width = cv.width; H.height = cv.height;
-  var hc = H.getContext('2d'); hc.setTransform(k, 0, 0, k, 0, 0);
-  paintGlyph(hc, gl, cx, cy + s * .015, r * .56, 'rgba(255,255,255,.75)');
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(H, 0, 0); c.globalAlpha = .9; c.drawImage(L, 0, 0); c.restore();
-  /* a shine across the top */
-  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip();
-  c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(cx - r * .3, cy - r * .55, r * .55, r * .22, -.5, 0, 7); c.fill(); c.restore();
+  var M = MEDAL_METAL[medalMetal(a)], out = emblemCanvas(cv, size), s = size, fine = s >= 64, PI = Math.PI;
+  var k = cv.width / s;
+  /* all of it drawn on its own layer first, laid on with one soft shadow */
+  var B = document.createElement('canvas'); B.width = cv.width; B.height = cv.height;
+  var c = B.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
+  var cx = s / 2, cy = s * .6, r = s * .335, ringY = cy - r - s * .03, ringR = s * .042;
+  function lerp(p, q, t) { return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }
+  function quad(P, u0, u1, v0, v1) {           // a piece of a strip, u across it, v along it
+    var a0 = lerp(lerp(P[0], P[1], u0), lerp(P[3], P[2], u0), v0), a1 = lerp(lerp(P[0], P[1], u1), lerp(P[3], P[2], u1), v0),
+        b1 = lerp(lerp(P[0], P[1], u1), lerp(P[3], P[2], u1), v1), b0 = lerp(lerp(P[0], P[1], u0), lerp(P[3], P[2], u0), v1);
+    c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.lineTo(b1[0], b1[1]); c.lineTo(b0[0], b0[1]); c.closePath();
+  }
+  /* ---- the ribbon: two strips from the top edge down into the ring ---- */
+  function strip(P, back) {
+    quad(P, 0, 1, 0, 1); c.fillStyle = M[4]; c.fill();
+    /* the stripes woven in: white, then the metal's own colour */
+    c.fillStyle = 'rgba(255,255,255,.92)'; quad(P, .16, .27, 0, 1); c.fill(); quad(P, .73, .84, 0, 1); c.fill();
+    c.fillStyle = M[1]; quad(P, .44, .56, 0, 1); c.fill();
+    /* the cloth curves: dark at both edges, light down the middle */
+    var mL = lerp(P[0], P[3], .5), mR = lerp(P[1], P[2], .5), g = c.createLinearGradient(mL[0], mL[1], mR[0], mR[1]);
+    g.addColorStop(0, 'rgba(0,0,0,.26)'); g.addColorStop(.2, 'rgba(0,0,0,.02)'); g.addColorStop(.42, 'rgba(255,255,255,.26)');
+    g.addColorStop(.62, 'rgba(255,255,255,.06)'); g.addColorStop(1, 'rgba(0,0,0,.3)');
+    c.fillStyle = g; quad(P, 0, 1, 0, 1); c.fill();
+    /* the weave: fine threads along the strip */
+    if (fine) {
+      c.strokeStyle = 'rgba(0,0,0,.07)'; c.lineWidth = Math.max(.5, s * .0025);
+      for (var u = .03; u < 1; u += 1 / Math.max(10, s / 14)) {
+        var p0 = lerp(P[0], P[1], u), p1 = lerp(P[3], P[2], u);
+        c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke();
+      }
+    }
+    /* darker where it bends into the ring, and the back strip in the other's shade */
+    var t0 = lerp(P[0], P[1], .5), t1 = lerp(P[3], P[2], .5), d = c.createLinearGradient(t0[0], t0[1], t1[0], t1[1]);
+    d.addColorStop(0, 'rgba(0,0,0,' + (back ? .2 : .04) + ')'); d.addColorStop(.75, 'rgba(0,0,0,' + (back ? .2 : 0) + ')');
+    d.addColorStop(1, 'rgba(0,0,0,.35)');
+    c.fillStyle = d; quad(P, 0, 1, 0, 1); c.fill();
+    /* a crease across it near the top, where it was folded */
+    if (fine) {
+      c.fillStyle = 'rgba(255,255,255,.18)'; quad(P, 0, 1, .2, .23); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.14)'; quad(P, 0, 1, .23, .27); c.fill();
+    }
+  }
+  var w = s * .23, bw = s * .085;
+  var right = [[cx + s * .08, 0], [cx + s * .08 + w, 0], [cx + bw * .55, ringY + ringR * .2], [cx - bw * .45, ringY + ringR * .2]];
+  var left  = [[cx - s * .08 - w, 0], [cx - s * .08, 0], [cx + bw * .45, ringY + ringR * .2], [cx - bw * .55, ringY + ringR * .2]];
+  strip(right, true); strip(left, false);
+  /* ---- the disc ---- */
+  /* the rim: lit from the top left */
+  var g = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  g.addColorStop(0, M[0]); g.addColorStop(.35, M[1]); g.addColorStop(.75, M[2]); g.addColorStop(1, M[3]);
+  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 2 * PI); c.fill();
+  /* reeding round the edge, as on a coin */
+  if (fine) {
+    c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 2 * PI); c.arc(cx, cy, r * .9, 0, 2 * PI, true); c.clip();
+    c.lineWidth = Math.max(.6, s * .006);
+    for (var j = 0; j < 90; j++) {
+      var an = j * 2 * PI / 90, co = Math.cos(an), si = Math.sin(an);
+      c.strokeStyle = j % 2 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)';
+      c.beginPath(); c.moveTo(cx + co * r * .9, cy + si * r * .9); c.lineTo(cx + co * r, cy + si * r); c.stroke();
+    }
+    c.restore();
+  }
+  /* the bevel down to the field: shaded the other way, so it reads as a step in */
+  var bv = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  bv.addColorStop(0, M[3]); bv.addColorStop(.5, M[2]); bv.addColorStop(1, M[0]);
+  c.fillStyle = bv; c.beginPath(); c.arc(cx, cy, r * .86, 0, 2 * PI); c.fill();
+  /* the field */
+  var fg = c.createRadialGradient(cx - r * .35, cy - r * .4, r * .05, cx, cy, r * .85);
+  fg.addColorStop(0, M[0]); fg.addColorStop(.5, M[1]); fg.addColorStop(1, M[2]);
+  c.fillStyle = fg; c.beginPath(); c.arc(cx, cy, r * .8, 0, 2 * PI); c.fill();
+  /* spun like turned metal: rings of light and dark, each a hair wide */
+  if (fine) {
+    c.lineWidth = Math.max(.5, s * .0022);
+    for (var q = r * .06, n = 0; q < r * .79; q += Math.max(1.2, s * .006), n++) {
+      c.strokeStyle = n % 2 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.06)';
+      c.beginPath(); c.arc(cx, cy, q, 0, 2 * PI); c.stroke();
+    }
+    /* the turning catches the light in a cross, as brushed metal does */
+    c.save(); c.beginPath(); c.arc(cx, cy, r * .8, 0, 2 * PI); c.clip();
+    [[-.8, .2], [.8 + PI, .2]].forEach(function (z) {
+      var sg = c.createRadialGradient(cx, cy, 0, cx, cy, r * .8);
+      sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.6, 'rgba(255,255,255,.16)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = sg; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r * .8, z[0] + PI * 1.0 - z[1], z[0] + PI * 1.0 + z[1]); c.closePath(); c.fill();
+    });
+    c.restore();
+  }
+  /* the field's own edge: a dark line in the shadow side, a light one in the lit */
+  c.lineWidth = Math.max(.7, s * .008);
+  c.strokeStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(cx, cy, r * .8, PI * .75, PI * 1.75); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.arc(cx, cy, r * .8, PI * 1.75, PI * 2.75); c.stroke();
+  /* ---- the glyph, raised: its shadow under and to the right, light on its top left ---- */
+  var gl = ACH_GLYPH[achId] || 'star', gr = r * .5;
+  function glyphLayer(dx, dy, col, blur) {
+    var L = document.createElement('canvas'); L.width = cv.width; L.height = cv.height;
+    var lc = L.getContext('2d'); lc.setTransform(k, 0, 0, k, 0, 0);
+    var fill = col;
+    if (col === 'metal') {
+      fill = lc.createLinearGradient(-1, -1, 1, 1);
+      fill.addColorStop(0, M[2]); fill.addColorStop(.6, M[3]); fill.addColorStop(1, M[3]);
+    }
+    paintGlyph(lc, gl, cx, cy, gr, fill);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (blur) {                     // only its shadow is drawn: the glyph itself stays off the canvas
+      c.shadowColor = col; c.shadowBlur = blur * k; c.shadowOffsetX = dx * k + cv.width * 4; c.shadowOffsetY = dy * k;
+      c.drawImage(L, -cv.width * 4, 0);
+    } else c.drawImage(L, dx * k, dy * k);
+    c.restore();
+  }
+  var o = Math.max(.5, s * .006);
+  if (fine) glyphLayer(o * 1.2, o * 1.6, 'rgba(40,20,0,.55)', s * .012);
+  else glyphLayer(o, o, 'rgba(0,0,0,.3)');
+  glyphLayer(-o, -o, 'rgba(255,255,255,.7)');
+  glyphLayer(0, 0, 'metal');
+  /* ---- light on the whole disc ---- */
+  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 2 * PI); c.clip();
+  var hl = c.createRadialGradient(cx - r * .45, cy - r * .55, 0, cx - r * .45, cy - r * .55, r * .9);
+  hl.addColorStop(0, 'rgba(255,255,255,.45)'); hl.addColorStop(.4, 'rgba(255,255,255,.12)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = hl; c.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  /* the ribbon's shade on the top of the disc */
+  var rs = c.createRadialGradient(cx, ringY + ringR, 0, cx, ringY + ringR, r * .45);
+  rs.addColorStop(0, 'rgba(0,0,0,.3)'); rs.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = rs; c.fillRect(cx - r, cy - r, 2 * r, r);
+  c.restore();
+  /* a bright edge along the lit side of the rim, a faint one where light bounces back */
+  c.lineCap = 'round';
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = Math.max(.8, s * .012);
+  c.beginPath(); c.arc(cx, cy, r * .975, PI * 1.05, PI * 1.45); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = Math.max(.6, s * .008);
+  c.beginPath(); c.arc(cx, cy, r * .975, PI * .1, PI * .4); c.stroke();
+  /* ---- the jump ring the ribbon goes through, in front of it ---- */
+  var rg = c.createLinearGradient(cx - ringR, ringY - ringR, cx + ringR, ringY + ringR);
+  rg.addColorStop(0, M[0]); rg.addColorStop(.5, M[2]); rg.addColorStop(1, M[3]);
+  c.strokeStyle = rg; c.lineWidth = Math.max(1, s * .02);
+  c.beginPath(); c.ellipse(cx, ringY, ringR * .75, ringR, 0, 0, 2 * PI); c.stroke();
+  /* the lug on the disc it hangs from */
+  c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy - r + s * .004, s * .03, s * .022, 0, PI, 2 * PI); c.fill();
+  /* ---- a glint where the light strikes hardest ---- */
+  if (fine) {
+    var gx = cx - r * .62, gy = cy - r * .62, gz = s * .06;
+    var gg = c.createRadialGradient(gx, gy, 0, gx, gy, gz * .5);
+    gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gg; c.beginPath(); c.arc(gx, gy, gz * .5, 0, 2 * PI); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.9)';
+    c.beginPath(); c.moveTo(gx - gz, gy); c.quadraticCurveTo(gx, gy, gx, gy - gz); c.quadraticCurveTo(gx, gy, gx + gz, gy);
+    c.quadraticCurveTo(gx, gy, gx, gy + gz); c.quadraticCurveTo(gx, gy, gx - gz, gy); c.fill();
+  }
+  /* ---- laid on with the medal's shadow ---- */
+  out.save(); out.setTransform(1, 0, 0, 1, 0, 0);
+  out.shadowColor = 'rgba(0,25,60,.38)'; out.shadowOffsetX = s * k * .015; out.shadowOffsetY = s * k * .03; out.shadowBlur = s * k * .035;
+  out.drawImage(B, 0, 0);
+  out.restore();
 }
