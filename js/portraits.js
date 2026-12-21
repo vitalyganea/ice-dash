@@ -3991,6 +3991,11 @@ var EMBLEM_GLYPH = {
     c.lineWidth = .34; c.beginPath(); c.moveTo(-.72, .66); c.lineTo(.72, -.66); c.stroke(); c.restore();
     c.lineCap = 'round'; c.lineWidth = .14; c.beginPath(); c.moveTo(-.72, .66); c.lineTo(.72, -.66); c.stroke();
   },
+  fishes: function (c) {                       // two fish: many, over time
+    [[-.12, -.36, .7], [.16, .36, .7]].forEach(function (f) {
+      c.save(); c.translate(f[0], f[1]); c.scale(f[2], f[2]); EMBLEM_GLYPH.fish(c); c.restore();
+    });
+  },
   hand: function (c) {                         // an open hand, held steady
     c.lineCap = 'round'; c.lineWidth = .2;
     [[-.34, -.52], [-.12, -.74], [.1, -.72], [.31, -.54]].forEach(function (f) {
@@ -4044,7 +4049,7 @@ var TITLE_ICON = {
 };
 /* a trophy's glyph */
 var ACH_GLYPH = {
-  first: 'flag', dist500: 'mountain', dist2000: 'mountain', dist5000: 'mountain', runfish30: 'fish', fish500: 'fish', fish3000: 'fish',
+  first: 'flag', dist500: 'mountain', dist2000: 'mountain', dist5000: 'mountain', runfish30: 'fish', fish500: 'fishes', fish3000: 'fish',
   gold1: 'coin', gold25: 'coin', gates100: 'ring', jump1: 'jump', jump50: 'jump', saves10: 'shield', wear3: 'paw', wearAll: 'paw',
   find1: 'gem', find10: 'gem', rush5: 'bolt', smash50: 'burst', revive1: 'heart', forks10: 'fork', lines1: 'path', linesAll: 'path',
   stars18: 'star', rush500: 'watch', rush2000: 'watch', clocks50: 'watch', daily1: 'calendar', streak3: 'calendar', streak7: 'calendar',
