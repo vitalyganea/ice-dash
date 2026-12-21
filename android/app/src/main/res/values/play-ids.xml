@@ -27,5 +27,45 @@
     <!-- The trophies as achievements (TODO 16): ach_<trophy id> holds the id
          Play Console → Play Games Services → Achievements gave each one
          (CgkI…). One left out or empty: that achievement is not sent
-         (PlayGamesPlugin.achSet). -->
+         (PlayGamesPlugin.achSet). Made 21 Dec 2026 by import, in the
+         order of store/achievements/achievements.csv. -->
+    <string name="ach_first" translatable="false">CgkIib2d5YELEAIQFQ</string>
+    <string name="ach_dist500" translatable="false">CgkIib2d5YELEAIQBA</string>
+    <string name="ach_dist2000" translatable="false">CgkIib2d5YELEAIQKg</string>
+    <string name="ach_dist5000" translatable="false">CgkIib2d5YELEAIQDQ</string>
+    <string name="ach_runfish30" translatable="false">CgkIib2d5YELEAIQGQ</string>
+    <string name="ach_fish500" translatable="false">CgkIib2d5YELEAIQEw</string>
+    <string name="ach_fish3000" translatable="false">CgkIib2d5YELEAIQGg</string>
+    <string name="ach_gold1" translatable="false">CgkIib2d5YELEAIQHg</string>
+    <string name="ach_gold25" translatable="false">CgkIib2d5YELEAIQEA</string>
+    <string name="ach_gates100" translatable="false">CgkIib2d5YELEAIQCQ</string>
+    <string name="ach_jump1" translatable="false">CgkIib2d5YELEAIQHw</string>
+    <string name="ach_jump50" translatable="false">CgkIib2d5YELEAIQKQ</string>
+    <string name="ach_saves10" translatable="false">CgkIib2d5YELEAIQBQ</string>
+    <string name="ach_wear3" translatable="false">CgkIib2d5YELEAIQIA</string>
+    <string name="ach_wearAll" translatable="false">CgkIib2d5YELEAIQIw</string>
+    <string name="ach_find1" translatable="false">CgkIib2d5YELEAIQDw</string>
+    <string name="ach_find10" translatable="false">CgkIib2d5YELEAIQEg</string>
+    <string name="ach_rush5" translatable="false">CgkIib2d5YELEAIQJA</string>
+    <string name="ach_smash50" translatable="false">CgkIib2d5YELEAIQEQ</string>
+    <string name="ach_revive1" translatable="false">CgkIib2d5YELEAIQCA</string>
+    <string name="ach_forks10" translatable="false">CgkIib2d5YELEAIQGA</string>
+    <string name="ach_lines1" translatable="false">CgkIib2d5YELEAIQGw</string>
+    <string name="ach_linesAll" translatable="false">CgkIib2d5YELEAIQCw</string>
+    <string name="ach_stars18" translatable="false">CgkIib2d5YELEAIQKA</string>
+    <string name="ach_rush500" translatable="false">CgkIib2d5YELEAIQFw</string>
+    <string name="ach_rush2000" translatable="false">CgkIib2d5YELEAIQDA</string>
+    <string name="ach_clocks50" translatable="false">CgkIib2d5YELEAIQBg</string>
+    <string name="ach_daily1" translatable="false">CgkIib2d5YELEAIQDg</string>
+    <string name="ach_streak3" translatable="false">CgkIib2d5YELEAIQCg</string>
+    <string name="ach_streak7" translatable="false">CgkIib2d5YELEAIQBw</string>
+    <string name="ach_av500" translatable="false">CgkIib2d5YELEAIQJQ</string>
+    <string name="ach_av1500" translatable="false">CgkIib2d5YELEAIQHQ</string>
+    <string name="ach_avrings50" translatable="false">CgkIib2d5YELEAIQJg</string>
+    <string name="ach_dry500" translatable="false">CgkIib2d5YELEAIQFg</string>
+    <string name="ach_clean1000" translatable="false">CgkIib2d5YELEAIQIg</string>
+    <string name="ach_gold5run" translatable="false">CgkIib2d5YELEAIQFA</string>
+    <string name="ach_combo3" translatable="false">CgkIib2d5YELEAIQJw</string>
+    <string name="ach_nosnow1500" translatable="false">CgkIib2d5YELEAIQIQ</string>
+    <string name="ach_spans10" translatable="false">CgkIib2d5YELEAIQHA</string>
 </resources>
