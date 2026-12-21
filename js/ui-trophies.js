@@ -12,7 +12,7 @@
 function makeTrophies(UX) {
   'use strict';
   /* from ui.js, as they are there */
-  var $ = UX.$, applyLook = UX.applyLook, buzz = UX.buzz, freeUnlocked = UX.freeUnlocked,
+  var $ = UX.$, PLAT = UX.PLAT, applyLook = UX.applyLook, buzz = UX.buzz, freeUnlocked = UX.freeUnlocked,
       marketWait = UX.marketWait, owns = UX.owns, ride = UX.ride, runUnlocked = UX.runUnlocked,
       save = UX.save, screenBurst = UX.screenBurst, show = UX.show, store = UX.store;
   /* read through UX when used, as ui.js has them then: currentScreen, shopBack */

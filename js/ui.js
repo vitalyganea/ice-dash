@@ -2444,6 +2444,7 @@
   /* ui-trophies.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
   var TRO = makeTrophies({
     $: $,
+    PLAT: PLAT,
     applyLook: applyLook,
     buzz: buzz,
     freeUnlocked: freeUnlocked,
