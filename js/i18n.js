@@ -449,6 +449,8 @@ var STRINGS = {
 
   'btn.trophies': { en: 'Trophies',      ru: 'Трофеи' },
   'ach.title':    { en: 'Trophies',      ru: 'Трофеи' },
+  'ach.store':    { en: 'See in Play Games', ru: 'Открыть в Play Играх' },
+  'ach.store.ios': { en: 'See in Game Center', ru: 'Открыть в Game Center' },
   'ach.note':     { en: 'Every one of them pays out in fish: tap Claim to collect it.',
                     ru: 'За каждую награду платят рыбой: нажми «Забрать».' },
   'ach.claim':    { en: 'Claim',  ru: 'Забрать' },

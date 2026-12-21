@@ -551,6 +551,8 @@ var ES = {
   'biome.15': 'Puerto helado',
   'btn.trophies': 'Trofeos',
   'ach.title': 'Trofeos',
+  'ach.store': 'Ver en Play Juegos',
+  'ach.store.ios': 'Ver en Game Center',
   'ach.note': 'Todos pagan en peces: toca Reclamar para cobrarlos.',
   'ach.claim': 'Reclamar',
   'ach.prize.desc': 'Gana todos los trofeos y será tuya. No se puede comprar.',

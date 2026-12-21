@@ -379,6 +379,7 @@
     var data = JSON.stringify(save);
     try { localStorage.setItem(SAVE_KEY, data); } catch (e) {}
     pushScore(); pushCloud(data);
+    if (PLAT.achSync) PLAT.achSync(save);   // the trophies to Play Games / Game Center (native.js)
   }
   function pushScore() {
     /* A best the board has never taken (made with no network, or before

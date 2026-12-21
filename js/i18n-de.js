@@ -551,6 +551,8 @@ var DE = {
   'biome.15': 'Eishafen',
   'btn.trophies': 'Trophäen',
   'ach.title': 'Trophäen',
+  'ach.store': 'In Play Spiele ansehen',
+  'ach.store.ios': 'In Game Center ansehen',
   'ach.note': 'Jede zahlt in Fischen aus: tippe auf Abholen, um sie zu kassieren.',
   'ach.claim': 'Abholen',
   'ach.prize.desc': 'Hol dir alle Trophäen, und sie gehört dir. Kaufen kann man sie nicht.',

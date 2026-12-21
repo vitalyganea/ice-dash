@@ -551,6 +551,8 @@ var PT = {
   'biome.15': 'Porto congelado',
   'btn.trophies': 'Troféus',
   'ach.title': 'Troféus',
+  'ach.store': 'Ver no Play Games',
+  'ach.store.ios': 'Ver no Game Center',
   'ach.note': 'Todos pagam em peixes: toque em Resgatar para receber.',
   'ach.claim': 'Resgatar',
   'ach.prize.desc': 'Ganhe todos os troféus e ela é sua. Não dá para comprar.',

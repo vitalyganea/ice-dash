@@ -78,6 +78,8 @@ function makeTrophies(UX) {
     if (achCheck(save).length) store();
     var done = achDone();
     $('ach-count').textContent = t('ach.count', { a: done, b: ACHIEVEMENTS.length });
+    /* the same trophies in Play Games / Game Center (native.js), once there is a board */
+    $('ach-store').classList.toggle('hidden', !(PLAT.achShow && PLAT.boardReady && PLAT.boardReady()));
     buildPrize(done);
 
     /* More than one waiting: one tap takes the lot. */
@@ -273,6 +275,8 @@ function makeTrophies(UX) {
     store();
     buildAch();
   });
+  $('ach-store').addEventListener('click', function () { if (PLAT.achShow) PLAT.achShow(); });
+  window.addEventListener('icedash-board', function () { if (UX.currentScreen === 'ach') buildAch(); });
   $('ach-claim-all').addEventListener('click', function () {
     var paid = 0;
     achUnclaimed(save).forEach(function (a) { paid += achClaim(save, a.id); });

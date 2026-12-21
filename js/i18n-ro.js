@@ -556,6 +556,8 @@ var RO = {
   'biome.15': 'Portul înghețat',
   'btn.trophies': 'Trofee',
   'ach.title': 'Trofee',
+  'ach.store': 'Vezi în Play Jocuri',
+  'ach.store.ios': 'Vezi în Game Center',
   'ach.note': 'Fiecare dintre ele plătește în pești: atinge Revendică ca să-i iei.',
   'ach.claim': 'Revendică',
   'ach.prize.desc': 'Câștigă toate trofeele și e a ta. Nu se poate cumpăra.',

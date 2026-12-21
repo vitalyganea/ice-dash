@@ -34,7 +34,9 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
         CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cloudLoad", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cloudSave", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "serverAuth", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "serverAuth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "achSet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "achShow", returnType: CAPPluginReturnPromise)
     ]
     /* the board panel shows places 1 to 100, which Game Center gives at once */
     private static let boardRows = 100
@@ -247,6 +249,82 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
                 return
             }
             let view = GKGameCenterViewController(leaderboardID: self.board, playerScope: .global, timeScope: .allTime)
+            view.gameCenterDelegate = self
+            self.shown = call
+            host.present(view, animated: true)
+        }
+    }
+
+    /* The trophies as Game Center achievements (TODO 16): the trophy id
+       with "ach_" before it is the achievement's ID in App Store Connect.
+       Which ones are made is asked of Game Center once (the descriptions);
+       one not among them answers { missing: true }, as an Android one with
+       no id in play-ids.xml does. achSet({ id, steps, total }): the percent
+       done is steps / total, so total 1 is done at once; Game Center keeps
+       the highest it was told and shows its banner when it reaches 100. */
+    private var achKnown: Set<String>?
+    private var achKnownWaiting: [(Set<String>?) -> Void] = []
+    private func achMade(_ done: @escaping (Set<String>?) -> Void) {
+        DispatchQueue.main.async {
+            if let k = self.achKnown { done(k); return }
+            self.achKnownWaiting.append(done)
+            if self.achKnownWaiting.count > 1 { return }
+            GKAchievementDescription.loadAchievementDescriptions { list, error in
+                DispatchQueue.main.async {
+                    var got: Set<String>? = nil
+                    if let list = list, error == nil {
+                        got = Set(list.map { $0.identifier })
+                        self.achKnown = got
+                    } else {
+                        self.log("achievements not listed: \(error?.localizedDescription ?? "nothing")")
+                    }
+                    let waiting = self.achKnownWaiting
+                    self.achKnownWaiting = []
+                    waiting.forEach { $0(got) }
+                }
+            }
+        }
+    }
+
+    @objc func achSet(_ call: CAPPluginCall) {
+        let id = "ach_" + (call.getString("id") ?? "")
+        let steps = GameCenterPlugin.number(call, "steps"), total = max(1, GameCenterPlugin.number(call, "total"))
+        if board.isEmpty || steps <= 0 {
+            call.resolve(["sent": false, "missing": board.isEmpty])
+            return
+        }
+        signedIn(ask: false) { ok in
+            if !ok { call.resolve(["sent": false]); return }
+            self.achMade { known in
+                guard let known = known else { call.resolve(["sent": false]); return }
+                if !known.contains(id) { call.resolve(["sent": false, "missing": true]); return }
+                let a = GKAchievement(identifier: id)
+                a.percentComplete = min(100, Double(steps) * 100 / Double(total))
+                a.showsCompletionBanner = true
+                GKAchievement.report([a]) { error in
+                    if let error = error {
+                        self.log("achievement \(id) refused: \(error.localizedDescription)")
+                        call.resolve(["sent": false])
+                    } else {
+                        call.resolve(["sent": true])
+                    }
+                }
+            }
+        }
+    }
+
+    /* Game Center's own list of the game's achievements. */
+    @objc func achShow(_ call: CAPPluginCall) {
+        if board.isEmpty {
+            call.reject("no board")
+            return
+        }
+        signedIn(ask: true) { ok in
+            guard ok, let host = self.bridge?.viewController else {
+                call.reject("not signed in")
+                return
+            }
+            let view = GKGameCenterViewController(state: .achievements)
             view.gameCenterDelegate = self
             self.shown = call
             host.present(view, animated: true)

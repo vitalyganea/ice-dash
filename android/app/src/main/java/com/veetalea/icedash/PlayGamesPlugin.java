@@ -11,6 +11,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.gms.games.AchievementsClient;
 import com.google.android.gms.games.AuthenticationResult;
 import com.google.android.gms.games.GamesSignInClient;
 import com.google.android.gms.games.LeaderboardsClient;
@@ -370,6 +371,62 @@ public class PlayGamesPlugin extends Plugin {
         String tag = s.getScoreTag();
         if (tag != null && !tag.isEmpty()) o.put("tag", tag);
         return o;
+    }
+
+    /* The trophies as Play Games achievements (TODO 16): the game's trophy
+       id names a string ach_<id> in play-ids.xml holding the achievement id
+       Play Console gave it (CgkI...). No such string, or an empty one: the
+       achievement is not made yet, and { missing: true } says so.
+       achSet({ id, steps, total }): total 1 unlocks it; more, it is an
+       incremental one set to steps (setStepsImmediate, which never goes
+       back, so sending the same steps again is harmless). { sent }. */
+    private String achId(String id) {
+        if (id == null || !id.matches("[A-Za-z0-9]{1,30}")) return "";
+        int rid = getContext().getResources().getIdentifier("ach_" + id, "string", getContext().getPackageName());
+        return rid != 0 ? getContext().getString(rid).trim() : "";
+    }
+
+    @PluginMethod
+    public void achSet(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("sent", false);
+        final String id = achId(call.getString("id"));
+        final int steps = call.getData().optInt("steps", 0), total = call.getData().optInt("total", 1);
+        if (board.isEmpty() || id.isEmpty()) {
+            r.put("missing", true);
+            call.resolve(r);
+            return;
+        }
+        if (steps <= 0) { call.resolve(r); return; }
+        signIn().isAuthenticated().addOnCompleteListener(t -> {
+            if (!in(t)) { call.resolve(r); return; }
+            AchievementsClient ac = PlayGames.getAchievementsClient(getActivity());
+            Task<?> job = total <= 1 ? ac.unlockImmediate(id) : ac.setStepsImmediate(id, Math.min(steps, total));
+            job.addOnSuccessListener(d -> {
+                    Log.i(TAG, "achievement " + call.getString("id") + " " + steps + "/" + total + " taken");
+                    r.put("sent", true);
+                    call.resolve(r);
+                })
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "achievement " + call.getString("id") + " refused: " + e);
+                    call.resolve(r);
+                });
+        });
+    }
+
+    /* Play's own list of the game's achievements; resolves when the player comes back. */
+    @PluginMethod
+    public void achShow(PluginCall call) {
+        if (board.isEmpty()) { call.reject("no board"); return; }
+        signIn().isAuthenticated()
+            .continueWithTask(t -> in(t) ? t : signIn().signIn())
+            .addOnCompleteListener(t -> {
+                if (!in(t)) { call.reject("not signed in"); return; }
+                PlayGames.getAchievementsClient(getActivity())
+                    .getAchievementsIntent()
+                    .addOnSuccessListener(intent -> startActivityForResult(call, intent, "shown"))
+                    .addOnFailureListener(e -> call.reject(e.getMessage()));
+            });
     }
 
     /* Google's own board screen; resolves when the player comes back. */
