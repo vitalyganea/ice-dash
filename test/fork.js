@@ -30,6 +30,7 @@ function aimAt(W, target, atD) {
   function m(dir) {
     var x = W.px, v = W.vx, tr = G._turnRate();
     for (var k = 0; k < fr; k++) { v += (dir * DRIFT * W.speed - v) * tr; x += v; }
+    x += G._chuteAt(atD) - G._chuteAt(W.dist);        // the run carries him with it (its sway and its bends)
     return Math.abs(x - target);
   }
   if (m(-W.dir) < m(W.dir) - 6) G.tap();
@@ -107,7 +108,7 @@ function ride(seed, greedy, collect) {
           function land(dir) {
             var x = W.px, v = W.vx, tr = G._turnRate();
             for (var k = 0; k < fr; k++) { v += (dir * DRIFT * W.speed - v) * tr; x += v; }
-            return x;
+            return x + G._chuteAt(nr.d) - G._chuteAt(W.dist);
           }
           var a1 = land(-1), b1 = land(1);
           if (Math.min(a1, b1) <= want + nr.gapW / 2 &&

@@ -64,7 +64,7 @@ function lay(seed, course) {
     W = G.debug(); if (!W) break;
     if (W.state === 'finish') break;                  // the end of a Known Line
     if (W.state !== 'run') { W.lives = 9; try { G.revive(); } catch (e) {} continue; }
-    frames.push({ D: W.dist, sp: W.speed, tr: tr, c: G._chuteAt(W.dist) });
+    frames.push({ D: W.dist, sp: W.speed, tr: tr, c: G._chuteAt(W.dist), cv: W.carryV || 0 });   // cv: what the run carried him
     for (var i = 0; i < W.objects.length; i++) {
       var o = W.objects[i];
       if (seen.has(o)) continue;
@@ -95,7 +95,7 @@ function search(hill, seed) {
       var st = states[s];
       for (var ch = 0; ch < (canTap ? 2 : 1); ch++) {
         var dir = ch ? -st.dir : st.dir;
-        var vx = st.vx + (dir * DRIFT * fr.sp - st.vx) * fr.tr, x = st.x + vx;
+        var vx = st.vx + (dir * DRIFT * fr.sp - st.vx) * fr.tr, x = st.x + fr.cv + vx;
         if (x < L) { x = L; dir = 1; } else if (x > R) { x = R; dir = -1; }
         var air = st.air, dead = false;
         for (var q = 0; q < near.length && !dead; q++) {
