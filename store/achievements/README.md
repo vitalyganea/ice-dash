@@ -21,7 +21,7 @@ The owner's list, 21 Dec 2026 (TODO 16): 39 achievements, 695 points of the 1000
 | 14 | `wear3` | incremental | 3 | 5 | **A Wardrobe**: Own three creatures | **O garderobă**: Deține trei animale |
 | 15 | `wearAll` | standard |  | 35 | **The Whole Menagerie**: Own every creature the fish will buy | **Toată menajeria**: Deține fiecare animal care se cumpără cu pești |
 | 16 | `find1` | standard |  | 10 | **Something Inside**: Crack open a frozen find | **Ceva înăuntru**: Sparge o comoară înghețată |
-| 17 | `find10` | incremental | 25 | 35 | **Prospector**: Crack open 25 of them | **Căutător**: Sparge 25 de comori |
+| 17 | `find10` | incremental | 25 | 35 | **Prospector**: Crack open 25 frozen finds | **Căutător**: Sparge 25 de comori |
 | 18 | `rush5` | incremental | 15 | 15 | **Snowball**: Take 15 snow rushes | **Bulgăre de zăpadă**: Ia 15 bulgări de zăpadă |
 | 19 | `smash50` | incremental | 150 | 20 | **Right Through**: Plough through 150 obstacles | **Drept prin ele**: Treci prin 150 de obstacole |
 | 20 | `revive1` | standard |  | 5 | **Second Wind**: Carry on after spending a life | **Al doilea suflu**: Continuă după ce ai folosit o viață |

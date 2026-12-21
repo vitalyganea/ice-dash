@@ -474,7 +474,7 @@ var STRINGS = {
   'ach.find1.name':    { en: 'Something Inside', ru: 'Что-то внутри' },
   'ach.find1.desc':    { en: 'Crack open a frozen find', ru: 'Расколоть ледяную находку' },
   'ach.find10.name':   { en: 'Prospector',   ru: 'Старатель' },
-  'ach.find10.desc':   { en: 'Crack open 25 of them', ru: 'Расколоть 25 находок' },
+  'ach.find10.desc':   { en: 'Crack open 25 frozen finds', ru: 'Расколоть 25 находок' },
   'ach.rush500.name':  { en: 'Against the Clock', ru: 'Наперегонки со временем' },
   'ach.rush500.desc':  { en: 'Reach 500 m in Time Rush', ru: 'Проехать 500 м на время' },
   'ach.rush2000.name': { en: 'Borrowed Time', ru: 'Взаймы у времени' },

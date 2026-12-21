@@ -570,7 +570,7 @@ var DE = {
   'ach.find1.name': 'Etwas drin',
   'ach.find1.desc': 'Brich einen gefrorenen Fund auf',
   'ach.find10.name': 'Schatzsucher',
-  'ach.find10.desc': 'Brich 25 davon auf',
+  'ach.find10.desc': 'Brich 25 gefrorene Funde auf',
   'ach.rush500.name': 'Gegen die Uhr',
   'ach.rush500.desc': 'Erreiche 500 m im Zeitrennen',
   'ach.rush2000.name': 'Geliehene Zeit',

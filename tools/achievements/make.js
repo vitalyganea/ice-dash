@@ -43,9 +43,10 @@ const PAGE = function () {
     var c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, S);
     g.addColorStop(0, '#bfe6ff'); g.addColorStop(1, '#5aa7e6');
     c.fillStyle = g; c.fillRect(0, 0, S, S);
-    var m = document.createElement('canvas'), M = 440;
+    /* the ribbon from the top edge, as if the medal hung from it */
+    var m = document.createElement('canvas'), M = 480;
     drawMedal(m, M, a.id);
-    c.drawImage(m, (S - M) / 2, (S - M) / 2 + 4, M, M);
+    c.drawImage(m, (S - M) / 2, 0, M, M);
     r.png = cv.toDataURL('image/png').split(',')[1];
     rows.push(r);
   });

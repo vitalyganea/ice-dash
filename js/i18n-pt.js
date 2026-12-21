@@ -570,7 +570,7 @@ var PT = {
   'ach.find1.name': 'Algo dentro',
   'ach.find1.desc': 'Quebre um achado congelado',
   'ach.find10.name': 'Garimpeiro',
-  'ach.find10.desc': 'Quebre 25 deles',
+  'ach.find10.desc': 'Quebre 25 achados congelados',
   'ach.rush500.name': 'Contra o relógio',
   'ach.rush500.desc': 'Chegue a 500 m no Contra o Tempo',
   'ach.rush2000.name': 'Tempo emprestado',

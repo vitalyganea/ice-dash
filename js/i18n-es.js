@@ -570,7 +570,7 @@ var ES = {
   'ach.find1.name': 'Algo dentro',
   'ach.find1.desc': 'Rompe un hallazgo congelado',
   'ach.find10.name': 'Buscador',
-  'ach.find10.desc': 'Rompe 25 de ellos',
+  'ach.find10.desc': 'Rompe 25 hallazgos congelados',
   'ach.rush500.name': 'Contra el reloj',
   'ach.rush500.desc': 'Llega a 500 m en Contrarreloj',
   'ach.rush2000.name': 'Tiempo prestado',
