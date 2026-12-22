@@ -111,7 +111,7 @@ work always starts at the top.
    achevements pe live"):** on Play Games the 39 imported and published, their ids in `play-ids.xml`
    (b329ed9), Android 1.3.18 (41) sent for review; on Game Center the 39 created in seven
    localizations, but Apple takes a game's first achievements only with an app version, so they wait
-   in a draft submission for 1.3.18 sent again or 1.3.19 (the owner chooses; store/app-store.md). The store icons are the medals on a block of ice (the owner chose
+   in a draft submission for 1.3.18 sent again or 1.3.19 (the owner chooses; store/app-store.md). **Sent 22 Dec 2026 with iOS 1.3.19 (build 31)**, the owner's "la achievements la fel": Waiting for Review. The store icons are the medals on a block of ice (the owner chose
    variant A of idea 1, 21 Dec; ~/Desktop/trofee-gheata-A with the drawing script ice-icons.js);
    `store/achievements/icons` still holds the first, blue ones made by `tools/achievements/make.js`.
 17. The transfer code. **Built 14 Dec 2026 (SYSTEMS row 243); the server is
