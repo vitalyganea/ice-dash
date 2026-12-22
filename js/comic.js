@@ -3331,6 +3331,307 @@ COMICS.mammoth = [
   ]
 ];
 
+/* ---- the Arctic Fox: he hears it coming (22 Dec 2026) ----
+   His pages: the real animal first (white in winter; ears that hear a
+   lemming under the snow; the leap head first into it), then the hill:
+   a pine right ahead, time slowing (his perk, Reflexes), one step aside. */
+/* sound: arcs going out from (x, y) toward `dir` (radians), fading as they go */
+function cmHear(c, x, y, tt, dir, n) {
+  n = n || 3;
+  c.save(); c.strokeStyle = '#4f86c0'; c.lineCap = 'round';
+  for (var i = 0; i < n; i++) {
+    var u = ((tt * 0.025) + i / n) % 1, r = 8 + u * 34;
+    c.globalAlpha = 0.9 * (1 - u); c.lineWidth = 2.6 - u * 1.4;
+    c.beginPath(); c.arc(x, y, r, dir - 0.7, dir + 0.7); c.stroke();
+  }
+  c.restore();
+}
+/* time slowed: the panel gone blue and still, a dial round him, its hand creeping */
+function cmSlow(c, x, y, r, tt, a) {
+  if (a <= 0) return;
+  c.save(); c.globalAlpha = a;
+  c.fillStyle = 'rgba(96,150,220,.16)'; c.fillRect(0, 0, COMIC_W, COMIC_H);
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.4; c.setLineDash([3, 7]);
+  c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = 'rgba(40,90,170,.75)'; c.lineCap = 'round';
+  for (var i = 0; i < 12; i++) {
+    var b = i / 12 * 6.2832, l = i % 3 ? 5 : 9;
+    c.lineWidth = i % 3 ? 1.6 : 2.6;
+    c.beginPath(); c.moveTo(x + Math.cos(b) * (r - l), y + Math.sin(b) * (r - l)); c.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); c.stroke();
+  }
+  var h = -1.57 + tt * 0.012;
+  c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(h) * (r - 14), y + Math.sin(h) * (r - 14)); c.stroke();
+  c.restore();
+}
+/* flakes hanging in the air, not falling */
+function cmHungFlakes(c, n) {
+  c.save(); c.fillStyle = 'rgba(255,255,255,.95)'; c.strokeStyle = 'rgba(80,120,170,.35)'; c.lineWidth = 0.8;
+  for (var i = 0; i < n; i++) {
+    var x = (i * 97 + 23) % COMIC_W, y = (i * 61 + 11) % COMIC_H, r = 1.6 + (i % 3);
+    c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); c.stroke();
+  }
+  c.restore();
+}
+
+COMICS.fox = [
+  [
+    cmDeep({ cap: 'comic.fox.1.1',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        var m = Math.min(70, tt * 0.6), x = 70 + m * 1.6, y = 150 - m * 0.9;
+        cmSteps(c, 40, 168, x - 14, y + 12, 9, tt + 40);
+        cmCreature(c, x, y, 96, { skin: 'fox', ang: 1.0, gait: tt * 0.35 });
+      },
+      near: function (c, tt) { cmNearFlakes(c, tt, 10, 1.2); } }),
+    cmDeep({ cap: 'comic.fox.1.2',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        /* the lemming, deep under the snow, only a shape through it */
+        c.save(); c.globalAlpha = 0.32;
+        cmCreature(c, 246, 150, 46, { skin: 'lemming', ang: -1.2, gait: tt * 0.5 });
+        c.restore();
+        c.save(); c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(246, 150, 34, 22, 0, 0, 6.2832); c.fill(); c.restore();
+        cmHear(c, 246, 142, tt, -2.5, 3);
+        cmCreature(c, 104, 118, 190, { skin: 'fox', ang: 1.2, eye: { shut: 1, wide: 1.25, lx: 0.8, ly: 0.5 } });
+      } }),
+    cmDeep({ cap: 'comic.fox.1.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        var land = 56, u = Math.min(1, tt / land), x = 60 + u * 170, h = Math.sin(Math.PI * u) * 64;
+        if (tt < land) {
+          cmShadow(c, x, 156, 20 - Math.sin(Math.PI * u) * 8);
+          cmCreature(c, x, 150 - h, 86 + Math.sin(Math.PI * u) * 22, { skin: 'fox', ang: 1.57 + (u - 0.5) * 1.6, gait: 1.2, noShadow: true });
+        } else {
+          /* in head first: his back half and his tail out of the snow */
+          cmCreature(c, 214, 150, 96, { skin: 'fox', ang: 2.3, noShadow: true });
+          c.save(); c.fillStyle = '#ffffff';
+          c.beginPath(); c.ellipse(240, 170, 34, 22, 0.5, 0, 6.2832); c.fill();
+          c.restore();
+          cmPuff(c, 240, 166, 30 + Math.min(14, (tt - land) * 0.8), 9);
+        }
+      },
+      near: function (c, tt) { if (tt >= 56) cmSfx(c, cmWord('comic.sfx.pounce'), 238, 56, 26, -0.1); } })
+  ],
+  [
+    cmDeep({ cap: 'comic.fox.2.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 150, 16); },
+      mid: function (c, tt) {
+        cmHear(c, 160, 6, tt, 1.57, 3);
+        cmCreature(c, 160, 160, 112, { skin: 'fox', eye: { shut: 1, wide: 1.2, lx: 0, ly: -0.8 } });
+      },
+      near: function (c, tt) { cmNearFlakes(c, tt, 8, 1); } }),
+    cmDeep({ cap: 'comic.fox.2.2',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 170, 0); cmSpeed(c, 9, 0.75); },
+      mid: function (c, tt) {
+        cmThing(c, 'tree', 160, 46, 70);
+        var y = 196 - Math.min(64, tt) * 1.3;
+        cmCreature(c, 160, y, 84, { skin: 'fox', gait: tt * 0.6 });
+      } }),
+    cmDeep({ cap: 'comic.fox.2.3',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 170, 0); },
+      mid: function (c, tt) {
+        cmThing(c, 'tree', 160, 46, 70);
+        cmCreature(c, 160, 118, 88, { skin: 'fox', gait: 0.8, eye: { shut: 1, wide: 1.35, lx: 0, ly: -0.8 } });
+      },
+      near: function (c, tt) {
+        var a = Math.min(1, tt / 24);
+        cmSlow(c, 160, 118, 58, tt, a);
+        c.save(); c.globalAlpha = a; cmHungFlakes(c, 14); c.restore();
+        if (tt > 20) cmSfx(c, cmWord('comic.sfx.tick'), 252, 176, 20, -0.08, '#d8f0ff');
+      } })
+  ],
+  [
+    cmDeep({ cap: 'comic.fox.3.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 170, 0); },
+      mid: function (c, tt) {
+        cmThing(c, 'tree', 160, 46, 70);
+        var k = Math.min(1, tt / 50);
+        /* in slow time each step stays a moment: he is seen all the way across */
+        for (var g = 0; g < 3; g++) {
+          var kk = k * (g + 1) / 4;
+          c.save(); c.globalAlpha = 0.22 + g * 0.14;
+          cmCreature(c, 160 + kk * 62, 118 - kk * 10, 88, { skin: 'fox', ang: 0.5, gait: 0.8 + g, noShadow: true });
+          c.restore();
+        }
+        cmCreature(c, 160 + k * 62, 118 - k * 10, 88, { skin: 'fox', ang: 0.5 * (1 - k * 0.6), gait: 0.8 + k * 3 });
+      },
+      near: function (c, tt) { cmSlow(c, 160 + Math.min(1, tt / 50) * 62, 108, 58, tt, 1 - Math.min(1, tt / 70) * 0.6); } }),
+    cmDeep({ cap: 'comic.fox.3.2',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 170, 170, 0); cmSpeed(c, 10, 0.8); },
+      mid: function (c, tt) {
+        cmThing(c, 'tree', 140, 176, 70);
+        var y = 120 - Math.min(60, tt) * 1.4;
+        cmCreature(c, 220, y, 84, { skin: 'fox', ang: 0.08, gait: tt * 0.7 });
+      },
+      near: function (c, tt) { cmSfx(c, cmWord('comic.sfx.whoosh'), 82, 52, 24, -0.12); } }),
+    cmDeep({ cap: 'comic.fox.3.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        cmCreature(c, 160, 205, 380, { skin: 'fox', eye: { shut: tt > 30 ? 0.5 : 1, wide: 1, lx: 0, ly: 0 } });
+      },
+      near: function (c, tt) { cmNearFlakes(c, tt, 8, 1.2); } })
+  ]
+];
+
+/* ---- the Pika: always first out (22 Dec 2026) ----
+   Her pages: the real animal (the rocks high on the mountain; the summer's
+   hay gathered for the winter; the whistle when danger flies over), then
+   the hill in her explorer's rucksack: the first fish of the run count
+   three times (her perk). */
+/* the rocks high on the mountain: a slope of broken stone, grass between */
+function cmTalus(c, summer) {
+  var g = c.createLinearGradient(0, 0, 0, COMIC_H);
+  g.addColorStop(0, summer ? '#d4e2c0' : '#eef3f6'); g.addColorStop(1, summer ? '#b4c89a' : '#d6e2ea');
+  c.fillStyle = g; c.fillRect(0, 0, COMIC_W, COMIC_H);
+  c.save(); c.lineCap = 'round';
+  for (var i = 0; i < 46; i++) {
+    var h1 = Math.sin(i * 12.9898) * 43758.5453, h2 = Math.sin(i * 78.233) * 12543.123;
+    h1 -= Math.floor(h1); h2 -= Math.floor(h2);
+    var x = 4 + h1 * (COMIC_W - 8), y = 4 + h2 * (COMIC_H - 8);
+    c.strokeStyle = summer ? (i % 3 ? '#6f9a4a' : '#8ab05a') : (i % 3 ? '#9aa88a' : '#b8b07a');
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (var k = -2; k <= 2; k++) { c.moveTo(x + k * 1.6, y); c.lineTo(x + k * 2.6, y - 5 - (k & 1) * 2); }
+    c.stroke();
+  }
+  c.restore();
+}
+function cmRocks(c, list) { list.forEach(function (p) { cmThing(c, 'rock', p[0], p[1], p[2]); }); }
+var CM_TALUS = [[26, 30, 46], [92, 18, 38], [160, 34, 50], [236, 22, 42], [300, 40, 48], [54, 96, 44], [128, 82, 36],
+                [214, 92, 46], [286, 110, 40], [20, 160, 48], [98, 176, 44], [176, 166, 40], [250, 180, 50], [312, 176, 36]];
+/* flowers in a summer meadow */
+function cmFlowers(c) {
+  var C = ['#f2d43a', '#e8687a', '#ffffff', '#a886e0', '#f29a3a'];
+  for (var i = 0; i < 30; i++) {
+    var h1 = Math.sin(i * 31.7) * 9871.3, h2 = Math.sin(i * 17.3) * 5381.7;
+    h1 -= Math.floor(h1); h2 -= Math.floor(h2);
+    var x = 6 + h1 * (COMIC_W - 12), y = 6 + h2 * (COMIC_H - 12);
+    c.fillStyle = C[i % C.length];
+    for (var p = 0; p < 5; p++) { var b = p / 5 * 6.2832; c.beginPath(); c.arc(x + Math.cos(b) * 2.2, y + Math.sin(b) * 2.2, 1.6, 0, 6.2832); c.fill(); }
+    c.fillStyle = '#c98a20'; c.beginPath(); c.arc(x, y, 1.2, 0, 6.2832); c.fill();
+  }
+}
+/* a pika's haystack: dried grass heaped under a rock, a few flowers in it */
+function cmHay(c, x, y, r) {
+  c.save();
+  c.fillStyle = 'rgba(60,70,40,.25)'; c.beginPath(); c.ellipse(x + 4, y + 6, r * 1.15, r * 0.7, 0, 0, 6.2832); c.fill();
+  var g = c.createRadialGradient(x - r * 0.3, y - r * 0.4, 2, x, y, r * 1.1);
+  g.addColorStop(0, '#f0dc8a'); g.addColorStop(0.6, '#d2b25a'); g.addColorStop(1, '#9a7c34');
+  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r * 1.1, r * 0.72, 0, 0, 6.2832); c.fill();
+  c.strokeStyle = 'rgba(120,92,30,.7)'; c.lineWidth = 1; c.lineCap = 'round'; c.beginPath();
+  for (var i = 0; i < 26; i++) {
+    var a = i * 2.4, d = (i % 7) / 7 * r * 0.9, sx = x + Math.cos(a) * d * 1.1, sy = y + Math.sin(a) * d * 0.7;
+    c.moveTo(sx, sy); c.lineTo(sx + Math.cos(a + 1.2) * 7, sy + Math.sin(a + 1.2) * 4);
+  }
+  c.stroke();
+  ['#e8687a', '#f2d43a', '#a886e0'].forEach(function (col, i) { c.fillStyle = col; c.beginPath(); c.arc(x - r * 0.4 + i * r * 0.4, y - r * 0.2 + (i % 2) * 6, 2.4, 0, 6.2832); c.fill(); });
+  c.restore();
+}
+/* a bunch of grass and flowers, carried in the mouth */
+function cmBunch(c, x, y, ang) {
+  c.save(); c.translate(x, y); c.rotate(ang); c.lineCap = 'round';
+  c.strokeStyle = '#5e8e3a'; c.lineWidth = 1.4; c.beginPath();
+  for (var k = -3; k <= 3; k++) { c.moveTo(0, 0); c.quadraticCurveTo(k * 3, -8, k * 5, -16 - Math.abs(k)); }
+  c.stroke();
+  [['#e8687a', -10, -16], ['#f2d43a', 4, -19], ['#ffffff', 14, -15], ['#a886e0', -4, -13]].forEach(function (f) {
+    c.fillStyle = f[0]; c.beginPath(); c.arc(f[1], f[2], 2.6, 0, 6.2832); c.fill();
+  });
+  c.restore();
+}
+/* a bird's shadow sweeping over */
+function cmBirdShadow(c, x, y, s) {
+  c.save(); c.fillStyle = 'rgba(30,40,60,.3)';
+  c.beginPath(); c.moveTo(x - s, y - s * 0.1); c.quadraticCurveTo(x - s * 0.4, y - s * 0.4, x, y);
+  c.quadraticCurveTo(x + s * 0.4, y - s * 0.4, x + s, y - s * 0.1); c.quadraticCurveTo(x + s * 0.4, y + s * 0.05, x + s * 0.1, y + s * 0.35);
+  c.lineTo(x - s * 0.1, y + s * 0.35); c.quadraticCurveTo(x - s * 0.4, y + s * 0.05, x - s, y - s * 0.1); c.closePath(); c.fill();
+  c.restore();
+}
+
+COMICS.pika = [
+  [
+    cmDeep({ cap: 'comic.pika.1.1',
+      back: function (c, tt) { cmTalus(c, true); },
+      mid: function (c, tt) {
+        cmRocks(c, CM_TALUS);
+        var pk = Math.min(1, tt / 30);
+        cmCreature(c, 172, 126 - pk * 6, 72, { skin: 'pika', eye: { shut: 1, wide: 1.15, lx: 0.2, ly: -0.4 } });
+        cmThing(c, 'rock', 168, 146, 44);
+      } }),
+    cmDeep({ cap: 'comic.pika.1.2',
+      back: function (c, tt) { cmTalus(c, true); cmFlowers(c); },
+      mid: function (c, tt) {
+        cmThing(c, 'rock', 262, 84, 60);
+        cmHay(c, 250, 120, 34);
+        var m = Math.min(1, tt / 60), x = 70 + m * 120, y = 140 - m * 14;
+        cmCreature(c, x, y, 62, { skin: 'pika', ang: 1.45, gait: tt * 0.5 });
+        cmBunch(c, x + 24, y - 2, 1.45);
+      } }),
+    cmDeep({ cap: 'comic.pika.1.3',
+      back: function (c, tt) { cmTalus(c, true); },
+      mid: function (c, tt) {
+        cmRocks(c, CM_TALUS.slice(0, 6));
+        cmBirdShadow(c, -60 + tt * 4.2, 60 + tt * 0.6, 34);
+        cmThing(c, 'rock', 160, 140, 70);
+        cmCreature(c, 160, 116, 82, { skin: 'pika', eye: { shut: 1, wide: 1.3, lx: -0.6, ly: -0.6 } });
+      },
+      near: function (c, tt) { if (tt > 14) cmSfx(c, cmWord('comic.sfx.eep'), 232, 58, 30, -0.12); } })
+  ],
+  [
+    cmDeep({ cap: 'comic.pika.2.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 176, 130, 14); },
+      mid: function (c, tt) {
+        cmThing(c, 'rock', 78, 172, 54);
+        cmBurrow(c, 100, 168, 0.9);
+        cmCreature(c, 168, 148, 104, { skin: 'pika', alt: 'explorer', eye: { shut: 1, wide: 1.1, lx: 0, ly: -0.8 } });
+      },
+      near: function (c, tt) { cmNearFlakes(c, tt, 8, 1); } }),
+    cmDeep({ cap: 'comic.pika.2.2',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 160, 0); },
+      mid: function (c, tt) {
+        var got = tt >= 52, y = 196 - Math.min(52, tt) * 1.7;
+        if (!got) cmThing(c, 'fish', 160, 92, 34, tt);
+        cmCreature(c, 160, y, 72, { skin: 'pika', alt: 'explorer', gait: got ? 0 : tt * 0.6 });
+        if (got) cmTag(c, 160, 70 - Math.min(14, (tt - 52) * 0.6), '1');
+      } }),
+    cmDeep({ cap: 'comic.pika.2.3',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 160, 0); },
+      mid: function (c, tt) {
+        cmCreature(c, 160, 126, 84, { skin: 'pika', alt: 'explorer', eye: { shut: 0.4, wide: 1, lx: 0, ly: -0.6 } });
+        [['1', 104, 70, 0], ['2', 160, 50, 14], ['3', 216, 70, 28]].forEach(function (n) {
+          if (tt >= n[3]) cmTag(c, n[1], n[2] - Math.min(6, (tt - n[3]) * 0.4), n[0]);
+        });
+      },
+      near: function (c, tt) {
+        if (tt >= 42) { cmCombo(c, 262, 150, '×3'); cmSpark(c, 236, 132, 7, 0.9); cmSpark(c, 290, 166, 6, 0.7); }
+      } })
+  ],
+  [
+    cmDeep({ cap: 'comic.pika.3.1',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 170, 0); },
+      mid: function (c, tt) {
+        cmWall(c, 88, 160, 60, 46);
+        var y = 190 - Math.min(80, tt) * 1.8;
+        cmCreature(c, 160, y, 62, { skin: 'pika', alt: 'explorer', gait: tt * 0.6 });
+      } }),
+    cmDeep({ cap: 'comic.pika.3.2',
+      back: function (c, tt) { cmSnow(c); cmChute(c, 160, 170, 0); },
+      mid: function (c, tt) {
+        [[80, 40], [240, 30], [160, 16]].forEach(function (f, i) {
+          var u = Math.max(0, Math.min(1, (tt - i * 14) / 30));
+          if (u < 1) cmThing(c, 'fish', f[0] + (160 - f[0]) * u, f[1] + (150 - f[1]) * u - Math.sin(Math.PI * u) * 24, 30 - u * 10, tt);
+          else cmTag(c, f[0] * 0.5 + 80, 112 - i * 4 - Math.min(10, (tt - i * 14 - 30) * 0.5), '×3', '#ffe066');
+        });
+        cmCreature(c, 160, 160, 78, { skin: 'pika', alt: 'explorer', gait: tt * 0.4 });
+      } }),
+    cmDeep({ cap: 'comic.pika.3.3',
+      back: function (c, tt) { cmSnow(c); },
+      mid: function (c, tt) {
+        cmCreature(c, 160, 186, 330, { skin: 'pika', alt: 'explorer', eye: { shut: 0.55, wide: 1, lx: 0, ly: 0 } });
+      },
+      near: function (c, tt) { cmNearFlakes(c, tt, 8, 1.2); } })
+  ]
+];
+
 function comicFor(id) { return COMICS[id] || null; }
 
 /* every comic is deep (cmDeep, cmPaint) */

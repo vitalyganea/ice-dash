@@ -4573,7 +4573,7 @@ var Game = (function () {
             c.save(); c.translate(x, y); c.rotate(opts.ang || 0);
             paintCreature(c, skinById(opts.skin || 'snowcap'),
                           { ang: 0, wag: 0, scale: size / 112, shield: -1, still: !opts.gait, gait: opts.gait || 0,
-                            noShadow: !!opts.noShadow, held: opts.held, sunTurn: -(opts.ang || 0) });
+                            noShadow: !!opts.noShadow, held: opts.held, sunTurn: -(opts.ang || 0), alt: opts.alt || '' });
             c.restore();
           }
         } else if (kind === 'ramp' || kind === 'arc') {

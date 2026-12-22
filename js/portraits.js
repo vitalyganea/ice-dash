@@ -2793,9 +2793,13 @@ PORTRAIT.fox = function (c, S, o) {
     if (o.chest) o.chest(cc);
   } });
 
+  /* under the kitsune's mask his head is drawn narrower, so the slim
+     mask hides all his face (the owner, 22 Dec 2026: the mask had looked
+     fat on him) */
+  if (o.masked) { c.save(); c.translate(50, 0); c.scale(0.84, 1); c.translate(-50, 0); }
   /* the ears: short and round, set wide and low on the crown, slate at
      the rim, white fur standing up out of them */
-  [-1, 1].forEach(function (s) {
+  if (!o.masked) [-1, 1].forEach(function (s) {   // under the mask its own tall ears stand in for his
     c.save(); c.translate(50 + s * 20.4, 25.4); c.scale(s, 1); c.rotate(0.7);
     var ear = function () {
       c.beginPath(); c.moveTo(-7.4, 5);
@@ -2908,12 +2912,14 @@ PORTRAIT.fox = function (c, S, o) {
   [-1, 1].forEach(function (s) {
     for (var r = 0; r < 3; r++) for (var k = 0; k < 3; k++) { ptEll(c, 50 + s * (2.6 + k * 1.1 + r * 0.3), 59 + r * 1 + k * 0.2, 0.24, 0.2); c.fill(); }
   });
-  c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.3; c.beginPath();
-  [-1, 1].forEach(function (s) { [0, 1, 2, 3].forEach(function (k) { var y0 = 59.2 + k * 0.9; c.moveTo(50 + s * (3.6 + k * 0.7), y0); c.quadraticCurveTo(50 + s * (13 + k * 2), y0 - 1.6 + k * 0.8, 50 + s * (24 + k * 1.6), y0 - 1 + k * 2.6); }); });
-  c.stroke();
-  c.strokeStyle = 'rgba(70,84,108,.55)'; c.lineWidth = 0.2; c.beginPath();
-  [-1, 1].forEach(function (s) { [0, 1, 2, 3].forEach(function (k) { var y0 = 59.2 + k * 0.9; c.moveTo(50 + s * (3.6 + k * 0.7), y0 + 0.3); c.quadraticCurveTo(50 + s * (13 + k * 2), y0 - 1.3 + k * 0.8, 50 + s * (24 + k * 1.6), y0 - 0.7 + k * 2.6); }); });
-  c.stroke();
+  if (!o.masked) {                     // under the kitsune's mask they would stick out past it (the owner, 22 Dec 2026)
+    c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.3; c.beginPath();
+    [-1, 1].forEach(function (s) { [0, 1, 2, 3].forEach(function (k) { var y0 = 59.2 + k * 0.9; c.moveTo(50 + s * (3.6 + k * 0.7), y0); c.quadraticCurveTo(50 + s * (13 + k * 2), y0 - 1.6 + k * 0.8, 50 + s * (24 + k * 1.6), y0 - 1 + k * 2.6); }); });
+    c.stroke();
+    c.strokeStyle = 'rgba(70,84,108,.55)'; c.lineWidth = 0.2; c.beginPath();
+    [-1, 1].forEach(function (s) { [0, 1, 2, 3].forEach(function (k) { var y0 = 59.2 + k * 0.9; c.moveTo(50 + s * (3.6 + k * 0.7), y0 + 0.3); c.quadraticCurveTo(50 + s * (13 + k * 2), y0 - 1.3 + k * 0.8, 50 + s * (24 + k * 1.6), y0 - 0.7 + k * 2.6); }); });
+    c.stroke();
+  }
   c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.25; c.beginPath();       // the whiskers over the eyes
   [-1, 1].forEach(function (s) { [0, 1, 2].forEach(function (k) { var x0 = 50 + s * (8 + k * 1.6), y0 = 36.4 - k * 0.3; c.moveTo(x0, y0); c.quadraticCurveTo(x0 + s * 3, y0 - 3.4, x0 + s * (6 + k), y0 - 5.6 + k * 0.6); }); });
   c.stroke();
@@ -2933,6 +2939,7 @@ PORTRAIT.fox = function (c, S, o) {
   c.moveTo(55.4, 62.2); c.quadraticCurveTo(56.1, 61.6, 56.1, 60.8);
   c.stroke();
   c.fillStyle = 'rgba(' + SH + ',.35)'; ptEll(c, 50, 65.2, 3.6, 1.2); c.fill();  // the chin's shade
+  if (o.masked) c.restore();
 };
 /* The pika (18 Dec 2026, the first friend after the tutorial): a round
    face on a round body, the ears his mark: big, round and upright, a
@@ -3986,6 +3993,204 @@ PORTRAIT_ALT.hockey = function (c, S) {
   c.strokeStyle = 'rgba(240,250,255,.85)'; c.lineWidth = 0.7; ptCurve(c, V); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(31, 33.4); c.quadraticCurveTo(38, 31, 46, 31.4); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(66, 44); c.quadraticCurveTo(70, 42, 72, 38); c.stroke();
+};
+
+/* the arctic fox, a kitsune (22 Dec 2026, the owner chose it of four):
+   the red and white rope round his neck under the ruff of his cheeks, the
+   golden bell hanging from it on his chest, a zigzag paper streamer
+   either side; nine tails fanned up behind him; the white fox mask
+   painted in red over his face; a wisp
+   of blue foxfire at the bottom left. Each white thing is drawn round in slate, as he is. */
+PORTRAIT_ALT.kitsune = function (c, S) {
+  var RED = '#d6282c', RED_D = '#86121a', INK = 'rgba(52,62,84,.85)';
+  /* only him and his mask before the sky (the owner, 22 Dec 2026: the
+     smoke and what was behind him, his nine tails and the foxfire, taken
+     off his picture; on the hill he keeps his nine tails) */
+  PORTRAIT.fox(c, S, { masked: true, chest: function (cc) {
+    /* the streamers, hanging from the rope over his chest */
+    [-1, 1].forEach(function (s) {
+      var Z = [[0, 0], [3.6, 4.6], [-0.6, 8.8], [3, 13.2], [-0.8, 17.2], [2.4, 21.4]];
+      cc.save(); cc.translate(50 + s * 15, 79.4); cc.rotate(s * 0.18); cc.scale(s, 1);
+      var zig = function (dx, dy) { cc.beginPath(); cc.moveTo(Z[0][0] + dx, Z[0][1] + dy); for (var i = 1; i < Z.length; i++) cc.lineTo(Z[i][0] + dx, Z[i][1] + dy); };
+      cc.lineJoin = 'miter'; cc.lineCap = 'butt';
+      cc.strokeStyle = 'rgba(15,22,40,.22)'; cc.lineWidth = 4.4; zig(1, 1.4); cc.stroke();
+      cc.strokeStyle = INK; cc.lineWidth = 4.6; zig(0, 0); cc.stroke();
+      cc.strokeStyle = '#ffffff'; cc.lineWidth = 3.4; zig(0, 0); cc.stroke();
+      cc.strokeStyle = 'rgba(150,164,190,.6)'; cc.lineWidth = 0.8; zig(0.9, 0.5); cc.stroke();
+      cc.restore();
+    });
+    /* the rope: red, a white strand wound round it */
+    var rope = function (dx, dy) { cc.beginPath(); cc.moveTo(22 + dx, 70 + dy); cc.quadraticCurveTo(50 + dx, 90 + dy, 78 + dx, 70 + dy); };
+    cc.lineJoin = 'round'; cc.lineCap = 'round';
+    cc.strokeStyle = 'rgba(15,22,40,.25)'; cc.lineWidth = 5.6; rope(1, 1.6); cc.stroke();
+    cc.strokeStyle = RED_D; cc.lineWidth = 5.8; rope(0, 0); cc.stroke();
+    cc.strokeStyle = RED; cc.lineWidth = 4.4; rope(0, 0); cc.stroke();
+    cc.strokeStyle = '#ffffff'; cc.lineWidth = 1.5; cc.beginPath();
+    for (var i = 0; i <= 18; i++) {
+      var t = i / 18, x = (1 - t) * (1 - t) * 22 + 2 * (1 - t) * t * 50 + t * t * 78, y = (1 - t) * (1 - t) * 70 + 2 * (1 - t) * t * 90 + t * t * 70;
+      cc.moveTo(x - 1.2, y - 1.8); cc.lineTo(x + 1.2, y + 1.8);
+    }
+    cc.stroke();
+    cc.strokeStyle = 'rgba(255,200,190,.6)'; cc.lineWidth = 0.8; rope(-0.4, -1.4); cc.stroke();
+    /* the bell on its loop, gold, its slit and its round mouth */
+    cc.strokeStyle = RED_D; cc.lineWidth = 1.4; cc.beginPath(); cc.moveTo(50, 80); cc.lineTo(50, 84); cc.stroke();
+    cc.fillStyle = 'rgba(15,22,40,.25)'; ptEll(cc, 51.2, 90.6, 6.2, 6.2); cc.fill();
+    cc.fillStyle = ptRound(cc, 50, 89, 6, 6, ['#fff6c8', '#f0c23e', '#8a5c0c'], 0.4, 0.4); ptEll(cc, 50, 89, 6, 6); cc.fill();
+    cc.strokeStyle = '#5e3e06'; cc.lineWidth = 0.7; ptEll(cc, 50, 89, 6, 6); cc.stroke();
+    cc.strokeStyle = 'rgba(94,62,6,.8)'; cc.lineWidth = 0.8; cc.beginPath(); cc.moveTo(44.2, 88.4); cc.quadraticCurveTo(50, 90.4, 55.8, 88.4); cc.stroke();
+    cc.fillStyle = '#3a2606'; ptEll(cc, 50, 92.4, 1.5, 1.1); cc.fill();
+    cc.fillStyle = '#3a2606'; cc.fillRect(49.4, 92.4, 1.2, 2.8);
+    cc.fillStyle = 'rgba(255,255,255,.85)'; ptEll(cc, 47.6, 86.2, 1.8, 1, -0.6); cc.fill();
+  } });
+  /* the mask, as the owner showed it (22 Dec 2026, a third picture:
+     "incearca sa faci asta"): a carved kitsune mask, ivory, inked with a
+     fine hatching in its shade: tall narrow ears red inside, deep brows
+     over dark eye holes, high cheekbones, a narrow muzzle out to a red
+     nose, a mouth with two small fangs; on its brow a red flame with a
+     round spot either side and a thin flame between, red round the eyes
+     out to the temples and down the cheeks. It covers all his face; his
+     eyes glint gold in its eye holes. */
+  var IV = '#f8f3ea', IVS = '#dcd4e0', IVD = '#bdb3c8', INK = '#3a1820', RD = '#d6344a', RDD = '#8e1a2c';
+  var RH = [[55, 24.2, 59.4, 25.6], [61.6, 18, 64.6, 10.4, 68.2, 5.6], [71.4, 12, 74.6, 22, 75.2, 32.4], [76.8, 36, 77.8, 41.4, 77.4, 46.6],
+            [76.4, 52, 72.4, 56.6, 66.4, 59.6], [63.4, 61.4, 61.2, 64.6, 60.4, 68.4], [59.8, 73, 56.6, 77.4, 50, 78.2]];
+  var shape = function (dx, dy) {
+    var i, q, st = [[50, 25]];
+    c.beginPath(); c.moveTo(50 + dx, 25 + dy);
+    for (i = 0; i < RH.length; i++) {
+      q = RH[i];
+      if (q.length === 4) c.quadraticCurveTo(q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy);
+      else c.bezierCurveTo(q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy, q[4] + dx, q[5] + dy);
+      st.push([q[q.length - 2], q[q.length - 1]]);
+    }
+    for (i = RH.length - 1; i >= 0; i--) {
+      q = RH[i];
+      if (q.length === 4) c.quadraticCurveTo(100 - q[0] + dx, q[1] + dy, 100 - st[i][0] + dx, st[i][1] + dy);
+      else c.bezierCurveTo(100 - q[2] + dx, q[3] + dy, 100 - q[0] + dx, q[1] + dy, 100 - st[i][0] + dx, st[i][1] + dy);
+    }
+    c.closePath();
+  };
+  var leaf = function (x0, y0, x1, y1, w, bend, col) {
+    var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy) || 1;
+    var nx = -dy / l, ny = dx / l, bx = mx + nx * bend, by = my + ny * bend;
+    c.beginPath(); c.moveTo(x0, y0);
+    c.quadraticCurveTo(bx + nx * w, by + ny * w, x1, y1);
+    c.quadraticCurveTo(bx - nx * w, by - ny * w, x0, y0); c.closePath();
+    c.fillStyle = col || RD; c.fill();
+  };
+  var hatch = function (x0, y0, x1, y1, n, len, ang, al) {
+    c.strokeStyle = 'rgba(58,24,32,' + al + ')'; c.lineWidth = 0.32; c.beginPath();
+    for (var i = 0; i < n; i++) {
+      var t = (i + 0.5) / n, x = x0 + (x1 - x0) * t + (ptH(i * 2.7 + x0) - 0.5) * 1.2, y = y0 + (y1 - y0) * t + (ptH(i * 1.3 + y0) - 0.5) * 1.2;
+      c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    }
+    c.stroke();
+  };
+  c.fillStyle = 'rgba(15,22,40,.32)'; shape(1.4, 2); c.fill();
+  c.fillStyle = IV; shape(0, 0); c.fill();
+  c.save(); shape(0, 0); c.clip();
+  /* the carving: the shade down its far side and round its edge, under
+     the brows and the cheekbones, along the muzzle; a glint down its bridge */
+  c.strokeStyle = IVS; c.lineWidth = 3; shape(0, 0); c.stroke();
+  c.fillStyle = IVS; c.beginPath(); c.moveTo(79, 26); c.bezierCurveTo(72, 40, 70, 54, 60, 66); c.lineTo(55, 80); c.lineTo(82, 80); c.closePath(); c.fill();
+  c.fillStyle = IVD; c.beginPath(); c.moveTo(80, 40); c.bezierCurveTo(76, 50, 70, 58, 62, 64); c.lineTo(60, 80); c.lineTo(82, 80); c.closePath(); c.fill();
+  [-1, 1].forEach(function (s) {
+    var X = function (x) { return 50 + s * (x - 50); };
+    c.fillStyle = s < 0 ? '#e8e2ea' : IVD;
+    c.beginPath(); c.moveTo(X(22), 47); c.quadraticCurveTo(X(30), 52.4, X(37), 59.6); c.quadraticCurveTo(X(29), 57.6, X(22), 60); c.closePath(); c.fill();
+    c.fillStyle = s < 0 ? '#ebe5ec' : IVS;
+    c.beginPath(); c.moveTo(X(45.2), 55.4); c.quadraticCurveTo(X(46.4), 62, X(47.4), 67.6); c.quadraticCurveTo(X(44.4), 63, X(42.4), 57.4); c.closePath(); c.fill();
+  });
+  c.fillStyle = '#ffffff'; ptEll(c, 49.4, 58.6, 1.2, 6.6); c.fill();
+  ptEll(c, 46, 31.6, 3.2, 1.4); c.fill();
+  /* the ears' insides, red, with their hatching */
+  [-1, 1].forEach(function (s) {
+    var X = function (x) { return 50 + s * (x - 50); };
+    c.beginPath(); c.moveTo(X(40.2), 27);
+    c.bezierCurveTo(X(38.4), 19.6, X(35.6), 13, X(32.6), 9.4);
+    c.bezierCurveTo(X(30.2), 15, X(28), 23, X(27.6), 31);
+    c.quadraticCurveTo(X(33.4), 27.6, X(40.2), 27); c.closePath();
+    c.fillStyle = RD; c.fill();
+    c.save(); c.clip();
+    c.fillStyle = RDD; c.beginPath(); c.moveTo(X(41), 28); c.bezierCurveTo(X(38.6), 20, X(35.6), 13, X(32.6), 9); c.lineTo(X(36), 9); c.bezierCurveTo(X(38.4), 15, X(40.6), 21, X(42.4), 28); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(70,10,20,.55)'; c.lineWidth = 0.4; c.beginPath();
+    for (var i = 0; i < 9; i++) { var x = X(29.6 + i * 1.2), y = 30 - i * 0.2; c.moveTo(x, y); c.quadraticCurveTo(X(31 + i * 0.6), 22, X(32.8 + i * 0.1), 12 + i * 0.4); }
+    c.stroke();
+    c.fillStyle = 'rgba(255,170,180,.5)'; leaf(X(29.4), 28, X(31.8), 14, 0.5, s * -0.6, 'rgba(255,170,180,.5)');
+    c.restore();
+  });
+  /* the red round the eyes: over them out to the temples, under them down the cheeks */
+  [-1, 1].forEach(function (s) {
+    var X = function (x) { return 50 + s * (x - 50); };
+    c.fillStyle = RD;
+    c.beginPath(); c.moveTo(X(46.2), 50.2); c.quadraticCurveTo(X(36.4), 42.6, X(23.6), 40.2);
+    c.quadraticCurveTo(X(23.4), 43.6, X(25), 45.8); c.quadraticCurveTo(X(35), 46.4, X(44.4), 52.6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(X(44.8), 54.4); c.quadraticCurveTo(X(34.4), 53.4, X(24.4), 48.6);
+    c.quadraticCurveTo(X(26.6), 53.4, X(28.6), 54.6); c.quadraticCurveTo(X(37), 58.4, X(44.2), 56.8); c.closePath(); c.fill();
+    c.fillStyle = RDD;
+    c.beginPath(); c.moveTo(X(25), 45.8); c.quadraticCurveTo(X(35), 46.4, X(44.4), 52.6); c.quadraticCurveTo(X(35.4), 47.8, X(26.4), 47.6); c.closePath(); c.fill();
+  });
+  /* the flame on its brow, its spots, the thin flames between */
+  c.beginPath(); c.moveTo(50, 28.4);
+  c.bezierCurveTo(51.4, 33.4, 55, 36.4, 54.2, 39.8); c.bezierCurveTo(53.6, 42.4, 51, 43.8, 50, 49.4);
+  c.bezierCurveTo(49, 43.8, 46.4, 42.4, 45.8, 39.8); c.bezierCurveTo(45, 36.4, 48.6, 33.4, 50, 28.4); c.closePath();
+  c.fillStyle = RD; c.fill();
+  leaf(48.8, 31.6, 47.4, 40.4, 0.7, 0.5, '#f07a88');
+  [-1, 1].forEach(function (s) {
+    var X = function (x) { return 50 + s * (x - 50); };
+    leaf(X(46.4), 47, X(42.6), 37.2, 0.85, s * 0.9);
+    c.save(); c.translate(X(39.4), 38.8); c.rotate(s * -0.35);
+    c.fillStyle = RD; ptEll(c, 0, 0, 3.6, 3); c.fill();
+    c.fillStyle = '#f07a88'; ptEll(c, -0.9, -0.9, 1.3, 0.8); c.fill();
+    c.restore();
+  });
+  /* the hatching in its shade */
+  hatch(70, 30, 76, 56, 22, 2.6, 2.2, 0.3);
+  hatch(62, 62, 72, 56, 9, 2.2, 2, 0.28);
+  hatch(26, 30, 24, 46, 8, 2, 2.4, 0.18);
+  hatch(38, 70, 62, 70, 12, 1.6, 1.3, 0.16);
+  c.restore();
+  /* the eye holes, dark, red deep in them, his eyes glinting gold */
+  [-1, 1].forEach(function (s) {
+    c.save(); c.translate(50 + s * 11.6, 50.2); c.scale(s, 1); c.rotate(-0.34);
+    var hole = function () { c.beginPath(); c.moveTo(-6.8, 0.4); c.quadraticCurveTo(-0.6, -3.8, 6.4, -0.6); c.quadraticCurveTo(0, 3.4, -6.8, 0.4); c.closePath(); };
+    c.fillStyle = '#22101a'; hole(); c.fill();
+    c.save(); hole(); c.clip();
+    ptGlow(c, 0, 1.8, 6, 2.2, '170,30,50', 0.75);
+    c.fillStyle = S.eye || '#c8963a'; ptEll(c, -0.6, -0.2, 2.2, 1.9); c.fill();
+    c.fillStyle = '#121216'; ptEll(c, -0.6, -0.2, 0.7, 1.6); c.fill();
+    c.fillStyle = '#ffffff'; ptEll(c, -1.4, -0.9, 0.7, 0.55); c.fill();
+    c.restore();
+    c.strokeStyle = INK; c.lineWidth = 0.8; hole(); c.stroke();
+    c.lineWidth = 0.5; c.beginPath(); c.moveTo(-7.4, -1.4); c.quadraticCurveTo(-0.4, -6, 7.6, -2.6); c.stroke();   // the brow's carved edge
+    c.restore();
+  });
+  /* the lines of the carving: the cheekbones, the muzzle's sides, the brow */
+  c.strokeStyle = 'rgba(58,24,32,.6)'; c.lineWidth = 0.45; c.lineCap = 'round'; c.beginPath();
+  [-1, 1].forEach(function (s) {
+    var X = function (x) { return 50 + s * (x - 50); };
+    c.moveTo(X(24.2), 50.6); c.quadraticCurveTo(X(30), 56.6, X(36.4), 59);
+    c.moveTo(X(45), 55.4); c.quadraticCurveTo(X(46.4), 61, X(46.6), 66.4);
+    c.moveTo(X(41.6), 61.4); c.quadraticCurveTo(X(40.6), 65.6, X(41.4), 70.4);
+  });
+  c.moveTo(47.6, 46.4); c.quadraticCurveTo(50, 45.4, 52.4, 46.4);
+  c.stroke();
+  /* the nose, the mouth, its two small fangs, the chin */
+  c.fillStyle = '#d84a5a'; c.beginPath(); c.moveTo(46.6, 68.6); c.quadraticCurveTo(50, 67.2, 53.4, 68.6); c.quadraticCurveTo(52.4, 71.6, 50, 72.2); c.quadraticCurveTo(47.6, 71.6, 46.6, 68.6); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,220,225,.8)'; ptEll(c, 48.8, 68.8, 1.2, 0.5); c.fill();
+  c.strokeStyle = INK; c.lineWidth = 0.6; c.stroke();
+  c.beginPath(); c.moveTo(46.6, 68.6); c.quadraticCurveTo(50, 67.2, 53.4, 68.6); c.quadraticCurveTo(52.4, 71.6, 50, 72.2); c.quadraticCurveTo(47.6, 71.6, 46.6, 68.6); c.closePath(); c.stroke();
+  [-1, 1].forEach(function (s) {
+    var X = function (x) { return 50 + s * (x - 50); };
+    c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(X(46), 73.6); c.lineTo(X(47.6), 73.9); c.lineTo(X(46.9), 76.2); c.closePath(); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 0.4; c.stroke();
+  });
+  c.strokeStyle = INK; c.lineWidth = 0.7; c.beginPath();
+  c.moveTo(50, 72.2); c.lineTo(50, 73.4);
+  c.moveTo(43.8, 72.8); c.quadraticCurveTo(50, 74.8, 56.2, 72.8);
+  c.stroke();
+  c.lineWidth = 0.45; c.beginPath(); c.moveTo(46.2, 76.6); c.quadraticCurveTo(50, 77.4, 53.8, 76.6); c.stroke();
+  /* its ink line, last, over all */
+  c.strokeStyle = INK; c.lineWidth = 1.2; c.lineJoin = 'round'; shape(0, 0); c.stroke();
 };
 
 

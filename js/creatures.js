@@ -2545,6 +2545,87 @@ function makeCreatures(GX) {
     }
     c.restore();
   }
+  /* a kitsune's tails (the owner, 22 Dec 2026: "adauga 9 cozi la vulpe,
+     ca la Kitsune"): his one tail n times over, fanned out behind him from
+     the one root, the outer ones a little shorter and laid down first, the
+     middle one on top; they all swing together, as his one tail does */
+  /* a kitsune's tail as an anime draws one (the owner, 22 Dec 2026: "fa-o
+     in stil anime, adauga mai multe detalii"): flat pale fur, one hard
+     shade down its far side, a white streak of light along its top, two
+     flame-like locks standing off its near edge, and its end gone to the
+     blue of foxfire behind a sharp zigzag, a deeper blue at the very tip;
+     a clean dark line round it all. Lighter to draw than his own furred
+     tail, which matters nine times over. */
+  function kitTail(c, S, o) {
+    var sd = tailSide(o), tsw = o.still ? 0 : swing(o, 0.9, 0.16);
+    var P0 = [0, 16], P1 = [sd * 3 + tsw * 5, 30], P2 = [sd * 11 + tsw * 10, 41], P3 = [sd * 16 + tsw * 16, 56];
+    var N = 12, L = [], R = [], M = [], i;
+    for (i = 0; i <= N; i++) {
+      var t = i / N, u = 1 - t, a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t;
+      var p = [a * P0[0] + b * P1[0] + d * P2[0] + e * P3[0], a * P0[1] + b * P1[1] + d * P2[1] + e * P3[1]];
+      var tq = Math.min(1, t + 0.04), tr = Math.max(0, t - 0.04);
+      var q = [(1 - tq) * (1 - tq) * (1 - tq) * P0[0] + 3 * (1 - tq) * (1 - tq) * tq * P1[0] + 3 * (1 - tq) * tq * tq * P2[0] + tq * tq * tq * P3[0],
+               (1 - tq) * (1 - tq) * (1 - tq) * P0[1] + 3 * (1 - tq) * (1 - tq) * tq * P1[1] + 3 * (1 - tq) * tq * tq * P2[1] + tq * tq * tq * P3[1]];
+      var r = [(1 - tr) * (1 - tr) * (1 - tr) * P0[0] + 3 * (1 - tr) * (1 - tr) * tr * P1[0] + 3 * (1 - tr) * tr * tr * P2[0] + tr * tr * tr * P3[0],
+               (1 - tr) * (1 - tr) * (1 - tr) * P0[1] + 3 * (1 - tr) * (1 - tr) * tr * P1[1] + 3 * (1 - tr) * tr * tr * P2[1] + tr * tr * tr * P3[1]];
+      var dx = q[0] - r[0], dy = q[1] - r[1], dd = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / dd, ny = dx / dd;
+      var w = 3.2 * (1 - t) + 2.4 * t + 6.8 * Math.sin(Math.PI * Math.pow(t, 0.95));
+      var wl = w + (i === 4 || i === 7 ? 2.2 : 0), wr = w + (i === 6 ? 1.6 : 0);
+      L.push([p[0] + nx * wl, p[1] + ny * wl]); R.push([p[0] - nx * wr, p[1] - ny * wr]); M.push([p[0], p[1], nx, ny]);
+    }
+    var e0 = M[N], f0 = M[N - 1], ea = Math.atan2(e0[1] - f0[1], e0[0] - f0[0]), ux = Math.cos(ea), uy = Math.sin(ea);
+    var er = Math.sqrt(Math.pow(L[N][0] - e0[0], 2) + Math.pow(L[N][1] - e0[1], 2)), tip = [e0[0] + ux * er * 1.7, e0[1] + uy * er * 1.7];
+    function plume() {
+      c.beginPath(); c.moveTo(L[0][0], L[0][1]);
+      for (var j = 1; j <= N; j++) {
+        if (j === 4 || j === 7) c.lineTo(L[j][0], L[j][1]);            // the locks' points stay sharp
+        else c.quadraticCurveTo(L[j - 1][0] * 0.3 + L[j][0] * 0.7, L[j - 1][1] * 0.3 + L[j][1] * 0.7, L[j][0], L[j][1]);
+      }
+      c.quadraticCurveTo(L[N][0] + ux * er * 1.2, L[N][1] + uy * er * 1.2, tip[0], tip[1]);
+      c.quadraticCurveTo(R[N][0] + ux * er * 1.2, R[N][1] + uy * er * 1.2, R[N][0], R[N][1]);
+      for (j = N - 1; j >= 0; j--) c.lineTo(R[j][0], R[j][1]);
+      c.closePath();
+    }
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.fillStyle = '#eef3f8'; plume(); c.fill();
+    c.save(); plume(); c.clip();
+    /* the hard shade down the far side */
+    c.fillStyle = '#c4d0de'; c.beginPath(); c.moveTo(R[0][0], R[0][1]);
+    for (i = 1; i <= N; i++) c.lineTo(R[i][0], R[i][1]);
+    for (i = N; i >= 0; i--) { var m = M[i], k = (i % 2 ? 0.18 : 0.3); c.lineTo(m[0] - m[2] * k * 6, m[1] - m[3] * k * 6); }
+    c.closePath(); c.fill();
+    /* the end in foxfire's blue, behind a zigzag, deeper at the very tip */
+    var z = 8;
+    c.fillStyle = '#b8e4ff'; c.beginPath(); c.moveTo(L[z][0], L[z][1]);
+    c.lineTo(M[z + 1][0] + M[z + 1][2] * 2.6, M[z + 1][1] + M[z + 1][3] * 2.6); c.lineTo(M[z][0], M[z][1]);
+    c.lineTo(M[z + 1][0] - M[z + 1][2] * 2.6, M[z + 1][1] - M[z + 1][3] * 2.6); c.lineTo(R[z][0], R[z][1]);
+    c.lineTo(R[N][0] + ux * 14, R[N][1] + uy * 14); c.lineTo(L[N][0] + ux * 14, L[N][1] + uy * 14); c.closePath(); c.fill();
+    c.fillStyle = '#6fb6f2'; c.beginPath(); c.moveTo(L[N - 1][0], L[N - 1][1]);
+    c.lineTo(M[N][0], M[N][1]); c.lineTo(R[N - 1][0], R[N - 1][1]);
+    c.lineTo(R[N][0] + ux * 14, R[N][1] + uy * 14); c.lineTo(L[N][0] + ux * 14, L[N][1] + uy * 14); c.closePath(); c.fill();
+    /* the streak of light along its top */
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.beginPath();
+    for (i = 2; i <= 8; i++) { var h = M[i], hk = 2.4 + Math.sin(i / N * Math.PI) * 1.6; if (i === 2) c.moveTo(h[0] + h[2] * hk, h[1] + h[3] * hk); else c.lineTo(h[0] + h[2] * hk, h[1] + h[3] * hk); }
+    c.stroke();
+    c.restore();
+    c.strokeStyle = 'rgba(30,40,60,.8)'; c.lineWidth = 1.3; plume(); c.stroke();
+    c.restore();
+  }
+  var FOX_TAILS_S = null;
+  function foxTails(c, S, o, n) {
+    /* their outline softer than his one tail's: nine dark edges together read as a grid */
+    if (!FOX_TAILS_S || FOX_TAILS_S.of !== S) { FOX_TAILS_S = Object.create(S); FOX_TAILS_S.of = S; FOX_TAILS_S.outline = 'rgba(36,48,66,.5)'; }
+    var one = S.tailArt === 'anime' ? kitTail : foxTail;
+    var order = [], i;
+    for (i = 0; i < n; i++) order.push(i);
+    order.sort(function (a, b) { return Math.abs(b - (n - 1) / 2) - Math.abs(a - (n - 1) / 2); });
+    order.forEach(function (i) {
+      var k = i - (n - 1) / 2, a = k * 0.28, sc = 1 - Math.abs(k) / n * 0.5;
+      c.save(); c.translate(0, 15); c.rotate(-a); c.scale(sc, sc); c.translate(0, -15);
+      one(c, FOX_TAILS_S, o);
+      c.restore();
+    });
+  }
   /* Drawn on its own, not on another animal's frame (the owner, 16 Dec
      2026: the first try, built on the husky, showed it). One outline round
      head and body together, the way a fox in winter fur is one soft shape
@@ -2612,7 +2693,7 @@ function makeCreatures(GX) {
     }
     var LEGS = [[-1, 0], [1, Math.PI], [1, 0], [-1, Math.PI]];
     foxLeg(LEGS[2], 2); foxLeg(LEGS[3], 3);
-    foxTail(c, S, o);
+    if (S.tails > 1) foxTails(c, S, o, S.tails); else foxTail(c, S, o);
     foxLeg(LEGS[0], 0); foxLeg(LEGS[1], 1);
 
     /* the coat, lit from the upper left like the hill */
@@ -3780,7 +3861,7 @@ function makeCreatures(GX) {
     var res = Math.pow(2, Math.ceil(Math.log(k) / Math.LN2 * 4) / 4);
     var g = opts.gait ? Math.round((((opts.gait % 6.2832) + 6.2832) % 6.2832) / 6.2832 * 16) % 16 : -1;
     var e = opts.eye, E = e ? [e.shut, e.wide, e.lx, e.ly].map(function (v) { return Math.round((v || 0) * 10); }).join(',') : '';
-    var key = [opts.skin || 'snowcap', size, (opts.ang || 0).toFixed(2), g, E, opts.held || '', opts.noShadow ? 1 : 0, res].join('|');
+    var key = [opts.skin || 'snowcap', opts.alt || '', size, (opts.ang || 0).toFixed(2), g, E, opts.held || '', opts.noShadow ? 1 : 0, res].join('|');
     var P = CPICS[key];
     if (!P) {
       var half = size * 0.9, n = Math.ceil(half * 2 * res);
@@ -3797,7 +3878,7 @@ function makeCreatures(GX) {
       cc.rotate(opts.ang || 0);
       paintCreature(cc, skinById(opts.skin || 'snowcap'),
                     { ang: 0, wag: 0, scale: size / 112, shield: -1, still: g < 0, gait: g < 0 ? 0 : g / 16 * 6.2832,
-                      noShadow: !!opts.noShadow, held: opts.held, sunTurn: -(opts.ang || 0) });
+                      noShadow: !!opts.noShadow, held: opts.held, sunTurn: -(opts.ang || 0), alt: opts.alt || '' });
       EYE = keepE; DETAIL = keepD;
       if (CPIC_PX + n * n > CPIC_MAX) { CPICS = {}; CPIC_PX = 0; }
       CPICS[key] = P = { cv: cv, half: half };
@@ -7091,6 +7172,180 @@ function makeCreatures(GX) {
           c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.45; c.beginPath(); c.moveTo(-3.6, vy - 1.6); c.quadraticCurveTo(-1.6, vy - 2.6, 0.4, vy - 2.6); c.stroke();
           c.fillStyle = '#c8ccd6'; [-1, 1].forEach(function (s) { c.beginPath(); c.arc(s * 6.3, vy + 1.6, 0.7, 0, 6.2832); c.fill(); });
         });
+      } },
+
+    /* Arctic Fox — the kitsune (22 Dec 2026, the owner chose it of four):
+       the fox spirit of the shrines, with nine tails. A white fox mask
+       painted in red over his face; round his neck a twisted rope of
+       red and white, knotted at his nape, a golden bell hanging from the
+       knot and the rope's two tasselled ends streaming back over his
+       shoulders; zigzag paper streamers (shide) hanging from it either
+       side; two small wisps of blue foxfire floating beside him. He is
+       white, and so are the mask and the paper: each is drawn round in
+       his slate and throws its shadow, so it reads on his fur. The mask
+       and the rope never change shape (wornPic); the streamers, the
+       tassels and the fire move, and are painted each frame. Everything
+       sways with his head and shoulders (sx, as in bodyFox). */
+    kitsune: {
+      pal: { whisker: 'rgba(0,0,0,0)', tails: 9, tailArt: 'anime' },   // his whiskers under the mask; nine tails (foxTails, kitTail)
+      paint: function (c, S, A, o) {
+        var run = (o && !o.still) ? 1 : 0, g = run ? (o.gait || 0) : 0;
+        var sw = run ? Math.sin(g) * 0.9 : 0;
+        var sx = function (y) { return sw * Math.sin(y * 0.055); };
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        var RED = '#d6282c', RED_D = '#86121a', INK = 'rgba(36,48,66,.9)';
+        /* the foxfire: a wisp by his left shoulder and one by his right
+           hip, each a flame trailing back, bobbing on its own time */
+        [[-15.6, -9, 0], [14.8, 11, 2.2]].forEach(function (F) {
+          var t = (o && o.t) || g, bob = Math.sin(t * 1.3 + F[2]) * 1.3, fx = F[0] + Math.cos(t * 0.9 + F[2]) * 0.6, fy = F[1] + bob;
+          var lick = run ? Math.sin(g * 5 + F[2]) * 0.6 : 0;
+          glowAt(c, fx, fy + 1, 7, [[0, '120,220,255', 0.55], [1, '120,220,255', 0]], 1);
+          /* a round head in front, three tongues licking back from it */
+          var fl = function (k) {
+            var L = lick * k;
+            c.beginPath(); c.moveTo(fx - 2.2 * k, fy);
+            c.bezierCurveTo(fx - 2.3 * k, fy - 2.7 * k, fx + 2.3 * k, fy - 2.7 * k, fx + 2.2 * k, fy);
+            c.quadraticCurveTo(fx + 2.3 * k, fy + 2.4 * k, fx + (1.9 + L) * k, fy + 4.8 * k);
+            c.quadraticCurveTo(fx + 1.1 * k, fy + 3.4 * k, fx + 0.8 * k, fy + 3.6 * k);
+            c.quadraticCurveTo(fx + (0.9 - L * 0.5) * k, fy + 5.6 * k, fx + (0.2 - L) * k, fy + 7.6 * k);
+            c.quadraticCurveTo(fx - 0.4 * k, fy + 4.6 * k, fx - 0.8 * k, fy + 3.8 * k);
+            c.quadraticCurveTo(fx - 1.2 * k, fy + 4.6 * k, fx + (-1.6 + L) * k, fy + 5.8 * k);
+            c.quadraticCurveTo(fx - 2.4 * k, fy + 2.8 * k, fx - 2.2 * k, fy); c.closePath();
+          };
+          var fg = c.createRadialGradient(fx - 0.4, fy - 0.6, 0.2, fx, fy + 1.6, 5.6);
+          fg.addColorStop(0, '#e8fcff'); fg.addColorStop(0.4, '#6fd2ff'); fg.addColorStop(0.8, '#2a86e8'); fg.addColorStop(1, '#1a50b8');
+          c.fillStyle = fg; fl(1); c.fill();
+          c.strokeStyle = 'rgba(20,64,150,.75)'; c.lineWidth = 0.45; fl(1); c.stroke();
+          c.fillStyle = 'rgba(240,253,255,.92)'; fl(0.5); c.fill();                // the white heart of it
+        });
+        /* the streamers: zigzag strips of paper hanging from the rope on
+           his shoulders, lying back and out, fluttering as he trots */
+        [-1, 1].forEach(function (s) {
+          var y0 = -20.6, x0 = sx(y0) + s * 5.4, fl = run ? Math.sin(g * 3 + s) * 0.16 : 0;
+          c.save(); c.translate(x0, y0); c.rotate(-s * 0.42 + fl);
+          var Z = [[0, 0], [1.2, 1.9], [-0.3, 3.6], [1, 5.5], [-0.4, 7.2], [0.7, 9]];
+          var zig = function (dx, dy) { c.beginPath(); c.moveTo(Z[0][0] + dx, Z[0][1] + dy); for (var i = 1; i < Z.length; i++) c.lineTo(Z[i][0] + dx, Z[i][1] + dy); };
+          c.lineJoin = 'miter'; c.lineCap = 'butt';
+          c.strokeStyle = SHD; c.lineWidth = 2; zig(0.9, 1.2); c.stroke();
+          c.strokeStyle = INK; c.lineWidth = 2.1; zig(0, 0); c.stroke();
+          c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; zig(0, 0); c.stroke();
+          c.strokeStyle = 'rgba(150,164,190,.55)'; c.lineWidth = 0.4; zig(0.35, 0.2); c.stroke();
+          c.restore();
+        });
+        c.lineJoin = 'round'; c.lineCap = 'round';
+        /* the rope's two ends from the knot, back over his shoulders, a
+           red tassel on each */
+        [-1, 1].forEach(function (s) {
+          var y0 = -20, x0 = sx(y0), fl = run ? Math.sin(g * 2.4 + s * 1.3) * 0.9 : 0;
+          var ex = x0 + s * 2.6 + fl, ey = -13.6;
+          c.strokeStyle = SHD; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x0 + 0.9, y0 + 1.2); c.quadraticCurveTo(x0 + s * 1.6 + 0.9, -16.6 + 1.2, ex + 0.9, ey + 1.2); c.stroke();
+          c.strokeStyle = RED_D; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + s * 1.6, -16.6, ex, ey); c.stroke();
+          c.strokeStyle = RED; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + s * 1.6, -16.6, ex, ey); c.stroke();
+          var tas = function (dx, dy) { c.beginPath(); c.moveTo(ex - 0.9 + dx, ey + dy); c.lineTo(ex + 0.9 + dx, ey + dy); c.lineTo(ex + 1.5 + fl * 0.3 + dx, ey + 3.4 + dy); c.lineTo(ex - 1.5 + fl * 0.3 + dx, ey + 3.4 + dy); c.closePath(); };
+          c.fillStyle = SHD; tas(0.9, 1.2); c.fill();
+          var tg = c.createLinearGradient(ex - 1.5, ey, ex + 1.5, ey + 3.4); tg.addColorStop(0, '#ff6a5a'); tg.addColorStop(0.5, RED); tg.addColorStop(1, RED_D);
+          c.fillStyle = tg; tas(0, 0); c.fill();
+          c.strokeStyle = 'rgba(90,10,14,.6)'; c.lineWidth = 0.3; c.beginPath();
+          for (var q = -1; q <= 1; q++) { c.moveTo(ex + q * 0.6, ey + 0.6); c.lineTo(ex + q * 0.9 + fl * 0.3, ey + 3.2); }
+          c.stroke();
+          c.fillStyle = '#e8b830'; c.fillRect(ex - 1, ey - 0.5, 2, 0.9);          // the gold binding
+        });
+        /* the rope across his neck, its knot and the bell */
+        c.save(); c.translate(sx(-20.8), 0);
+        wornPic(c, 'kitRope', 0, -20.2, 10.5, function (c) {
+          var rope = function (dx, dy) { c.beginPath(); c.moveTo(-9 + dx, -21.6 + dy); c.quadraticCurveTo(dx, -19.6 + dy, 9 + dx, -21.6 + dy); };
+          c.strokeStyle = SHD; c.lineWidth = 2.8; rope(1, 1.3); c.stroke();
+          c.strokeStyle = INK; c.lineWidth = 3; rope(0, 0); c.stroke();
+          c.strokeStyle = RED; c.lineWidth = 2.2; rope(0, 0); c.stroke();
+          /* the twist: white strands wound round the red */
+          c.strokeStyle = '#ffffff'; c.lineWidth = 0.75; c.beginPath();
+          for (var i = -8; i <= 8; i += 1.6) {
+            var t = (i + 9) / 18, y = (1 - t) * (1 - t) * -21.6 + 2 * (1 - t) * t * -19.6 + t * t * -21.6;
+            c.moveTo(i - 0.5, y - 0.9); c.lineTo(i + 0.5, y + 0.9);
+          }
+          c.stroke();
+          c.strokeStyle = 'rgba(255,190,180,.55)'; c.lineWidth = 0.4; rope(-0.2, -0.6); c.stroke();
+          /* the knot at his nape: two loops and the middle */
+          [-1, 1].forEach(function (s) {
+            var lp = function (dx, dy) { c.beginPath(); c.ellipse(s * 2.2 + dx, -21.4 + dy, 1.9, 1.2, s * 0.5, 0, 6.2832); };
+            c.fillStyle = SHD; lp(0.8, 1.1); c.fill();
+            c.fillStyle = RED; lp(0, 0); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.45; lp(0, 0); c.stroke();
+            c.fillStyle = 'rgba(80,8,12,.55)'; c.beginPath(); c.ellipse(s * 2.2, -21.4, 0.8, 0.45, s * 0.5, 0, 6.2832); c.fill();
+          });
+          c.fillStyle = RED_D; c.beginPath(); c.ellipse(0, -20.6, 1.1, 1, 0, 0, 6.2832); c.fill();
+          c.strokeStyle = INK; c.lineWidth = 0.4; c.stroke();
+          /* the bell, gold, its slit and its round mouth, hung below the knot */
+          var by = -17.6;
+          c.fillStyle = SHD; c.beginPath(); c.arc(1, by + 1.3, 2.1, 0, 6.2832); c.fill();
+          var bg = c.createRadialGradient(-0.7, by - 0.8, 0.2, 0, by, 2.2); bg.addColorStop(0, '#fff6c8'); bg.addColorStop(0.4, '#f2c642'); bg.addColorStop(1, '#9a6a10');
+          c.fillStyle = bg; c.beginPath(); c.arc(0, by, 2.1, 0, 6.2832); c.fill();
+          c.strokeStyle = '#6a4608'; c.lineWidth = 0.4; c.stroke();
+          c.strokeStyle = 'rgba(90,60,8,.8)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(-2, by); c.lineTo(2, by); c.stroke();
+          c.fillStyle = '#3a2606'; c.beginPath(); c.arc(0, by + 1, 0.42, 0, 6.2832); c.fill();
+          c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.ellipse(-0.8, by - 0.9, 0.6, 0.35, -0.6, 0, 6.2832); c.fill();
+        });
+        c.restore();
+        /* the mask, as the owner showed it (22 Dec 2026, a third picture:
+           "incearca sa faci asta"): a carved kitsune mask, ivory, inked:
+           tall narrow ears red inside laid back over his crown, dark eye
+           holes with his eyes glinting in them, a narrow muzzle out to a
+           red nose; on its brow a red flame with a round spot either side,
+           red round the eyes out to the temples. Fitted to his face from
+           past his nose to his brow, nothing of his face shows round it
+           (his whiskers are under it, pal). One picture (wornPic). */
+        var IV = '#f8f3ea', IVS = '#d6cedc', INK = '#3a1820', RD = '#d6344a', RDD = '#8e1a2c';
+        var poly = function (c, pts, col) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); c.fillStyle = col; c.fill(); };
+        c.save(); c.translate(sx(-32), 0);
+        wornPic(c, 'kitMask', 0, -31, 12, function (c) {
+          var HALF = [[0, -41.6], [1.7, -40.6], [2.6, -38.2], [3.9, -35], [5.8, -32.6], [7.6, -30.6], [8.2, -28.4],
+                      [8.8, -19.8], [4, -26.2], [0, -26.6]];
+          var whole = function (dx, dy) {
+            var P = HALF.concat(HALF.slice(1, HALF.length - 1).reverse().map(function (q) { return [-q[0], q[1]]; }));
+            var n = P.length, sharp = function (i) { i = (i + n) % n; return i === 7 || i === n - 7; };
+            c.beginPath();
+            c.moveTo((P[0][0] + P[1][0]) / 2 + dx, (P[0][1] + P[1][1]) / 2 + dy);
+            for (var i = 1; i <= n; i++) {
+              var q = P[i % n], nx = P[(i + 1) % n];
+              if (sharp(i)) { c.lineTo(q[0] + dx, q[1] + dy); c.lineTo((q[0] + nx[0]) / 2 + dx, (q[1] + nx[1]) / 2 + dy); }
+              else c.quadraticCurveTo(q[0] + dx, q[1] + dy, (q[0] + nx[0]) / 2 + dx, (q[1] + nx[1]) / 2 + dy);
+            }
+            c.closePath();
+          };
+          c.fillStyle = SHD; whole(0.6, 0.9); c.fill();
+          c.fillStyle = IV; whole(0, 0); c.fill();
+          c.save(); whole(0, 0); c.clip();
+          c.strokeStyle = IVS; c.lineWidth = 1.6; whole(0, 0); c.stroke();
+          c.fillStyle = IVS; c.beginPath(); c.moveTo(1.4, -42); c.quadraticCurveTo(4.6, -34, 6.6, -29.4); c.lineTo(9.6, -19); c.lineTo(12, -42); c.closePath(); c.fill();
+          c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(-0.5, -36.4, 0.45, 2.8, 0, 0, 6.2832); c.fill();
+          c.restore();
+          [-1, 1].forEach(function (s) {
+            /* the ears' insides, red, a darker stroke down them */
+            poly(c, [[s * 7.3, -27.8], [s * 8.4, -21.2], [s * 4.9, -26]], RD);
+            poly(c, [[s * 6.2, -27.2], [s * 8.4, -21.2], [s * 5.6, -26.4]], RDD);
+            /* the red round the eye: over it out to the temple, under it down the cheek */
+            poly(c, [[s * 1.6, -30.4], [s * 4, -30.2], [s * 6.4, -29.8], [s * 8, -28.8], [s * 6.2, -29], [s * 4, -29.4], [s * 2.2, -29.6]], RD);
+            poly(c, [[s * 2.4, -32.4], [s * 4.4, -32.8], [s * 6.8, -31.8], [s * 5.6, -32.4], [s * 4.2, -33.4], [s * 2.6, -33.2]], RD);
+            /* his eye in its dark hole */
+            c.save(); c.translate(s * 3.8, -31.4); c.rotate(s * 0.28);
+            c.fillStyle = '#22101a'; c.beginPath(); c.moveTo(-2.1, 0.2); c.quadraticCurveTo(0, -1.5, 2.4, 0.1); c.quadraticCurveTo(0, 1.3, -2.1, 0.2); c.closePath(); c.fill();
+            c.fillStyle = S.eye || '#c8963a'; c.beginPath(); c.ellipse(0, 0, 0.7, 0.55, 0, 0, 6.2832); c.fill();
+            c.fillStyle = '#121216'; c.beginPath(); c.ellipse(0, 0, 0.24, 0.48, 0, 0, 6.2832); c.fill();
+            c.restore();
+            /* a round spot on its brow */
+            c.fillStyle = RD; c.beginPath(); c.ellipse(s * 3, -28.3, 0.85, 0.7, s * 0.3, 0, 6.2832); c.fill();
+          });
+          /* the flame on its brow, its point toward his crown */
+          c.fillStyle = RD; c.beginPath(); c.moveTo(0, -26.9);
+          c.bezierCurveTo(0.4, -27.8, 1.4, -28.4, 1.25, -29.2); c.bezierCurveTo(1.1, -30, 0.3, -30.4, 0, -32);
+          c.bezierCurveTo(-0.3, -30.4, -1.1, -30, -1.25, -29.2); c.bezierCurveTo(-1.4, -28.4, -0.4, -27.8, 0, -26.9); c.closePath(); c.fill();
+          /* the muzzle's carved sides, and its red nose */
+          c.strokeStyle = 'rgba(58,24,32,.55)'; c.lineWidth = 0.3; c.beginPath();
+          c.moveTo(1.7, -33.2); c.quadraticCurveTo(1.9, -36, 1.2, -38.8); c.moveTo(-1.7, -33.2); c.quadraticCurveTo(-1.9, -36, -1.2, -38.8); c.stroke();
+          c.fillStyle = '#d84a5a'; c.beginPath(); c.ellipse(0, -40.4, 1, 0.7, 0, 0, 6.2832); c.fill();
+          c.strokeStyle = INK; c.lineWidth = 0.3; c.stroke();
+          c.strokeStyle = INK; c.lineWidth = 0.7; whole(0, 0); c.stroke();
+        });
+        c.restore();
       } }
   };
 

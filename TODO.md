@@ -133,6 +133,8 @@ work always starts at the top.
    It ships in 1.3.16 without its skin and comic (the owner, 16 Dec 2026: everything but the
    achievements). Left for later: its skin, golden fish between 225 and 250 (pictures first),
    its comic. **Release:** 1.3.16, the skin and comic after.
+   22 Dec 2026: the Kitsune skin (240 gold, SYSTEMS 265) and the fox's and the pika's comics
+   (SYSTEMS 266) built on 1.3.18 for the next release.
 21. Medallions (the owner's idea, 16 Dec 2026): parts of one kind from the gift, frozen finds and a
    rolling boulder broken by the snowball; six make a medallion of the player's choice, put on one
    creature from its window. The first, the Magnet (fish 1.6x further, golden fish 1.2x); the owner

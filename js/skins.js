@@ -635,7 +635,11 @@ var ALT_SKINS = [
   /* the pika's (18 Dec 2026): it comes with him, free (`withSkin`, the
      owner: "costum gratis cu pika"); the price is only what the shelf
      would show. Last, as profileCode wants. */
-  { id: 'explorer',   of: 'pika',      price: 1,      currency: 'gold', withSkin: true }
+  { id: 'explorer',   of: 'pika',      price: 1,      currency: 'gold', withSkin: true },
+  /* the arctic fox's (22 Dec 2026, the owner chose the theme of four):
+     the fox costs 20,000 fish, between the narwhal (unicorn 225) and the
+     reindeer (santa 250), so his skin sits between them */
+  { id: 'kitsune',    of: 'fox',       price: 240,    currency: 'gold' }
 ];
 var ALT_BY_ID = {}, ALT_OF = {};
 for (var _a = 0; _a < ALT_SKINS.length; _a++) { ALT_BY_ID[ALT_SKINS[_a].id] = ALT_SKINS[_a]; ALT_OF[ALT_SKINS[_a].of] = ALT_SKINS[_a]; }
