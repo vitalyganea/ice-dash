@@ -5,45 +5,45 @@
     "min": ""
   },
   "ios": {
-    "version": "1.3.14",
+    "version": "1.3.18",
     "min": ""
   },
   "notes": {
     "en": [
-      "Creatures grow: every creature now has ten levels, and the Fish Market shows what each one changes.",
-      "Rolling boulder: a boulder comes rolling down the hill, and slipping past something by a hair is RAZOR!",
-      "New outfits: five new outfits, and you can try frames on before you buy them.",
-      "Smoother runs: skip opening an ice cube or the gift with a tap, and runs no longer stop for a moment now and then."
+      "Meet the Pika: every new player gets the Pika for free, with his explorer outfit and a short tour.",
+      "New buttons: every button is now a soft pillow of ice, and one red badge shows what's waiting.",
+      "Geysers and deep snow: geysers burst from long rifts with steam, and deep snow lies in real heaps.",
+      "Chests under snow: chests shake off their snow as they open, with a sound for each rarity."
     ],
     "ro": [
-      "Creaturile cresc: fiecare creatură are acum zece niveluri, iar Piața de pește arată ce schimbă fiecare.",
-      "Bolovanul care se rostogolește: un bolovan coboară pe pârtie, iar o trecere la un fir de păr e LA MILIMETRU!",
-      "Costume noi: cinci costume noi, iar ramele le poți încerca înainte să le cumperi.",
-      "Curse mai fluide: sari cu o atingere peste deschiderea unui cub de gheață sau a cadoului, iar cursele nu se mai opresc din când în când pentru o clipă."
+      "Faceți cunoștință cu Pika: fiecare jucător nou primește gratuit pe Pika, cu costumul de explorator și un scurt tur.",
+      "Butoane noi: fiecare buton e acum o pernă moale de gheață, iar o singură bulină roșie arată ce te așteaptă.",
+      "Gheizere și zăpadă adâncă: gheizerele țâșnesc din crăpături lungi cu aburi, iar zăpada adâncă stă în troiene adevărate.",
+      "Cufere sub zăpadă: cuferele își scutură zăpada când se deschid, cu un sunet pentru fiecare raritate."
     ],
     "ru": [
-      "Существа растут: у каждого существа теперь десять уровней, а «Рыбный рынок» показывает, что меняет каждый.",
-      "Катящийся валун: по склону катится валун, а проезд впритирку — это НА ВОЛОСОК!",
-      "Новые костюмы: пять новых костюмов, а рамки можно примерить до покупки.",
-      "Плавные заезды: открытие ледяного кубика или подарка можно пропустить касанием, и заезды больше не замирают на миг."
+      "Знакомьтесь, Пищуха: каждый новый игрок получает Пищуху бесплатно, в костюме исследователя и с короткой экскурсией.",
+      "Новые кнопки: каждая кнопка теперь мягкая ледяная подушка, а один красный значок показывает, что тебя ждёт.",
+      "Гейзеры и глубокий снег: гейзеры бьют из длинных трещин с паром, а глубокий снег лежит настоящими сугробами.",
+      "Сундуки под снегом: открываясь, сундуки стряхивают снег, и у каждой редкости свой звук."
     ],
     "es": [
-      "Las criaturas crecen: cada criatura tiene ahora diez niveles, y el Mercado de peces muestra qué cambia cada uno.",
-      "Roca rodante: una roca baja rodando por la pista, y pasar rozando algo es ¡POR UN PELO!",
-      "Trajes nuevos: cinco trajes nuevos, y puedes probarte los marcos antes de comprarlos.",
-      "Carreras más fluidas: salta con un toque la apertura de un cubo de hielo o del regalo, y las carreras ya no se detienen un instante de vez en cuando."
+      "Conoce a la Pika: cada jugador nuevo recibe la Pika gratis, con su traje de explorador y un breve recorrido.",
+      "Botones nuevos: cada botón es ahora un cojín suave de hielo, y una sola insignia roja muestra lo que te espera.",
+      "Géiseres y nieve profunda: los géiseres brotan de grietas largas con vapor, y la nieve profunda forma montones de verdad.",
+      "Cofres bajo la nieve: los cofres se sacuden la nieve al abrirse, con un sonido para cada rareza."
     ],
     "pt": [
-      "As criaturas evoluem: cada criatura agora tem dez níveis, e o Mercado de peixes mostra o que cada um muda.",
-      "Pedra rolante: uma pedra desce rolando pela pista, e passar raspando em algo é POR UM FIO!",
-      "Roupas novas: cinco roupas novas, e você pode experimentar as molduras antes de comprar.",
-      "Corridas mais suaves: pule com um toque a abertura de um cubo de gelo ou do presente, e as corridas não param mais por um instante de vez em quando."
+      "Conheça o Pika: todo jogador novo ganha o Pika de graça, com a roupa de explorador e um pequeno tour.",
+      "Botões novos: cada botão agora é uma almofada macia de gelo, e um só selo vermelho mostra o que está esperando você.",
+      "Gêiseres e neve funda: os gêiseres jorram de fendas longas com vapor, e a neve funda forma montes de verdade.",
+      "Baús sob a neve: os baús sacodem a neve ao abrir, com um som para cada raridade."
     ],
     "de": [
-      "Tiere wachsen: Jedes Tier hat jetzt zehn Stufen, und der Fischmarkt zeigt, was jede Stufe ändert.",
-      "Rollender Felsbrocken: Ein Felsbrocken rollt den Hang hinab, und knapp an etwas vorbeizuschrammen ist HAARSCHARF!",
-      "Neue Outfits: Fünf neue Outfits, und Rahmen kannst du vor dem Kauf anprobieren.",
-      "Flüssigere Fahrten: Überspringe das Öffnen eines Eiswürfels oder des Geschenks mit einem Tipp, und Fahrten stocken nicht mehr ab und zu kurz."
+      "Das Pika ist da: Jeder neue Spieler bekommt das Pika gratis, mit Forscheroutfit und einer kurzen Tour.",
+      "Neue Tasten: Jede Taste ist jetzt ein weiches Kissen aus Eis, und ein einziges rotes Abzeichen zeigt, was wartet.",
+      "Geysire und Tiefschnee: Geysire schießen mit Dampf aus langen Spalten, und Tiefschnee liegt in echten Haufen.",
+      "Truhen unter Schnee: Truhen schütteln beim Öffnen den Schnee ab, mit einem eigenen Klang für jede Seltenheit."
     ]
   }
 }
