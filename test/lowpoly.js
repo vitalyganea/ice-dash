@@ -111,6 +111,87 @@ console.log('  (most faces: ' + worst + ', ' + worstN + ')');
   ok(!err && r && !R.bad.length && R.n.fill > 10, 'a ' + kind + ' ramp draws (' + R.n.fill + ' faces)' + (err ? ': ' + err.message : ''));
 });
 
+/* a snowdrift: its points inside the box it reports and inside its picture (props.js drawDrift:
+   x -1.3r..1.5r, y -1.52r..1.3r) */
+(function () {
+  var miss = 0, outPic = 0, maxF = 0, badC = [], err = null, n = 0;
+  for (var i = 0; i < 12; i++) {
+    var r = 16 + i * 3, o = { t: 'drift', r: r, d: 3000 + i * 211, x: -50 + i * 9, ph: i * 0.37 }, R = recorder();
+    box = null;
+    try { R.ctx.translate(200, 230); if (!LP.drift(R.ctx, 0, 0, o, BIOMES[i % BIOMES.length])) break; } catch (e) { err = e; break; }
+    n++; badC = badC.concat(R.bad); if (R.n.fill > maxF) maxF = R.n.fill;
+    if (!box || !box.body) { miss = -1; break; }
+    R.pts.forEach(function (p) {
+      var x = p[0] - 200, y = p[1] - 230;
+      if (x < box.x0 - 0.01 || x > box.x1 + 0.01 || y < box.y0 - 0.01 || y > box.y1 + 0.01) miss++;
+      if (x < -r * 1.3 || x > r * 1.5 || y < -r * 1.52 || y > r * 1.3) outPic++;
+    });
+  }
+  ok(!err && n === 12, 'a snowdrift has a recipe and draws' + (err ? ': ' + err.stack.split('\n').slice(0, 2).join(' / ') : ''));
+  ok(!badC.length, 'a snowdrift: every colour is a colour' + (badC.length ? ' (' + badC.slice(0, 2).join(', ') + ')' : ''));
+  ok(maxF <= FACES, 'a snowdrift: at most ' + FACES + ' faces (' + maxF + ')');
+  ok(miss === 0, 'a snowdrift: every point inside the box it reported' + (miss < 0 ? ' (no box)' : miss ? ' (' + miss + ' outside)' : ''));
+  ok(outPic === 0, 'a snowdrift: every point inside its picture' + (outPic ? ' (' + outPic + ' outside)' : ''));
+})();
+
+/* a nunatak: drawn straight onto the hill every frame, so its faces are counted per frame */
+(function () {
+  var err = null, R = recorder(), o = { t: 'nunatak', d: 4000, x: 0, rel: 0, span: 900 }, S = [];
+  for (var k = 0; k <= 35; k++) S.push({ k: k, y: 800 - k * 26, cx: 195 + Math.sin(k * 0.3) * 30, l: 34 + (k % 5) * 3, r: 30 + (k % 4) * 4 });
+  var drawn = false;
+  try { drawn = LP.nunatak(R.ctx, o, BIOMES[3], S); } catch (e) { err = e; }
+  ok(!err && drawn, 'a nunatak has a recipe and draws' + (err ? ': ' + err.stack.split('\n').slice(0, 2).join(' / ') : ''));
+  ok(!R.bad.length, 'a nunatak: every colour is a colour' + (R.bad.length ? ' (' + R.bad.slice(0, 2).join(', ') + ')' : ''));
+  ok(R.n.fill <= 300, 'a nunatak the height of a tall screen: at most 300 faces a frame (' + R.n.fill + ')');
+  ok(LP.nunatak(recorder().ctx, o, BIOMES[3], S.slice(0, 1)) === false, 'a nunatak with one cross-section on the screen is left to the old drawing');
+})();
+
+/* a geyser's rift with its lips broken into plates: handmade rifts of each shape props.js makes
+   (one, a Y, two side by side, a star of three); every plate inside its ground picture
+   (-1.5r..1.5r, -1.3r..1.3r) and none lying over another rift */
+(function () {
+  function part(cx, cy, half, W, ang) {
+    var ca = Math.cos(ang), sa = Math.sin(ang), top = [], bot = [];
+    var at = function (u, v) { return [cx + u * ca - v * sa, cy + u * sa + v * ca]; };
+    for (var i = 0; i <= 14; i++) { var t = i / 14, u = -half + t * 2 * half, w = W * Math.pow(Math.sin(Math.PI * t), 0.65); top.push(at(u, -w)); bot.push(at(u, w * 0.85)); }
+    return { pts: top.concat(bot.slice().reverse()), ang: ang, half: half, W: W, at: at };
+  }
+  function inPoly(x, y, Q) { var c = false; for (var a = 0, b = Q.length - 1; a < Q.length; b = a++) { var A = Q[a], B2 = Q[b]; if ((A[1] > y) !== (B2[1] > y) && x < (B2[0] - A[0]) * (y - A[1]) / (B2[1] - A[1]) + A[0]) c = !c; } return c; }
+  var r = 34, half = r * 0.95, W = r * 0.21, shapes = {
+    'one rift': [part(0, 0, half, W, 0.2)],
+    'a Y': [part(0, 0, half, W, 0.1), part(half * 0.3 + Math.cos(0.95) * half * 0.45, Math.sin(0.95) * half * 0.45, half * 0.5, W * 0.7, 0.95)],
+    'two side by side': [part(0, 0, half * 0.8, W * 0.95, -0.1), part(half * 0.3, W * 2.6, half * 0.6, W * 0.75, 0.1)],
+    'a star of three': [0, 1, 2].map(function (k) { var a = 0.3 + k * 2.094, h = half * 0.55; return part(Math.cos(a) * h * 0.8, Math.sin(a) * h * 0.8, h, W * (k ? 0.8 : 1), a); })
+  };
+  Object.keys(shapes).forEach(function (name, si) {
+    var RF = { parts: shapes[name] }, err = null, plates = [], cur = [], R = recorder(), drawn = false;
+    var c0 = R.ctx, ctx = new Proxy({}, {
+      get: function (o, k) {
+        if (k === 'beginPath') return function () { cur = []; };
+        if (k === 'moveTo' || k === 'lineTo') return function (x, y) { cur.push([x, y]); c0[k](x, y); };
+        if (k === 'fill') return function () { if (/,\.22\)$/.test(String(c0.fillStyle))) plates.push(cur.slice()); c0.fill(); };
+        var v = c0[k]; return typeof v === 'function' ? v.bind(c0) : v;
+      },
+      set: function (o, k, v) { c0[k] = v; return true; }
+    });
+    try { drawn = LP.geyser(ctx, RF, r, BIOMES[si], { t: 'geyser', d: 5000 + si * 333, x: si * 13, r: r }); } catch (e) { err = e; }
+    ok(!err && drawn, 'a geyser (' + name + '): its rift\'s lips draw as plates of ice' + (err ? ': ' + err.stack.split('\n').slice(0, 2).join(' / ') : ''));
+    if (err || !drawn) return;
+    var over = 0, out = 0;
+    plates.forEach(function (Q) {
+      var mx = 0, my = 0; Q.forEach(function (p) { mx += p[0] / Q.length; my += p[1] / Q.length; });
+      var own = -1, d0 = 1e9;   // the plate's own rift: the nearest
+      RF.parts.forEach(function (p, q) { var m = p.at(0, 0), dd = Math.hypot(mx - m[0], my - m[1]) - p.half; if (dd < d0) { d0 = dd; own = q; } });
+      RF.parts.forEach(function (p, q) { if (q !== own && inPoly(mx - 2, my - 2, p.pts)) over++; });
+    });
+    R.pts.forEach(function (p) { if (isFinite(p[0]) && (Math.abs(p[0]) > r * 1.5 || Math.abs(p[1]) > r * 1.3)) out++; if (!isFinite(p[0]) || !isFinite(p[1])) out++; });
+    ok(plates.length >= 4, 'a geyser (' + name + '): ' + plates.length + ' plates');
+    ok(!R.bad.length && R.n.fill <= 200, 'a geyser (' + name + '): every colour a colour, at most 200 faces (' + R.n.fill + ')');
+    ok(over === 0, 'a geyser (' + name + '): no plate lies over another rift' + (over ? ' (' + over + ')' : ''));
+    ok(out === 0, 'a geyser (' + name + '): every plate inside its ground picture' + (out ? ' (' + out + ' points outside)' : ''));
+  });
+})();
+
 /* ---- the tilt ---- */
 var lo = 9, hi = -9, same = true, sum = 0, N = 3000;
 for (var j = 0; j < N; j++) {

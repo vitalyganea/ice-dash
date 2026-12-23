@@ -48,6 +48,7 @@ var LOWPOLY = (function () {
     if (TRK) { var TX = X + OX, TY = Y + OY; if (TX < BX0) BX0 = TX; if (TX > BX1) BX1 = TX; if (TY < BY0) BY0 = TY; if (TY > BY1) BY1 = TY; }
     return [X, Y];
   }
+  function trackPt(X, Y) { if (TRK) { if (X < BX0) BX0 = X; if (X > BX1) BX1 = X; if (Y < BY0) BY0 = Y; if (Y > BY1) BY1 = Y; } }   // a point drawn without P (a shadow on the ground)
   function trackOn(ctx) { TRK = !!(ctx.canvas && ctx.canvas.id !== 'game' && INKADD); BX0 = BY0 = 1e9; BX1 = BY1 = -1e9; }
   function trackOff(ctx, r) {
     if (!TRK) return;
@@ -832,6 +833,212 @@ var LOWPOLY = (function () {
     });
   }
 
+  /* ---- a nunatak: a long ridge of rock along the run ----
+     Drawn straight onto the hill every frame, as it always was (it is longer than the screen is
+     tall). S: its cross-sections at fixed places down its length (so the faces stay put as the hill
+     slides), each {k, y, cx, l, r} in the hill's units: its foot runs out l to the left and r to the
+     right of cx, exactly the edge the run collides against (nunEdge), so what looks like clear ice
+     is clear ice. Over each foot a shoulder either side and a crest, as high as the ridge is wide,
+     off-centre and uneven; the faces lit by the sun, a few patches of snow on those that look up,
+     its shadow long to the lower right. Snow drifts against it (the collar, props.js) rather than
+     onto it: white down its middle read as a crack in the ice. */
+  function nunatak(ctx, o, B, S) {
+    if (!ON || S.length < 2) return false;
+    SH = shOf(o); setInf(ctx);
+    var rs = seeded(o, 81), i, j;
+    var rock = col(B.rock, '#9aa6b2'), dark = col(B.rockDark, '#6f7b88');
+    var lite = mix(rock, [255, 250, 235], 0.36), deep = mix(dark, [20, 26, 36], 0.55);
+    var snow = col(B.cap, '#f4f9fc');
+    var X = S.map(function (q) {
+      var k = q.k, half = Math.max(q.l, q.r), h = half * (0.78 + rs(k) * 0.3);
+      var crx = q.cx + (q.r - q.l) * 0.2 + (rs(100 + k) - 0.5) * half * 0.22;
+      return [[q.cx - q.l, q.y, 0],
+              [q.cx - q.l * (0.48 + rs(200 + k) * 0.12), q.y + (rs(300 + k) - 0.5) * 4, h * (0.56 + rs(400 + k) * 0.12)],
+              [crx, q.y, h],
+              [q.cx + q.r * (0.4 + rs(500 + k) * 0.12), q.y + (rs(600 + k) - 0.5) * 4, h * (0.5 + rs(700 + k) * 0.12)],
+              [q.cx + q.r, q.y, 0]];
+    });
+    var n = X.length;
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    /* its shadow: the left foot down, the crest's shadow (cast along the sun) back up */
+    ctx.fillStyle = B.shadow || 'rgba(86,132,176,.26)'; ctx.beginPath();
+    for (i = 0; i < n; i++) { var lf = X[i][0]; if (i) ctx.lineTo(lf[0], lf[1]); else ctx.moveTo(lf[0], lf[1]); }
+    for (i = n - 1; i >= 0; i--) {
+      var c = X[i][2], rf = X[i][4], sx = c[0] - c[2] * LX / LZ, sy = c[1] - c[2] * LY / LZ;
+      ctx.lineTo(Math.max(sx, rf[0]), Math.max(sy, rf[1]));
+    }
+    ctx.closePath(); ctx.fill();
+    /* the dark line round its foot, as the stones have */
+    ctx.beginPath();
+    for (i = 0; i < n; i++) { var a0 = P(X[i][0]); if (i) ctx.lineTo(a0[0], a0[1]); else ctx.moveTo(a0[0], a0[1]); }
+    for (i = n - 1; i >= 0; i--) { var b0 = P(X[i][4]); ctx.lineTo(b0[0], b0[1]); }
+    ctx.closePath(); ctx.strokeStyle = 'rgba(52,72,92,.4)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.lineWidth = 0.7;
+    var idx = 0;
+    function face(a, b, c) {
+      var L = light(a, b, c), f = idx++;
+      /* a dusting of snow on what looks up, never a patch of white (that read as a crack) */
+      var lt = mix(lite, [255, 255, 255], (rs(800 + f) - 0.5) * 0.14), dk = deep;
+      if (L.up > 0.72) { var dust = (L.up - 0.72) * 1.1 * (0.5 + rs(900 + f) * 0.5); lt = mix(lt, snow, dust); dk = mix(dk, snow, dust * 0.6); }
+      tri(ctx, a, b, c, tone(dk, lt, Math.min(1, Math.pow(L.d, 1.25) * 1.15)));
+    }
+    /* far end first, so a nearer face lies over a farther one where the ridge bends */
+    for (i = n - 2; i >= 0; i--) for (j = 0; j < 4; j++) {
+      var A = X[i][j], Bq = X[i][j + 1], C = X[i + 1][j], D = X[i + 1][j + 1];
+      face(A, Bq, D); face(A, D, C);
+    }
+    /* the crest catches the light */
+    ctx.strokeStyle = 'rgba(255,250,236,.45)'; ctx.lineWidth = 1.1; ctx.beginPath();
+    for (i = 0; i < n; i++) { var cq = P(X[i][2]); if (i) ctx.lineTo(cq[0], cq[1]); else ctx.moveTo(cq[0], cq[1]); }
+    ctx.stroke();
+    ctx.restore();
+    return true;
+  }
+
+  /* ---- a snowdrift: a low heap of faces ----
+     Deep, soft, wind-dumped snow (the owner, 21 Dec 2026: "nu are nici texturi nici efect de
+     obiect"): a dome of soft faces over the patch he wades in (its foot the same round patch), a
+     ring of lumps under a wobbling top, every face in the stretch's own snow colours, lit from the
+     upper left; its shadow on the ice to the lower right as long as it is high; crystals that
+     catch the light on its top. */
+  function drift(ctx, x, y, o, B) {
+    if (!ON) return false;
+    var r = o.r, rs = seeded({ d: o.d, x: o.x, rot: (o.ph || 0) * 3.1 }, 91), k;
+    SH = shOf(o); setInf(ctx);
+    var S = col(B.snowA, '#eef6fb'), D = col(B.bankShade, '#9fb8cc');
+    var lit = mix(S, [255, 255, 255], 0.8), deep = mix(S, D, 0.62);
+    var h = r * (0.4 + rs(1) * 0.12), N = 16, RIM = [], R1 = [], R2 = [];
+    for (k = 0; k < N; k++) {
+      var a = k / N * 6.2832 + (rs(10 + k) - 0.5) * 0.18, rr = r * (0.88 + 0.12 * Math.sin(k * 2.1 + (o.ph || 0)));
+      RIM.push([Math.cos(a) * rr, Math.sin(a) * rr * 0.8, 0]);
+      var a1 = a + 3.1416 / N, r1 = rr * (0.68 + rs(30 + k) * 0.12);
+      R1.push([Math.cos(a1) * r1, Math.sin(a1) * r1 * 0.8, h * (0.5 + rs(50 + k) * 0.18)]);
+      if (k % 2 === 0) { var r2 = rr * (0.34 + rs(70 + k) * 0.12); R2.push([Math.cos(a) * r2, Math.sin(a) * r2 * 0.8, h * (0.84 + rs(90 + k) * 0.12)]); }
+    }
+    var top = [(rs(2) - 0.5) * r * 0.16, (rs(3) - 0.5) * r * 0.12, h];
+    ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round';
+    trackOn(ctx);
+    /* its shadow on the ice, along the sun: the outline round its foot and its raised points laid down */
+    var gs = RIM.concat(R1, R2, [top]).map(function (p) { return [p[0] - p[2] * LX / LZ, p[1] - p[2] * LY / LZ]; }).concat(RIM.map(function (p) { return [p[0], p[1]]; }));
+    var HS = hull(gs);
+    [[1.06, 0.1], [1, 0.16]].forEach(function (L) {
+      ctx.fillStyle = css(D).replace('rgb', 'rgba').replace(')', ',' + L[1] + ')'); ctx.beginPath();
+      HS.forEach(function (q, i) { var qx = q[0] * L[0], qy = q[1] * L[0]; trackPt(qx, qy); if (i) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy); });
+      ctx.closePath(); ctx.fill();
+    });
+    /* the seam where it sits on the ice */
+    ctx.fillStyle = css(deep).replace('rgb', 'rgba').replace(')', ',.55)'); ctx.beginPath();
+    RIM.forEach(function (p, i) { var q = P([p[0] * 1.03 + r * 0.02, p[1] * 1.03 + r * 0.03, 0]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.closePath(); ctx.fill();
+    var idx = 0;
+    function face(a, b, c) {
+      var L = light(a, b, c), f = idx++;
+      tri(ctx, a, b, c, tone(deep, mix(lit, S, rs(200 + f) * 0.2), Math.min(1, 0.32 + L.d * 0.85)));
+    }
+    for (k = 0; k < N; k++) {
+      var k1 = (k + 1) % N;
+      face(RIM[k], RIM[k1], R1[k]); face(RIM[k1], R1[k1], R1[k]);
+    }
+    var m2 = R2.length;
+    for (k = 0; k < m2; k++) {
+      var a_ = R1[(2 * k + N - 1) % N], b_ = R1[2 * k], c_ = R1[(2 * k + 1) % N], p_ = R2[k], q_ = R2[(k + 1) % m2];
+      face(a_, b_, p_); face(b_, c_, q_); face(b_, q_, p_);
+    }
+    for (k = 0; k < m2; k++) face(R2[k], R2[(k + 1) % m2], top);
+    /* lumps of powder heaped on it, and clods spilled at its foot: small heaps of six faces round a
+       top, the far ones first */
+    function hAt(px, py) { var dd = Math.sqrt(px * px + py * py / 0.64) / r; return h * Math.max(0, 1 - dd * dd) * 0.92; }
+    var LU = [], nl = 4 + Math.floor(rs(4) * 3), q;
+    for (k = 0; k < nl; k++) { var la = rs(400 + k) * 6.2832, lr = r * (0.18 + 0.42 * Math.sqrt(rs(420 + k))); LU.push([Math.cos(la) * lr, Math.sin(la) * lr * 0.8, r * (0.16 + rs(440 + k) * 0.1), 1]); }
+    for (k = 0; k < 3; k++) { var ca = 0.6 + rs(460 + k) * 2.2, cr = r * (0.95 + rs(480 + k) * 0.12); LU.push([Math.cos(ca) * cr, Math.sin(ca) * cr * 0.8, r * (0.07 + rs(500 + k) * 0.05), 0]); }
+    LU.sort(function (p, q2) { return p[1] - q2[1]; });
+    for (q = 0; q < LU.length; q++) {
+      var cx0 = LU[q][0], cy0 = LU[q][1], lr0 = LU[q][2], z0 = LU[q][3] ? hAt(cx0, cy0) : 0, LR = [], j;
+      for (j = 0; j < 6; j++) { var aa = j / 6 * 6.2832 + rs(520 + q * 7 + j) * 0.5; LR.push([cx0 + Math.cos(aa) * lr0, cy0 + Math.sin(aa) * lr0 * 0.85, Math.max(0, z0 - lr0 * 0.15)]); }
+      var tp = [cx0 + (rs(560 + q) - 0.5) * lr0 * 0.3, cy0 - lr0 * 0.1, z0 + lr0 * (0.75 + rs(580 + q) * 0.3)];
+      for (j = 0; j < 6; j++) face(LR[j], LR[(j + 1) % 6], tp);
+    }
+    /* crystals that catch the light, on its top */
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    for (k = 0; k < 9; k++) {
+      var ga = rs(300 + k) * 6.2832, gr = r * 0.55 * Math.sqrt(rs(320 + k)), gz = h * (1 - (gr / r) * 0.9);
+      var g = P([Math.cos(ga) * gr, Math.sin(ga) * gr * 0.8, gz]), sz = 0.8 + rs(340 + k) * 1.2;
+      ctx.beginPath(); ctx.arc(g[0], g[1], sz * 0.6, 0, 6.2832); ctx.fill();
+      if (k % 3 === 0) { ctx.fillRect(g[0] - sz * 1.6, g[1] - 0.35, sz * 3.2, 0.7); ctx.fillRect(g[0] - 0.35, g[1] - sz * 1.6, 0.7, sz * 3.2); }
+    }
+    trackOff(ctx, r);
+    ctx.restore();
+    return true;
+  }
+
+  /* ---- a geyser's rift, its lips broken up into plates of ice ----
+     The geyser stays a rift in the run's ice (the owner, 21 Dec 2026, after a cone and a fountain
+     were "too much like a park fountain"): along both its edges the ice is pushed up into plates,
+     each a thin slab of faces tilted up toward the rift, the run's own ice colours, a glint where
+     a face looks at the sun, a little shadow under each. R: the rift's parts as props.js builds
+     them (at(u, v), half, W). Drawn into the geyser's ground picture, which is not cut. */
+  function geyser(ctx, R, r, B, o) {
+    if (!ON) return false;
+    SH = shOf(o); setInf(ctx);
+    var rs = seeded(o, 97), I0 = col(B.iceTop, '#b6e2f7'), I1 = col(B.iceBot, '#8ccbec');
+    var dark = mix(I1, [30, 82, 132], 0.42), lite = mix(I0, [255, 255, 255], 0.62), glint = [248, 254, 255];
+    var pt = function (d) { return d > 0.82 ? css(mix(lite, glint, Math.min(1, (d - 0.82) * 4))) : tone(dark, lite, d); };
+    var PL = [], i, k;
+    /* a plate never lies over a rift: it sits on its own rift's lip (moved out until it clears that
+       rift's real outline), and one that would cover another rift is left out */
+    var NEAR = [[0, 0], [1.1, 0], [-1.1, 0], [0, 0.5], [0, -0.5]], WIDE = [[0, 0], [1.4, 0], [-1.4, 0], [0, 0.7], [0, -0.7], [1, 0.5], [-1, -0.5], [1, -0.5], [-1, 0.5]];
+    function inPoly(x, y, Q) {
+      var c = false;
+      for (var a = 0, b = Q.length - 1; a < Q.length; b = a++) {
+        var A = Q[a], Bp = Q[b];
+        if ((A[1] > y) !== (Bp[1] > y) && x < (Bp[0] - A[0]) * (y - A[1]) / (Bp[1] - A[1]) + A[0]) c = !c;
+      }
+      return c;
+    }
+    function hits(x, y, sz, ang, q, wide) {   // its centre, its ends and its sides (or its widest corners) on part q's outline
+      var ca = Math.cos(ang), sa = Math.sin(ang), F = wide ? WIDE : NEAR;
+      for (var f = 0; f < F.length; f++) if (inPoly(x + F[f][0] * sz * ca - F[f][1] * sz * sa, y + F[f][0] * sz * sa + F[f][1] * sz * ca, R.parts[q].pts)) return true;
+      return false;
+    }
+    R.parts.forEach(function (pp, pi) {
+      var m = pi ? 2 : 4;
+      for (var side = -1; side <= 1; side += 2) for (k = 0; k < m; k++) {
+        var u = (-0.72 + 1.44 * (k + 0.5) / m + (rs(10 + pi * 20 + k + (side > 0 ? 9 : 0)) - 0.5) * 0.2) * pp.half;
+        var taper = 1 - Math.abs(u) / pp.half * 0.5, sz = Math.max(4, r * (0.12 + rs(40 + pi * 20 + k) * 0.07) * taper);
+        var ang = pp.ang + (rs(60 + pi * 20 + k) - 0.5) * 0.6, v = pp.W * 0.7 + sz * 0.6, c = pp.at(u, side * v), step;
+        for (step = 0; step < 8 && hits(c[0], c[1], sz, ang, pi); step++) { v += sz * 0.3; c = pp.at(u, side * v); }
+        var q = pp.at(u, side * v - side), clear = step < 8;           // q: a step toward the rift
+        for (var o2 = 0; clear && o2 < R.parts.length; o2++) if (o2 !== pi && hits(c[0], c[1], sz, ang, o2, true)) clear = false;
+        if (!clear) continue;
+        PL.push({ c: c, sz: sz, tx: q[0] - c[0], ty: q[1] - c[1], ang: ang, s: pi * 40 + k + (side > 0 ? 20 : 0) });
+      }
+    });
+    PL.sort(function (a, b) { return a.c[1] - b.c[1]; });   // the far ones first
+    ctx.save(); ctx.lineJoin = 'round';
+    PL.forEach(function (L) {
+      /* a shard: four to six corners, none alike, longer along the rift than across */
+      var n = 4 + Math.floor(rs(90 + L.s) * 3), BOT = [], TOP = [], th = L.sz * (0.28 + rs(80 + L.s) * 0.16), ca = Math.cos(L.ang), sa = Math.sin(L.ang);
+      for (k = 0; k < n; k++) {
+        var a = (k + (rs(100 + L.s * 5 + k) - 0.5) * 0.7) / n * 6.2832, rr = L.sz * (0.6 + rs(130 + L.s * 5 + k) * 0.6);
+        var lx = Math.cos(a) * rr * 1.35, ly = Math.sin(a) * rr * 0.7, x = L.c[0] + lx * ca - ly * sa, y = L.c[1] + lx * sa + ly * ca;
+        var toward = ((x - L.c[0]) * L.tx + (y - L.c[1]) * L.ty) / L.sz;             // +1 at the rift side
+        BOT.push([x, y, 0]); TOP.push([x, y, th + L.sz * 0.6 * Math.max(0, (toward + 1) / 2)]);
+      }
+      ctx.fillStyle = 'rgba(' + Math.round(dark[0]) + ',' + Math.round(dark[1]) + ',' + Math.round(dark[2]) + ',.22)'; ctx.beginPath();
+      BOT.forEach(function (p, j) { var sx = p[0] + th * 1.1, sy = p[1] + th * 1.4; if (j) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); });
+      ctx.closePath(); ctx.fill();
+      var cen = [L.c[0], L.c[1], th * 0.5];
+      block(ctx, BOT, TOP, cen, pt);
+      /* the lit edge of its top, toward the sun */
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 0.8; ctx.beginPath();
+      for (k = 0; k < n; k++) { var a0 = TOP[k], a1 = TOP[(k + 1) % n]; if ((a1[0] - a0[0]) * LY - (a1[1] - a0[1]) * LX < 0) continue; var p0 = P(a0), p1 = P(a1); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); }
+      ctx.stroke();
+    });
+    ctx.restore();
+    return true;
+  }
+
   var STONES = {
     ice:    { draw: iceBlock, sh: [1, 0.8, 'rgba(26,88,150,.24)'] },
     crate:  { draw: crate, sh: [0.9, 0.8, 'rgba(40,64,96,.28)'] },
@@ -1098,7 +1305,7 @@ var LOWPOLY = (function () {
   }
   var CROP = true;
   return {
-    tree: tree, rock: rock, ramp: rampHook, lift: lift, gateK: gateK, up: up,
+    tree: tree, rock: rock, ramp: rampHook, nunatak: nunatak, drift: drift, geyser: geyser, lift: lift, gateK: gateK, up: up,
     perspW: perspW, persp: persp, hud: hud, tiltOf: shOf,
     crop: function () { return CROP; },
     inkSink: function (f) { INKADD = f; },             // props.js: where a picture's drawn part is told

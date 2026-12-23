@@ -685,8 +685,9 @@ function makeProps(PX) {
   function drawDrift(x, y, o, B, bare) {
     var r = o.r, k;
     if (!bare && drawPictured(o, x, y, B, driftKey, function (P) {
-      return spriteOf(-r * 1.3, -r * 1.12, r * 1.5, r * 1.3, function (cx, cy) { drawDrift(cx, cy, o, P, 'pic'); });
+      return spriteOf(-r * 1.3, -r * 1.12 - (LP ? r * 0.4 : 0), r * 1.5, r * 1.3, function (cx, cy) { drawDrift(cx, cy, o, P, 'pic'); });
     })) return;
+    if (LP && PX.HILL && LP.drift(PX.ctx, x, y, o, B)) return;     // on the hill a heap of soft faces (lowpoly.js)
     var c = PX.ctx, seed = Math.round((o.ph || 0) * 1000), rnd = function (n) { return hh(seed, n); };
     var S = rgbOf(B.snowA), D = rgbOf(B.bankShade), E = rgbOf(B.bankEdge);
     function col(A, a) { return 'rgba(' + A[0] + ',' + A[1] + ',' + A[2] + ',' + a + ')'; }
@@ -1047,7 +1048,9 @@ function makeProps(PX) {
     function groundKey(P) { return 'geyser|' + kind + '|' + P.iceTop + P.iceBot + P.snowA + '|' + PX.drawK; }
     function groundPic(P) {
       return spriteOf(-r * 1.5, -r * 1.3, r * 1.5, r * 1.3, function (ox, oy) {
-        PX.ctx.save(); PX.ctx.translate(ox, oy); geyserGround(r, rnd, lobe, kind, P, true); PX.ctx.restore();
+        PX.ctx.save(); PX.ctx.translate(ox, oy); geyserGround(r, rnd, lobe, kind, P, true);
+        if (LP && PX.HILL) LP.geyser(PX.ctx, geyserRift(r, rnd), r, P, o);      // its lips broken into plates of ice (lowpoly.js)
+        PX.ctx.restore();
       });
     }
     if (up) {
@@ -1063,7 +1066,10 @@ function makeProps(PX) {
       PX.ctx.closePath(); PX.ctx.fill();
       PX.ctx.restore();
     }
-    if (!drawPictured(o, 0, 0, GB, groundKey, groundPic)) geyserGround(r, rnd, lobe, kind, GB, false);
+    if (!drawPictured(o, 0, 0, GB, groundKey, groundPic)) {
+      geyserGround(r, rnd, lobe, kind, GB, false);
+      if (LP && PX.HILL) LP.geyser(PX.ctx, geyserRift(r, rnd), r, GB, o);
+    }
 
     /* the water in the crater: rising as its turn comes, rippling faster,
        boiling, then swelling into a dome — the warning from far up the hill */
@@ -2754,6 +2760,24 @@ function makeProps(PX) {
       PX.ctx.closePath();
     }
 
+    /* on the hill, low-poly (lowpoly.js): the snow drifted against it as here, then the ridge of
+       faces over cross-sections fixed down its length */
+    if (LP && PX.HILL) {
+      PX.ctx.save();
+      PX.ctx.fillStyle = B.cap || '#ffffff';
+      PX.ctx.globalAlpha = 0.26; band(1.40, 1.40); PX.ctx.fill();
+      PX.ctx.globalAlpha = 0.52; band(1.17, 1.17); PX.ctx.fill();
+      PX.ctx.globalAlpha = 1;
+      var K = Math.max(4, Math.round(o.span / 26)), step = o.span / K, secs = [];
+      for (i = 0; i <= K; i++) {
+        var sd = o.d + step * i;
+        if (sd < d0 - step || sd > d1 + step) continue;
+        secs.push({ k: i, y: scrY(sd), cx: scrX(chuteAt(sd) + o.rel), l: nunEdge(o, sd, -1), r: nunEdge(o, sd, 1) });
+      }
+      var drawn = LP.nunatak(PX.ctx, o, B, secs);
+      PX.ctx.restore();
+      if (drawn) return;
+    }
     PX.ctx.save();
     band(1, 1, 7, 10);
     PX.ctx.fillStyle = B.shadow || 'rgba(86,132,176,.26)'; PX.ctx.fill();

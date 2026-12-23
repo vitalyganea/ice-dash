@@ -105,8 +105,10 @@ and in git history). The GitHub Pages site (`main`) still serves the privacy pol
   the game cuts its picture to holds it (a part moved with `ctx.translate` sets `OX`/`OY`,
   as the scree does); keep it near 400 faces (a fir has ~490, `test/lowpoly.js` fails past
   700) and fill faces with `face3`, never stroke them (a stroke per face cost the OPPO 3.5
-  fps). Its picture box in `props.js` grows by `LP.up()` so the tilt has room. Off the hill
-  (comics, icons) the old drawing stays. Before it ships, play Freeride on the OPPO with
+  fps). Its picture box in `props.js` grows by `LP.up()` so the tilt has room. A thing
+  drawn straight onto the hill every frame rather than into a picture (the nunatak, longer
+  than the screen) pays its faces every frame: keep it under 300 for a screen's height.
+  Off the hill (comics, icons) the old drawing stays. Before it ships, play Freeride on the OPPO with
   the scratchpad `freeplay.js` way: a person's taps, held graphics, the old look and the
   new switched every 8 s in one ride (`LOWPOLY.set`).
 
