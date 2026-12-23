@@ -3237,8 +3237,12 @@ function makeProps(PX) {
     var r = o.r, k, a, rad;
     if (!bare && drawPictured(o, x, y, B, rockKey, function (P) {
       var sh = rockShadow(o, lookOf(o, P.rocks, 'stone'));
-      return spriteOf(-r * 1.6, -r * 1.6, r * 1.6 + sh * 0.7, r * 1.6 + sh * 0.9,
+      var spr = spriteOf(-r * 1.6, -r * 1.6, r * 1.6 + sh * 0.7, r * 1.6 + sh * 0.9,
                       function (cx, cy) { drawRock(cx, cy, o, P, 'shadow'); });
+      /* EXPERIMENT (branch exp-grafica): a real texture on the stone's body, not on its shadow */
+      if (spr && typeof window !== 'undefined' && window.__expTexSprite)
+        window.__expTexSprite(spr, lookOf(o, P.rocks, 'stone'), function (cx, cy) { drawRock(cx, cy, o, P, true); }, PX, r);
+      return spr;
     })) return;
     var look = lookOf(o, B.rocks, 'stone');
     if (look === 'ice') return drawIceBlock(x, y, o, B, bare);
@@ -5030,8 +5034,11 @@ function makeProps(PX) {
     var hw = o.w / 2, h = 48;
     var TOP = -h * 0.62, BOT = h * 0.5;
     if (!bare && PX.HILL && drawPictured(o, x, y, B, rampKey, function (P) {
-      return spriteOf(-hw * 1.7 - 12, TOP - 22, hw * 1.7 + 28, BOT + 44,
+      var spr = spriteOf(-hw * 1.7 - 12, TOP - 22, hw * 1.7 + 28, BOT + 44,
                       function (cx, cy) { drawRamp(cx, cy, o, P, true); });
+      if (spr && typeof window !== 'undefined' && window.__expTexSprite)     /* EXPERIMENT: planks of real wood */
+        window.__expTexSprite(spr, 'ramp:' + rampKind(o), function (cx, cy) { drawRamp(cx, cy, o, P, 'body'); }, PX, hw);
+      return spr;
     })) return;
     var kind = rampKind(o);
     var seed = Math.round(o.w * 7.3 + (o.d || 0) * 0.13);

@@ -3353,6 +3353,12 @@ var Game = (function () {
       }
       ctx.globalAlpha = 1;
     });
+    /* EXPERIMENT (branch exp-grafica): a real texture laid over the snow and the ice */
+    if (typeof window !== 'undefined' && window.__expGround) window.__expGround(ctx, {
+      W: VIEW_W, H: VIEW_H, dist: W.dist, py: PLAYER_Y, here: chuteHere(), lite: LITE, shade: pal().bankShade,
+      bank: function (y, side) { return bankX(W.dist + (PLAYER_Y - y), side); },
+      ice: function (y, side) { var d = W.dist + (PLAYER_Y - y); return VIEW_W / 2 + chuteAt(d) - chuteHere() + side * CHUTE * runK(d); }
+    });
   }
 
   /* The pictures of what is about to come over the top of the screen are

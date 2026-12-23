@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="../">
+<meta charset="utf-8">
+<!-- The Playables SDK MUST load before any game code (Integration req. 1). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#8fd4ff">
+<title>Ice Dasher</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/frames.css">
+<link rel="stylesheet" href="exp/tex-exp.css">
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="game"></canvas>
+  <!-- The light over the picture: the sun's warmth from the upper left,
+       the sky's sheen and the corners falling off. Painted by the browser
+       over the canvas rather than into it, where three full-screen
+       gradients a frame cost a slow phone a third of its frame rate. -->
+  <div id="light" class="light" aria-hidden="true"></div>
+  <!-- The readouts are painted on the canvas; the only thing the HUD holds
+       is the pause control. It sits bottom-right, where a thumb already is:
+       the top-right corner meant reaching across the whole phone. -->
+  <div id="hud" class="hidden">
+    <button id="btn-menu" class="pause-btn" data-i18n-aria="btn.pause" aria-label="Pause">
+      <span class="pause-bars" aria-hidden="true"><i></i><i></i></span>
+    </button>
+  </div>
+</div>
+
+<!-- Always on screen over the panels one tap from the title (Market,
+     Trophies, Known Lines, More modes, How to play, Settings, the board),
+     and their only way back: each had a Back button at the bottom as well,
+     which a player looking at one animal in the Market had to scroll the
+     whole shelf to find, and which said the same as the arrow. -->
+<button id="btn-back" class="back-btn hidden" data-action="back-title" data-i18n-aria="btn.back" aria-label="Back">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M14.5 5.6L7.5 12.6L14.5 19.6" fill="none" stroke="rgba(255,255,255,.62)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14.5 5L7.5 12L14.5 19" fill="none" stroke="#022f73" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+
+<!-- The first-run tutorial's words, over the live hill. Never in the way
+     of a tap: the card lets every touch through to the steering, and only
+     the Skip button takes one for itself. -->
+<!-- Bursts that belong to a moment rather than to a screen: a frozen find
+     cracking open, a new best. Drawn over everything, never in the way of a
+     tap. -->
+<canvas id="fx-burst" class="fx-burst" aria-hidden="true"></canvas>
+<div id="tut" class="tut hidden" aria-live="polite">
+  <div id="tut-card" class="tut-card">
+    <canvas id="tut-ico" class="tut-ico hidden" aria-hidden="true"></canvas>
+    <p id="tut-text"></p>
+  </div>
+  <div id="tut-tap" class="tut-tap hidden" aria-hidden="true">
+    <span class="tut-ring"></span>
+    <svg class="tut-arrow" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="#062a78" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+<button id="tut-skip" class="tut-skip hidden" data-action="tut-skip" data-i18n="tut.skip">Skip tutorial</button>
+
+<section id="screen-title" class="screen">
+  <div class="sky-deco" aria-hidden="true">
+    <div class="eaves">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <span class="pine p1"></span><span class="pine p2"></span><span class="pine p3"></span>
+    <span class="berg b1"></span><span class="berg b2"></span>
+    <span class="shard s1"></span><span class="shard s2"></span><span class="shard s3"></span>
+    <span class="shard s4"></span><span class="shard s5"></span>
+  </div>
+  <div class="panel panel-title">
+    <div class="drips" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <!-- The panel is two groups so that a screen too short for one column
+         can set them side by side (ui.js fitScreen): what the game is and
+         your best, then the way into it. -->
+    <div class="title-head">
+    <!-- The logo is a picture now. The heading stays in the markup so the
+         page still has a real <h1> for a screen reader and for search; CSS
+         hides the text and shows the artwork in its place. WebP first, with
+         a PNG beside it for anything that cannot read WebP. -->
+    <h1 class="game-title">
+      <picture>
+        <source srcset="img/logo.webp" type="image/webp">
+        <img src="img/logo.png" alt="Ice Dasher" width="1080" height="511" decoding="sync" fetchpriority="high">
+      </picture>
+      <span class="sr-only">Ice Dasher</span>
+      <!-- The ice is melting off the letters: each spike grows a drop at its
+           tip, the drop lets go and falls. Purely decorative. -->
+      <div class="melt" aria-hidden="true">
+        <i style="--x:10.0%;--y:76.6%;--len:2.3;--w:1.2;--t:3.1s;--d:0s"></i>
+        <i style="--x:17.8%;--y:87.4%;--len:3.6;--w:1.4;--t:4.3s;--d:-1.4s"></i>
+        <i style="--x:25.6%;--y:85.0%;--len:1.7;--w:1.0;--t:3.7s;--d:-2.6s"></i>
+        <i style="--x:33.4%;--y:84.6%;--len:3.0;--w:1.5;--t:5.1s;--d:-0.7s"></i>
+        <i style="--x:41.2%;--y:85.9%;--len:2.0;--w:1.2;--t:3.4s;--d:-2.0s"></i>
+        <i style="--x:49.0%;--y:86.9%;--len:3.9;--w:1.4;--t:4.7s;--d:-3.3s"></i>
+        <i style="--x:56.8%;--y:89.6%;--len:1.8;--w:1.1;--t:3.9s;--d:-1.1s"></i>
+        <i style="--x:64.6%;--y:89.6%;--len:3.3;--w:1.5;--t:5.5s;--d:-4.1s"></i>
+        <i style="--x:72.4%;--y:92.0%;--len:2.4;--w:1.2;--t:4.1s;--d:-2.3s"></i>
+        <i style="--x:80.2%;--y:94.1%;--len:1.6;--w:1.0;--t:3.6s;--d:-3.8s"></i>
+        <i style="--x:88.0%;--y:78.6%;--len:1.9;--w:1.1;--t:4.4s;--d:-1.8s"></i>
+      </div>
+    </h1>
+    <p class="subtitle" data-i18n="title.tagline">One tap sends you the other way. Mind the trees!</p>
+    <!-- The best score as a plaque of gold ice under the tagline, where it is
+         seen first: a star, the word, the number. It was a line of yellow
+         text at the very bottom, off the screen on a laptop. -->
+    <!-- In the Android app it is also the way to the board: a tap opens it,
+         and once Google has said, the player's own place is on it too. -->
+    <!-- My profile beside the best: the player's avatar in its frame, round
+         and small, no words, no snow, between the logo and Freeride (the
+         owner, 20 Nov 2026); its name is for a screen reader -->
+    <div class="title-me">
+    <button class="prof-orb" id="btn-profile" data-action="profile" data-i18n-aria="btn.profile" aria-label="My profile"></button>
+    <div id="title-best" class="best-plaque hidden" role="status">
+      <span class="bp-star" aria-hidden="true"></span>
+      <span class="bp-text"><span class="bp-lab" id="bp-lab">Best</span><b class="bp-num" id="bp-num">0</b></span>
+      <span class="bp-unit" id="bp-unit">points</span>
+      <span class="bp-rank hidden" id="bp-rank" aria-hidden="true">
+        <b class="bp-num" id="bp-rank-num"></b><span class="bp-lab" id="bp-rank-lab">Leaderboard</span>
+        <span class="bp-go"></span>
+      </span>
+    </div>
+    </div>
+    </div>
+    <div class="title-menu">
+    <!-- Only there when a run is sitting paused. Pressing Menu from the
+         pause screen used to destroy the run outright, and the title had no
+         way back to it. -->
+    <div class="btn-row hidden" id="resume-row">
+      <button class="btn btn-big btn-green" data-action="continue" data-i18n="btn.continue">Continue your run</button>
+    </div>
+    <p class="pause-note hidden" id="market-wait" role="status" data-i18n="shop.runwait">Finish your run to open the Market.</p>
+    <div class="btn-row modes">
+      <!-- Freeride first and biggest, the mode a player comes back for (the
+           owner, 18 Nov 2026); Known Lines and the other modes side by side
+           under it -->
+      <button class="btn btn-big btn-blue mode-btn mode-main" id="btn-free" data-action="play">
+        <b data-i18n="mode.free">Freeride</b>
+        <small id="free-sub" data-i18n="mode.free.sub">The mountain never ends.</small>
+        <span class="todo-dot" aria-hidden="true"></span>
+      </button>
+      <button class="btn btn-big btn-green mode-btn" data-action="runs">
+        <b data-i18n="mode.runs">Known Lines</b>
+        <small data-i18n="mode.runs.sub">Six lines down the mountain, the same every time.</small>
+      </button>
+      <button class="btn btn-big btn-purple mode-btn mode-more" id="btn-more" data-action="modes">
+        <b data-i18n="mode.more">More modes and events</b>
+        <small id="more-sub">Daily Line · Time Rush · Avalanche</small>
+        <span id="more-badge" class="badge hidden" aria-hidden="true">!</span>
+      </button>
+    </div>
+    <div class="btn-row">
+      <!-- the free gift is the daily chest in the Market (17 Dec 2026): a
+           yellow dot on the Market while it waits, the red ! for a creature
+           newly within reach -->
+      <span class="market-wrap">
+      <button class="btn btn-gold market-btn" data-action="shop"><span data-i18n="btn.market">Market</span><span id="market-badge" class="badge hidden" aria-hidden="true">!</span></button>
+      </span>
+    </div>
+    <button id="title-tasks" class="tasks-chip hidden" data-action="trophies"></button>
+    <div class="btn-row row-three">
+      <button class="btn btn-ghost" data-action="help" data-i18n="btn.help">How to play</button>
+      <button class="btn btn-ghost market-btn" data-action="trophies"><span data-i18n="btn.trophies">Trophies</span><span id="ach-badge" class="badge hidden" aria-hidden="true">!</span></button>
+      <button class="btn btn-ghost" data-action="settings" data-i18n="btn.settings">Settings</button>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section id="screen-help" class="screen hidden">
+  <div class="panel">
+    <h2 class="panel-title-text" data-i18n="help.title">How to play</h2>
+    <!-- The control first and on its own. Fifteen undifferentiated lines
+         is where a new player stops reading, and the one line that matters
+         was the second of them. -->
+    <div class="help-hero">
+      <p class="help-hero-main" data-i18n-html="help.hero">Tap anywhere to slide the other way.</p>
+      <p class="help-hero-sub" data-i18n-html="help.hero.sub">That is the whole control.</p>
+    </div>
+
+    <h3 class="help-head" data-i18n="help.h.hill">On the hill</h3>
+    <ul class="help-list">
+      <li data-hint="skin"     data-i18n-html="help.1"></li>
+      <li data-hint="heart"    data-i18n-html="help.13"></li>
+      <li data-hint="crevasse" data-i18n-html="help.8"></li>
+      <li data-hint="fork"     data-i18n-html="help.fork"></li>
+      <li data-hint="bridge"   data-i18n-html="help.bridge"></li>
+      <li data-hint="drift"    data-i18n-html="help.snow"></li>
+      <li data-hint="geyser"   data-i18n-html="help.geyser"></li>
+      <li data-i18n-html="help.10"></li>
+      <li data-i18n-html="help.11"></li>
+    </ul>
+
+    <h3 class="help-head" data-i18n="help.h.grab">Worth picking up</h3>
+    <ul class="help-list">
+      <li data-hint="fish"   data-i18n-html="help.4"></li>
+      <li data-hint="gold"   data-i18n-html="help.5"></li>
+      <li data-hint="bubble" data-i18n-html="help.6"></li>
+      <li data-hint="gate"   data-i18n-html="help.7"></li>
+      <li data-hint="rush"   data-i18n-html="help.rush"></li>
+      <li data-hint="find"   data-i18n-html="help.find"></li>
+      <li data-hint="chill"  data-i18n-html="help.chill"></li>
+      <li data-hint="twin"   data-i18n-html="help.twin"></li>
+      <li data-hint="call"   data-i18n-html="help.call"></li>
+      <li data-hint="clock"  data-i18n-html="help.clock"></li>
+    </ul>
+
+    <h3 class="help-head" data-i18n="help.h.rest">Off the hill</h3>
+    <ul class="help-list">
+      <li data-i18n-html="help.9"></li>
+      <li data-i18n-html="help.12"></li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn btn-blue" data-action="tutorial" data-i18n="help.replay">Play the tutorial</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-pause" class="screen hidden">
+  <div class="panel">
+    <h2 class="panel-title-text" data-i18n="pause.title">Paused</h2>
+    <!-- Keep going and Menu both preserve the run; New run is the only
+         thing here that throws it away, so it stops looking like the other
+         two and says what it does. -->
+    <div class="btn-row"><button class="btn btn-big btn-green" data-action="resume" data-i18n="btn.keepgoing">Keep going</button></div>
+    <div class="btn-row">
+      <button class="btn btn-blue" data-action="back-title" data-i18n="btn.menu">Menu</button>
+      <button class="btn btn-ghost" data-action="settings" data-i18n="btn.settings">Settings</button>
+    </div>
+    <p class="pause-note" data-i18n="pause.kept">Your run is waiting for you in the menu.</p>
+    <div class="btn-row">
+      <button class="btn btn-ghost btn-quiet" data-action="play" data-i18n="btn.startover">Give up and start over</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-over" class="screen hidden">
+  <div class="panel panel-win">
+    <!-- Two groups, side by side where the screen is too short for one
+         column (ui.js fitScreen): what the run was, and what to do next. -->
+    <div class="over-main">
+    <h2 class="panel-title-text" data-i18n="over.title">Ouch!</h2>
+    <p id="new-best" class="big-score hidden" data-i18n="over.newbest">New best!</p>
+    <p id="over-score" class="subtitle">0 points</p>
+    <div id="over-detail" class="total-stars">0 m · 0 berries · 0 gates</div>
+    <p id="over-stars" class="run-stars hidden"></p>
+    <p id="over-earned" class="earned hidden">+0</p>
+    <!-- what the creature's own thing gave this run, with its level (1.3.14, ui.js lvLine) -->
+    <p id="over-lv" class="over-lv hidden"></p>
+    <!-- Android only: the run's fish again for a short ad, if one is ready. -->
+    <div class="btn-row ad-row hidden" id="over-double">
+      <button class="btn btn-gold" data-action="ad-double"><span class="ad-mark" aria-hidden="true"></span><span data-i18n="over.double">Double the fish with an ad</span></button>
+    </div>
+    <div id="over-unlock" class="unlock-box hidden"></div>
+    <div id="over-goals" class="goals hidden"></div>
+    <p id="over-lives" class="over-lives hidden"></p>
+    <div id="over-won" class="won-box hidden"></div>
+    </div>
+    <div class="over-side">
+    <!-- An event's leftovers, every prize taken: swapped for fish (events.js swapOffer) -->
+    <div id="over-swap" class="swap-box hidden">
+      <p id="swap-text" class="swap-text"></p>
+      <button class="btn btn-gold btn-sm" data-action="swap" data-i18n="swap.btn">Swap</button>
+    </div>
+    <!-- Nodules picked up on the hill, cracked open here. -->
+    <div id="over-finds" class="finds-box hidden">
+      <canvas id="find-art" class="find-art" width="140" height="140" aria-hidden="true"></canvas>
+      <p id="find-prize" class="find-prize hidden"></p>
+      <p id="find-count" class="find-count"></p>
+      <button id="find-sell" class="btn btn-gold btn-sm hidden" data-action="sell-life"></button>
+      <button class="btn btn-green" data-action="open-find" data-i18n="find.open">Crack it open</button>
+    </div>
+    <!-- A line finished: the next one, by name (ui.js) -->
+    <div class="btn-row hidden" id="over-next-row"><button class="btn btn-big btn-green next-line" id="over-next" data-action="next-line"><span data-i18n="btn.nextline">Next line</span><small id="over-next-name"></small></button></div>
+    <div class="btn-row"><button class="btn btn-big btn-green" data-action="play" data-i18n="btn.again">Ride again</button></div>
+    <div class="btn-row">
+      <button class="btn btn-gold" data-action="shop" data-i18n="btn.market">Market</button>
+      <button class="btn btn-purple" data-action="back-title" data-i18n="btn.menu">Menu</button>
+      <button class="btn btn-blue hidden" id="over-board" data-action="board" data-i18n="btn.board">Leaderboard</button>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- Shown in place of the results when a crash happened and a spare life
+     is in hand. Nothing is banked until the player decides. -->
+<section id="screen-tutdone" class="screen hidden">
+  <div class="panel">
+    <h2 class="panel-title-text" data-i18n="tut.done.title">You're ready!</h2>
+    <p class="subtitle" data-i18n="tut.done.text">That is the whole game.</p>
+    <p id="tutdone-earned" class="earned hidden"></p>
+    <div class="btn-row"><button class="btn btn-big btn-green" id="tutdone-go" data-action="tut-first">Ride First Light</button></div>
+    <div class="btn-row"><button class="btn btn-ghost" data-action="back-title" data-i18n="btn.menu">Menu</button></div>
+  </div>
+</section>
+
+<section id="screen-revive" class="screen hidden">
+  <div class="panel">
+    <h2 class="panel-title-text" data-i18n="revive.title">That was close</h2>
+    <!-- what the run has so far, and how far it is from the best, so the
+         player can tell whether a life is worth it (the owner, 18 Nov 2026) -->
+    <div class="revive-score" id="revive-score">
+      <div class="revive-score-line"><b id="revive-num">0</b> <span id="revive-unit"></span></div>
+      <div class="revive-gap" id="revive-gap"></div>
+    </div>
+    <p class="revive-sub" id="revive-sub" data-i18n="revive.sub">Use a spare life and carry on from where you fell?</p>
+    <div class="revive-hearts" id="revive-hearts" aria-hidden="true"></div>
+    <p class="revive-count" id="revive-count" data-i18n="revive.left">Spare lives: 0</p>
+    <div id="revive-tick" class="revive-tick hidden" aria-live="polite"></div>
+    <div class="btn-row" id="revive-buttons">
+      <button class="btn btn-big btn-green" data-action="use-life" data-i18n="revive.use">Use a life</button>
+      <!-- Android only: with no life in hand, a short ad stands in for one -->
+      <button class="btn btn-big btn-green hidden" data-action="ad-life"><span class="ad-mark" aria-hidden="true"></span><span data-i18n="revive.ad">Watch an ad</span></button>
+      <button class="btn btn-big btn-blue" data-action="no-life" data-i18n="revive.skip">End the run</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-shop" class="screen hidden">
+  <div class="panel panel-wide">
+    <h2 class="panel-title-text" data-i18n="shop.title">Fish Market</h2>
+    <p class="wallet purse"><span id="wallet-fish" class="purse-pill">0</span><span id="wallet-gold" class="purse-pill gold">0</span></p>
+    <div class="prof-tabs shop-tabs" role="tablist">
+      <button class="prof-tab on" data-stab="cr" role="tab" aria-selected="true" data-i18n="prof.creatures">Creatures</button>
+      <button class="prof-tab" data-stab="fr" role="tab" aria-selected="false" data-i18n="prof.frames">Frames</button>
+      <button class="prof-tab" data-stab="up" role="tab" aria-selected="false" data-i18n="up.tab">Upgrades</button>
+      <!-- the lives and the chests (the owner, 17 Dec 2026), and more later;
+           its yellow dot while the daily chest waits -->
+      <button class="prof-tab" data-stab="ex" role="tab" aria-selected="false"><span data-i18n="shop.tab.extra">Extras</span><span id="tab-ex-dot" class="badge badge-dot hidden" aria-hidden="true"></span></button>
+    </div>
+    <div id="shop-pane-extra" class="shop-pane hidden" data-spane="ex">
+      <div id="shop-supply" class="shop-supply"></div>
+    </div>
+    <div id="shop-pane-creatures" class="shop-pane" data-spane="cr">
+      <p id="shop-note" class="shop-note" data-i18n="shop.note">Tap a creature to see what it does.</p>
+      <div id="shop-grid" class="shop-grid"></div>
+    </div>
+    <!-- the frames for the player's card, bought here (1.3.3: My profile
+         shows only what the player has), on a tab of their own -->
+    <div id="shop-pane-up" class="shop-pane hidden" data-spane="up">
+      <p class="shop-note" data-i18n="up.note">Each level makes it last 10% longer.</p>
+      <div id="shop-ups" class="up-list"></div>
+    </div>
+    <div id="shop-pane-frames" class="shop-pane hidden" data-spane="fr">
+      <div id="shop-frames" class="look-grid"></div>
+    </div>
+  </div>
+</section>
+
+<section id="screen-modes" class="screen hidden">
+  <div class="panel panel-wide">
+    <h2 class="panel-title-text" data-i18n="mode.more">More modes and events</h2>
+    <div class="btn-row modes-list">
+      <!-- the event first, while it runs (events.js; the owner, 19 Nov 2026) -->
+      <button class="btn btn-big btn-wreath mode-btn mode-event hidden" id="btn-event" data-action="event">
+        <span class="tag-new hidden" id="event-new" data-i18n="ev.new">NEW</span>
+        <b id="event-name">New Year Event</b>
+        <small id="event-sub"></small>
+        <span id="event-badge" class="badge hidden" aria-hidden="true">!</span>
+      </button>
+      <!-- a second, while two run together (the Thaw beside the New Year) -->
+      <button class="btn btn-big btn-thaw mode-btn mode-event hidden" id="btn-event2" data-action="event">
+        <span class="tag-new hidden" id="event2-new" data-i18n="ev.new">NEW</span>
+        <b id="event2-name">The Thaw</b>
+        <small id="event2-sub"></small>
+        <span id="event2-badge" class="badge hidden" aria-hidden="true">!</span>
+      </button>
+      <!-- a third, while three run together (ANIME beside them, 2027) -->
+      <button class="btn btn-big btn-anime mode-btn mode-event hidden" id="btn-event3" data-action="event">
+        <span class="tag-new hidden" id="event3-new" data-i18n="ev.new">NEW</span>
+        <b id="event3-name">ANIME</b>
+        <small id="event3-sub"></small>
+        <span id="event3-badge" class="badge hidden" aria-hidden="true">!</span>
+      </button>
+      <!-- the dragon's egg (1.3.4), beside the New Year -->
+      <button class="btn btn-big btn-fire mode-btn mode-event hidden" id="btn-dragon" data-action="dragon">
+        <b data-i18n="egg.name">Dragon egg</b>
+        <small id="dragon-sub"></small>
+        <span id="dragon-badge" class="badge hidden" aria-hidden="true">!</span>
+      </button>
+      <button class="btn btn-big btn-purple mode-btn" id="btn-daily" data-action="daily">
+        <b data-i18n="mode.daily">Daily Line</b>
+        <small id="daily-sub" data-i18n="mode.daily.sub">A new line every day.</small>
+        <span class="todo-dot" aria-hidden="true"></span>
+      </button>
+      <button class="btn btn-big btn-red mode-btn" id="btn-rush" data-action="rush">
+        <b data-i18n="mode.rush">Time Rush</b>
+        <small id="rush-sub" data-i18n="mode.rush.sub">Twenty seconds. Grab more on the way.</small>
+        <span class="todo-dot" aria-hidden="true"></span>
+      </button>
+      <button class="btn btn-big btn-blue mode-btn" id="btn-av" data-action="avalanche">
+        <b data-i18n="mode.av">Avalanche</b>
+        <small id="av-sub" data-i18n="mode.av.sub">The snow is coming. Rings hold it back.</small>
+        <span class="todo-dot" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- An event's page (events.js): its picture, what to gather and by when,
+     how many so far, and its steps, each prize claimed with a button -->
+<!-- The dragon's egg (1.3.4): fed with koi from the Sakura Garden, twenty a
+     day for ten days, and then it hatches -->
+<section id="screen-dragon" class="screen hidden">
+  <div class="panel panel-wide egg-panel">
+    <h2 class="panel-title-text" data-i18n="egg.name">Dragon egg</h2>
+    <p class="ev-left" id="egg-left"></p>
+    <canvas id="egg-art" class="egg-art" width="200" height="200" aria-hidden="true"></canvas>
+    <p class="egg-day" id="egg-day"></p>
+    <div class="egg-pips" id="egg-pips" aria-hidden="true"></div>
+    <p class="egg-today" id="egg-today"></p>
+    <p class="shop-note" id="egg-how" data-i18n="egg.how"></p>
+    <div class="btn-row">
+      <button class="btn btn-big btn-gold hidden" id="egg-hatch" data-action="hatch" data-i18n="egg.hatch">Hatch it!</button>
+      <button class="btn btn-big btn-green hidden" id="egg-ride" data-action="egg-ride" data-i18n="egg.ride">Ride with him</button>
+      <button class="btn btn-blue hidden" id="egg-story" data-action="egg-story" data-i18n="egg.story">His story</button>
+      <button class="btn btn-big btn-sakura" id="egg-play" data-action="egg-go" data-i18n="egg.go">Go to the Sakura Garden</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-event" class="screen ev-screen hidden">
+  <!-- The Thaw has no painting: its scene is painted here (ui.js, paintThaw) -->
+  <canvas id="ev-art" class="ev-art" aria-hidden="true"></canvas>
+  <!-- The event's painting over the whole screen, one upright and one on its
+       side (the owner's, made with Gemini, 19 Nov 2026). The table is in a
+       frame of snow of its own, bigger and higher than the painting's board
+       (the owner, 20 Nov 2026), so the painting stays as it is. -->
+  <div class="ev-scene">
+    <div class="ev-frame" id="ev-frame">
+    <div class="ev-board" id="ev-board">
+      <h2 class="ev-title" id="ev-title">New Year Event</h2>
+      <p class="ev-left" id="ev-left"></p>
+      <p class="ev-lock" id="ev-lock"></p>
+      <p class="ev-goal" id="ev-goal"></p>
+      <div class="ev-prog">
+        <div class="ev-bar"><i id="ev-fill"></i><span class="ev-ticks" id="ev-ticks"></span></div>
+        <div class="ev-count" id="ev-count"></div>
+      </div>
+      <div class="ev-stages" id="ev-stages"></div>
+      <div class="ev-swap hidden" id="ev-swap"><span id="ev-swap-text"></span><button class="btn btn-sm btn-gold" id="ev-swap-btn" data-action="swap">Swap</button></div>
+      <p class="ev-text" id="ev-text"></p>
+    </div>
+    </div>
+    <!-- the way to the gifts, under the table -->
+    <div class="ev-foot"><button class="btn btn-big btn-blue" id="ev-play" data-action="play">Go to Freeride</button></div>
+  </div>
+</section>
+
+<!-- A creature's comic: three pages of three panels, revealed one panel
+     at a time. A new player reads Snowcap's before the tutorial. -->
+<section id="screen-comic" class="screen hidden">
+  <div class="panel comic-page">
+    <div id="comic-panels" class="comic-panels"></div>
+    <div class="comic-foot">
+      <button id="comic-skip" class="btn btn-ghost btn-sm" data-i18n="comic.skip">Skip</button>
+      <span id="comic-pageno" class="comic-pageno"></span>
+      <button id="comic-next" class="btn btn-green"></button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-runs" class="screen hidden">
+  <div class="panel panel-wide">
+    <h2 class="panel-title-text" data-i18n="runs.title">Known Lines</h2>
+    <p id="runs-count" class="wallet"></p>
+    <div id="runs-list" class="runs-list"></div>
+    <p class="shop-note" data-i18n="runs.note">Nothing here is shuffled.</p>
+  </div>
+</section>
+
+<!-- The Freeride board, laid out by the game: only in the Android app.
+     Google Play Games keeps the scores; ui.js draws the rows it is handed,
+     places 1 to 100 in a list that scrolls, cups for the first three. -->
+<section id="screen-board" class="screen hidden">
+  <div class="panel panel-wide">
+    <h2 class="panel-title-text" data-i18n="btn.board">Leaderboard</h2>
+    <div class="q-opts board-spans" role="radiogroup">
+      <button class="q-opt" role="radio" data-span="day" data-i18n="board.day">Today</button>
+      <button class="q-opt" role="radio" data-span="week" data-i18n="board.week">This week</button>
+      <button class="q-opt" role="radio" data-span="all" data-i18n="board.all">All time</button>
+    </div>
+    <p id="board-note" class="shop-note"></p>
+    <div id="board-list" class="board-list"></div>
+  </div>
+</section>
+
+<section id="screen-ach" class="screen hidden">
+  <div class="panel panel-wide">
+    <h2 class="panel-title-text" data-i18n="ach.title">Trophies</h2>
+    <div id="tasks-box" class="tasks-box">
+      <h3 class="set-head" data-i18n="tasks.title">Today's tasks</h3>
+      <div id="tasks-list" class="tasks-list"></div>
+      <p id="tasks-note" class="shop-note"></p>
+    </div>
+    <p id="ach-count" class="wallet"></p>
+    <div id="ach-prize" class="ach-prize"></div>
+    <div class="btn-row"><button id="ach-claim-all" class="btn btn-gold hidden"></button></div>
+    <div id="ach-list" class="ach-list"></div>
+    <p class="shop-note" data-i18n="ach.note">Every one of them pays out in fish.</p>
+    <div class="btn-row"><button id="ach-store" class="btn hidden" data-i18n="ach.store">See in Play Games</button></div>
+  </div>
+</section>
+
+<section id="screen-settings" class="screen hidden">
+  <div class="panel">
+    <h2 class="panel-title-text" data-i18n="set.title">Settings</h2>
+
+    <h3 class="set-head" data-i18n="set.sound">Sound</h3>
+    <div class="toggles">
+      <button class="switch" id="t-sfx"><span data-i18n="set.sounds">Sounds</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+      <button class="switch" id="t-music"><span data-i18n="set.music">Music</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+      <button class="switch" id="t-vib"><span data-i18n="set.vibrate">Vibration</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+    </div>
+
+    <!-- Where the pause button sits in a run (the owner, 17 Dec 2026): on the
+         right as always, or on the left for a left thumb. A list like the
+         graphics ones, not a .q-sel[data-q]. -->
+    <h3 class="set-head" data-i18n="set.controls">Controls</h3>
+    <div class="q-row">
+      <label class="q-label" for="set-pause" data-i18n="set.pause">Pause button</label>
+      <select class="q-sel" id="set-pause">
+        <option value="right" data-i18n="set.pause.right">Right</option>
+        <option value="left" data-i18n="set.pause.left">Left</option>
+      </select>
+    </div>
+
+    <!-- Graphics: each part Auto (left to the device, the default) or a
+         level of the player's own. ui.js marks the level Auto is using. -->
+    <h3 class="set-head" data-i18n="set.graphics">Graphics</h3>
+    <!-- Two lists, not eight buttons: effects (Off as well) and sharpness. -->
+    <div class="q-row">
+      <label class="q-label" for="q-fx" data-i18n="set.effects">Effects</label>
+      <select class="q-sel" id="q-fx" data-q="fx">
+        <option value="auto" data-i18n="q.auto">Auto</option>
+        <option value="0" data-i18n="q.high">High</option>
+        <option value="1" data-i18n="q.mid">Medium</option>
+        <option value="2" data-i18n="q.low">Low</option>
+        <option value="3" data-i18n="q.off">Off</option>
+      </select>
+    </div>
+    <div class="q-row">
+      <label class="q-label" for="q-res" data-i18n="set.sharp">Sharpness</label>
+      <select class="q-sel" id="q-res" data-q="res">
+        <option value="auto" data-i18n="q.auto">Auto</option>
+        <option value="0" data-i18n="q.high">High</option>
+        <option value="1" data-i18n="q.mid">Medium</option>
+        <option value="2" data-i18n="q.low">Low</option>
+      </select>
+    </div>
+    <p class="q-note" data-i18n="set.qauto">Auto adjusts to this device.</p>
+
+    <h3 class="set-head" data-i18n="set.language">Language</h3>
+    <!-- The language in use, flag and name; a tap opens the list. -->
+    <div class="btn-row lang-pick"><button id="lang-open" class="lang-btn" data-action="lang"></button></div>
+
+    <!-- The transfer code (1.3.15; the apps only, shown when native.js
+         offers it): progress from Android to an iPhone or back. -->
+    <div id="set-xfer" class="hidden">
+      <h3 class="set-head" data-i18n="xfer.head">Another phone</h3>
+      <p class="q-note" data-i18n="xfer.note">Moving to an iPhone or an Android phone? A code takes your progress with you.</p>
+      <div class="btn-row row-three xfer-btns">
+        <button class="btn btn-ghost" data-action="xfer-out" data-i18n="xfer.out">Get a code</button>
+        <button class="btn btn-ghost" data-action="xfer-in" data-i18n="xfer.in">Enter a code</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="screen-profile" class="screen hidden">
+  <!-- My profile (1.3.0): the card that goes on the board, its avatar (any creature
+       owned, or one of their skins, as a portrait), the frames and the titles -->
+  <div class="panel panel-wide">
+    <h2 class="panel-title-text" data-i18n="prof.title">My profile</h2>
+    <!-- the player's card, big, in its frame's colours (1.3.3); what is
+         picked below shows on it at once -->
+    <div id="prof-preview" class="prof-preview"></div>
+    <p class="shop-note" data-i18n="prof.note">Your card shows on the leaderboard as soon as you change it.</p>
+    <!-- three tabs rather than one long list (the owner, 20 Nov 2026) -->
+    <div class="prof-tabs" role="tablist">
+      <button class="prof-tab on" data-ptab="av" role="tab" data-i18n="prof.avatar">Avatar</button>
+      <button class="prof-tab" data-ptab="fr" role="tab" data-i18n="prof.frames">Frames</button>
+      <button class="prof-tab" data-ptab="ti" role="tab" data-i18n="prof.titles">Titles</button>
+      <button class="prof-tab" data-ptab="me" role="tab" data-i18n="prof.medals">Medals</button>
+    </div>
+    <div class="prof-pane" data-pane="av">
+      <p class="shop-note" data-i18n="prof.avNote">Any creature you own, or one of their skins.</p>
+      <div id="prof-avatars" class="av-grid"></div>
+    </div>
+    <div class="prof-pane hidden" data-pane="fr">
+      <div id="prof-frames" class="look-grid"></div>
+    </div>
+    <div class="prof-pane hidden" data-pane="ti">
+      <div id="prof-titles" class="title-list"></div>
+    </div>
+    <!-- up to three trophies on the card, as medals (1.3.3) -->
+    <div class="prof-pane hidden" data-pane="me">
+      <p class="shop-note" id="prof-medal-note"></p>
+      <div id="prof-medals" class="medal-grid"></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- A small window over whatever screen is open: a creature's words and its
+     button, opened by a tap on its picture. Outside the screens because a
+     screen's backdrop-filter would make it the box a fixed child is placed
+     in, and it has to cover the whole viewport. -->
+<div id="sheet-skin" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-skin-name">
+  <div class="panel sheet-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <canvas id="sheet-skin-pic" class="skin-pic sheet-pic"></canvas>
+    <!-- its medallion (medals.js, 16 Dec 2026): the place for one, dashed
+         with a + while it has none, the medallion once one is on; a tap
+         opens Medallions. Only for a creature that is owned. -->
+    <button id="sheet-skin-med" class="med-btn hidden" data-action="medals" aria-label="Medallion"><canvas aria-hidden="true"></canvas></button>
+    <h3 id="sheet-skin-name" class="sheet-name"></h3>
+    <p id="sheet-skin-perk" class="sheet-perk"></p>
+    <!-- Buy / Choose right under what the creature does: below the stories
+         it sat under the bottom edge of a short screen with nothing to say so. -->
+    <div class="btn-row"><button id="sheet-skin-btn" class="btn"></button><span id="sheet-skin-tag" class="chosen-tag hidden"></span></div>
+    <p id="sheet-skin-need" class="shop-note hidden"></p>
+    <!-- its level (1.3.14): what grows, the ten pips, the next level for fish (ui.js lvBox) -->
+    <div id="sheet-skin-lv" class="lv-box hidden"></div>
+    <!-- its skin (1.3.0): its own coat and the skin of its own, tried on with a tap -->
+    <div id="sheet-alts-wrap" class="alts-wrap">
+      <h3 class="set-head" data-i18n="alt.head">Skins</h3>
+      <div id="sheet-alts" class="alt-row"></div>
+      <p id="sheet-alt-note" class="shop-note hidden" data-i18n="alt.locked">Get the creature first to buy its skin.</p>
+      <div id="sheet-alt-buy" class="look-buy hidden"><button id="sheet-alt-btn" class="btn"></button></div>
+    </div>
+    <div class="btn-row comic-row hidden" id="sheet-skin-comic-row"><button id="sheet-skin-comic" class="btn btn-sm btn-purple" data-i18n="comic.read">Read the comic</button></div>
+    <div id="sheet-skin-album" class="album"></div>
+  </div>
+</div>
+
+<!-- Medallions (medals.js, 16 Dec 2026): over the creature's window it was
+     opened from, and back to it when put away. The parts in hand, then each
+     medallion: to make from six parts, or put on this creature. -->
+<div id="sheet-medal" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-medal-head">
+  <div class="panel sheet-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <h3 id="sheet-medal-head" class="sheet-name" data-i18n="med.head">Medallions</h3>
+    <div class="med-parts"><canvas id="med-parts-pic" aria-hidden="true"></canvas>
+      <div><span data-i18n="med.parts">Parts</span><b id="med-parts-n">0 / 6</b></div></div>
+    <div id="med-list"></div>
+    <p class="shop-note med-where" data-i18n="med.where">Parts come from the free gift, from frozen finds, and when the snowball breaks a rolling boulder.</p>
+  </div>
+</div>
+
+<!-- A newer version in the store (native.js PLAT.updateCheck; the apps
+     only, 1.3.3): what is new, and the way to it. With "upd-must" (a
+     version older than version.json's min) it cannot be put away. -->
+<div id="sheet-update" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-update-title">
+  <div class="panel sheet-card upd-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <h3 id="sheet-update-title" class="sheet-name" data-i18n="upd.title">A new Ice Dasher is out</h3>
+    <p id="sheet-update-must" class="upd-must hidden" data-i18n="upd.must">This version is too old to keep playing. Update to carry on — your progress stays.</p>
+    <p class="upd-head" data-i18n="upd.new">What is new</p>
+    <ul id="sheet-update-notes" class="upd-notes"></ul>
+    <div class="btn-row upd-row">
+      <button class="btn btn-big btn-green" id="sheet-update-go" data-i18n="upd.go">Update</button>
+    </div>
+    <button class="btn btn-ghost btn-sm upd-later" data-action="close-sheet" data-i18n="upd.later">Later</button>
+  </div>
+</div>
+
+<!-- A player's card, from a tap on their row on the board (1.3.0) -->
+<div id="sheet-prof" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Profile">
+  <div class="panel sheet-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <div id="sheet-prof-card" class="prof-preview"></div>
+    <p id="sheet-prof-note" class="shop-note"></p>
+  </div>
+</div>
+
+<!-- A frame (from the Market or My profile) or an avatar (from My
+     profile), on the player's own card: how it would look, and Buy, or
+     Choose if it is had (the owner, 14 Dec 2026: the Buy at the foot of the
+     list was not where the eye was, and in My profile a tap chose at once) -->
+<div id="sheet-frame" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-frame-name">
+  <div class="panel sheet-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <h3 id="sheet-frame-name" class="sheet-name"></h3>
+    <!-- how rare the frame is (17 Dec 2026) -->
+    <div id="sheet-frame-rar" class="sheet-rar hidden"></div>
+    <div id="sheet-frame-card" class="prof-preview"></div>
+    <div class="btn-row"><button id="sheet-frame-btn" class="btn"></button><span id="sheet-frame-tag" class="chosen-tag hidden"></span></div>
+  </div>
+</div>
+
+<!-- what the free gift held (1.3.3) -->
+<div id="sheet-gift" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="gift-title">
+  <div class="panel sheet-card gift-card">
+    <h2 class="panel-title-text" id="gift-title" data-i18n="gift.title">A gift for you!</h2>
+    <canvas id="gift-art" class="gift-art" aria-hidden="true" width="220" height="220"></canvas>
+    <!-- a rare look out of a chest: the skin or the frame on the player's own face (ui.js giftLook) -->
+    <div id="gift-look" class="gift-look hidden" aria-hidden="true"></div>
+    <!-- how rare a frame out of a chest is (17 Dec 2026) -->
+    <span id="gift-rar" class="rar-chip hidden"></span>
+    <p id="gift-prize" class="gift-prize" role="status"></p>
+    <!-- a bought chest's prizes one at a time, Next to the last (the owner, 17 Dec 2026): which of how many -->
+    <p id="gift-count" class="gift-count hidden"></p>
+    <div class="btn-row"><button id="gift-sell" class="btn btn-gold hidden" data-action="sell-life"></button></div>
+    <p class="shop-note" id="gift-next" data-i18n="gift.next">The next one comes in 12 hours.</p>
+    <div class="btn-row"><button id="gift-step" class="btn btn-green hidden" data-action="gift-step" data-i18n="chest.next">Next</button><button id="gift-ok" class="btn btn-green" data-action="close-sheet" data-i18n="gift.ok">Great!</button></div>
+  </div>
+</div>
+
+<!-- The transfer code (1.3.15): "out" makes a code of this phone's
+     progress; "in" takes a code, shows what it holds, and replaces this
+     phone's progress only once the player says so. ui.js shows one part. -->
+<div id="sheet-xfer" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="xfer-title">
+  <div class="panel sheet-card xfer-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <h3 id="xfer-title" class="sheet-name"></h3>
+    <div id="xfer-outbox" class="hidden">
+      <p id="xfer-code" class="xfer-code"></p>
+      <p class="xfer-how" data-i18n="xfer.how">On the other phone, open Settings and tap Enter a code. The code works once, for 24 hours.</p>
+    </div>
+    <div id="xfer-inbox" class="hidden">
+      <input id="xfer-input" class="xfer-input" type="text" maxlength="9" autocomplete="off" autocorrect="off"
+             autocapitalize="characters" spellcheck="false" placeholder="ABC-DEFG" data-i18n-aria="xfer.in" aria-label="Enter a code">
+      <div class="btn-row"><button id="xfer-check" class="btn btn-green" data-i18n="xfer.check">Check</button></div>
+    </div>
+    <div id="xfer-sure" class="hidden">
+      <p id="xfer-holds" class="xfer-holds"></p>
+      <p class="xfer-warn" data-i18n="xfer.warn">It replaces the progress on this phone, which cannot be brought back.</p>
+      <div class="btn-row"><button id="xfer-take" class="btn btn-gold" data-i18n="xfer.take">Replace</button></div>
+    </div>
+    <p id="xfer-msg" class="xfer-msg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div id="sheet-lang" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-lang-title">
+  <div class="panel sheet-card">
+    <button class="sheet-x" data-action="close-sheet" data-i18n-aria="btn.close" aria-label="Close"></button>
+    <h3 id="sheet-lang-title" class="sheet-name" data-i18n="set.language">Language</h3>
+    <div id="lang-row" class="lang-list"></div>
+  </div>
+</div>
+
+<script src="exp/tex-exp.js"></script>
+<script>if(new URLSearchParams(location.search).get("tex")==="0")document.documentElement.classList.add("tex-off");</script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-ro.js"></script>
+<script src="js/i18n-es.js"></script>
+<script src="js/i18n-pt.js"></script>
+<script src="js/i18n-de.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/biomes.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/courses.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/album.js"></script>
+<script src="js/comic.js"></script>
+<script src="js/medals.js"></script>
+<script src="js/chest.js"></script>
+<script src="js/props.js"></script>
+<script src="js/creatures.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/game.js"></script>
+<script src="js/portraits.js"></script>
+<script src="js/events.js"></script>
+<script src="js/ui-board.js"></script>
+<script src="js/ui-medals.js"></script>
+<script src="js/ui-profile.js"></script>
+<script src="js/ui-chests.js"></script>
+<script src="js/ui-tour.js"></script>
+<script src="js/ui-gift.js"></script>
+<script src="js/ui-levels.js"></script>
+<script src="js/ui-comic.js"></script>
+<script src="js/ui-transfer.js"></script>
+<script src="js/ui-events.js"></script>
+<script src="js/ui-trophies.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

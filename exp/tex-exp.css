@@ -1,0 +1,15 @@
+/* EXPERIMENT 1: the menu panels in real snow (Poly Haven snow_02, CC0) under the same pale ice.
+   The relief map (128 = flat) laid with soft-light keeps the colours and adds the grain;
+   no filters. html.tex-off turns it off. */
+html:not(.tex-off) .panel{
+  background:
+    url("tex/snow_shade.png") 0 0 / 420px 420px,
+    linear-gradient(180deg,#f7fcff 0%, #ddf1fb 100%);
+  background-blend-mode: soft-light, normal;
+}
+html:not(.tex-off) #screen-title .panel-title{
+  background:
+    url("tex/snow_shade.png") 0 0 / 420px 420px,
+    linear-gradient(180deg, rgba(247,252,255,.93) 0%, rgba(221,241,251,.89) 100%);
+  background-blend-mode: soft-light, normal;
+}
