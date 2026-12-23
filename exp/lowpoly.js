@@ -1009,6 +1009,7 @@
      top, where the narrowing shows more than the hill drawn, is filled with the screen's own edge.
      ?persp=0 for none, ?persp=0.14 for more. ---- */
   var PK = Q.get('persp') == null ? 0.07 : +Q.get('persp') || 0, PBUF = null, BANDS = 96;
+  window.__expPerspK = function (v) { PK = v; };
   window.__expPersp = function (ctx) {
     if (!ON || !PK) return;
     var cv = ctx.canvas, w = cv.width, h = cv.height;
@@ -1021,12 +1022,18 @@
     function sy(v) { return h * v * (1 + e) / (1 + e * v); }
     function sc(v) { return Wt / (1 + e * v); }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
-    var m0 = (w * sc(0) - w) / 2 / sc(0);                          // the edge filled at the top, widest there
-    if (m0 > 0) { var mh = h * (1 - PK) * 0.5 / 1; ctx.drawImage(PBUF, 0, 0, 2, mh, 0, 0, Math.ceil(m0) + 1, mh); ctx.drawImage(PBUF, w - 2, 0, 2, mh, w - Math.ceil(m0) - 1, 0, Math.ceil(m0) + 1, mh); }
     for (var i = 0; i < BANDS; i++) {
       var Y0 = Math.floor(i * h / BANDS), Y1 = Math.floor((i + 1) * h / BANDS), s0 = sy(Y0 / h), s1 = sy(Y1 / h), s = sc((Y0 + Y1) / 2 / h);
       var sw = w * s, sx0 = (w - sw) / 2, dh = Y1 - Y0 + (i < BANDS - 1 ? 1 : 0), sh = s1 - s0 + (i < BANDS - 1 ? (s1 - s0) / (Y1 - Y0) : 0);
-      if (sx0 < 0) { var dx0 = -sx0 / s; ctx.drawImage(PBUF, 0, s0, w, sh, dx0, Y0, w - 2 * dx0, dh); }
+      if (sx0 < 0) {
+        /* the band is wider than the hill drawn: the hill into its middle, and its two edges
+           filled from the screen's own edge AT THE SAME HEIGHT of the hill (filled from the top
+           down in one piece, they showed the hill from other heights: the owner saw a crevasse
+           cut off and a bank broken at the top, 23 Dec 2026) */
+        var dx0 = -sx0 / s, mw = Math.ceil(dx0) + 1;
+        ctx.drawImage(PBUF, 0, s0, 2, sh, 0, Y0, mw, dh); ctx.drawImage(PBUF, w - 2, s0, 2, sh, w - mw, Y0, mw, dh);
+        ctx.drawImage(PBUF, 0, s0, w, sh, dx0, Y0, w - 2 * dx0, dh);
+      }
       else ctx.drawImage(PBUF, sx0, s0, sw, sh, 0, Y0, w, dh);
     }
     ctx.restore();
