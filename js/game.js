@@ -6,6 +6,8 @@
    player sees — no perspective to disagree with.
    =========================================================== */
 var Game = (function () {
+  /* the hill's things as low-poly 3D and the hill in perspective (js/lowpoly.js); absent, as drawn before */
+  var LP = typeof LOWPOLY !== 'undefined' ? LOWPOLY : null;
   'use strict';
 
   var STEP_MS = 1000 / 60, STEP_EARLY = 1.5;
@@ -3062,6 +3064,11 @@ var Game = (function () {
       if (z > 1) ctx.translate(-(z - 1) * (W.px - chuteHere()), 0);
       VIEW_W = keepW / z; VIEW_H = keepH / z; PLAYER_Y = keepP / z; ctx.scale(z, z);
     }
+    /* for the perspective (lowpoly.js persp) the hill is painted wider than the screen and pressed
+       in to fit, so what the far end shows past the screen's edges is truly painted (filled from the
+       edge, a stone at the edge was smeared across: the owner, 23 Dec 2026) */
+    var perW = LP ? LP.perspW() : 1;
+    if (perW > 1) { ctx.translate(VIEW_W / 2, 0); ctx.scale(1 / perW, 1); ctx.translate(-VIEW_W * perW / 2, 0); VIEW_W = VIEW_W * perW; }
     try {
     HILL = true;
     if (W.objects.length) prepBridges();
@@ -3094,13 +3101,19 @@ var Game = (function () {
     if (!SKIP.avalanche) drawAvalanche();      /* when it catches him, it covers him */
     } finally { HILL = false; VIEW_W = keepW; VIEW_H = keepH; PLAYER_Y = keepP; }
     ctx.restore();
+    if (LP) LP.persp(ctx);                     // the canvas leaned back by the browser (once, and when the screen changes)
     ctx.save();
     ctx.translate(shx, shy);
     if (!OFF && !SKIP.flakes) drawFlakes();  /* falling snow is in front of the lens, not on the hill */
     ctx.restore();
     if (!SKIP.light) drawLight();
     PLAYER_Y = keepPY0;
-    if (!SKIP.hud) drawHud();
+    /* with the hill leaned back, the readouts go on a straight layer of their own (lowpoly.js hud) */
+    var hudC = LP ? LP.hud(!SKIP.hud && !!W && !W.demo) : null;
+    if (!SKIP.hud) {
+      if (hudC) { var mainC = ctx; ctx = hudC; try { drawHud(); } finally { ctx = mainC; } }
+      else drawHud();
+    }
   }
 
   /* the ice run and the snow banks that wind along either side */
@@ -3406,13 +3419,16 @@ var Game = (function () {
       var o = list[i], x = scrX(o.x), y = scrY(o.d);
       /* turned with a bend (never a tunnel: none is laid on one) */
       if (o.a) { ctx.save(); ctx.translate(x, y); ctx.rotate(o.a); ctx.translate(-x, -y); }
+      /* what hovers (the fish, the bubbles, the finds...) is lifted by its height at its tilt, its
+         shadow under it on the ice (lowpoly.js lift); where it is caught is not moved */
+      if (LP && o.t !== 'roll') y -= LP.lift(ctx, o, x, y, W.t);
       if (o.t === 'tunnel')      continue;               // drawn in its own pass
       else if (o.t === 'finish')  drawFinish(y, o, B);
       else if (o.t === 'crevasse') drawCrevasse(y, o, B);
       else if (o.t === 'ramp')   drawRamp(x, y, o, B);
       else if (o.t === 'rock')   drawRock(x, y, o, B);
       else if (o.t === 'tree')   drawTree(x, y, o, B);
-      else if (o.t === 'roll')   drawRoller(x, y, o, B);
+      else if (o.t === 'roll')   drawRoller(x, y - (LP ? LP.lift(ctx, o, x, y, W.t) : 0), o, B);   // a ball: its middle as high as it is round
       else if (o.t === 'deco') {                       // never a hazard, so it sits back
         if (!(B.shore > 0.5 && Math.abs(o.x - chuteAt(o.d)) > CHUTE)) {   // the harbour's banks have their own
           ctx.globalAlpha = 0.82;

@@ -45,6 +45,7 @@ eval(fs.readFileSync(DIR+'courses.js','utf8'));
 global.COURSES=COURSES; global.parseCourse=parseCourse;
 global.courseById=courseById; global.courseStars=courseStars; global.TUTORIAL=TUTORIAL;
 global.dailyKey=dailyKey; global.dailyCourse=dailyCourse; global.dailyPrevKey=dailyPrevKey; global.dailyRng=dailyRng;
+eval(fs.readFileSync(DIR+'lowpoly.js','utf8')); global.LOWPOLY=LOWPOLY;   // the hill's things as low-poly 3D, the perspective
 eval(fs.readFileSync(DIR+'props.js','utf8'));       // the hill's things, drawn (SYSTEMS 263)
 eval(fs.readFileSync(DIR+'creatures.js','utf8'));   // the creatures' painters, game.js uses them (SYSTEMS 263)
 eval(fs.readFileSync(DIR+'effects.js','utf8'));     // haze, snow, the avalanche, light (SYSTEMS 263)

@@ -95,6 +95,21 @@ and in git history). The GitHub Pages site (`main`) still serves the privacy pol
      days of fish with nothing to buy) against the old: the owner decides the
      length.
 
+- **Obstacles are low-poly recipes** (the owner, 23 Dec 2026: "si sa-l putem folosi si
+  pentru obstacolele de viitor"; branch `grafica-3d`, SYSTEMS row 269). Every tree, plant,
+  stone and other thing standing on the hill is drawn by `js/lowpoly.js`: a few dozen 3D
+  points, triangles between them, each filled in one flat colour by how much it faces the
+  sun (`face3`/`shade`), seen a little from the side at the thing's own tilt (0.50-0.85,
+  `shOf`; ramps 0.50). A new one is a recipe there, named in `KINDS` (trees and plants) or
+  `STONES`, never a new 2D drawing on the hill. Every point goes through `P()`, so the box
+  the game cuts its picture to holds it (a part moved with `ctx.translate` sets `OX`/`OY`,
+  as the scree does); keep it near 400 faces (a fir has ~490, `test/lowpoly.js` fails past
+  700) and fill faces with `face3`, never stroke them (a stroke per face cost the OPPO 3.5
+  fps). Its picture box in `props.js` grows by `LP.up()` so the tilt has room. Off the hill
+  (comics, icons) the old drawing stays. Before it ships, play Freeride on the OPPO with
+  the scratchpad `freeplay.js` way: a person's taps, held graphics, the old look and the
+  new switched every 8 s in one ride (`LOWPOLY.set`).
+
 ## TODO.md (standing rule — apply without being asked)
 
 - `TODO.md` starts with an ordered list, "Order for the global launch",

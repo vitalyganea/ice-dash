@@ -203,8 +203,22 @@ work always starts at the top.
    "no libraries" and "no image files" (CLAUDE.md, GAME_SPEC.md) stand until the owner changes them.
    Done 23 Dec on branch exp-grafica (exp/README.md, pictures in ~/Desktop/experimente-grafica):
    textures in the real game (exp/textures.html), a Three.js penguin and hill (exp/three.html), a
-   PixiJS hill from the game's own pictures (exp/pixi.html). Left: the frame rate on the OPPO, and
-   the owner's choice of what, if anything, goes further.
+   PixiJS hill from the game's own pictures (exp/pixi.html). The owner chose the low-poly things
+   (Experiment 5) and the hill's perspective: moved into the game on branch `grafica-3d` (23 Dec,
+   js/lowpoly.js, SYSTEMS 269), for a version after 1.3.20 (which one: the owner). Before it ships:
+   an iPhone check of the leaned canvas and the readouts' layer (not yet seen on WebKit), and
+   Freeride on the OPPO once more. The creatures' and avatars' coats are on branch `texturi`.
+   On the OPPO (23 Dec) it costs about 3 fps in long Freeride rides (old 56.3 / 50.9, new 53.8 /
+   47.9, both held at the same graphics); the owner took that ("varianta A").
+   **Plan C, kept in case freezes turn up** (the owner, 23 Dec 2026: "pastram C daca pe viitor gasim
+   bug-uri de freez-uri"): the perspective is now the browser leaning the whole canvas (a CSS
+   matrix3d on #game) plus a straight layer for the readouts, two layers the phone puts together
+   every frame. If a phone stutters, stops or shows the hill torn or doubled with it, and not with
+   `LOWPOLY.set('persp', 0)`, do the perspective in the drawing instead: each thing's place, size
+   and the hill's banks, ice and lines projected by the same mapping (x' = cx + (x - cx) s(y),
+   y' = Y(y), as `persp` in js/lowpoly.js), one canvas, no CSS lean, no second layer. More work
+   (every draw on the hill goes through it, the banks and the ice are paths of many points) and a
+   little more script time each frame, but nothing left for the compositor.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them

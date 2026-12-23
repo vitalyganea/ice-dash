@@ -1,0 +1,147 @@
+/* The hill's things as low-poly 3D and the hill in perspective (js/lowpoly.js).
+   Every tree, plant and stone kind a stretch names has a recipe and draws without an error, with
+   no colour made of NaN or undefined, within a budget of faces (the OPPO paid for each one: the
+   first trees, ~1200 faces each, cost it 9 fps, 23 Dec 2026). Each says where its points went, and
+   that box holds every point it drew: the game shows only that part of its picture (props.js INK),
+   so a point outside it would be cut off on the screen. Each thing's tilt is between 0.50 and 0.85
+   and the same every time. The perspective is the mapping the owner approved: the top row the
+   screen's width, the bottom row at the bottom, 7%. And a run draws with it on and with it off. */
+var H = require('./harness.js'); var G = global.Game, LP = global.LOWPOLY;
+var fail = 0;
+function ok(c, m) { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fail++; }
+
+/* ---- a run, with it and without it ---- */
+var calls = { tree: 0, rock: 0, drew: 0 };
+['tree', 'rock'].forEach(function (k) {
+  var f = LP[k];
+  LP[k] = function () { calls[k]++; var r = f.apply(this, arguments); if (r) calls.drew++; return r; };
+});
+var threw = null;
+try {
+  H.setSeed(7); G.start(0, {}, 'snowcap', null, 9, {});
+  var W = G.debug(); G.tap(); W.invuln = 1e9; W.grace = 1e9;
+  for (var f = 0; f < 1500; f++) { H.frames(1); if (f % 80 === 40) G.tap(); }
+} catch (e) { threw = e; }
+ok(!threw, 'a Freeride of 25 s draws with the low-poly things' + (threw ? ': ' + threw.stack.split('\n').slice(0, 3).join(' / ') : ''));
+ok(calls.drew > 20, 'its trees and stones were drawn low-poly (' + calls.drew + ' of ' + (calls.tree + calls.rock) + ')');
+LP.set('on', false); calls.drew = 0; threw = null;
+try { for (var f2 = 0; f2 < 600; f2++) { H.frames(1); if (f2 % 80 === 40) G.tap(); } } catch (e) { threw = e; }
+ok(!threw && calls.drew === 0, 'turned off, the hill is drawn as before' + (threw ? ': ' + threw.message : ''));
+ok(LP.perspW() === 1, 'turned off, the hill is not painted wider');
+LP.set('on', true); G.stop();
+ok(Math.abs(LP.perspW() - 1.07) < 1e-9, 'the hill is painted 7% wider for the perspective');
+
+/* ---- every kind, alone, on a canvas that keeps its transform and every point ---- */
+function recorder() {
+  var M = [1, 0, 0, 1, 0, 0], st = [], pts = [], bad = [], n = { fill: 0, stroke: 0 };
+  function mul(a, b, c, d, e, f) { var m = M; M = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; }
+  function pt(x, y, r) {
+    r = r || 0;
+    [[x - r, y - r], [x + r, y - r], [x - r, y + r], [x + r, y + r]].forEach(function (p) { pts.push([M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]]); });
+  }
+  var grad = { addColorStop: function (s, c) { if (/NaN|undefined/.test(String(c))) bad.push(c); } };
+  var c = {
+    canvas: { id: 'pic', width: 400, height: 400 },
+    save: function () { st.push(M.slice()); }, restore: function () { M = st.pop() || M; },
+    translate: function (x, y) { mul(1, 0, 0, 1, x, y); }, scale: function (x, y) { mul(x, 0, 0, y, 0, 0); },
+    rotate: function (a) { var co = Math.cos(a), si = Math.sin(a); mul(co, si, -si, co, 0, 0); },
+    transform: function (a, b, cc, d, e, f) { mul(a, b, cc, d, e, f); },
+    setTransform: function (a, b, cc, d, e, f) { M = [a, b, cc, d, e, f]; },
+    getTransform: function () { return { a: M[0], b: M[1], c: M[2], d: M[3], e: M[4], f: M[5] }; },
+    moveTo: function (x, y) { pt(x, y); }, lineTo: function (x, y) { pt(x, y); },
+    quadraticCurveTo: function (a, b, x, y) { pt(a, b); pt(x, y); },
+    bezierCurveTo: function (a, b, cc, d, x, y) { pt(a, b); pt(cc, d); pt(x, y); },
+    arc: function (x, y, r) { pt(x, y, r); }, ellipse: function (x, y, rx, ry) { pt(x, y, Math.max(rx, ry)); },
+    rect: function (x, y, w, h) { pt(x, y); pt(x + w, y + h); },
+    fill: function () { n.fill++; }, stroke: function () { n.stroke++; },
+    createLinearGradient: function () { return grad; }, createRadialGradient: function () { return grad; },
+    beginPath: function () {}, closePath: function () {}, clip: function () {}, fillRect: function () {}, strokeRect: function () {}, setLineDash: function () {}
+  };
+  var ctx = new Proxy(c, {
+    get: function (o, k) { return k in o ? o[k] : function () {}; },
+    set: function (o, k, v) { if ((k === 'fillStyle' || k === 'strokeStyle') && /NaN|undefined/.test(String(v))) bad.push(k + '=' + v); o[k] = v; return true; }
+  });
+  return { ctx: ctx, pts: pts, bad: bad, n: n };
+}
+var box = null;
+LP.inkSink(function (x0, y0, x1, y1, body) {
+  var m = this && this.M;   // (unused) the box comes in the drawing's own units, at trackOff
+  box = { x0: x0, y0: y0, x1: x1, y1: y1, body: body };
+});
+var noShadow = { castShadow: function () {}, rsh: 20 };
+var kinds = {};
+BIOMES.forEach(function (b, bi) {
+  (b.trees || ['pine']).forEach(function (k) { if (!kinds['tree:' + k]) kinds['tree:' + k] = bi; });
+  if (b.flora) kinds['flora:' + b.flora] = kinds['flora:' + b.flora] != null ? kinds['flora:' + b.flora] : bi;
+  (b.rocks || ['stone']).forEach(function (k) { if (!kinds['rock:' + k]) kinds['rock:' + k] = bi; });
+});
+var FACES = 700, worst = '', worstN = 0;
+Object.keys(kinds).forEach(function (key) {
+  var part = key.split(':'), B = BIOMES[kinds[key]], look = part[1], miss = 0, maxF = 0, err = null, drawn = true, badC = [];
+  for (var i = 0; i < 12; i++) {
+    var o = { t: part[0] === 'rock' ? 'rock' : 'tree', r: 14 + i * 2.5, rot: i * 0.71, d: 1000 + i * 137, x: -60 + i * 11 };
+    if (o.t === 'rock') { o.pts = []; for (var k = 0; k < 9; k++) o.pts.push(0.86 + ((k * 37 + i * 11) % 26) / 100); }
+    var R = recorder(), Bp = part[0] === 'flora' ? Object.assign({}, B, { flora: look }) : B;
+    box = null;
+    try {
+      R.ctx.translate(200, 230);            // a picture's own offset, so the box is mapped as the game maps it
+      drawn = o.t === 'rock' ? LP.rock(R.ctx, 0, 0, o, Bp, false, look, noShadow) : LP.tree(R.ctx, 0, 0, o, Bp, false, part[0] === 'flora' ? look : look, noShadow);
+    } catch (e) { err = e; break; }
+    if (!drawn) break;
+    badC = badC.concat(R.bad);
+    if (R.n.fill > maxF) maxF = R.n.fill;
+    if (!box || !box.body) { miss = -1; break; }
+    /* the box as the game maps it: in the drawing's units after translate(200, 230) */
+    var X0 = box.x0 + 200, Y0 = box.y0 + 230, X1 = box.x1 + 200, Y1 = box.y1 + 230;
+    R.pts.forEach(function (p) { if (p[0] < X0 - 0.01 || p[0] > X1 + 0.01 || p[1] < Y0 - 0.01 || p[1] > Y1 + 0.01) miss++; });
+  }
+  if (maxF > worstN) { worstN = maxF; worst = key; }
+  ok(!err && drawn, key + ' has a recipe and draws' + (err ? ': ' + err.stack.split('\n').slice(0, 2).join(' / ') : drawn ? '' : ' (no recipe: drawn the old way)'));
+  if (err || !drawn) return;
+  ok(!badC.length, key + ': every colour is a colour' + (badC.length ? ' (' + badC.slice(0, 2).join(', ') + ')' : ''));
+  ok(maxF <= FACES, key + ': at most ' + FACES + ' faces (' + maxF + ')');
+  ok(miss === 0, key + ': every point inside the box it reported' + (miss < 0 ? ' (no box)' : miss ? ' (' + miss + ' outside)' : ''));
+});
+console.log('  (most faces: ' + worst + ', ' + worstN + ')');
+
+/* a ramp of each kind */
+['swell', 'kicker', 'deck'].forEach(function (kind) {
+  var R = recorder(), err = null, r = false;
+  try { r = LP.ramp(R.ctx, 0, 0, { t: 'ramp', w: 90, d: 2000, x: 0 }, BIOMES[0], kind); } catch (e) { err = e; }
+  ok(!err && r && !R.bad.length && R.n.fill > 10, 'a ' + kind + ' ramp draws (' + R.n.fill + ' faces)' + (err ? ': ' + err.message : ''));
+});
+
+/* ---- the tilt ---- */
+var lo = 9, hi = -9, same = true, sum = 0, N = 3000;
+for (var j = 0; j < N; j++) {
+  var o1 = { t: 'tree', r: 20, rot: (j * 2.399) % 6.283, d: j * 41.3, x: (j * 17) % 300 - 150 }, o2 = { t: o1.t, r: o1.r, rot: o1.rot, d: o1.d, x: o1.x };
+  var t1 = LP.tiltOf(o1), t2 = LP.tiltOf(o2);
+  if (t1 < lo) lo = t1; if (t1 > hi) hi = t1; if (t1 !== t2) same = false; sum += t1;
+}
+ok(lo >= 0.5 && hi <= 0.85, 'every tilt between 0.50 and 0.85 (' + lo.toFixed(3) + '…' + hi.toFixed(3) + ')');
+ok(hi - lo > 0.3 && Math.abs(sum / N - 0.675) < 0.02, 'spread over the whole range (mean ' + (sum / N).toFixed(3) + ')');
+ok(same, 'a thing has the same tilt every time it is drawn');
+var gk = LP.gateK({ t: 'gate', d: 5000, x: 0 });
+ok(gk >= 0.5 / 0.85 - 1e-9 && gk <= 1 + 1e-9, 'a gate\'s arc is as high as its tilt shows it (' + gk.toFixed(3) + ')');
+
+/* ---- the perspective ---- */
+var cv = { style: {} }, pctx = { canvas: cv };
+LP.persp(pctx);
+var m = /^matrix3d\((.*)\)$/.exec(cv.style.transform || ''), v = m ? m[1].split(',').map(Number) : [];
+ok(v.length === 16 && cv.style.transformOrigin === '0 0', 'the canvas is leaned back by a CSS matrix3d');
+function map(x, y) { var w = v[3] * x + v[7] * y + v[15]; return [(v[0] * x + v[4] * y + v[12]) / w, (v[1] * x + v[5] * y + v[13]) / w]; }
+var Wd = window.innerWidth, Hd = window.innerHeight, e = 1.07 / 0.93 - 1;
+var tl = map(0, 0), tr = map(Wd, 0), bm = map(Wd / 2, Hd), bl = map(0, Hd), mid = map(Wd / 2, Hd / 2);
+ok(Math.abs(tl[0]) < 1e-6 && Math.abs(tl[1]) < 1e-6 && Math.abs(tr[0] - Wd) < 1e-6, 'its top row stays the screen\'s width');
+ok(Math.abs(bm[1] - Hd) < 1e-6 && Math.abs(bm[0] - Wd / 2) < 1e-6, 'its bottom row stays at the bottom, its middle in the middle');
+ok(Math.abs((Wd / 2 - bl[0]) / (Wd / 2) - (1 + e)) < 1e-6, 'its bottom row ' + Math.round(e * 100) + '% wider (7% each way)');
+ok(mid[1] < Hd / 2 && mid[1] > Hd * 0.4, 'the middle of the hill a little up the screen (' + Math.round(mid[1]) + ' of ' + Hd + ')');
+var t0 = cv.style.transform; cv.style.transform = 'x'; LP.persp(pctx);
+ok(cv.style.transform === 'x', 'set once, not every frame');
+LP.set('persp', 0); LP.persp(pctx);
+ok(cv.style.transform === '' && LP.perspW() === 1, 'persp 0: no perspective, the hill its own width');
+LP.set('persp', 0.07); LP.persp(pctx);
+ok(cv.style.transform === t0, 'and back');
+
+console.log(fail ? fail + ' failed' : 'all passed');
+process.exit(fail ? 1 : 0);
