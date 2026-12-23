@@ -20,7 +20,13 @@
   /* ?tilt=rand: each thing its own tilt, from nearly straight down to well from the side (the owner,
      23 Dec 2026: "random sa fie putin inclinat sau mai mult lateral"), the same for it every time */
   var RAND = Q.get('tilt') === 'rand', SH0 = SH;
-  function shOf(o) { if (!RAND) return SH0; var v = Math.sin(((o.rot || 0) * 7.13 + (o.d || 0) * 0.0173 + (o.x || 0) * 0.031 + 77) * 12.9898) * 43758.5453; return 0.12 + (v - Math.floor(v)) * 0.53; }
+  /* the firs between 0.50 and 0.85, the bushes and stones between 0.12 and 0.65 (the owner,
+     23 Dec 2026: "intre 0.50 pana la 0.85 pentru brazi ... doar pentru brazi") */
+  function shOf(o, fir) {
+    if (!RAND) return SH0;
+    var v = Math.sin(((o.rot || 0) * 7.13 + (o.d || 0) * 0.0173 + (o.x || 0) * 0.031 + 77) * 12.9898) * 43758.5453; v -= Math.floor(v);
+    return fir ? 0.5 + v * 0.35 : 0.12 + v * 0.53;
+  }
   function P(p) { return [p[0], p[1] - p[2] * SH]; }
   function seen(a, b, c) {
     var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -309,7 +315,7 @@
     if (!ON || B.flora) return false;
     if (look !== 'pine' && look !== 'charred' && look !== 'ghost' && look !== 'bush') return false;
     var r = o.r;
-    SH = shOf(o);
+    SH = shOf(o, look !== 'bush');
     ctx.save(); ctx.translate(x, y);
     if (!bare || bare === 'shadow') G.castShadow(r, r * (look === 'bush' ? 1.0 : 1.9), 'rgba(66,104,144,.24)');
     if (look === 'bush') bush(ctx, o, B); else conifer(ctx, o, B, look);
@@ -326,7 +332,7 @@
     return true;
   };
   /* how much higher than its footprint a thing's picture must reach, for the game's picture box */
-  window.__expUp = function (o) { return ON ? o.r * 3.2 * shOf(o) : 0; };
+  window.__expUp = function (o, tree) { return ON ? o.r * 3.2 * shOf(o, tree) : 0; };
   window.__expTilt = function (v) { SH = SH0 = v; };
   window.__expReady = function () { return Promise.resolve(true); };
 })();

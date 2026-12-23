@@ -4406,7 +4406,7 @@ function makeProps(PX) {
        new crossfade, pine into leaf, where the plant used to swap halfway. */
     if (!bare && drawPictured(o, x, y, B, plantKey, function (P) {
       var m = plantBox(o, P);
-      if (typeof window !== 'undefined' && window.__expUp && !P.flora) m[1] -= window.__expUp(o);   // EXPERIMENT 5: seen a little from the side
+      if (typeof window !== 'undefined' && window.__expUp && !P.flora) m[1] -= window.__expUp(o, true);   // EXPERIMENT 5: seen a little from the side
       return spriteOf(m[0], m[1], m[2], m[3], function (cx, cy) { drawTree(cx, cy, o, P, 'shadow'); });
     })) return;
     /* EXPERIMENT 5 (branch exp-grafica): low-poly trees seen from above */
