@@ -138,7 +138,9 @@ function ptStar(c, x, y, r, col) {
   c.closePath(); c.fill();
 }
 /* the disc of ice the portrait sits on, and a clip to it */
+var PT_NODISC = false;              // the creature alone, to be coated (drawPortrait)
 function ptDisc(c, a, b) {
+  if (PT_NODISC) return;
   var g = c.createRadialGradient(34, 28, 6, 50, 50, 70);
   g.addColorStop(0, a || '#e9f6fd'); g.addColorStop(1, b || '#a9d6ef');
   c.fillStyle = g; c.beginPath(); c.arc(50, 50, 50, 0, 6.2832); c.fill();
@@ -4222,7 +4224,24 @@ function drawPortrait(cv, size, id, alt) {
   if (done) { c.drawImage(done, 0, 0); return; }
   c.setTransform(k, 0, 0, k, 0, 0);
   c.clearRect(0, 0, size, size);
-  paintPortrait(c, size, id, alt);
+  /* its coat (coats.js, 23 Dec 2026): the animal painted alone, so the ice
+     disc behind it is never taken for a white coat, coated, then laid on
+     the disc. The fur flows out from the nose, over the face and down the
+     shoulders. */
+  var C = typeof COATS !== 'undefined' && COATS.on && typeof Game !== 'undefined' && Game.coatOf ? Game.coatOf(id, alt) : null;
+  var lone = C && C.kind ? document.createElement('canvas') : null;
+  if (lone && lone.getContext) {
+    lone.width = W; lone.height = W;
+    var lc = lone.getContext('2d');
+    lc.setTransform(k, 0, 0, k, 0, 0);
+    PT_NODISC = true;
+    try { paintPortrait(lc, size, id, alt); } finally { PT_NODISC = false; }
+    var pu = W / 100;
+    COATS.lay(lone, C.body, { kind: C.kind, u: pu, head: [50 * pu, 56 * pu], front: true, seed: C.id + (alt || '') + 'face' });
+    c.save(); c.scale(size / 100, size / 100); ptDisc(c); c.restore();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(lone, 0, 0);
+  } else paintPortrait(c, size, id, alt);
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (PT_MADE_N > 60) { PT_MADE = {}; PT_MADE_N = 0; }
   var keep = document.createElement('canvas'); keep.width = W; keep.height = W;

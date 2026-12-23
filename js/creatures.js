@@ -3880,6 +3880,14 @@ function makeCreatures(GX) {
                     { ang: 0, wag: 0, scale: size / 112, shield: -1, still: g < 0, gait: g < 0 ? 0 : g / 16 * 6.2832,
                       noShadow: !!opts.noShadow, held: opts.held, sunTurn: -(opts.ang || 0), alt: opts.alt || '' });
       EYE = keepE; DETAIL = keepD;
+      /* its coat (coats.js, 23 Dec 2026), turned with it: the head is 16
+         units up the body from its middle */
+      var CS = skinById(opts.skin || 'snowcap'), CK = typeof COATS !== 'undefined' && COATS.on && COATS.kindOf(CS);
+      if (CK) {
+        var ca = opts.ang || 0, cu = size / 112 * res;
+        COATS.lay(cv, altSkin(CS, opts.alt || '').body, { kind: CK, u: cu, ang: ca, seed: CS.id + (opts.alt || ''),
+          head: [half * res + Math.sin(ca) * 16 * cu, half * res - Math.cos(ca) * 16 * cu] });
+      }
       if (CPIC_PX + n * n > CPIC_MAX) { CPICS = {}; CPIC_PX = 0; }
       CPICS[key] = P = { cv: cv, half: half };
       CPIC_PX += n * n;
@@ -7437,6 +7445,7 @@ function makeCreatures(GX) {
   }
   return {
     ALT_PAINT: ALT_PAINT,
+    altSkin: altSkin,
     comicPic: comicPic,
     glowAt: glowAt,
     paintCreature: paintCreature,

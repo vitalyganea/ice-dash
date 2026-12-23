@@ -205,6 +205,8 @@ work always starts at the top.
    textures in the real game (exp/textures.html), a Three.js penguin and hill (exp/three.html), a
    PixiJS hill from the game's own pictures (exp/pixi.html). Left: the frame rate on the OPPO, and
    the owner's choice of what, if anything, goes further.
+   The owner chose the coats (23 Dec): fur, feathers and skin on every creature's pictures and portraits,
+   SYSTEMS 268, branch texturi. Left: the owner's look; on the hill only after the OPPO measures it.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them

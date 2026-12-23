@@ -30,6 +30,7 @@ js/album.js
 js/comic.js
 js/medals.js
 js/chest.js
+js/coats.js
 js/props.js
 js/creatures.js
 js/effects.js

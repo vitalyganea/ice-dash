@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coats: before and after</title>
+<!-- tools/coats.html (SYSTEMS 268): every creature and every skin, the Market's picture and the
+     portrait, without its coat and with it (js/coats.js). Serve the repo root and open
+     /tools/coats.html; ?size= the Market picture, ?psize= the portrait, ?only=snowcap,fox -->
+<style>
+  body { margin: 0; background: #dff0fa; font: 600 12px system-ui; color: #1c3550; }
+  #g { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 10px; padding: 10px; }
+  .c { background: #fff; border-radius: 12px; padding: 6px; text-align: center; }
+  .c canvas { background: radial-gradient(#f4fbff, #cfe6f4); border-radius: 10px; margin: 2px; vertical-align: middle; }
+  .c canvas.pt { background: none; }
+</style>
+</head>
+<body>
+<div id="g"></div>
+<script src="../js/i18n.js"></script>
+<script src="../js/i18n-ro.js"></script>
+<script src="../js/i18n-es.js"></script>
+<script src="../js/i18n-pt.js"></script>
+<script src="../js/i18n-de.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/biomes.js"></script>
+<script src="../js/skins.js"></script>
+<script src="../js/courses.js"></script>
+<script src="../js/achievements.js"></script>
+<script src="../js/album.js"></script>
+<script src="../js/comic.js"></script>
+<script src="../js/medals.js"></script>
+<script src="../js/chest.js"></script>
+<script src="../js/coats.js"></script>
+<script src="../js/props.js"></script>
+<script src="../js/creatures.js"></script>
+<script src="../js/effects.js"></script>
+<script src="../js/hud.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/portraits.js"></script>
+<script>
+(function () {
+  var Q = new URLSearchParams(location.search), SIZE = +(Q.get('size') || 120), PS = +(Q.get('psize') || 100);
+  var only = (Q.get('only') || '').split(',').filter(Boolean), g = document.getElementById('g'), list = [];
+  SKINS.forEach(function (S) {
+    list.push([S.id, '', S.name]);
+    ALT_SKINS.forEach(function (A) { if (A.of === S.id) list.push([S.id, A.id, S.name + ' / ' + A.id]); });
+  });
+  list.forEach(function (L) {
+    if (only.length && only.indexOf(L[0]) < 0) return;
+    var box = document.createElement('div'), cvs = []; box.className = 'c';
+    [false, true].forEach(function (on) {
+      COATS.on = on; PT_MADE = {};
+      var a = document.createElement('canvas'); Game.drawSkinPreview(a, L[0], SIZE, L[1]);
+      var p = document.createElement('canvas'); p.className = 'pt'; drawPortrait(p, PS, L[0], L[1]);
+      cvs.push(a, p);
+    });
+    COATS.on = true;
+    cvs.forEach(function (c) { box.appendChild(c); });
+    var t = document.createElement('div'); t.textContent = L[2]; box.appendChild(t);
+    g.appendChild(box);
+  });
+  window.__done = true;
+})();
+</script>
+</body>
+</html>

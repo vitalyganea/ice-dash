@@ -3580,6 +3580,7 @@ var Game = (function () {
     get W() { return W; },
     get ctx() { return ctx; }, set ctx(v) { ctx = v; }
   });
+  var PREV_MADE = {}, PREV_MADE_N = 0;   // the Market's coated pictures (drawSkinPreview)
   var ALT_PAINT = CRE.ALT_PAINT, comicPic = CRE.comicPic, glowAt = CRE.glowAt, paintCreature = CRE.paintCreature,
       paintHint = CRE.paintHint;
 
@@ -4548,11 +4549,30 @@ var Game = (function () {
       c.setTransform(k, 0, 0, k, 0, 0);
       c.clearRect(0, 0, size, size);
       c.lineJoin = 'round'; c.lineCap = 'round';
+      /* coated (coats.js, 23 Dec 2026), and so kept: a picture once made
+         at a size is copied after */
+      var S = skinById(skinId), CK = typeof COATS !== 'undefined' && COATS.on && COATS.kindOf(S);
+      var key = (S && S.id) + '|' + (alt || '') + '|' + cv.width, kept = CK && PREV_MADE[key];
+      if (kept) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(kept, 0, 0); return; }
       c.save();
       c.translate(size / 2, size / 2 + size * 0.03);
-      paintCreature(c, skinById(skinId),
+      paintCreature(c, S,
                     { ang: 0, wag: 0, scale: size / 112, shield: -1, still: true, alt: alt || '' });
       c.restore();
+      if (CK) {
+        var u = size * k / 112;
+        COATS.lay(cv, CRE.altSkin(S, alt || '').body, { kind: CK, u: u, seed: S.id + (alt || ''),
+          head: [cv.width / 2, cv.height / 2 + size * k * 0.03 - 16 * u] });
+        if (PREV_MADE_N > 80) { PREV_MADE = {}; PREV_MADE_N = 0; }
+        var keep = document.createElement('canvas'); keep.width = cv.width; keep.height = cv.height;
+        keep.getContext('2d').drawImage(cv, 0, 0); PREV_MADE[key] = keep; PREV_MADE_N++;
+      }
+    },
+    /* a creature's coat, as its portrait and pictures are given it: the
+       tones (its skin's, if it is in one) and the kind (coats.js) */
+    coatOf: function (id, alt) {
+      var S = skinById(id);
+      return { body: CRE.altSkin(S, alt || '').body, kind: typeof COATS !== 'undefined' ? COATS.kindOf(S) : null, id: S.id };
     },
     /* stepping the world by hand, for tests and screenshots */
     _step: function (n) { for (var i = 0; i < n; i++) if (W) step(); },
