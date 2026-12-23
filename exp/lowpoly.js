@@ -872,25 +872,42 @@
       }
       G.push(row);
     }
-    /* its shadow, off to the lower right: the ramp's own ground and the lip cast down by the sun */
-    var cast = function (p) { return [p[0] + p[2] * 0.75, p[1] + p[2] * 0.95]; };
-    var SHP = [[-FW, BOT], [FW, BOT], [LW, TOP], [-LW, TOP], cast(G[R][0]), cast(G[R][C]), cast(G[Math.floor(R / 2)][C])].map(function (p) { return P([p[0], p[1], 0]); });
-    ctx.fillStyle = 'rgba(40,78,116,.2)'; var SH2 = hull(SHP); ctx.beginPath();
-    SH2.forEach(function (q, k) { if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill();
+    /* its shadow on the ice, off to the lower right, long as the sun is low: the ramp's own ground and
+       its lip and sides cast down along the sun (the owner, 23 Dec 2026: "mai multe umbre sa se vada ca
+       e 3D"), a dark core and a soft fringe; then a contact shade all round its foot */
+    var cast = function (p, k) { return [p[0] + p[2] * 1.15 * k, p[1] + p[2] * 1.5 * k]; };
+    function shadowAt(k, al) {
+      var pts = [[-FW, BOT], [FW, BOT], [LW, TOP], [-LW, TOP]];
+      for (var jj = 0; jj <= C; jj += Math.max(1, Math.floor(C / 4))) pts.push(cast(G[R][jj], k));
+      for (var ii = 0; ii <= R; ii += 2) { pts.push(cast(G[ii][C], k)); if (kind !== 'swell') pts.push([G[ii][C][0] + G[ii][C][2] * 0.6, G[ii][C][1]], [G[ii][0][0] - G[ii][0][2] * 0.6, G[ii][0][1]]); }
+      var HP = hull(pts.map(function (p) { return P([p[0], p[1], 0]); }));
+      ctx.fillStyle = 'rgba(30,62,104,' + al + ')'; ctx.beginPath();
+      HP.forEach(function (q, kk) { if (kk) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill();
+    }
+    shadowAt(1.25, 0.1); shadowAt(1, 0.16); shadowAt(0.7, 0.16);
+    var SW = kind === 'swell' ? 0 : H * 0.6, FOOT = [[-FW, BOT, 0], [FW, BOT, 0], [LW + SW, TOP, 0], [-LW - SW, TOP, 0], [-FW, BOT, 0]];
+    line(ctx, FOOT, 'rgba(20,44,76,.28)', Math.max(2, 5 * u));
     /* each plank (kicker: the columns) or board (deck: the rows) its own tone of the wood */
     function plank(dk, lt, salt) { var jit = 0.86 + rs(salt) * 0.28, wv = (rs(salt + 50) - 0.5) * 0.16;
       return function (d) { return tone(mix(dk, [0, 0, 0], 0.1 - wv), mix(lt, [255, 240, 210], wv), Math.min(1, d * jit)); }; }
     var PAINT = [];
     for (i = 0; i < R; i++) { PAINT.push([]); for (j = 0; j < C; j++) {
-      if (kind === 'swell') PAINT[i].push(function (d) { return tone(hex('#9fbcd4'), hex('#ffffff'), Math.min(1, d * 1.2)); });
-      else if (kind === 'kicker') PAINT[i].push(plank(hex('#7a6248'), hex('#e6d2b0'), 200 + j));
-      else PAINT[i].push(plank(hex('#24190f'), hex('#8a684c'), 300 + i));
+      /* darker toward its foot, where the light reaches it least */
+      var ao = 0.62 + 0.38 * Math.pow((i + 0.5) / R, 0.7);
+      if (kind === 'swell') PAINT[i].push((function (ao) { return function (d) { return tone(hex('#7f9fbe'), hex('#ffffff'), Math.min(1, Math.pow(d * 1.25, 1.3) * (0.8 + 0.2 * ao))); }; })(ao));
+      else if (kind === 'kicker') PAINT[i].push((function (f, ao) { return function (d) { return f(d * ao); }; })(plank(hex('#5e4a36'), hex('#e6d2b0'), 200 + j), ao));
+      else PAINT[i].push((function (f, ao) { return function (d) { return f(d * ao); }; })(plank(hex('#1a120b'), hex('#8a684c'), 300 + i), ao));
     } }
     var side = kind === 'swell' ? null : (kind === 'kicker' ? paintOf(hex('#3a2a1c'), hex('#9a7a58'), null) : paintOf(hex('#160f0a'), hex('#4a382a'), null));
     var cen = [0, (TOP + BOT) / 2, H * 0.3];
     if (side) {                                                      // its sides, down to the ice
+      /* its sides lean out to the ice, so the one toward the sun is lit and the other in shade */
       [0, C].forEach(function (jj) {
-        for (i = 0; i < R; i++) { var a = G[i][jj], b = G[i + 1][jj]; fc(ctx, a, b, [b[0], b[1], 0], cen, side); fc(ctx, a, [b[0], b[1], 0], [a[0], a[1], 0], cen, side); }
+        var sg = jj ? 1 : -1;
+        for (i = 0; i < R; i++) {
+          var a = G[i][jj], b = G[i + 1][jj], ag = [a[0] + sg * a[2] * 0.6, a[1], 0], bg = [b[0] + sg * b[2] * 0.6, b[1], 0];
+          fc(ctx, a, b, bg, cen, side); fc(ctx, a, bg, ag, cen, side);
+        }
       });
     }
     for (i = 0; i < R; i++) for (j = 0; j < C; j++) {               // the slope
@@ -899,6 +916,9 @@
     }
     if (side) {                                                      // a beam along each side, raised a little
       var beamP = kind === 'kicker' ? paintOf(hex('#3a2a1c'), hex('#a8865e'), null) : paintOf(hex('#120c08'), hex('#5a4434'), null);
+      /* the left beam's shadow on the planks beside it, off to the right, as the sun is */
+      var BS = []; for (i = 0; i <= R; i++) { var bp = G[i][0], bq = G[i][1]; BS.push(add(bp, [bq[0] - bp[0], bq[1] - bp[1], bq[2] - bp[2]], kind === 'kicker' ? 0.35 : 0.1)); }
+      line(ctx, BS, 'rgba(10,6,2,.3)', Math.max(1.5, 4 * u));
       [0, C].forEach(function (jj) { post(ctx, G[0][jj], add(G[R][jj], [0, 0, 1], 2 * u), 3.2 * u, 3.2 * u, 4, 0.78, beamP); });
     }
     function along(tt, ss) {                                          // a point on the slope: tt up it, ss across (-1..1)
@@ -931,7 +951,10 @@
     var LIP = []; for (j = 0; j <= C; j++) LIP.push(G[R][j]);
     if (kind === 'swell') {                                           // a cornice of snow: blue shade under its curl
       line(ctx, LIP.map(function (p) { return [p[0], p[1] + 2.5 * u, p[2] - 3 * u]; }), 'rgba(110,150,195,.45)', Math.max(1.5, 4 * u));
-    } else line(ctx, LIP, 'rgba(15,10,8,.75)', Math.max(1, 2 * u));
+    } else {
+      line(ctx, LIP.map(function (p, jj) { return along(1 - 0.06, jj / C * 2 - 1); }), 'rgba(10,6,2,.32)', Math.max(1.5, 4 * u));   // shade under the lip's board
+      line(ctx, LIP, 'rgba(15,10,8,.75)', Math.max(1, 2 * u));
+    }
     ctx.fillStyle = '#f6fafd'; ctx.beginPath();
     var lp0 = P(LIP[0]); ctx.moveTo(lp0[0], lp0[1]);
     for (j = 0; j <= 10; j++) { var q = P(along(1, j / 10 * 2 - 1)); ctx.lineTo(q[0], q[1] - (1.5 + rs(90 + j) * 2.5) * u); }
