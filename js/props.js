@@ -3252,6 +3252,9 @@ function makeProps(PX) {
     if (look === 'anchor') return drawAnchor(x, y, o, B, bare);
     if (look === 'scree') return drawScree(x, y, o, B, bare);
     var rsh = rockShadow(o, look);
+    /* EXPERIMENT 5 (branch exp-grafica): low-poly stones seen from above */
+    if (typeof window !== 'undefined' && window.__expRock &&
+        window.__expRock(PX.ctx, x, y, o, B, bare, look, { castShadow: castShadow, rsh: rsh })) return;
     PX.ctx.save();
     PX.ctx.translate(x, y);
     if (!bare || bare === 'shadow') castShadow(r, rsh, B.shadow || 'rgba(86,132,176,.26)');
@@ -4404,6 +4407,9 @@ function makeProps(PX) {
       var m = plantBox(o, P);
       return spriteOf(m[0], m[1], m[2], m[3], function (cx, cy) { drawTree(cx, cy, o, P, 'shadow'); });
     })) return;
+    /* EXPERIMENT 5 (branch exp-grafica): low-poly trees seen from above */
+    if (typeof window !== 'undefined' && window.__expTree &&
+        window.__expTree(PX.ctx, x, y, o, B, bare, lookOf(o, B.trees, 'pine'), { castShadow: castShadow })) return;
     if (B.flora === 'leaf')    return drawLeafPlant(x, y, o, B);
     if (B.flora === 'crystal') return drawCrystalSpire(x, y, o, B);
     if (B.flora === 'palm')    return drawPalm(x, y, o, B);
