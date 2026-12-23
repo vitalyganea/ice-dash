@@ -11,6 +11,7 @@
    ?lp=0 turns it off. */
 (function () {
   var Q = new URLSearchParams(location.search), ON = Q.get('lp') !== '0';
+  var OFF = {}; (Q.get('lpoff') || '').split(',').forEach(function (k) { if (k) OFF[k] = true; });   // for measuring: ?lpoff=tree,rock,lift,ramp
   var LX = -0.6, LY = -0.8, LZ = 0.8, LL = Math.sqrt(LX * LX + LY * LY + LZ * LZ);
   LX /= LL; LY /= LL; LZ /= LL;
   /* A little from the side (the owner, 23 Dec 2026: "sa se vada parca putin dintr-o parte"): seen
@@ -48,13 +49,31 @@
     nx /= l; ny /= l; nz /= l;
     return { d: Math.max(0, nx * LX + ny * LY + nz * LZ), up: nz };
   }
-  /* a face filled, and stroked in its own colour so no hairline of the ground shows between faces */
+  /* A face, grown by about half a pixel all round so no hairline of the ground shows between it
+     and the next. It was filled and then stroked in its own colour, round joins and all: on the
+     OPPO the stroke was the dearest part of a picture, a low-poly tree 3.8 ms and the whole hill
+     51.7 fps against 55.2 with the old trees (23 Dec 2026). ?lpface=stroke for the old way. */
+  var INF = 0.3, FACE = Q.get('lpface') || 'fill';
+  function setInf(ctx) {
+    var m = ctx.getTransform ? ctx.getTransform() : null;
+    INF = m ? 0.5 / Math.max(0.2, Math.sqrt(m.a * m.a + m.b * m.b)) : 0.3;   // half a pixel of the canvas it lands on
+  }
+  function face3(ctx, A, B, C, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (FACE === 'stroke') {
+      ctx.strokeStyle = color; ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+      return;
+    }
+    var gx = (A[0] + B[0] + C[0]) / 3, gy = (A[1] + B[1] + C[1]) / 3, k = INF * 1.8;
+    var ax = A[0] - gx, ay = A[1] - gy, bx = B[0] - gx, by = B[1] - gy, cx = C[0] - gx, cy = C[1] - gy;
+    var la = Math.sqrt(ax * ax + ay * ay) || 1, lb = Math.sqrt(bx * bx + by * by) || 1, lc = Math.sqrt(cx * cx + cy * cy) || 1;
+    ctx.moveTo(A[0] + ax / la * k, A[1] + ay / la * k); ctx.lineTo(B[0] + bx / lb * k, B[1] + by / lb * k); ctx.lineTo(C[0] + cx / lc * k, C[1] + cy / lc * k);
+    ctx.closePath(); ctx.fill();
+  }
   function tri(ctx, a, b, c, fill) {
     if (SH && !seen(a, b, c)) return;                // its back, turned away
-    var A = P(a), B = P(b), C = P(c);
-    ctx.fillStyle = ctx.strokeStyle = fill;
-    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath();
-    ctx.fill(); ctx.stroke();
+    face3(ctx, P(a), P(b), P(c), fill);
   }
   /* a tone from the shade: dark side, lit side, a touch of the sky in the shadow */
   function tone(dark, lite, s) { return css(mix(mix(dark, [70, 100, 140], 0.12 * (1 - s)), lite, s)); }
@@ -339,9 +358,7 @@
     if (cen ? nx * (a[0] - cen[0]) + ny * (a[1] - cen[1]) + nz * (a[2] - cen[2]) < 0 : nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
     nx /= l; ny /= l; nz /= l;
     if (cen && ny * SH + nz <= 1e-4) return false;
-    var A = P(a), B2 = P(b), C = P(c);
-    ctx.fillStyle = ctx.strokeStyle = paint(Math.max(0, nx * LX + ny * LY + nz * LZ), nz);
-    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B2[0], B2[1]); ctx.lineTo(C[0], C[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    face3(ctx, P(a), P(b), P(c), paint(Math.max(0, nx * LX + ny * LY + nz * LZ), nz));
     return true;
   }
   function paintOf(dark, lite, SN) {
@@ -803,11 +820,11 @@
   var BERG = { rock: '#9ccbe6', rockDark: '#3f7fae', cap: '#f6fcff' };
 
   window.__expTree = function (ctx, x, y, o, B, bare, look, G) {
-    if (!ON) return false;
+    if (!ON || OFF.tree) return false;
     var kind = B.flora || look, fir = kind === 'pine' || kind === 'charred' || kind === 'ghost', K = KINDS[kind];
     if (!fir && kind !== 'bush' && !K) return false;
     var r = o.r;
-    SH = shOf(o, fir);
+    SH = shOf(o, fir); setInf(ctx);
     ctx.save(); ctx.translate(x, y);
     ctx.lineWidth = 0.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     if (!bare || bare === 'shadow') {
@@ -819,12 +836,12 @@
     return true;
   };
   window.__expRock = function (ctx, x, y, o, B, bare, look, G) {
-    if (!ON) return false;
+    if (!ON || OFF.rock) return false;
     var K = STONES[look];
     if (!K && !/^(stone|moss|split|banded|lava|berg)$/.test(look)) return false;
     var oo = o;
     if (!K && !o.pts) { var rs = seeded(o, 61), pts = []; for (var i = 0; i < 9; i++) pts.push(0.86 + rs(i) * 0.26); oo = { r: o.r, rot: o.rot, d: o.d, x: o.x, pts: pts }; }
-    SH = shOf(o);
+    SH = shOf(o); setInf(ctx);
     ctx.save(); ctx.translate(x, y);
     ctx.lineWidth = 0.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     if (!bare || bare === 'shadow') {
@@ -841,7 +858,7 @@
   var LIFT = { fish: 26, gold: 30, bubble: 28, find: 26, gift: 24, clock: 28, rush: 28, chill: 26, twin: 26, call: 26 };
   var SIZE = { fish: 20, gold: 26, bubble: 21, find: 21, gift: 18, clock: 22, rush: 22, chill: 21, twin: 21, call: 21 };
   window.__expLift = function (ctx, o, x, y, t) {
-    if (!ON || o.got || o.leap) return 0;
+    if (!ON || OFF.lift || o.got || o.leap) return 0;
     if (o.t === 'roll') {                            // the rolling boulder: a ball, its middle as high as it is round
       var rr = o.r || 20, ru = rr * 0.75 * shOf(o);
       ctx.fillStyle = 'rgba(16,40,72,.22)';
@@ -991,7 +1008,7 @@
   }
   window.__expRamp = function (ctx, x, y, o, B, kind) {
     if (!ON) return false;
-    SH = RAND ? 0.5 : SH0;                           // every ramp at 0.5 (the owner, 23 Dec 2026)
+    SH = RAND ? 0.5 : SH0; setInf(ctx);                         // every ramp at 0.5 (the owner, 23 Dec 2026)
     ctx.save(); ctx.translate(x, y); ctx.lineWidth = 0.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ramp(ctx, o, B, kind);
     ctx.restore();
@@ -1083,7 +1100,7 @@
   };
   /* how much higher than its footprint a thing's picture must reach, for the game's picture box */
   window.__expUp = function (o, kind) {
-    if (!ON) return 0;
+    if (!ON || (OFF.tree && OFF.rock)) return 0;
     var fir = kind === true || kind === 'pine' || kind === 'charred' || kind === 'ghost', K = KINDS[kind];
     return o.r * (K ? K.tall * 1.25 : 3.2) * shOf(o, fir);
   };
