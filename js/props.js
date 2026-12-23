@@ -3237,7 +3237,8 @@ function makeProps(PX) {
     var r = o.r, k, a, rad;
     if (!bare && drawPictured(o, x, y, B, rockKey, function (P) {
       var sh = rockShadow(o, lookOf(o, P.rocks, 'stone'));
-      var spr = spriteOf(-r * 1.6, -r * 1.6, r * 1.6 + sh * 0.7, r * 1.6 + sh * 0.9,
+      var up = typeof window !== 'undefined' && window.__expUp ? window.__expUp(o) * 0.45 : 0;   // EXPERIMENT 5
+      var spr = spriteOf(-r * 1.6, -r * 1.6 - up, r * 1.6 + sh * 0.7, r * 1.6 + sh * 0.9,
                       function (cx, cy) { drawRock(cx, cy, o, P, 'shadow'); });
       /* EXPERIMENT (branch exp-grafica): a real texture on the stone's body, not on its shadow */
       if (spr && typeof window !== 'undefined' && window.__expTexSprite)
@@ -4405,6 +4406,7 @@ function makeProps(PX) {
        new crossfade, pine into leaf, where the plant used to swap halfway. */
     if (!bare && drawPictured(o, x, y, B, plantKey, function (P) {
       var m = plantBox(o, P);
+      if (typeof window !== 'undefined' && window.__expUp && !P.flora) m[1] -= window.__expUp(o);   // EXPERIMENT 5: seen a little from the side
       return spriteOf(m[0], m[1], m[2], m[3], function (cx, cy) { drawTree(cx, cy, o, P, 'shadow'); });
     })) return;
     /* EXPERIMENT 5 (branch exp-grafica): low-poly trees seen from above */

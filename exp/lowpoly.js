@@ -13,6 +13,17 @@
   var Q = new URLSearchParams(location.search), ON = Q.get('lp') !== '0';
   var LX = -0.6, LY = -0.8, LZ = 0.8, LL = Math.sqrt(LX * LX + LY * LY + LZ * LZ);
   LX /= LL; LY /= LL; LZ /= LL;
+  /* A little from the side (the owner, 23 Dec 2026: "sa se vada parca putin dintr-o parte"): seen
+     from above and a little from behind the rider, so a thing's height lifts it up the screen by SH
+     of itself and its front shows. The ground is not tilted: a thing's foot stays where it is hit. */
+  var SH = Q.get('tilt') == null ? 0.35 : +Q.get('tilt');
+  function P(p) { return [p[0], p[1] - p[2] * SH]; }
+  function seen(a, b, c) {
+    var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    var ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    if (nz < 0) { ny = -ny; nz = -nz; }
+    return ny * SH + nz > 1e-6;
+  }
   function hex(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function css(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
@@ -27,12 +38,23 @@
   }
   /* a face filled, and stroked in its own colour so no hairline of the ground shows between faces */
   function tri(ctx, a, b, c, fill) {
+    if (SH && !seen(a, b, c)) return;                // its back, turned away
+    var A = P(a), B = P(b), C = P(c);
     ctx.fillStyle = ctx.strokeStyle = fill;
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath();
     ctx.fill(); ctx.stroke();
   }
   /* a tone from the shade: dark side, lit side, a touch of the sky in the shadow */
   function tone(dark, lite, s) { return css(mix(mix(dark, [70, 100, 140], 0.12 * (1 - s)), lite, s)); }
+  /* the outline round a set of points (Andrew's monotone chain) */
+  function hull(pts) {
+    pts = pts.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    function cr(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+    var lo = [], up = [], i;
+    for (i = 0; i < pts.length; i++) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], pts[i]) <= 0) lo.pop(); lo.push(pts[i]); }
+    for (i = pts.length - 1; i >= 0; i--) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], pts[i]) <= 0) up.pop(); up.push(pts[i]); }
+    lo.pop(); up.pop(); return lo.concat(up);
+  }
   function seeded(o, salt) {
     var seed = (o.rot || 0) * 7.13 + (o.d || 0) * 0.0173 + (o.x || 0) * 0.031 + salt;
     return function (i) { var v = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -58,9 +80,18 @@
     var leanA = rs(2) * 6.2832, leanR = r * (0.04 + rs(3) * 0.12);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     function at(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    /* the trunk, seen only from the side: a short post of eight faces under the lowest tier */
+    var tH = r * 0.34, tr = r * 0.13, bark = col(B.trunk, '#7a5236'), barkD = mix(bark, [20, 12, 8], 0.55), barkL = mix(bark, [255, 235, 200], 0.25);
+    if (charred) { bark = hex('#1c1614'); barkD = hex('#0a0807'); barkL = hex('#3a302b'); }
+    for (var tk = 0; tk < 8; tk++) {
+      var ta = tk / 8 * 6.2832, tb = (tk + 1) / 8 * 6.2832;
+      var b0 = [Math.cos(ta) * tr, Math.sin(ta) * tr, 0], b1 = [Math.cos(tb) * tr, Math.sin(tb) * tr, 0];
+      var u0 = [b0[0], b0[1], tH * 1.2], u1 = [b1[0], b1[1], tH * 1.2], Lb = light(b0, b1, u1);
+      tri(ctx, b0, b1, u1, tone(barkD, barkL, Lb.d)); tri(ctx, b0, u1, u0, tone(barkD, barkL, Lb.d));
+    }
     for (var t = 0; t < T; t++) {
       var f = T > 1 ? t / (T - 1) : 0, R = r * 1.08 * (1 - f * 0.72);
-      var zb = H * f * 0.66, za = zb + H * (0.36 - f * 0.08);
+      var zb = tH + H * f * 0.66, za = zb + H * (0.36 - f * 0.08);
       var A = [Math.cos(leanA) * leanR * (f + 0.3), Math.sin(leanA) * leanR * (f + 0.3), za];
       var bx = Math.cos(leanA) * leanR * f, by = Math.sin(leanA) * leanR * f;
       var spin = (o.rot || 0) + t * 1.3 + rs(70 + t), V = [], k;
@@ -71,7 +102,7 @@
       }
       if (t > 0) {                                   // its shadow on the tier under it, off toward the lower right
         ctx.fillStyle = 'rgba(10,40,30,.3)'; ctx.beginPath();
-        for (k = 0; k < n; k++) { var sx = V[k][0] + 0.6 * r * 0.11, sy = V[k][1] + 0.8 * r * 0.11; if (k) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); }
+        for (k = 0; k < n; k++) { var sp = P([V[k][0] + 0.6 * r * 0.11, V[k][1] + 0.8 * r * 0.11, V[k][2]]); if (k) ctx.lineTo(sp[0], sp[1]); else ctx.moveTo(sp[0], sp[1]); }
         ctx.closePath(); ctx.fill();
       }
       /* each face folded along its middle: the ridge point pushed out and up */
@@ -91,9 +122,11 @@
         var dx = m[0] - A[0], dy = m[1] - A[1], dl = Math.sqrt(dx * dx + dy * dy) || 1; dx /= dl; dy /= dl;
         var px = -dy, py = dx, sun = (px * LX + py * LY) > 0 ? 1 : -1, nl = R * 0.07;
         for (var s = 0.35; s < 0.95; s += 0.12) {
-          var cx = A[0] + (m[0] - A[0]) * s, cy = A[1] + (m[1] - A[1]) * s;
-          NEED_L.moveTo(cx, cy); NEED_L.lineTo(cx + (px * sun + dx * 0.7) * nl, cy + (py * sun + dy * 0.7) * nl);
-          NEED_D.moveTo(cx, cy); NEED_D.lineTo(cx + (-px * sun + dx * 0.7) * nl, cy + (-py * sun + dy * 0.7) * nl);
+          var c3 = at(A, m, s), cc = P(c3), z3 = c3[2] - nl * 0.3;
+          var e1 = P([c3[0] + (px * sun + dx * 0.7) * nl, c3[1] + (py * sun + dy * 0.7) * nl, z3]);
+          var e2 = P([c3[0] + (-px * sun + dx * 0.7) * nl, c3[1] + (-py * sun + dy * 0.7) * nl, z3]);
+          NEED_L.moveTo(cc[0], cc[1]); NEED_L.lineTo(e1[0], e1[1]);
+          NEED_D.moveTo(cc[0], cc[1]); NEED_D.lineTo(e2[0], e2[1]);
         }
       }
       ctx.lineWidth = Math.max(0.6, r * 0.014);
@@ -120,13 +153,13 @@
       /* the rim of each tier, a fine dark line, so the tiers read one above another */
       if (t > 0) {
         ctx.strokeStyle = 'rgba(8,30,22,.35)'; ctx.lineWidth = Math.max(0.6, r * 0.012); ctx.beginPath();
-        for (k = 0; k <= n; k++) { var vv = V[k % n]; if (k) ctx.lineTo(vv[0], vv[1]); else ctx.moveTo(vv[0], vv[1]); }
+        for (k = 0; k <= n; k++) { var vv = P(V[k % n]); if (k) ctx.lineTo(vv[0], vv[1]); else ctx.moveTo(vv[0], vv[1]); }
         ctx.stroke(); ctx.lineWidth = 0.7;
       }
       if (charred && t === 0 && B.ember) {             // the embers at the lowest tips
         for (k = 0; k < n; k += 2) {
           if (rs(170 + k) > 0.5) continue;
-          var e = at(A, V[k], 0.95), g = ctx.createRadialGradient(e[0], e[1], 0, e[0], e[1], r * 0.16);
+          var e = P(at(A, V[k], 0.95)), g = ctx.createRadialGradient(e[0], e[1], 0, e[0], e[1], r * 0.16);
           g.addColorStop(0, 'rgba(255,190,90,.95)'); g.addColorStop(0.35, 'rgba(255,110,40,.55)'); g.addColorStop(1, 'rgba(255,80,20,0)');
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e[0], e[1], r * 0.16, 0, 6.2832); ctx.fill();
         }
@@ -148,7 +181,7 @@
       var lr = i === 0 ? r * 0.62 : r * (0.42 + rs(30 + i) * 0.14);
       lumps.push({ x: Math.cos(la) * ld, y: Math.sin(la) * ld, r: lr, h: lr * (0.8 + rs(40 + i) * 0.3) });
     }
-    lumps.sort(function (a, b) { return a.h - b.h; });
+    lumps.sort(function (a, b) { return (a.y * SH * 2 + a.h) - (b.y * SH * 2 + b.h); });   // the far and low ones first
     lumps.forEach(function (L0, li) {
       var n = 7 + Math.floor(rs(50 + li) * 3), O = [], M = [], top = [L0.x + (rs(60 + li) - 0.5) * L0.r * 0.2, L0.y + (rs(61 + li) - 0.5) * L0.r * 0.2, L0.h];
       for (k = 0; k < n; k++) {
@@ -201,8 +234,10 @@
     O.forEach(turn); M1.forEach(turn); M2.forEach(turn); turn(top);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     /* the dark line round it first, as the stones have it, the faces over it */
-    ctx.beginPath(); ctx.moveTo(O[0][0], O[0][1]); for (k = 1; k < n; k++) ctx.lineTo(O[k][0], O[k][1]); ctx.closePath();
-    ctx.strokeStyle = 'rgba(52,72,92,.4)'; ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 0.7;
+    var HULL = hull(O.concat(M1, M2, [top]).map(P));
+    function hullPath() { ctx.beginPath(); ctx.moveTo(HULL[0][0], HULL[0][1]); for (var i = 1; i < HULL.length; i++) ctx.lineTo(HULL[i][0], HULL[i][1]); ctx.closePath(); }
+    function dome(x, y) { var d = Math.sqrt(x * x + y * y) / r; return P([x, y, h * Math.pow(Math.max(0, 1 - d * d), 0.6)]); }
+    hullPath(); ctx.strokeStyle = 'rgba(52,72,92,.4)'; ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 0.7;
     var SNOW = [], CRACK = new Path2D(), EDGE = new Path2D(), idx = 0;
     function face(a, b, c) {
       var i = idx++, L = light(a, b, c), fill;
@@ -224,20 +259,22 @@
     for (k = 0; k < n; k++) {
       var k1 = (k + 1) % n;
       /* cracks between some faces; a light edge where a ridge faces the sun */
-      if (rs(500 + k) < 0.45) { CRACK.moveTo(O[k][0], O[k][1]); CRACK.lineTo(M1[k][0], M1[k][1]); }
+      var po = P(O[k]), pm1 = P(M1[k]);
+      if (rs(500 + k) < 0.45 && (!SH || O[k][1] > -r * 0.3)) { CRACK.moveTo(po[0], po[1]); CRACK.lineTo(pm1[0], pm1[1]); }
       var mk2 = M2[Math.floor(k / 2) % m2], mk3 = M2[(Math.floor(k / 2) + 1) % m2];
-      if (rs(520 + k) < 0.3) { CRACK.moveTo(M1[k][0], M1[k][1]); CRACK.lineTo(mk2[0], mk2[1]); }
+      var pk2 = P(mk2), pk3 = P(mk3);
+      if (rs(520 + k) < 0.3) { CRACK.moveTo(pm1[0], pm1[1]); CRACK.lineTo(pk2[0], pk2[1]); }
       var ex = (mk2[0] + mk3[0]) / 2, ey = (mk2[1] + mk3[1]) / 2, el = Math.sqrt(ex * ex + ey * ey) || 1;
-      if (k % 2 === 0 && (ex * LX + ey * LY) / el > 0.25) { EDGE.moveTo(mk2[0], mk2[1]); EDGE.lineTo(mk3[0], mk3[1]); }
+      if (k % 2 === 0 && (ex * LX + ey * LY) / el > 0.25) { EDGE.moveTo(pk2[0], pk2[1]); EDGE.lineTo(pk3[0], pk3[1]); }
     }
     ctx.strokeStyle = 'rgba(30,38,52,.45)'; ctx.lineWidth = Math.max(0.8, r * 0.035); ctx.stroke(CRACK);
     ctx.strokeStyle = 'rgba(255,252,240,.45)'; ctx.lineWidth = Math.max(0.7, r * 0.025); ctx.stroke(EDGE);
     /* the grain of the rock: specks light and dark over its faces */
-    ctx.save(); ctx.beginPath(); ctx.moveTo(O[0][0], O[0][1]); for (k = 1; k < n; k++) ctx.lineTo(O[k][0], O[k][1]); ctx.closePath(); ctx.clip();
+    ctx.save(); hullPath(); ctx.clip();
     var GL = new Path2D(), GD = new Path2D();
     for (k = 0; k < 90; k++) {
       var ga = rs(800 + k) * 6.2832, gr = r * Math.sqrt(rs(900 + k)) * 1.05, gx = Math.cos(ga) * gr, gy = Math.sin(ga) * gr, gs = Math.max(0.5, r * (0.012 + rs(1000 + k) * 0.02));
-      var pth = rs(1100 + k) < 0.5 ? GL : GD; pth.moveTo(gx + gs, gy); pth.arc(gx, gy, gs, 0, 6.2832);
+      var pth = rs(1100 + k) < 0.5 ? GL : GD, gp = dome(gx, gy); pth.moveTo(gp[0] + gs, gp[1]); pth.arc(gp[0], gp[1], gs, 0, 6.2832);
     }
     ctx.fillStyle = 'rgba(255,250,240,.22)'; ctx.fill(GL); ctx.fillStyle = 'rgba(20,24,34,.2)'; ctx.fill(GD);
     ctx.restore();
@@ -245,15 +282,17 @@
     ctx.fillStyle = 'rgba(225,230,200,.55)';
     for (k = 0; k < 7; k++) {
       var la = rs(600 + k) * 6.2832, lrr = r * (0.3 + rs(610 + k) * 0.45);
-      ctx.beginPath(); ctx.arc(Math.cos(la) * lrr, Math.sin(la) * lrr, Math.max(0.7, r * (0.025 + rs(620 + k) * 0.03)), 0, 6.2832); ctx.fill();
+      var lp = dome(Math.cos(la) * lrr, Math.sin(la) * lrr);
+      ctx.beginPath(); ctx.arc(lp[0], lp[1], Math.max(0.7, r * (0.025 + rs(620 + k) * 0.03)), 0, 6.2832); ctx.fill();
     }
     if (look === 'split') {                          // the crack across it
       ctx.strokeStyle = 'rgba(30,36,46,.8)'; ctx.lineWidth = Math.max(1, r * 0.06);
-      ctx.beginPath(); ctx.moveTo(O[0][0] * 0.9, O[0][1] * 0.9); ctx.lineTo(M2[0][0], M2[0][1]); ctx.lineTo(top[0], top[1]);
-      var j = Math.floor(m2 / 2); ctx.lineTo(M2[j][0], M2[j][1]); ctx.lineTo(O[Math.floor(n / 2)][0] * 0.9, O[Math.floor(n / 2)][1] * 0.9); ctx.stroke();
+      var j = Math.floor(m2 / 2), ON = O[Math.floor(n / 2)];
+      var cpts = [P([O[0][0] * 0.9, O[0][1] * 0.9, h * 0.15]), P(M2[0]), P(top), P(M2[j]), P([ON[0] * 0.9, ON[1] * 0.9, h * 0.15])];
+      ctx.beginPath(); cpts.forEach(function (q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke();
     }
     if (look === 'banded') {                         // the bands of the rock, across its faces
-      ctx.save(); ctx.beginPath(); ctx.moveTo(O[0][0], O[0][1]); for (k = 1; k < n; k++) ctx.lineTo(O[k][0], O[k][1]); ctx.closePath(); ctx.clip();
+      ctx.save(); hullPath(); ctx.clip();
       ctx.strokeStyle = 'rgba(255,240,220,.26)'; ctx.lineWidth = r * 0.1;
       for (k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(-r * 1.2, k * r * 0.3 - r * 0.3 * cr); ctx.quadraticCurveTo(0, k * r * 0.3 + r * 0.12, r * 1.2, k * r * 0.3 + r * 0.3 * cr); ctx.stroke(); }
       ctx.restore();
@@ -280,5 +319,8 @@
     ctx.restore();
     return true;
   };
+  /* how much higher than its footprint a thing's picture must reach, for the game's picture box */
+  window.__expUp = function (o) { return ON ? o.r * 3.2 * SH : 0; };
+  window.__expTilt = function (v) { SH = v; };
   window.__expReady = function () { return Promise.resolve(true); };
 })();
