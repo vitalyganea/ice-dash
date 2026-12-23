@@ -176,6 +176,31 @@ work always starts at the top.
    pe viitor de lucrat"): game.js's creatures, hill objects, effects and HUD in files of their own, then ui.js and
    i18n.js. Easier work, not speed. **Being built 17 Dec 2026 on branch `split` (SYSTEMS row 263); nothing else
    goes into game.js, ui.js or i18n.js meanwhile. Release:** a release of its own after 1.3.18, with nothing else in it.
+29. The CSS cleanup, after the audit of 23 Dec 2026 (the owner: "auditul pentru css il adaugam mai tarziu").
+   No syntax errors, no broken selectors, no page errors. To do, in this order:
+   - **Dead code (nothing on screen changes):** 76 declarations that can never apply, mostly the old
+     looks of Back, Pause, the switches, lists, language, Skip, the sheets' X, the tasks chip, the profile
+     tab and orb, all redone by the ice-button block at the end (style.css ~2716); the old Market grid
+     (~667-726); the logo and panel padding for short screens (~617, 629, 1611, 1622) and the modes' gap
+     (~1809), all beaten by rules further down; `.tag-new` and `.todo-dot` set a property twice. Also 40
+     rules for 24 classes nothing uses any more (the old template: level grid, stars, floating emoji,
+     `.peng`, `.hud-side`...), the header still says "Bubble Reef", four unused colours (`--paper`,
+     `--blue`, `--purple`, `--pink`), two unused keyframes in frames.css (pfxPulse, cfxFlicker; frames.css
+     is written by a script). Check with screenshots before and after, pixel for pixel.
+   - **Small visible conflicts (the owner to choose):** the comic button in the creature sheet is 18 px
+     down, its own rule says 8 (`.comic-row` loses to `.sheet-card .btn-row`); the update sheet's
+     buttons 18 not 16; the medals note 12 not 14; the earned trophy's green icon never shows (gold wins).
+   - **Filters still in 23 places** despite the 10 Dec rule: riskiest the logo's drop-shadow
+     (`.game-title`) and the icicles under the panels (`.drips`).
+   - **The menus' blur:** `.screen` has `backdrop-filter` without `-webkit-`, so iPhones on iOS 15-17
+     show no blur behind the menus and Android does.
+   The checks are in `tools/css-audit/` (parse.js, static.js, drive.js with page-analyzer.js in
+   headless Chrome over the game served on a local port, report.js, definitive.js).
+30. Graphics experiments (the owner, 23 Dec 2026): PixiJS (2D on the GPU: textures, effects, maybe
+   more frames on the OPPO), Three.js (3D models, lights; or 3D models rendered to 2D pictures ahead of
+   time) and real textures (ice, snow, wood, stone) without a library. Both libraries are MIT; CC0
+   textures. On a branch of its own, nothing into a release until the owner has seen them; the rules
+   "no libraries" and "no image files" (CLAUDE.md, GAME_SPEC.md) stand until the owner changes them.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
