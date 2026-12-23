@@ -1047,6 +1047,9 @@
     cv.style.transformOrigin = '0 0';
     cv.style.transform = 'matrix3d(1,0,0,0,' + (-cx * g) + ',' + (1 / (1 + e)) + ',0,' + (-g) + ',0,0,1,0,0,0,0,1)';
   }
+  var CROP = Q.get('crop') !== '0';
+  window.__expCrop = function () { return CROP; };       // props.js spriteOf: each picture drawn only where it is drawn on
+  window.__expSet = function (k, v) { if (k === 'crop') CROP = !!v; else if (k === 'on') ON = !!v; else if (k === 'persp') PK = +v || 0; else OFF[k] = !v; CSSKEY = ''; };   // for measuring, while it runs
   window.__expPMode = function (m) { PMODE = m; CSSKEY = ''; var cv = document.getElementById('game'); if (cv && m !== 'css') cv.style.transform = ''; };   // for the tests
   var HUDC = null, HUDX = null;
   window.__expHud = function (show) {

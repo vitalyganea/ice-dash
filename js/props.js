@@ -2966,7 +2966,8 @@ function makeProps(PX) {
       if (!cv) return null;
       cv.width = pw; cv.height = ph;
     }
-    var cx = cv.getContext ? cv.getContext('2d') : null;
+    var crop = typeof window !== 'undefined' && window.__expCrop && window.__expCrop();
+    var cx = cv.getContext ? cv.getContext('2d', crop ? { willReadFrequently: true } : undefined) : null;
     if (!cx) return null;
     if (reused) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); PICS.reused++; }
     /* painted inside a save, so what it leaves set (a clip, an alpha) goes
@@ -2980,12 +2981,41 @@ function makeProps(PX) {
       PICS.n++; PICS.ms += dt; PICS.px += px; if (dt > PICS.max) PICS.max = dt;
       if (w > PX.VIEW_W) { PICS.wide++; PICS.wideMs += dt; PICS.widePx += px; if (dt > PICS.wideMax) PICS.wideMax = dt; }
     }
-    return { cv: cv, x0: x0, y0: y0, w: w, h: h, pw: pw, ph: ph };
+    var spr = { cv: cv, x0: x0, y0: y0, w: w, h: h, pw: pw, ph: ph };
+    if (crop) cropOf(spr, cx);
+    return spr;
+  }
+  /* EXPERIMENT (branch exp-grafica): where on its picture a thing is drawn, found once when it is
+     made, so each frame puts only that part on the screen. The box holds the thing, its shadow and
+     room to spare: over a Freeride only 31% of it was drawn on (27% with the low-poly things, whose
+     boxes are taller), and the phone fills every pixel of what it is given, empty or not. Read
+     back from a canvas kept in memory (willReadFrequently), which costs no wait on the GPU. */
+  function cropOf(s, cx) {
+    var pw = s.pw, ph = s.ph, d, x, y, i, x0 = pw, x1 = -1, y0 = -1, y1 = -1;
+    if (pw * ph > 160000 || !cx.getImageData) return;
+    try { d = cx.getImageData(0, 0, pw, ph).data; } catch (e) { return; }
+    for (y = 0; y < ph && y0 < 0; y++) for (i = y * pw * 4 + 3, x = 0; x < pw; x++, i += 4) if (d[i] > 2) { y0 = y; break; }
+    if (y0 < 0) { s.cw = 0; return; }                // nothing on it
+    for (y = ph - 1; y >= y0 && y1 < 0; y--) for (i = y * pw * 4 + 3, x = 0; x < pw; x++, i += 4) if (d[i] > 2) { y1 = y; break; }
+    for (y = y0; y <= y1; y++) {
+      var row = y * pw * 4 + 3;
+      for (x = 0; x < x0; x++) if (d[row + x * 4] > 2) { x0 = x; break; }
+      for (x = pw - 1; x > x1; x--) if (d[row + x * 4] > 2) { x1 = x; break; }
+    }
+    x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(pw - 1, x1 + 1); y1 = Math.min(ph - 1, y1 + 1);   // a pixel more, for the smoothing at the edge
+    s.cx = x0; s.cy = y0; s.cw = x1 - x0 + 1; s.ch = y1 - y0 + 1;
   }
   function rockKey(P) { return P.rock + P.rockDark + (P.cap || '') + (P.rocks ? P.rocks.join() : '') + '|' + PX.drawK; }
   function treeKey(P) { return P.tree + P.treeDark + (P.cap || '') + (P.snowyTrees || 0) + (P.trees ? P.trees.join() : '') + '|' + PX.drawK; }
   function plantKey(P) { return (P.flora ? P.flora + P.trunk : '') + treeKey(P); }
-  function blit(spr, x, y) { if (!spr.dead) PX.ctx.drawImage(spr.cv, 0, 0, spr.pw, spr.ph, x + spr.x0, y + spr.y0, spr.w, spr.h); }
+  function blit(spr, x, y) {
+    if (spr.dead) return;
+    if (spr.cw === undefined) PX.ctx.drawImage(spr.cv, 0, 0, spr.pw, spr.ph, x + spr.x0, y + spr.y0, spr.w, spr.h);
+    else if (spr.cw > 0) {                           // only where it is drawn on (cropOf)
+      var kx = spr.w / spr.pw, ky = spr.h / spr.ph;
+      PX.ctx.drawImage(spr.cv, spr.cx, spr.cy, spr.cw, spr.ch, x + spr.x0 + spr.cx * kx, y + spr.y0 + spr.cy * ky, spr.cw * kx, spr.ch * ky);
+    }
+  }
 
   /* ---- one sun for the whole hill ----
      Low in the upper left, where every highlight in the game already sits.
