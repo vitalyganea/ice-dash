@@ -24,7 +24,9 @@
      pentru brazi", then "fa toate obiectele de la 0.50 pana la 0.85, absolut toate") */
   function shOf(o, fir) {
     if (!RAND) return SH0;
-    var v = Math.sin(((o.rot || 0) * 7.13 + (o.d || 0) * 0.0173 + (o.x || 0) * 0.031 + 77) * 12.9898) * 43758.5453; v -= Math.floor(v);
+    if (o.__lpSh != null) return o.__lpSh;            // kept on it: a thing that moves (the boulder) keeps its tilt
+    var v = Math.sin(((o.rot || 0) * 7.13 + (o.d || 0) * 0.0173 + (o.x || 0) * 0.031 + (o.spin || 0) + 77) * 12.9898) * 43758.5453; v -= Math.floor(v);
+    try { o.__lpSh = 0.5 + v * 0.35; } catch (e) {}
     return 0.5 + v * 0.35;
   }
   function P(p) { return [p[0], p[1] - p[2] * SH]; }
@@ -839,7 +841,14 @@
   var LIFT = { fish: 26, gold: 30, bubble: 28, find: 26, gift: 24, clock: 28, rush: 28, chill: 26, twin: 26, call: 26 };
   var SIZE = { fish: 20, gold: 26, bubble: 21, find: 21, gift: 18, clock: 22, rush: 22, chill: 21, twin: 21, call: 21 };
   window.__expLift = function (ctx, o, x, y, t) {
-    if (!ON || !LIFT[o.t] || o.got || o.leap) return 0;
+    if (!ON || o.got || o.leap) return 0;
+    if (o.t === 'roll') {                            // the rolling boulder: a ball, its middle as high as it is round
+      var rr = o.r || 20, ru = rr * 0.75 * shOf(o);
+      ctx.fillStyle = 'rgba(16,40,72,.22)';
+      ctx.beginPath(); ctx.ellipse(x + rr * 0.2, y + rr * 0.15, rr * 0.9, rr * 0.6, 0.5, 0, 6.2832); ctx.fill();
+      return ru;
+    }
+    if (!LIFT[o.t]) return 0;
     var h = LIFT[o.t] * (1 + 0.12 * Math.sin((t || 0) * 0.07 + (o.ph || 0))), up = h * shOf(o), s = SIZE[o.t];
     ctx.fillStyle = 'rgba(30,60,100,.2)';
     ctx.beginPath(); ctx.ellipse(x + h * 0.3, y + h * 0.2, s * 0.7, s * 0.45, 0.6, 0, 6.2832); ctx.fill();

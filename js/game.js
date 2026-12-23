@@ -3418,7 +3418,7 @@ var Game = (function () {
       else if (o.t === 'ramp')   drawRamp(x, y, o, B);
       else if (o.t === 'rock')   drawRock(x, y, o, B);
       else if (o.t === 'tree')   drawTree(x, y, o, B);
-      else if (o.t === 'roll')   drawRoller(x, y, o, B);
+      else if (o.t === 'roll')   drawRoller(x, y - (typeof window !== 'undefined' && window.__expLift ? window.__expLift(ctx, o, x, y, W ? W.t : 0) : 0), o, B);   // EXPERIMENT 5
       else if (o.t === 'deco') {                       // never a hazard, so it sits back
         if (!(B.shore > 0.5 && Math.abs(o.x - chuteAt(o.d)) > CHUTE)) {   // the harbour's banks have their own
           ctx.globalAlpha = 0.82;
@@ -3431,7 +3431,7 @@ var Game = (function () {
       }
       else if (o.t === 'gate')   drawGate(x, y, o, 'back');
       /* EXPERIMENT 5 (branch exp-grafica): what hovers is lifted, its shadow under it */
-      if (typeof window !== 'undefined' && window.__expLift) y -= window.__expLift(ctx, o, x, y, W ? W.t : 0);
+      if (typeof window !== 'undefined' && window.__expLift && o.t !== 'roll') y -= window.__expLift(ctx, o, x, y, W ? W.t : 0);
       if (o.t === 'gate' || o.t === 'tunnel' || o.t === 'finish' || o.t === 'crevasse' || o.t === 'ramp' || o.t === 'rock' || o.t === 'tree' || o.t === 'roll' || o.t === 'deco') {}
       else if ((o.t === 'fish' || o.t === 'gold') && o.leap) drawLeapingFish(o, o.t === 'gold');
       else if (o.t === 'fish')   { if (!o.got) drawFish(x, y, o, false); }
