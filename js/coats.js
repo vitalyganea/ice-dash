@@ -72,6 +72,7 @@ var COATS = (function () {
     var mx = m.getContext('2d'), id;
     mx.drawImage(cv, 0, 0, mw, mh);
     try { id = mx.getImageData(0, 0, mw, mh); } catch (e) { return null; }
+    if (!id || !id.data || id.data.length < mw * mh * 4) return null;   // no pixels to read (a canvas without them): no coat
     var d = id.data, A = new Uint8Array(mw * mh), area = 0, i, j;
     for (i = 0, j = 0; i < d.length; i += 4, j++) {
       var a = 0;
