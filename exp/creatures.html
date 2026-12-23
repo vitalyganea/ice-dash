@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment 4 — texturi pe creaturi</title>
+<!-- EXPERIMENT 4 (branch exp-grafica): every creature as the Market shows it, before and after
+     creature-tex.js laid a coat on it (fur, feathers, skin, scales). ?size= css px, ?s= strength. -->
+<style>
+  body { margin: 0; background: #dff0fa; font: 600 12px system-ui; color: #1c3550; }
+  #g { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; padding: 10px; }
+  .c { background: #fff; border-radius: 12px; padding: 6px; text-align: center; }
+  .c canvas { background: radial-gradient(#f4fbff, #cfe6f4); border-radius: 10px; margin: 2px; }
+</style>
+</head>
+<body>
+<div id="g"></div>
+<script src="../js/i18n.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/biomes.js"></script>
+<script src="../js/skins.js"></script>
+<script src="../js/courses.js"></script>
+<script src="../js/achievements.js"></script>
+<script src="../js/album.js"></script>
+<script src="../js/comic.js"></script>
+<script src="../js/medals.js"></script>
+<script src="../js/chest.js"></script>
+<script src="../js/props.js"></script>
+<script src="../js/creatures.js"></script>
+<script src="../js/effects.js"></script>
+<script src="../js/hud.js"></script>
+<script src="../js/game.js"></script>
+<script src="creature-tex.js"></script>
+<script>
+(function () {
+  var Q = new URLSearchParams(location.search), SIZE = +(Q.get('size') || 150), STR = +(Q.get('s') || 1);
+  var only = (Q.get('only') || '').split(',').filter(Boolean), g = document.getElementById('g');
+  SKINS.forEach(function (S) {
+    if (only.length && only.indexOf(S.id) < 0) return;
+    var box = document.createElement('div'); box.className = 'c';
+    var a = document.createElement('canvas'), b = document.createElement('canvas');
+    Game.drawSkinPreview(a, S.id, SIZE); Game.drawSkinPreview(b, S.id, SIZE);
+    var k = b.width / SIZE, u = SIZE * k / 112;
+    texCreature(b, S, { size: SIZE, k: k, head: [b.width / 2, b.height / 2 + SIZE * k * 0.03 - 16 * u], strength: STR });
+    box.appendChild(a); box.appendChild(b);
+    var t = document.createElement('div'); t.textContent = S.name; box.appendChild(t);
+    g.appendChild(box);
+  });
+  window.__done = true;
+})();
+</script>
+</body>
+</html>
