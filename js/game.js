@@ -3106,7 +3106,13 @@ var Game = (function () {
     ctx.restore();
     if (!SKIP.light) drawLight();
     PLAYER_Y = keepPY0;
-    if (!SKIP.hud) drawHud();
+    /* EXPERIMENT 5: with the hill leaned back by the browser the readouts go on a layer of their
+       own, which stays straight */
+    var hudC = typeof window !== 'undefined' && window.__expHud ? window.__expHud(!SKIP.hud && !!W && !W.demo) : null;
+    if (!SKIP.hud) {
+      if (hudC) { var mainC = ctx; ctx = hudC; try { drawHud(); } finally { ctx = mainC; } }
+      else drawHud();
+    }
   }
 
   /* the ice run and the snow banks that wind along either side */

@@ -1011,7 +1011,49 @@
   var PK = Q.get('persp') == null ? 0.07 : +Q.get('persp') || 0, PBUF = null, BANDS = 96;
   window.__expPerspK = function (v) { PK = v; };
   window.__expPerspW = function () { return ON && PK ? 1 + PK : 1; };
+  /* ?pmode=css (the default): the canvas leaned back by the browser itself, a CSS matrix3d with
+     exactly the mapping the bands drew, done by the compositor when it puts the page on the screen
+     anyway, so it costs nothing a frame. The bands (?pmode=bands) copied the whole screen and drew
+     it back in 96 strips every frame: on the OPPO 54.6 fps with the old look, 49.6 with the low-poly
+     things and 42 with the bands on top (23 Dec 2026). The readouts go on a layer of their own over
+     it (__expHud), so they stay straight. */
+  var PMODE = Q.get('pmode') || 'css', CSSKEY = '';
+  function cssPersp(cv) {
+    var W = window.innerWidth || 1, H = window.innerHeight || 1, key = W + 'x' + H + ':' + (ON && PK ? PK : 0);
+    if (key === CSSKEY) return;
+    CSSKEY = key;
+    if (!ON || !PK) { cv.style.transform = ''; return; }
+    /* a point (x, y) of the canvas goes to X = (x - cx g y) / (1 - g y), Y = (y / (1 + e)) / (1 - g y):
+       the top row stays the screen's width, the bottom row (1 + e) wider (its ends past the screen),
+       the bottom row stays at the bottom: the same as the bands' sy() and sc() */
+    var e = (1 + PK) / (1 - PK) - 1, g = e / (H * (1 + e)), cx = W / 2;
+    cv.style.transformOrigin = '0 0';
+    cv.style.transform = 'matrix3d(1,0,0,0,' + (-cx * g) + ',' + (1 / (1 + e)) + ',0,' + (-g) + ',0,0,1,0,0,0,0,1)';
+  }
+  window.__expPMode = function (m) { PMODE = m; CSSKEY = ''; var cv = document.getElementById('game'); if (cv && m !== 'css') cv.style.transform = ''; };   // for the tests
+  var HUDC = null, HUDX = null;
+  window.__expHud = function (show) {
+    if (!(ON && PK && PMODE === 'css') || !show) { if (HUDC && HUDC.style.display !== 'none') HUDC.style.display = 'none'; return null; }
+    var cv = document.getElementById('game');
+    if (!cv || !cv.parentNode) return null;
+    if (!HUDC) {
+      HUDC = document.createElement('canvas'); HUDC.setAttribute('aria-hidden', 'true');
+      HUDC.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;display:block';
+      cv.parentNode.insertBefore(HUDC, cv.nextSibling);      // under the light (#light), as the readouts were
+      HUDX = HUDC.getContext('2d');
+    }
+    /* only the top of the screen: every readout is there (the score, the pills, the power-ups down
+       the right, a stretch's name at a fifth of the height); a layer is a pass of its own to put on
+       the screen, so no taller than it needs */
+    var cw = window.innerWidth || 1, ch = window.innerHeight || 1, hc = Math.min(ch, Math.max(300, Math.round(ch * 0.4)));
+    var pw = cv.width, ph = Math.round(cv.height * hc / ch);
+    if (HUDC.width !== pw || HUDC.height !== ph) { HUDC.width = pw; HUDC.height = ph; HUDC.style.width = cw + 'px'; HUDC.style.height = hc + 'px'; }
+    else { HUDX.setTransform(1, 0, 0, 1, 0, 0); HUDX.globalAlpha = 1; HUDX.clearRect(0, 0, pw, ph); }
+    if (HUDC.style.display === 'none') HUDC.style.display = 'block';
+    return HUDX;
+  };
   window.__expPersp = function (ctx) {
+    if (PMODE === 'css') { cssPersp(ctx.canvas); return; }
     if (!ON || !PK) return;
     var cv = ctx.canvas, w = cv.width, h = cv.height;
     if (!PBUF) PBUF = document.createElement('canvas');
