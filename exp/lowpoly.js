@@ -854,6 +854,37 @@
     ctx.beginPath(); ctx.ellipse(x + h * 0.3, y + h * 0.2, s * 0.7, s * 0.45, 0.6, 0, 6.2832); ctx.fill();
     return up;
   };
+  /* ---- the hill in perspective (the owner, 23 Dec 2026: "schimba si perspectiva partiei sa se
+     combine cu 0.50 pana la 0.85 la obstacole, schimbarile sa nu fie foarte radicale", then "hai sa
+     vedem cum va fi cu 7%"). The hill as drawn is redrawn onto the screen in thin bands, the far
+     ones (up the screen) a little narrower and shorter, the near ones a little wider and taller:
+     a gentle perspective, the middle of the screen as it was. The score, the falling snow and the
+     light are drawn after, straight. Each band is one picture; the edge of the band at the very
+     top, where the narrowing shows more than the hill drawn, is filled with the screen's own edge.
+     ?persp=0 for none, ?persp=0.14 for more. ---- */
+  var PK = Q.get('persp') == null ? 0.07 : +Q.get('persp') || 0, PBUF = null, BANDS = 96;
+  window.__expPersp = function (ctx) {
+    if (!ON || !PK) return;
+    var cv = ctx.canvas, w = cv.width, h = cv.height;
+    if (!PBUF) PBUF = document.createElement('canvas');
+    if (PBUF.width !== w || PBUF.height !== h) { PBUF.width = w; PBUF.height = h; }
+    var b = PBUF.getContext('2d');
+    b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'copy'; b.drawImage(cv, 0, 0); b.globalCompositeOperation = 'source-over';
+    /* a projective map: the top samples the width (1 + PK), the bottom (1 - PK) */
+    var Wt = 1 + PK, e = Wt / (1 - PK) - 1;
+    function sy(v) { return h * v * (1 + e) / (1 + e * v); }
+    function sc(v) { return Wt / (1 + e * v); }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    var m0 = (w * sc(0) - w) / 2 / sc(0);                          // the edge filled at the top, widest there
+    if (m0 > 0) { var mh = h * (1 - PK) * 0.5 / 1; ctx.drawImage(PBUF, 0, 0, 2, mh, 0, 0, Math.ceil(m0) + 1, mh); ctx.drawImage(PBUF, w - 2, 0, 2, mh, w - Math.ceil(m0) - 1, 0, Math.ceil(m0) + 1, mh); }
+    for (var i = 0; i < BANDS; i++) {
+      var Y0 = Math.floor(i * h / BANDS), Y1 = Math.floor((i + 1) * h / BANDS), s0 = sy(Y0 / h), s1 = sy(Y1 / h), s = sc((Y0 + Y1) / 2 / h);
+      var sw = w * s, sx0 = (w - sw) / 2, dh = Y1 - Y0 + (i < BANDS - 1 ? 1 : 0), sh = s1 - s0 + (i < BANDS - 1 ? (s1 - s0) / (Y1 - Y0) : 0);
+      if (sx0 < 0) { var dx0 = -sx0 / s; ctx.drawImage(PBUF, 0, s0, w, sh, dx0, Y0, w - 2 * dx0, dh); }
+      else ctx.drawImage(PBUF, sx0, s0, sw, sh, 0, Y0, w, dh);
+    }
+    ctx.restore();
+  };
   /* how much higher than its footprint a thing's picture must reach, for the game's picture box */
   window.__expUp = function (o, kind) {
     if (!ON) return 0;

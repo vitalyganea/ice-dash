@@ -3094,6 +3094,7 @@ var Game = (function () {
     if (!SKIP.avalanche) drawAvalanche();      /* when it catches him, it covers him */
     } finally { HILL = false; VIEW_W = keepW; VIEW_H = keepH; PLAYER_Y = keepP; }
     ctx.restore();
+    if (typeof window !== 'undefined' && window.__expPersp) window.__expPersp(ctx);   // EXPERIMENT 5: the hill in perspective
     ctx.save();
     ctx.translate(shx, shy);
     if (!OFF && !SKIP.flakes) drawFlakes();  /* falling snow is in front of the lens, not on the hill */
