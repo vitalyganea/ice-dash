@@ -20,12 +20,12 @@
   /* ?tilt=rand: each thing its own tilt, from nearly straight down to well from the side (the owner,
      23 Dec 2026: "random sa fie putin inclinat sau mai mult lateral"), the same for it every time */
   var RAND = Q.get('tilt') === 'rand', SH0 = SH;
-  /* the firs between 0.50 and 0.85, the bushes and stones between 0.12 and 0.65 (the owner,
-     23 Dec 2026: "intre 0.50 pana la 0.85 pentru brazi ... doar pentru brazi") */
+  /* everything between 0.50 and 0.85 (the owner, 23 Dec 2026: first "intre 0.50 pana la 0.85
+     pentru brazi", then "fa toate obiectele de la 0.50 pana la 0.85, absolut toate") */
   function shOf(o, fir) {
     if (!RAND) return SH0;
     var v = Math.sin(((o.rot || 0) * 7.13 + (o.d || 0) * 0.0173 + (o.x || 0) * 0.031 + 77) * 12.9898) * 43758.5453; v -= Math.floor(v);
-    return fir ? 0.5 + v * 0.35 : 0.12 + v * 0.53;
+    return 0.5 + v * 0.35;
   }
   function P(p) { return [p[0], p[1] - p[2] * SH]; }
   function seen(a, b, c) {
@@ -219,7 +219,10 @@
     var lite = mix(rock, [255, 250, 235], 0.35), deep = mix(dark, [20, 26, 36], 0.38);
     var snow = col(B.cap, '#f4f9fc'), snowLite = mix(snow, [255, 255, 255], 0.6), snowDark = mix(snow, [120, 150, 190], 0.45);
     var moss = hex('#5f8a3e'), mossLite = hex('#a3c766');
-    var h = r * (0.8 + rs(1) * 0.35), O = [], M1 = [], M2 = [];
+    var berg = look === 'berg', lava = look === 'lava';
+    if (berg) { lite = hex('#f2fbff'); deep = hex('#3f7fae'); }
+    if (lava) { lite = mix(rock, [255, 220, 190], 0.2); deep = mix(dark, [10, 6, 6], 0.5); }
+    var h = r * (berg ? 1.15 + rs(1) * 0.4 : 0.8 + rs(1) * 0.35), O = [], M1 = [], M2 = [];
     /* the rim with twice the stone's points, the new ones between, roughened */
     var P0 = [];
     for (k = 0; k < n; k++) {
@@ -233,7 +236,7 @@
       var a1 = a + (rs(10 + k) - 0.5) * 0.35, r1 = pk * (0.8 + rs(12 + k) * 0.1);
       M1.push([Math.cos(a1) * r * r1, Math.sin(a1) * r * r1 * 0.94, h * (0.3 + rs(14 + k) * 0.14)]);
       if (k % 2 === 0) {
-        var a2 = a + (rs(16 + k) - 0.5) * 0.3, r2 = pk * (0.44 + rs(18 + k) * 0.12);
+        var a2 = a + (rs(16 + k) - 0.5) * 0.3, r2 = pk * (berg ? 0.26 + rs(18 + k) * 0.2 : 0.44 + rs(18 + k) * 0.12);
         M2.push([Math.cos(a2) * r * r2, Math.sin(a2) * r * r2 * 0.94, h * (0.82 + rs(20 + k) * 0.12)]);
       }
     }
@@ -247,11 +250,12 @@
     var HULL = hull(O.concat(M1, M2, [top]).map(P));
     function hullPath() { ctx.beginPath(); ctx.moveTo(HULL[0][0], HULL[0][1]); for (var i = 1; i < HULL.length; i++) ctx.lineTo(HULL[i][0], HULL[i][1]); ctx.closePath(); }
     function dome(x, y) { var d = Math.sqrt(x * x + y * y) / r; return P([x, y, h * Math.pow(Math.max(0, 1 - d * d), 0.6)]); }
-    hullPath(); ctx.strokeStyle = 'rgba(52,72,92,.4)'; ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 0.7;
+    hullPath(); ctx.strokeStyle = berg ? 'rgba(40,96,150,.35)' : 'rgba(52,72,92,.4)'; ctx.lineWidth = look === 'scree' ? 2.5 : 4; ctx.stroke(); ctx.lineWidth = 0.7;
     var SNOW = [], CRACK = new Path2D(), EDGE = new Path2D(), idx = 0;
     function face(a, b, c) {
       var i = idx++, L = light(a, b, c), fill;
-      if (L.up > 0.86 || (L.up > 0.66 && rs(300 + i) < 0.3)) { SNOW.push([a, b, c, tone(snowDark, snowLite, L.d)]); return; }
+      if (!lava && (L.up > 0.86 || (L.up > 0.66 && rs(300 + i) < 0.3))) { SNOW.push([a, b, c, tone(snowDark, snowLite, L.d)]); return; }
+      if (lava && L.up > 0.9 && B.cap) { SNOW.push([a, b, c, tone(mix(snow, [60, 50, 50], 0.5), snow, L.d)]); return; }
       if (look === 'moss' && L.up > 0.5 && rs(70 + i) < 0.6) fill = tone(moss, mossLite, L.d);
       else fill = tone(deep, mix(lite, [255, 255, 255], (rs(400 + i) - 0.5) * 0.12), Math.min(1, L.d * 1.08));
       tri(ctx, a, b, c, fill);
@@ -270,14 +274,17 @@
       var k1 = (k + 1) % n;
       /* cracks between some faces; a light edge where a ridge faces the sun */
       var po = P(O[k]), pm1 = P(M1[k]);
-      if (rs(500 + k) < 0.45 && (!SH || O[k][1] > -r * 0.3)) { CRACK.moveTo(po[0], po[1]); CRACK.lineTo(pm1[0], pm1[1]); }
+      if (rs(500 + k) < (lava ? 0.8 : 0.45) && (!SH || O[k][1] > -r * 0.3)) { CRACK.moveTo(po[0], po[1]); CRACK.lineTo(pm1[0], pm1[1]); }
       var mk2 = M2[Math.floor(k / 2) % m2], mk3 = M2[(Math.floor(k / 2) + 1) % m2];
       var pk2 = P(mk2), pk3 = P(mk3);
-      if (rs(520 + k) < 0.3) { CRACK.moveTo(pm1[0], pm1[1]); CRACK.lineTo(pk2[0], pk2[1]); }
+      if (rs(520 + k) < (lava ? 0.7 : 0.3)) { CRACK.moveTo(pm1[0], pm1[1]); CRACK.lineTo(pk2[0], pk2[1]); }
       var ex = (mk2[0] + mk3[0]) / 2, ey = (mk2[1] + mk3[1]) / 2, el = Math.sqrt(ex * ex + ey * ey) || 1;
       if (k % 2 === 0 && (ex * LX + ey * LY) / el > 0.25) { EDGE.moveTo(pk2[0], pk2[1]); EDGE.lineTo(pk3[0], pk3[1]); }
     }
-    ctx.strokeStyle = 'rgba(30,38,52,.45)'; ctx.lineWidth = Math.max(0.8, r * 0.035); ctx.stroke(CRACK);
+    if (lava) {                                      // the cracks still glowing
+      ctx.strokeStyle = 'rgba(255,80,20,.35)'; ctx.lineWidth = Math.max(2, r * 0.12); ctx.stroke(CRACK);
+      ctx.strokeStyle = 'rgba(255,150,60,.95)'; ctx.lineWidth = Math.max(0.9, r * 0.04); ctx.stroke(CRACK);
+    } else { ctx.strokeStyle = berg ? 'rgba(255,255,255,.5)' : 'rgba(30,38,52,.45)'; ctx.lineWidth = Math.max(0.8, r * 0.035); ctx.stroke(CRACK); }
     ctx.strokeStyle = 'rgba(255,252,240,.45)'; ctx.lineWidth = Math.max(0.7, r * 0.025); ctx.stroke(EDGE);
     /* the grain of the rock: specks light and dark over its faces */
     ctx.save(); hullPath(); ctx.clip();
@@ -286,11 +293,11 @@
       var ga = rs(800 + k) * 6.2832, gr = r * Math.sqrt(rs(900 + k)) * 1.05, gx = Math.cos(ga) * gr, gy = Math.sin(ga) * gr, gs = Math.max(0.5, r * (0.012 + rs(1000 + k) * 0.02));
       var pth = rs(1100 + k) < 0.5 ? GL : GD, gp = dome(gx, gy); pth.moveTo(gp[0] + gs, gp[1]); pth.arc(gp[0], gp[1], gs, 0, 6.2832);
     }
-    ctx.fillStyle = 'rgba(255,250,240,.22)'; ctx.fill(GL); ctx.fillStyle = 'rgba(20,24,34,.2)'; ctx.fill(GD);
+    ctx.fillStyle = 'rgba(255,250,240,.22)'; ctx.fill(GL); if (!berg) { ctx.fillStyle = 'rgba(20,24,34,.2)'; ctx.fill(GD); }
     ctx.restore();
     /* specks of lichen */
     ctx.fillStyle = 'rgba(225,230,200,.55)';
-    for (k = 0; k < 7; k++) {
+    for (k = 0; k < (berg || lava ? 0 : 7); k++) {
       var la = rs(600 + k) * 6.2832, lrr = r * (0.3 + rs(610 + k) * 0.45);
       var lp = dome(Math.cos(la) * lrr, Math.sin(la) * lrr);
       ctx.beginPath(); ctx.arc(lp[0], lp[1], Math.max(0.7, r * (0.025 + rs(620 + k) * 0.03)), 0, 6.2832); ctx.fill();
@@ -311,28 +318,539 @@
     SNOW.forEach(function (f) { tri(ctx, f[0], f[1], f[2], f[3]); });
   }
 
+  /* ======== the pieces for everything else that grows (the owner, 23 Dec 2026: "putem sa folosim
+     acest motor de desenare pentru toate obiectele de pe traseu? ... si pentru obstacolele de
+     viitor"). A thing is a recipe of these: posts (trunks, limbs, crystals, the buoy), balls
+     (blossom), sheets (leaves, fronds), each lit by the one sun, snow on what looks up, seen at
+     its own tilt; the pieces drawn far first. ======== */
+  function nrm(v) { var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function add(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
+  function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; }
+  function depth(p) { return p[1] * SH + p[2]; }              // how near the eye: far drawn first
+  function rgba(c, a) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + a + ')'; }
+  /* one face: of a solid, its outside away from cen, drawn only if it faces us; with no cen a
+     sheet (a leaf), seen from both sides. paint(d, up) gives its colour from the light on it. */
+  function fc(ctx, a, b, c, cen, paint) {
+    var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    if (cen ? nx * (a[0] - cen[0]) + ny * (a[1] - cen[1]) + nz * (a[2] - cen[2]) < 0 : nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    nx /= l; ny /= l; nz /= l;
+    if (cen && ny * SH + nz <= 1e-4) return false;
+    var A = P(a), B2 = P(b), C = P(c);
+    ctx.fillStyle = ctx.strokeStyle = paint(Math.max(0, nx * LX + ny * LY + nz * LZ), nz);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B2[0], B2[1]); ctx.lineTo(C[0], C[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    return true;
+  }
+  function paintOf(dark, lite, SN) {
+    return function (d, up) { return SN && up > SN.at ? tone(SN.dark, SN.lite, Math.min(1, d * 1.1 + 0.08)) : tone(dark, lite, d); };
+  }
+  function snowOf(B, at) {
+    var amt = B.snowyTrees == null ? 1 : B.snowyTrees, s = col(B.cap, '#f4f9fc');
+    return amt > 0 ? { at: at - amt * 0.1, dark: mix(s, [120, 150, 190], 0.45), lite: mix(s, [255, 255, 255], 0.6) } : null;
+  }
+  function line(ctx, pts, style, w) {
+    ctx.strokeStyle = style; ctx.lineWidth = w; ctx.beginPath();
+    for (var i = 0; i < pts.length; i++) { var q = P(pts[i]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+    ctx.stroke(); ctx.lineWidth = 0.7;
+  }
+  /* the points round a post's axis, from a toward b, `sides` of them, turned by rot */
+  function ringer(a, b, sides, rot) {
+    var ax = nrm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    var e1 = nrm(cross(ax, Math.abs(ax[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), e2 = cross(ax, e1);
+    return function (p, rr) {
+      var R = [];
+      for (var k = 0; k < sides; k++) { var t = rot + k / sides * 6.2832, c = Math.cos(t) * rr, s = Math.sin(t) * rr;
+        R.push([p[0] + e1[0] * c + e2[0] * s, p[1] + e1[1] * c + e2[1] * s, p[2] + e1[2] * c + e2[2] * s]); }
+      return R;
+    };
+  }
+  /* a post: `sides` faces from a (radius ra) to b (radius rb), its top closed unless cap is false;
+     paint may take the side's number as a third argument (the birch's marks) */
+  function post(ctx, a, b, ra, rb, sides, rot, paint, cap) {
+    var mk = ringer(a, b, sides, rot), A = mk(a, ra), B2 = mk(b, rb), cen = mid(a, b), vis = [], k;
+    for (k = 0; k < sides; k++) {
+      var k2 = (k + 1) % sides, pk = paint.length > 2 ? (function (kk) { return function (d, up) { return paint(d, up, kk); }; })(k) : paint;
+      vis[k] = fc(ctx, A[k], A[k2], B2[k2], cen, pk); fc(ctx, A[k], B2[k2], B2[k], cen, pk);
+    }
+    if (cap !== false) for (k = 1; k < sides - 1; k++) fc(ctx, B2[0], B2[k], B2[k + 1], cen, cap || paint);
+    return { A: A, B: B2, vis: vis };
+  }
+
+  /* ---- a bare birch or rowan: limbs forking up and out of the trunk; a birch white with black
+     marks, a rowan grey with its red berries at the tips; snow along the tops of the limbs ---- */
+  function bareTree(ctx, o, B, look) {
+    var r = o.r, rs = seeded(o, 11), idx = 0, rowan = look === 'rowan', k;
+    function R() { return rs(300 + idx++); }
+    var trunkC = col(B.trunk, '#6b5040');
+    var bark = rowan ? mix(trunkC, [150, 150, 150], 0.5) : [240, 236, 228], barkD = rowan ? mix(bark, [30, 30, 44], 0.62) : [112, 122, 138];
+    var twig = rowan ? mix(trunkC, [58, 52, 56], 0.35) : mix(trunkC, [74, 58, 68], 0.45);
+    var SN = snowOf(B, 0.62), paintBark = paintOf(barkD, bark, SN), paintTwig = paintOf(mix(twig, [0, 0, 0], 0.4), mix(twig, [255, 255, 255], 0.2), SN);
+    var H0 = r * (0.5 + rs(900) * 0.15), lx = (rs(901) - 0.5) * r * 0.12, ly = (rs(902) - 0.5) * r * 0.12;
+    var ITEMS = [], TIPS = [];
+    function limb(a, ang, pitch, len, dep) {
+      var b = [a[0] + Math.cos(ang) * Math.cos(pitch) * len, a[1] + Math.sin(ang) * Math.cos(pitch) * len, a[2] + Math.sin(pitch) * len];
+      ITEMS.push({ key: depth(mid(a, b)), limb: [a, b, dep] });
+      if (dep <= 0) { TIPS.push(b); return; }
+      var spread = 0.34 + R() * 0.26, lop = R();
+      limb(b, ang - spread + (R() - 0.5) * 0.3, pitch * 0.85 + (R() - 0.5) * 0.15, len * (0.62 + R() * 0.1), dep - 1);
+      if (lop > 0.12 || dep > 2) limb(b, ang + spread + (R() - 0.5) * 0.3, pitch * 0.85 + (R() - 0.5) * 0.15, len * (0.62 + R() * 0.1), dep - 1);
+    }
+    var NL = 6 + Math.floor(rs(0) * 3);
+    for (k = 0; k < NL; k++) {
+      var f = 0.35 + k / NL * 0.65;
+      limb([lx * f, ly * f, H0 * f], (o.rot || 0) + (k + rs(100 + k) * 0.7) / NL * 6.2832, 0.35 + rs(130 + k) * 0.4, r * (0.36 + rs(110 + k) * 0.1) * (1.15 - f * 0.4), 3);
+    }
+    limb([lx, ly, H0], rs(140) * 6.2832, 1.15, r * 0.3, 2);             // the leader, on up
+    /* the trunk in eight short lengths, so a birch's marks are bands */
+    var TS = 8, MARK = [];
+    for (k = 0; k < TS * 7; k++) MARK.push(!rowan && rs(700 + k) < 0.2);
+    for (k = 0; k < TS; k++) (function (s) {
+      var a = [lx * s / TS, ly * s / TS, H0 * s / TS], b = [lx * (s + 1) / TS, ly * (s + 1) / TS, H0 * (s + 1) / TS];
+      ITEMS.push({ key: depth(mid(a, b)) - r * 0.01, trunk: [a, b, s] });
+    })(k);
+    /* the twigs too fine to draw: a haze round every tip, under the rest */
+    ctx.fillStyle = rgba(twig, 0.13); ctx.beginPath();
+    TIPS.forEach(function (t) { var q = P(t); ctx.moveTo(q[0] + r * 0.12, q[1]); ctx.arc(q[0], q[1], r * 0.12, 0, 6.2832); });
+    ctx.fill();
+    if (rowan) TIPS.forEach(function (t, i) { if (rs(800 + i) < 0.55) ITEMS.push({ key: depth(t) + r * 0.02, berry: t, i: i }); });
+    ITEMS.sort(function (p, q) { return p.key - q.key; });
+    var W = [r * 0.022, r * 0.034, r * 0.05, r * 0.066];
+    ITEMS.forEach(function (it) {
+      if (it.trunk) {
+        var s = it.trunk[2], w0 = r * (0.11 - s / TS * 0.04), w1 = r * (0.11 - (s + 1) / TS * 0.04);
+        post(ctx, it.trunk[0], it.trunk[1], w0, w1, 7, 0, function (d, up, kk) {
+          return MARK[s * 7 + kk] ? tone([28, 26, 30], [84, 80, 78], d) : paintBark(d, up);
+        }, false);
+      } else if (it.limb) {
+        var a = it.limb[0], b = it.limb[1], dep = it.limb[2];
+        if (dep >= 2) post(ctx, a, b, W[dep], W[dep - 1], 5, 0, dep === 3 ? paintBark : paintTwig, false);
+        else line(ctx, [a, b], css(dep ? mix(twig, [0, 0, 0], 0.1) : mix(twig, [0, 0, 0], 0.25)), Math.max(0.7, W[dep] * 1.3));
+      } else if (it.berry) {                                   // a bunch of red berries, lit on one side
+        for (var j = 0; j < 4; j++) {
+          var ba = rs(820 + it.i * 4 + j) * 6.2832, bp = P(add(it.berry, [Math.cos(ba), Math.sin(ba), 0.3], r * 0.045)), br = r * 0.032;
+          ctx.fillStyle = '#8e1a14'; ctx.beginPath(); ctx.arc(bp[0], bp[1], br, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = '#d8382a'; ctx.beginPath(); ctx.arc(bp[0] - br * 0.25, bp[1] - br * 0.3, br * 0.7, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = 'rgba(255,230,220,.8)'; ctx.beginPath(); ctx.arc(bp[0] - br * 0.4, bp[1] - br * 0.45, br * 0.25, 0, 6.2832); ctx.fill();
+        }
+      }
+    });
+  }
+
+  /* ---- a cherry in flower: a short dark trunk, limbs up and out, balls of blossom on them,
+     petals fallen on the snow round it ---- */
+  function cherry(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 19), k;
+    var pink = col(B.tree, '#f5a3c4'), pinkD = col(B.treeDark, '#d9739f'), wood = col(B.trunk, '#5a3328');
+    var paintWood = paintOf(mix(wood, [0, 0, 0], 0.45), mix(wood, [255, 230, 220], 0.2), null);
+    ctx.fillStyle = rgba(pink, 0.75); ctx.beginPath();                 // the petals on the snow
+    for (k = 0; k < 16; k++) {
+      var pa = rs(k) * 6.2832, pd = r * (0.95 + rs(k + 20) * 0.4), pp = P([Math.cos(pa) * pd, Math.sin(pa) * pd, 0]);
+      ctx.moveTo(pp[0] + r * 0.04, pp[1]); ctx.ellipse(pp[0], pp[1], r * 0.04, r * 0.025, pa, 0, 6.2832);
+    }
+    ctx.fill();
+    var H0 = r * 0.42, top = [(rs(1) - 0.5) * r * 0.1, (rs(2) - 0.5) * r * 0.1, H0], ITEMS = [];
+    ITEMS.push({ key: depth([0, 0, H0 * 0.5]), draw: function () { post(ctx, [0, 0, 0], top, r * 0.11, r * 0.085, 6, 0, paintWood, false); } });
+    var N = 7, gap = rs(69) < 0.6 ? Math.floor(rs(70) * N) : -1;
+    for (k = 0; k < N; k++) (function (k) {
+      var ca = (o.rot || 0) + (k + rs(k + 50) * 0.5) / N * 6.2832, cd = r * (0.5 + rs(k + 60) * 0.1);
+      var end = [Math.cos(ca) * cd * 0.8, Math.sin(ca) * cd * 0.8, r * (0.62 + rs(k + 65) * 0.12)];
+      ITEMS.push({ key: depth(mid(top, end)), draw: function () { post(ctx, top, end, r * 0.06, r * 0.035, 5, 0, paintWood, false); } });
+      if (k === gap) return;                                           // a gap, the limbs showing through
+      var c = [Math.cos(ca) * cd, Math.sin(ca) * cd, end[2] + r * 0.06];
+      ITEMS.push({ key: depth(c), draw: function () { ball(c, r * (0.3 + rs(k + 80) * 0.08), k); } });
+    })(k);
+    var cc = [top[0], top[1], r * 0.92];
+    ITEMS.push({ key: depth(cc), draw: function () { ball(cc, r * 0.42, 9); } });
+    function ball(c, rr, salt) {                                       // a ball of blossom, a dozen faces and more
+      var n = 7, T = [c[0], c[1], c[2] + rr * 0.95], Bt = [c[0], c[1], c[2] - rr * 0.7], R1 = [], R2 = [], i;
+      for (i = 0; i < n; i++) {
+        var a1 = i / n * 6.2832 + salt, a2 = a1 + 3.1416 / n, b1 = rr * (0.8 + rs(400 + salt * 20 + i) * 0.2), b2 = rr * (0.9 + rs(440 + salt * 20 + i) * 0.2);
+        R1.push([c[0] + Math.cos(a1) * b1, c[1] + Math.sin(a1) * b1, c[2] + rr * 0.45]);
+        R2.push([c[0] + Math.cos(a2) * b2, c[1] + Math.sin(a2) * b2, c[2] - rr * 0.15]);
+      }
+      var fi = 0;
+      function pf() { var j = 0.85 + rs(500 + salt * 40 + fi++) * 0.3; return function (d) { return tone(mix(pinkD, [90, 30, 60], 0.25), mix(pink, [255, 240, 246], 0.3 * j), Math.min(1, d * j)); }; }
+      for (i = 0; i < n; i++) {
+        var i2 = (i + 1) % n;
+        fc(ctx, Bt, R2[i2], R2[i], c, pf());
+        fc(ctx, R1[i], R2[i], R1[i2], c, pf()); fc(ctx, R2[i], R2[i2], R1[i2], c, pf());
+        fc(ctx, T, R1[i], R1[i2], c, pf());
+      }
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath();     // single flowers catching the light
+      for (i = 0; i < 5; i++) {
+        var fa = rs(600 + salt * 10 + i) * 6.2832, fz = 0.2 + rs(620 + salt * 10 + i) * 0.7, fr = Math.sqrt(1 - fz * fz);
+        var nn = [Math.cos(fa) * fr, Math.sin(fa) * fr, fz];
+        if (nn[1] * SH + nn[2] < 0.25 || nn[0] * LX + nn[1] * LY + nn[2] * LZ < 0.2) continue;
+        var fp = P(add(c, nn, rr * 0.88));
+        ctx.moveTo(fp[0] + r * 0.03, fp[1]); ctx.arc(fp[0], fp[1], r * 0.03, 0, 6.2832);
+      }
+      ctx.fill();
+    }
+    ITEMS.sort(function (p, q) { return p.key - q.key; }).forEach(function (it) { it.draw(); });
+  }
+
+  /* ---- a can buoy frozen in leaning over: dark iron, a faded red band, rust down it, the iron
+     cage on top with the lamp long dead, snow on its top ---- */
+  function buoy(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 23), sides = 10, k;
+    var la = (o.rot || 0) + rs(1) * 6.2832, lt = 0.22 + rs(2) * 0.14;
+    var ax = [Math.cos(la) * Math.sin(lt), Math.sin(la) * Math.sin(lt), Math.cos(lt)], Hh = r * 1.2, rad = r * 0.44;
+    function at(h, off, rr) { var p = add([0, 0, 0], ax, h); return off ? add(p, off, rr) : p; }
+    var iron = paintOf([22, 25, 30], [104, 112, 122], null), red = paintOf([110, 34, 26], [214, 98, 72], null);
+    var SN = snowOf(B, 0.5), capP = SN ? paintOf(SN.dark, SN.lite, null) : iron;
+    var BANDS = [[0, 0.36, iron], [0.36, 0.62, red], [0.62, 1, iron]], RES = [];
+    BANDS.forEach(function (bd, i) { RES.push(post(ctx, at(Hh * bd[0]), at(Hh * bd[1]), rad, rad * (i === 2 ? 0.94 : 1), sides, la, bd[2], i === 2 ? capP : false)); });
+    /* rust running down from the top band, over the red */
+    var up = RES[2];
+    for (k = 0; k < sides; k++) {
+      if (!up.vis[k] || rs(40 + k) < 0.4) continue;
+      var u = 0.3 + rs(60 + k) * 0.4, k2 = (k + 1) % sides;
+      var t0 = add(up.B[k], [up.B[k2][0] - up.B[k][0], up.B[k2][1] - up.B[k][1], up.B[k2][2] - up.B[k][2]], u);
+      var dn = add(t0, ax, -Hh * (0.35 + rs(80 + k) * 0.4));
+      line(ctx, [t0, dn], 'rgba(150,70,36,.55)', Math.max(0.8, r * 0.03));
+    }
+    /* the cage: four posts up from the top, a ring, the dead lamp in it */
+    var T = at(Hh), mk = ringer([0, 0, 0], ax, 4, la + 0.4), foot = mk(T, rad * 0.55), head = mk(add(T, ax, r * 0.42), rad * 0.4);
+    var lampA = add(T, ax, r * 0.14), lampB = add(T, ax, r * 0.3), POSTS = [];
+    for (k = 0; k < 4; k++) POSTS.push({ key: depth(mid(foot[k], head[k])), k: k });
+    var lampKey = depth(mid(lampA, lampB));
+    POSTS.sort(function (p, q) { return p.key - q.key; });
+    var lampDone = false, ironL = 'rgb(70,76,84)';
+    function lamp() { lampDone = true; post(ctx, lampA, lampB, r * 0.11, r * 0.09, 6, la, paintOf([30, 34, 38], [120, 128, 120], null), paintOf([20, 22, 26], [60, 66, 70], null)); }
+    POSTS.forEach(function (p) {
+      if (!lampDone && p.key > lampKey) lamp();
+      line(ctx, [foot[p.k], head[p.k]], ironL, Math.max(1, r * 0.05));
+    });
+    if (!lampDone) lamp();
+    line(ctx, head.concat([head[0]]), ironL, Math.max(1, r * 0.045));
+  }
+
+  /* ---- the frozen jungle: broad leaves fanned out from the middle, each folded along its vein,
+     arching up and drooping at the tip, a rim of frost; a smaller ring of younger leaves above ---- */
+  function leafPlant(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 29), n = 6 + Math.floor(rs(0) * 3), k;
+    var g1 = col(B.tree, '#1f9a5e'), g2 = col(B.treeDark, '#0f6a40'), wood = col(B.trunk, '#5b4a2a');
+    var LV = [];
+    for (k = 0; k < n; k++) LV.push({ a: (o.rot || 0) + k / n * 6.2832 + (k % 2) * 0.18, L: r * (k % 2 ? 0.92 : 1.02), W: r * 0.3, z0: r * 0.14, A: 0.5, Bd: 0.2, layer: 0, c: k % 2 ? g2 : g1, s: k });
+    var m = Math.max(3, n - 3);
+    for (k = 0; k < m; k++) LV.push({ a: (o.rot || 0) + (k + 0.5) / m * 6.2832 + rs(10 + k) * 0.3, L: r * 0.6, W: r * 0.21, z0: r * 0.2, A: 0.9, Bd: 0.12, layer: 1, c: mix(g1, [255, 255, 230], 0.1), s: 20 + k });
+    LV.forEach(function (lf) { lf.key = lf.layer * r * 10 + depth([Math.cos(lf.a) * lf.L * 0.6, Math.sin(lf.a) * lf.L * 0.6, 0]); });
+    LV.sort(function (p, q) { return p.key - q.key; });
+    var budDone = false;
+    LV.forEach(function (lf) {
+      if (lf.layer && !budDone) { budDone = true; post(ctx, [0, 0, 0], [0, 0, r * 0.26], r * 0.12, r * 0.03, 6, 0, paintOf(mix(wood, [0, 0, 0], 0.4), mix(wood, [255, 240, 210], 0.2), null)); }
+      var dx = Math.cos(lf.a), dy = Math.sin(lf.a), px = -dy, py = dx, S = 8, i, RIB = [], LE = [], RE = [];
+      for (i = 0; i <= S; i++) {
+        var t = i / S, w = lf.W * Math.sin(Math.PI * Math.pow(t, 0.75)), h = lf.L * t;
+        var z = Math.max(r * 0.02, lf.z0 + lf.L * (lf.A * t - (lf.A + lf.Bd) * t * t)), rib = [dx * h, dy * h, z];
+        RIB.push(rib); LE.push([rib[0] + px * w, rib[1] + py * w, z - w * 0.35]); RE.push([rib[0] - px * w, rib[1] - py * w, z - w * 0.35]);
+      }
+      var jit = 0.9 + rs(40 + lf.s) * 0.2, dk = mix(lf.c, [0, 10, 10], 0.4), lt = mix(lf.c, [240, 255, 235], 0.3);
+      var pt = function (d) { return tone(dk, lt, Math.min(1, d * jit)); };
+      for (i = 0; i < S; i++) {
+        fc(ctx, RIB[i], LE[i], LE[i + 1], null, pt); fc(ctx, RIB[i], LE[i + 1], RIB[i + 1], null, pt);
+        fc(ctx, RIB[i], RE[i + 1], RE[i], null, pt); fc(ctx, RIB[i], RIB[i + 1], RE[i + 1], null, pt);
+      }
+      line(ctx, LE.concat(RE.slice().reverse()), 'rgba(235,255,250,.7)', Math.max(1, r * 0.028));   // frost on the rim
+      line(ctx, RIB.slice(1, S), 'rgba(255,255,255,.4)', Math.max(0.8, r * 0.02));                 // the vein
+    });
+  }
+
+  /* ---- crystal caves and cosmic ice: a cluster of six-sided crystals grown up out of the ice,
+     leaning out, pointed, a light along the edges that catch the sun ---- */
+  function crystals(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 31), k;
+    var c1 = col(B.tree, '#b9a8ff'), c2 = col(B.treeDark, '#6f5ad6');
+    var lite = mix(c1, [255, 255, 255], 0.35), dark = mix(c2, [10, 10, 40], 0.25);
+    var CR = [{ b: [0, 0, -r * 0.05], a: (o.rot || 0), tilt: rs(1) * 0.15, len: r * (1.3 + rs(2) * 0.3), rad: r * 0.24 }];
+    var m = 4 + Math.floor(rs(3) * 3);
+    for (k = 0; k < m; k++) {
+      var aa = (o.rot || 0) + k / m * 6.2832 + rs(10 + k) * 0.6, dd = r * (0.24 + rs(20 + k) * 0.2);
+      CR.push({ b: [Math.cos(aa) * dd, Math.sin(aa) * dd, -r * 0.05], a: aa, tilt: 0.3 + rs(30 + k) * 0.35, len: r * (0.6 + rs(40 + k) * 0.45), rad: r * (0.12 + rs(50 + k) * 0.08) });
+    }
+    CR.forEach(function (c) { c.ax = [Math.cos(c.a) * Math.sin(c.tilt), Math.sin(c.a) * Math.sin(c.tilt), Math.cos(c.tilt)]; c.tip = add(c.b, c.ax, c.len); c.key = depth(add(c.b, c.ax, c.len * 0.45)); });
+    CR.sort(function (p, q) { return p.key - q.key; });
+    CR.forEach(function (c, ci) {
+      var pt = function (d) { return d > 0.8 ? css(mix(lite, [255, 255, 255], Math.min(1, (d - 0.8) * 3))) : tone(dark, lite, d); };
+      var top = add(c.b, c.ax, c.len * 0.74), res = post(ctx, c.b, top, c.rad, c.rad * 0.92, 6, c.a + ci, pt, false), cen = add(c.b, c.ax, c.len * 0.6), tv = [];
+      for (k = 0; k < 6; k++) tv[k] = fc(ctx, res.B[k], res.B[(k + 1) % 6], c.tip, cen, pt);
+      for (k = 0; k < 6; k++) {                                    // the edges between faces we see, catching the light
+        var kp = (k + 5) % 6;
+        if (res.vis[k] && res.vis[kp]) line(ctx, [res.A[k], res.B[k]], 'rgba(255,255,255,.38)', Math.max(0.7, r * 0.014));
+        if (tv[k] && tv[kp]) line(ctx, [res.B[k], c.tip], 'rgba(255,255,255,.5)', Math.max(0.7, r * 0.014));
+      }
+    });
+  }
+
+  /* ---- neon: a palm, its trunk in rings bending as it rises, long feathered fronds arching out
+     of the crown and drooping, a line of neon along each spine and rim ---- */
+  function palm(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 37), k;
+    var fr = col(B.tree, '#22c3cf'), frD = col(B.treeDark, '#11809a'), wood = col(B.trunk, '#ff9a3c');
+    var la = (o.rot || 0) + rs(1) * 6.2832, lean = 0.18 + rs(2) * 0.2, Ht = r * (0.95 + rs(3) * 0.2), PT = [], ITEMS = [];
+    for (k = 0; k <= 5; k++) { var t = k / 5, off = Math.sin(lean) * Ht * t * t * 0.9; PT.push([Math.cos(la) * off, Math.sin(la) * off, Ht * t]); }
+    var paintWood = paintOf(mix(wood, [20, 0, 30], 0.6), mix(wood, [255, 240, 220], 0.15), null);
+    for (k = 0; k < 5; k++) (function (k) {
+      var w = r * (0.1 - k * 0.008);
+      ITEMS.push({ key: depth(mid(PT[k], PT[k + 1])), draw: function () { post(ctx, PT[k], PT[k + 1], w * 0.85, w * 1.2, 6, k * 0.5, paintWood, k === 4 ? undefined : false); } });
+    })(k);
+    var C = PT[5], n = 9 + Math.floor(rs(4) * 3);
+    for (k = 0; k < n; k++) (function (k) {
+      var a = (o.rot || 0) + k / n * 6.2832 + (rs(10 + k) - 0.5) * 0.4, L = r * (1.0 + rs(20 + k) * 0.25), dx = Math.cos(a), dy = Math.sin(a);
+      var S = 8, SP = [], i;
+      for (i = 0; i <= S; i++) { var t = i / S; SP.push([C[0] + dx * L * t, C[1] + dy * L * t, C[2] + L * (0.3 * t - 0.9 * t * t)]); }
+      ITEMS.push({ key: depth(SP[4]), draw: function () {
+        var px = -dy, py = dx, LT = [], RT = [], j = 0.88 + rs(30 + k) * 0.24;
+        var pt = function (d) { return tone(mix(frD, [10, 0, 30], 0.45), mix(fr, [255, 255, 255], 0.12), Math.min(1, d * j)); };
+        for (i = 1; i < S; i++) {
+          var t = i / S, Ll = r * 0.28 * Math.pow(Math.sin(Math.PI * t), 0.7), base = SP[i];
+          var tl = [base[0] + (px + dx * 0.35) * Ll, base[1] + (py + dy * 0.35) * Ll, base[2] - Ll * 0.35];
+          var tr = [base[0] + (-px + dx * 0.35) * Ll, base[1] + (-py + dy * 0.35) * Ll, base[2] - Ll * 0.35];
+          fc(ctx, SP[i], SP[i + 1], tl, null, pt); fc(ctx, SP[i - 1], SP[i], tl, null, pt);
+          fc(ctx, SP[i], SP[i + 1], tr, null, pt); fc(ctx, SP[i - 1], SP[i], tr, null, pt);
+          LT.push(tl); RT.push(tr);
+        }
+        line(ctx, [SP[1]].concat(LT, [SP[S]]), 'rgba(255,95,216,.85)', Math.max(1, r * 0.022));     // the neon on its rim
+        line(ctx, [SP[1]].concat(RT, [SP[S]]), 'rgba(255,95,216,.85)', Math.max(1, r * 0.022));
+        line(ctx, SP, '#d8fdff', Math.max(1, r * 0.026));                                           // and down its spine
+      } });
+    })(k);
+    ITEMS.sort(function (p, q) { return p.key - q.key; }).forEach(function (it) { it.draw(); });
+  }
+
+  /* what each kind is drawn with, the shadow it casts (its length, in its radius, and colour), and
+     how high it stands (for the picture box) */
+  var KINDS = {
+    birch:   { draw: bareTree, sh: [1, 1.9, 'rgba(66,104,144,.2)'], tall: 1.4 },
+    rowan:   { draw: bareTree, sh: [1, 1.9, 'rgba(66,104,144,.2)'], tall: 1.4 },
+    cherry:  { draw: cherry, sh: [1, 1.5, 'rgba(110,80,120,.22)'], tall: 1.4 },
+    buoy:    { draw: buoy, sh: [0.8, 1.7, 'rgba(30,60,96,.28)'], tall: 1.8 },
+    leaf:    { draw: leafPlant, sh: [1, 1.0, 'rgba(30,80,70,.24)'], tall: 0.5 },
+    crystal: { draw: crystals, sh: [1, 1.9, 'rgba(40,20,70,.24)'], tall: 1.7 },
+    palm:    { draw: palm, sh: [0.8, 2.2, 'rgba(10,0,30,.32)'], tall: 1.4 }
+  };
+
+
+  /* ======== the other stones (23 Dec 2026, "absolut toate obiectele de pe partie") ======== */
+  /* a point on a four-cornered face, u along its bottom, v up it */
+  function onQuad(q, u, v) {
+    var b = add(q[0], [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], u), t = add(q[3], [q[2][0] - q[3][0], q[2][1] - q[3][1], q[2][2] - q[3][2]], u);
+    return add(b, [t[0] - b[0], t[1] - b[1], t[2] - b[2]], v);
+  }
+  /* the heap of broken ice a thing out on the ice is frozen into */
+  function iceHeap(ctx, o, rr, salt) {
+    var rs = seeded(o, salt), n = 11, k, pts = [];
+    for (k = 0; k < n; k++) { var a = k / n * 6.2832 + rs(k) * 0.4, d = rr * (1.02 + rs(20 + k) * 0.22); pts.push(P([Math.cos(a) * d, Math.sin(a) * d * 0.96, 0])); }
+    ctx.fillStyle = 'rgba(236,248,255,.85)'; ctx.strokeStyle = 'rgba(120,170,210,.45)'; ctx.lineWidth = Math.max(0.8, rr * 0.03);
+    ctx.beginPath(); pts.forEach(function (q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 0.7;
+  }
+  /* the faces of a block: a bottom ring and a top ring of as many points; sides, then its top */
+  function block(ctx, BOT, TOP, cen, paint, topPaint) {
+    var n = BOT.length, vis = [], k;
+    for (k = 0; k < n; k++) { var k2 = (k + 1) % n; vis[k] = fc(ctx, BOT[k], BOT[k2], TOP[k2], cen, paint); fc(ctx, BOT[k], TOP[k2], TOP[k], cen, paint); }
+    for (k = 1; k < n - 1; k++) fc(ctx, TOP[0], TOP[k], TOP[k + 1], cen, topPaint || paint);
+    return vis;
+  }
+
+  /* ---- a block of the glacier's own ice, broken off and left standing: flat faces as bright as
+     they are turned to the sun, cracks and bubbles frozen inside, a dusting of snow on its top ---- */
+  function iceBlock(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 41), n = 5 + Math.floor(rs(0) * 2), k;
+    var tint = col(B.rock, '#8fb8cf'), dark = mix(hex('#2d7fb8'), tint, 0.25), lite = mix(hex('#a8e2f8'), [255, 255, 255], 0.15), glint = hex('#f4fdff');
+    var h = r * (0.75 + rs(1) * 0.3), tx = (rs(2) - 0.5) * 0.3, ty = (rs(3) - 0.5) * 0.3, BOT = [], TOP = [];
+    for (k = 0; k < n; k++) {
+      var a = (o.rot || 0) + (k + (rs(10 + k) - 0.5) * 0.5) / n * 6.2832, rr = r * (0.85 + rs(20 + k) * 0.22), bx = Math.cos(a) * rr, by = Math.sin(a) * rr, ti = 0.8 + rs(30 + k) * 0.1;
+      BOT.push([bx, by, 0]); TOP.push([bx * ti, by * ti, h * (1 + bx / r * tx + by / r * ty)]);
+    }
+    var cen = [0, 0, h * 0.5];
+    var pt = function (d) { return d > 0.8 ? css(mix(lite, glint, Math.min(1, (d - 0.8) * 4))) : tone(dark, lite, d); };
+    iceHeap(ctx, o, r * 0.95, 42);
+    var vis = block(ctx, BOT, TOP, cen, pt);
+    for (k = 0; k < n; k++) {                       // inside the faces we see: a crack, some bubbles; the lit rim
+      if (!vis[k]) continue;
+      var q = [BOT[k], BOT[(k + 1) % n], TOP[(k + 1) % n], TOP[k]];
+      if (rs(50 + k) < 0.7) line(ctx, [onQuad(q, 0.3 + rs(60 + k) * 0.3, 0.95), onQuad(q, 0.45 + rs(61 + k) * 0.2, 0.6), onQuad(q, 0.35 + rs(62 + k) * 0.3, 0.25)], 'rgba(255,255,255,.5)', Math.max(0.7, r * 0.02));
+      ctx.fillStyle = 'rgba(255,255,255,.6)';
+      for (var j = 0; j < 3; j++) { var bp = P(onQuad(q, 0.2 + rs(70 + k * 3 + j) * 0.6, 0.15 + rs(80 + k * 3 + j) * 0.6)); ctx.beginPath(); ctx.arc(bp[0], bp[1], Math.max(0.6, r * 0.025), 0, 6.2832); ctx.fill(); }
+      line(ctx, [TOP[k], TOP[(k + 1) % n]], 'rgba(255,255,255,.6)', Math.max(0.7, r * 0.025));
+    }
+    var sn = col(B.cap, '#effbff'), tc = [0, 0, 0];                 // the dusting of snow on its top
+    TOP.forEach(function (p) { tc[0] += p[0] / n; tc[1] += p[1] / n; tc[2] += p[2] / n; });
+    ctx.fillStyle = rgba(mix(sn, [255, 255, 255], 0.4), 0.9); ctx.beginPath();
+    TOP.forEach(function (p, i) { var s = 0.45 + rs(90 + i) * 0.35, q = P([tc[0] + (p[0] - tc[0]) * s, tc[1] + (p[1] - tc[1]) * s, tc[2] + (p[2] - tc[2]) * s + r * 0.01]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.closePath(); ctx.fill();
+  }
+
+  /* ---- a crate off a ship, frozen in: boards round its sides with a brace, a lid of boards, iron
+     on its corners, snow on part of its lid ---- */
+  function crate(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 43), s = r * 0.66, H = r * (0.95 + rs(1) * 0.15), k, c = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0);
+    function at(x, y, z) { return [x * c - y * sn, x * sn + y * c, z]; }
+    var BOT = [at(-s, -s, 0), at(s, -s, 0), at(s, s, 0), at(-s, s, 0)], TOP = [at(-s, -s, H), at(s, -s, H), at(s, s, H), at(-s, s, H)];
+    var wood = paintOf(hex('#4a2f18'), hex('#c08a55'), null), cen = [0, 0, H / 2];
+    iceHeap(ctx, o, r * 0.98, 44);
+    var vis = block(ctx, BOT, TOP, cen, wood), dk = 'rgba(48,28,12,.75)', w = Math.max(0.8, r * 0.035);
+    for (k = 0; k < 4; k++) {
+      if (!vis[k]) continue;
+      var q = [BOT[k], BOT[(k + 1) % 4], TOP[(k + 1) % 4], TOP[k]];
+      line(ctx, [onQuad(q, 0, 0.34), onQuad(q, 1, 0.34)], dk, w * 0.7); line(ctx, [onQuad(q, 0, 0.67), onQuad(q, 1, 0.67)], dk, w * 0.7);
+      line(ctx, [onQuad(q, 0.08, 0.08), onQuad(q, 0.92, 0.92)], 'rgba(60,36,16,.6)', w * 1.4);     // the brace
+      line(ctx, [q[0], q[1], q[2], q[3], q[0]], 'rgba(40,24,10,.85)', w * 1.6);                    // its frame
+    }
+    var lid = [TOP[0], TOP[1], TOP[2], TOP[3]];
+    for (k = 1; k < 4; k++) line(ctx, [onQuad(lid, k / 4, 0), onQuad(lid, k / 4, 1)], dk, w * 0.7);
+    line(ctx, lid.concat([lid[0]]), 'rgba(40,24,10,.85)', w * 1.6);
+    ctx.fillStyle = '#80868e';                                         // the iron on its corners
+    lid.forEach(function (p) { var q = P(p); ctx.fillRect(q[0] - r * 0.06, q[1] - r * 0.06, r * 0.12, r * 0.12); });
+    var snc = col(B.cap, '#ffffff'), u0 = rs(5) * 0.3;                 // snow on part of its lid
+    ctx.fillStyle = rgba(mix(snc, [255, 255, 255], 0.3), 0.92); ctx.beginPath();
+    [[u0, 0.05], [0.95, 0.05], [0.95, 0.5 + rs(6) * 0.3], [0.6, 0.75 + rs(7) * 0.2], [u0 + 0.1, 0.55]].forEach(function (uv, i) {
+      var q = P(add(onQuad(lid, uv[0], uv[1]), [0, 0, 1], r * 0.01)); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.closePath(); ctx.fill();
+  }
+
+  /* ---- a barrel lying on its side, frozen in to below its middle: staves along it, two black
+     hoops, its heads, snow along its top ---- */
+  function barrel(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 47), sides = 12, k, c = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0);
+    var L = r * 1.45, rad = r * 0.56, zc = rad * 0.5;
+    var a = [-c * L / 2, -sn * L / 2, zc], m = [0, 0, zc], b = [c * L / 2, sn * L / 2, zc], mk = ringer(a, b, sides, 0.13);
+    function flat(R) { return R.map(function (p) { return [p[0], p[1], Math.max(0, p[2])]; }); }
+    var RA = flat(mk(a, rad * 0.86)), RM = flat(mk(m, rad)), RB = flat(mk(b, rad * 0.86));
+    var SN = snowOf(B, 0.97);
+    function stave(d, up, kk) { return SN && up > SN.at ? tone(SN.dark, SN.lite, Math.min(1, d * 1.1 + 0.08)) : tone(hex('#2a1a0d'), kk % 2 ? hex('#9a6a3c') : hex('#8a5c32'), d); }
+    iceHeap(ctx, o, r * 0.9, 48);
+    var head = paintOf(hex('#2a1a0d'), hex('#7a5130'), null), VA = [], VB = [];
+    for (k = 0; k < sides; k++) {
+      var k2 = (k + 1) % sides, pk = (function (kk) { return function (d, up) { return stave(d, up, kk); }; })(k);
+      VA[k] = fc(ctx, RA[k], RA[k2], RM[k2], m, pk); fc(ctx, RA[k], RM[k2], RM[k], m, pk);
+      VB[k] = fc(ctx, RM[k], RM[k2], RB[k2], m, pk); fc(ctx, RM[k], RB[k2], RB[k], m, pk);
+    }
+    for (k = 1; k < sides - 1; k++) { fc(ctx, RA[0], RA[k], RA[k + 1], m, head); fc(ctx, RB[0], RB[k], RB[k + 1], m, head); }
+    /* the hoops, on the part of it we see */
+    [0.18, 0.82].forEach(function (t) {
+      var H = [];
+      for (k = 0; k <= sides; k++) { var kk = k % sides, p0 = t < 0.5 ? RA[kk] : RB[kk], p1 = RM[kk], tt = t < 0.5 ? t * 2 : (1 - t) * 2; H.push(add(p0, [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], tt)); }
+      for (k = 0; k < sides; k++) if ((t < 0.5 ? VA : VB)[k] && H[k][2] > 0.5 && H[k + 1][2] > 0.5) line(ctx, [H[k], H[k + 1]], '#1c1e22', Math.max(1, r * 0.07));
+    });
+  }
+
+  /* ---- an anchor where a ship let it go, half under the broken ice: its shank up out of the ice,
+     the ring and a few links of chain, one arm and its fluke out ---- */
+  function anchor(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 53), k, ang = (o.rot || 0), dx = Math.cos(ang), dy = Math.sin(ang), sx = -dy, sy = dx;
+    var iron = paintOf(hex('#121418'), hex('#5e646c'), snowOf(B, 0.75));
+    /* the broken ice it froze into: plates tipped up round its crown */
+    var C = [-dx * r * 0.55, -dy * r * 0.55, 0];
+    for (k = 0; k < 5; k++) {
+      var pa = k / 5 * 6.2832 + rs(k) * 0.6, pd = r * 0.32, pc = add(C, [Math.cos(pa), Math.sin(pa), 0], pd), w = r * (0.18 + rs(10 + k) * 0.1);
+      var p1 = add(pc, [-Math.sin(pa), Math.cos(pa), 0], w), p2 = add(pc, [Math.sin(pa), -Math.cos(pa), 0], w), p3 = add(add(pc, [Math.cos(pa), Math.sin(pa), 0], r * 0.2), [0, 0, 1], r * 0.12);
+      fc(ctx, p1, p2, p3, null, function (d) { return tone(hex('#9cc6e4'), hex('#f2fbff'), d); });
+    }
+    var S = [C[0] + dx * r * 1.3, C[1] + dy * r * 1.3, r * 0.42], PARTS = [];
+    PARTS.push({ key: depth(mid(C, S)), draw: function () { post(ctx, C, S, r * 0.085, r * 0.07, 6, 0, iron); } });
+    var side = rs(2) < 0.5 ? 1 : -1, A1 = [C[0] + sx * side * r * 0.4 - dx * r * 0.05, C[1] + sy * side * r * 0.4 - dy * r * 0.05, r * 0.18];
+    var A2 = [C[0] + sx * side * r * 0.6 + dx * r * 0.28, C[1] + sy * side * r * 0.6 + dy * r * 0.28, r * 0.36];
+    PARTS.push({ key: depth(A1), draw: function () {
+      post(ctx, C, A1, r * 0.075, r * 0.07, 6, 0, iron); post(ctx, A1, A2, r * 0.07, r * 0.05, 6, 0, iron);
+      var fd = nrm([A2[0] - A1[0], A2[1] - A1[1], A2[2] - A1[2]]), fs = [sx * side, sy * side, 0];   // the fluke, a flat blade at the arm's end
+      var f0 = add(A2, fd, -r * 0.22), f1 = add(add(f0, fs, r * 0.13), [0, 0, 1], r * 0.03), f2 = add(add(f0, fs, -r * 0.13), [0, 0, 1], -r * 0.03);
+      fc(ctx, f1, f2, add(A2, fd, r * 0.06), null, iron);
+    } });
+    var RC = add(S, [dx, dy, 0.3], r * 0.16);
+    PARTS.push({ key: depth(RC) + r * 0.05, draw: function () {        // the ring, upright, and the chain off it on the ice
+      var RG = [];
+      for (k = 0; k <= 12; k++) { var t = k / 12 * 6.2832; RG.push([RC[0] + dx * Math.cos(t) * r * 0.16, RC[1] + dy * Math.cos(t) * r * 0.16, RC[2] + Math.sin(t) * r * 0.16]); }
+      line(ctx, RG, '#16181c', Math.max(1.2, r * 0.06)); line(ctx, RG.slice(4, 9), 'rgba(140,150,160,.7)', Math.max(0.6, r * 0.02));
+      for (k = 0; k < 4; k++) {
+        var cx = RC[0] + dx * r * (0.2 + k * 0.17) + sx * Math.sin(k * 1.3) * r * 0.08, cy = RC[1] + dy * r * (0.2 + k * 0.17) + sy * Math.sin(k * 1.3) * r * 0.08, cz = Math.max(0.02 * r, RC[2] - r * (0.25 + k * 0.12));
+        var cp = P([cx, cy, cz]); ctx.strokeStyle = '#1c1f24'; ctx.lineWidth = Math.max(1, r * 0.04);
+        ctx.beginPath(); ctx.ellipse(cp[0], cp[1], r * 0.08, r * 0.045, ang + (k % 2) * 1.2, 0, 6.2832); ctx.stroke();
+      }
+      ctx.lineWidth = 0.7;
+    } });
+    PARTS.sort(function (p, q) { return p.key - q.key; }).forEach(function (p) { p.draw(); });
+  }
+
+  /* ---- scree: a heap of broken stone, one big block and smaller ones round it ---- */
+  function scree(ctx, o, B) {
+    var r = o.r, rs = seeded(o, 59), k, ST = [{ x: (rs(1) - 0.5) * r * 0.2, y: (rs(2) - 0.5) * r * 0.2, r: r * 0.62, s: 0 }];
+    var m = 4 + Math.floor(rs(3) * 3);
+    for (k = 0; k < m; k++) {
+      var a = (o.rot || 0) + k / m * 6.2832 + rs(10 + k) * 0.5, d = r * (0.52 + rs(20 + k) * 0.22);
+      ST.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: r * (0.24 + rs(30 + k) * 0.14), s: k + 1 });
+    }
+    ST.sort(function (p, q) { return (p.y + p.r * 0.3) - (q.y + q.r * 0.3); });
+    ST.forEach(function (st) {
+      var pts = []; for (var i = 0; i < 9; i++) pts.push(0.84 + rs(100 + st.s * 9 + i) * 0.3);
+      ctx.save(); ctx.translate(st.x, st.y);
+      boulder(ctx, { r: st.r, rot: rs(40 + st.s) * 6.2832, d: (o.d || 0) + st.s * 13, x: (o.x || 0) + st.s * 7, pts: pts }, B, 'scree');
+      ctx.restore();
+    });
+  }
+
+  var STONES = {
+    ice:    { draw: iceBlock, sh: [1, 0.8, 'rgba(26,88,150,.24)'] },
+    crate:  { draw: crate, sh: [0.9, 0.8, 'rgba(40,64,96,.28)'] },
+    barrel: { draw: barrel, sh: [0.8, 0.75, 'rgba(40,64,96,.28)'] },
+    anchor: { draw: anchor, sh: [0.85, 0.6, 'rgba(30,70,110,.24)'] },
+    scree:  { draw: scree, sh: [1, 0.85, null] }
+  };
+  var BERG = { rock: '#9ccbe6', rockDark: '#3f7fae', cap: '#f6fcff' };
+
   window.__expTree = function (ctx, x, y, o, B, bare, look, G) {
-    if (!ON || B.flora) return false;
-    if (look !== 'pine' && look !== 'charred' && look !== 'ghost' && look !== 'bush') return false;
+    if (!ON) return false;
+    var kind = B.flora || look, fir = kind === 'pine' || kind === 'charred' || kind === 'ghost', K = KINDS[kind];
+    if (!fir && kind !== 'bush' && !K) return false;
     var r = o.r;
-    SH = shOf(o, look !== 'bush');
+    SH = shOf(o, fir);
     ctx.save(); ctx.translate(x, y);
-    if (!bare || bare === 'shadow') G.castShadow(r, r * (look === 'bush' ? 1.0 : 1.9), 'rgba(66,104,144,.24)');
-    if (look === 'bush') bush(ctx, o, B); else conifer(ctx, o, B, look);
+    ctx.lineWidth = 0.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (!bare || bare === 'shadow') {
+      if (K) G.castShadow(r * K.sh[0], r * K.sh[1], K.sh[2]);
+      else G.castShadow(r, r * (kind === 'bush' ? 1.0 : 1.9), 'rgba(66,104,144,.24)');
+    }
+    if (K) K.draw(ctx, o, B, kind); else if (kind === 'bush') bush(ctx, o, B); else conifer(ctx, o, B, kind);
     ctx.restore();
     return true;
   };
   window.__expRock = function (ctx, x, y, o, B, bare, look, G) {
-    if (!ON || !/^(stone|moss|split|banded)$/.test(look) || !o.pts) return false;
+    if (!ON) return false;
+    var K = STONES[look];
+    if (!K && !/^(stone|moss|split|banded|lava|berg)$/.test(look)) return false;
+    var oo = o;
+    if (!K && !o.pts) { var rs = seeded(o, 61), pts = []; for (var i = 0; i < 9; i++) pts.push(0.86 + rs(i) * 0.26); oo = { r: o.r, rot: o.rot, d: o.d, x: o.x, pts: pts }; }
     SH = shOf(o);
     ctx.save(); ctx.translate(x, y);
-    if (!bare || bare === 'shadow') G.castShadow(o.r, G.rsh, B.shadow || 'rgba(86,132,176,.26)');
-    boulder(ctx, o, B, look);
+    ctx.lineWidth = 0.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (!bare || bare === 'shadow') {
+      if (K) G.castShadow(o.r * K.sh[0], o.r * K.sh[1], K.sh[2] || B.shadow || 'rgba(86,132,176,.26)');
+      else G.castShadow(o.r, look === 'berg' ? o.r * 1.15 : G.rsh, look === 'berg' ? 'rgba(30,80,130,.26)' : B.shadow || 'rgba(86,132,176,.26)');
+    }
+    if (K) K.draw(ctx, o, B); else boulder(ctx, oo, look === 'berg' ? BERG : B, look);
     ctx.restore();
     return true;
   };
+  /* the things that hover over the ice (the fish, the bubbles, the finds, the gifts...): lifted by
+     their height at the same tilt as the rest, their shadow on the ice where they are (and where
+     they are caught: the catching is not moved) */
+  var LIFT = { fish: 26, gold: 30, bubble: 28, find: 26, gift: 24, clock: 28, rush: 28, chill: 26, twin: 26, call: 26 };
+  var SIZE = { fish: 20, gold: 26, bubble: 21, find: 21, gift: 18, clock: 22, rush: 22, chill: 21, twin: 21, call: 21 };
+  window.__expLift = function (ctx, o, x, y, t) {
+    if (!ON || !LIFT[o.t] || o.got || o.leap) return 0;
+    var h = LIFT[o.t] * (1 + 0.12 * Math.sin((t || 0) * 0.07 + (o.ph || 0))), up = h * shOf(o), s = SIZE[o.t];
+    ctx.fillStyle = 'rgba(30,60,100,.2)';
+    ctx.beginPath(); ctx.ellipse(x + h * 0.3, y + h * 0.2, s * 0.7, s * 0.45, 0.6, 0, 6.2832); ctx.fill();
+    return up;
+  };
   /* how much higher than its footprint a thing's picture must reach, for the game's picture box */
-  window.__expUp = function (o, tree) { return ON ? o.r * 3.2 * shOf(o, tree) : 0; };
+  window.__expUp = function (o, kind) {
+    if (!ON) return 0;
+    var fir = kind === true || kind === 'pine' || kind === 'charred' || kind === 'ghost', K = KINDS[kind];
+    return o.r * (K ? K.tall * 1.25 : 3.2) * shOf(o, fir);
+  };
   window.__expTilt = function (v) { SH = SH0 = v; };
   window.__expReady = function () { return Promise.resolve(true); };
 })();

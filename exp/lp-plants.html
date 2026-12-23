@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>low-poly plants</title>
+<style>body{margin:0;background:#bfe3f5}canvas{display:block}</style></head>
+<body><canvas id="c" width="1400" height="1000"></canvas>
+<script src="../js/biomes.js"></script>
+<script src="lowpoly.js"></script>
+<script>
+/* EXPERIMENT 5: every kind of plant on the hill, drawn big on its own stretch's ice, at two tilts */
+var c = document.getElementById('c'), x = c.getContext('2d');
+function castShadow(r, h, col) {
+  var L = h, ang = Math.atan2(0.8, 0.6), w = r * 0.78; x.save(); x.translate(0.6 * r * 0.2, 0.8 * r * 0.2); x.rotate(ang); x.fillStyle = col;
+  x.beginPath(); x.moveTo(0, -w); x.bezierCurveTo(L * 0.45, -w, L * 0.8, -w * 0.62, L, -w * 0.34); x.quadraticCurveTo(L + w * 0.5, 0, L, w * 0.34);
+  x.bezierCurveTo(L * 0.8, w * 0.62, L * 0.45, w, 0, w); x.arc(0, 0, w, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill(); x.restore();
+}
+function biome(name) { return BIOMES.filter(function (b) { return b.name === name; })[0]; }
+var KIND = [['Pine Forest', 'birch'], ['Hollyfrost', 'rowan'], ['Sakura Garden', 'cherry'], ['Frozen Harbour', 'buoy'],
+            ['Frozen Jungle', 'leaf'], ['Cosmic Ice', 'crystal'], ['Crystal Caves', 'crystal'], ['Neon', 'palm']];
+var CW = 175, LABELS = [];
+[0.5, 0.85].forEach(function (tl, ti) {
+  window.__expTilt(tl);
+  var y0 = ti * 500;
+  KIND.forEach(function (k, i) {
+    var B = biome(k[0]), g = x.createLinearGradient(0, y0, 0, y0 + 500);
+    g.addColorStop(0, B.iceTop || '#d6f0fb'); g.addColorStop(1, B.iceBot || '#9fd2ee');
+    x.fillStyle = g; x.fillRect(i * CW, y0, CW, 500);
+    for (var j = 0; j < 2; j++) {
+      var o = { r: 52, rot: 1.1 + i * 0.7 + j * 2.1, d: i * 100 + j * 37, x: i * 37 + j * 11 };
+      window.__expTree(x, i * CW + CW / 2, y0 + 190 + j * 220, o, B, false, B.flora || k[1], { castShadow: castShadow });
+    }
+  });
+  LABELS.push(['inclinare ' + tl, y0 + 30]);
+});
+LABELS.forEach(function (L) {
+  x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(0, L[1] - 30, 1400, 42);
+  x.fillStyle = '#1c3550'; x.font = 'bold 26px sans-serif'; x.fillText(L[0] + '   mesteacan · scorus · cires · geamandura · frunze · cristale · cristale · palmier', 20, L[1]);
+});
+window.__done = true;
+</script></body></html>

@@ -3246,6 +3246,9 @@ function makeProps(PX) {
       return spr;
     })) return;
     var look = lookOf(o, B.rocks, 'stone');
+    /* EXPERIMENT 5 (branch exp-grafica): every stone low-poly, seen a little from the side */
+    if (typeof window !== 'undefined' && window.__expRock &&
+        window.__expRock(PX.ctx, x, y, o, B, bare, look, { castShadow: castShadow, rsh: rockShadow(o, look) })) return;
     if (look === 'ice') return drawIceBlock(x, y, o, B, bare);
     if (look === 'berg') return drawBerg(x, y, o, B, bare);
     if (look === 'crate') return drawCrate(x, y, o, B, bare);
@@ -3254,8 +3257,6 @@ function makeProps(PX) {
     if (look === 'scree') return drawScree(x, y, o, B, bare);
     var rsh = rockShadow(o, look);
     /* EXPERIMENT 5 (branch exp-grafica): low-poly stones seen from above */
-    if (typeof window !== 'undefined' && window.__expRock &&
-        window.__expRock(PX.ctx, x, y, o, B, bare, look, { castShadow: castShadow, rsh: rsh })) return;
     PX.ctx.save();
     PX.ctx.translate(x, y);
     if (!bare || bare === 'shadow') castShadow(r, rsh, B.shadow || 'rgba(86,132,176,.26)');
@@ -4406,12 +4407,12 @@ function makeProps(PX) {
        new crossfade, pine into leaf, where the plant used to swap halfway. */
     if (!bare && drawPictured(o, x, y, B, plantKey, function (P) {
       var m = plantBox(o, P);
-      if (typeof window !== 'undefined' && window.__expUp && !P.flora) m[1] -= window.__expUp(o, true);   // EXPERIMENT 5: seen a little from the side
+      if (typeof window !== 'undefined' && window.__expUp) m[1] -= window.__expUp(o, P.flora || lookOf(o, P.trees, 'pine'));   // EXPERIMENT 5: seen a little from the side
       return spriteOf(m[0], m[1], m[2], m[3], function (cx, cy) { drawTree(cx, cy, o, P, 'shadow'); });
     })) return;
     /* EXPERIMENT 5 (branch exp-grafica): low-poly trees seen from above */
     if (typeof window !== 'undefined' && window.__expTree &&
-        window.__expTree(PX.ctx, x, y, o, B, bare, lookOf(o, B.trees, 'pine'), { castShadow: castShadow })) return;
+        window.__expTree(PX.ctx, x, y, o, B, bare, B.flora ? B.flora : lookOf(o, B.trees, 'pine'), { castShadow: castShadow })) return;
     if (B.flora === 'leaf')    return drawLeafPlant(x, y, o, B);
     if (B.flora === 'crystal') return drawCrystalSpire(x, y, o, B);
     if (B.flora === 'palm')    return drawPalm(x, y, o, B);

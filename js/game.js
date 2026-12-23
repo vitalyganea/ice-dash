@@ -3430,6 +3430,9 @@ var Game = (function () {
         else if (o._pics) freeAll(o);
       }
       else if (o.t === 'gate')   drawGate(x, y, o, 'back');
+      /* EXPERIMENT 5 (branch exp-grafica): what hovers is lifted, its shadow under it */
+      if (typeof window !== 'undefined' && window.__expLift) y -= window.__expLift(ctx, o, x, y, W ? W.t : 0);
+      if (o.t === 'gate' || o.t === 'tunnel' || o.t === 'finish' || o.t === 'crevasse' || o.t === 'ramp' || o.t === 'rock' || o.t === 'tree' || o.t === 'roll' || o.t === 'deco') {}
       else if ((o.t === 'fish' || o.t === 'gold') && o.leap) drawLeapingFish(o, o.t === 'gold');
       else if (o.t === 'fish')   { if (!o.got) drawFish(x, y, o, false); }
       else if (o.t === 'gold')   { if (!o.got) drawFish(x, y, o, true); }
