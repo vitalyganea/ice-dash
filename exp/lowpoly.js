@@ -30,7 +30,22 @@
     try { o.__lpSh = 0.5 + v * 0.35; } catch (e) {}
     return 0.5 + v * 0.35;
   }
-  function P(p) { return [p[0], p[1] - p[2] * SH]; }
+  /* while a thing's picture is painted, the box of every point projected (trackOn/trackOff), for
+     props.js to put on the screen only that part of the picture */
+  var TRK = false, BX0 = 0, BY0 = 0, BX1 = 0, BY1 = 0;
+  function P(p) {
+    var X = p[0], Y = p[1] - p[2] * SH;
+    if (TRK) { if (X < BX0) BX0 = X; if (X > BX1) BX1 = X; if (Y < BY0) BY0 = Y; if (Y > BY1) BY1 = Y; }
+    return [X, Y];
+  }
+  function trackOn(ctx) { TRK = !!(ctx.canvas && ctx.canvas.id !== 'game' && window.__expInkAdd); BX0 = BY0 = 1e9; BX1 = BY1 = -1e9; }
+  function trackOff(ctx, r) {
+    if (!TRK) return;
+    TRK = false;
+    if (BX1 < BX0) return;
+    var pad = r * 0.18 + 3 + 1.5 / Math.max(0.2, Math.abs(ctx.getTransform().a));   // strokes (a scree's outline is 4 wide), berries and glints round a point
+    window.__expInkAdd(BX0 - pad, BY0 - pad, BX1 + pad, BY1 + pad, true);
+  }
   function seen(a, b, c) {
     var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     var ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -831,7 +846,9 @@
       if (K) G.castShadow(r * K.sh[0], r * K.sh[1], K.sh[2]);
       else G.castShadow(r, r * (kind === 'bush' ? 1.0 : 1.9), 'rgba(66,104,144,.24)');
     }
+    trackOn(ctx);
     if (K) K.draw(ctx, o, B, kind); else if (kind === 'bush') bush(ctx, o, B); else conifer(ctx, o, B, kind);
+    trackOff(ctx, r);
     ctx.restore();
     return true;
   };
@@ -848,7 +865,9 @@
       if (K) G.castShadow(o.r * K.sh[0], o.r * K.sh[1], K.sh[2] || B.shadow || 'rgba(86,132,176,.26)');
       else G.castShadow(o.r, look === 'berg' ? o.r * 1.15 : G.rsh, look === 'berg' ? 'rgba(30,80,130,.26)' : B.shadow || 'rgba(86,132,176,.26)');
     }
+    trackOn(ctx);
     if (K) K.draw(ctx, o, B); else boulder(ctx, oo, look === 'berg' ? BERG : B, look);
+    trackOff(ctx, o.r);
     ctx.restore();
     return true;
   };

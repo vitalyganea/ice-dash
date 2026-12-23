@@ -2967,51 +2967,55 @@ function makeProps(PX) {
       cv.width = pw; cv.height = ph;
     }
     var crop = typeof window !== 'undefined' && window.__expCrop && window.__expCrop();
-    var cx = cv.getContext ? cv.getContext('2d', crop ? { willReadFrequently: true } : undefined) : null;
+    var cx = cv.getContext ? cv.getContext('2d') : null;
     if (!cx) return null;
     if (reused) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); PICS.reused++; }
     /* painted inside a save, so what it leaves set (a clip, an alpha) goes
        with it and the canvas is as new for the next picture */
     cx.save();
     cx.setTransform(pw / w, 0, 0, ph / h, 0, 0);
-    var keep = PX.ctx; PX.ctx = cx;
-    try { paint(-x0, -y0); } finally { PX.ctx = keep; cx.restore(); }
+    var keep = PX.ctx, keepInk = INK, ink = null; PX.ctx = cx;
+    INK = crop ? { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, body: false } : null;
+    try { paint(-x0, -y0); } finally { PX.ctx = keep; cx.restore(); ink = INK; INK = keepInk; }
     if (t0) {
       var dt = performance.now() - t0, px = pw * ph;
       PICS.n++; PICS.ms += dt; PICS.px += px; if (dt > PICS.max) PICS.max = dt;
       if (w > PX.VIEW_W) { PICS.wide++; PICS.wideMs += dt; PICS.widePx += px; if (dt > PICS.wideMax) PICS.wideMax = dt; }
     }
     var spr = { cv: cv, x0: x0, y0: y0, w: w, h: h, pw: pw, ph: ph };
-    if (crop) cropOf(spr, cx);
+    if (ink && ink.body && ink.x1 > ink.x0) {        // every part of it said where it drew: only that part goes on the screen
+      var ix0 = Math.max(0, Math.floor(ink.x0) - 3), iy0 = Math.max(0, Math.floor(ink.y0) - 3);   // and the smoothing round the edges
+      var ix1 = Math.min(pw, Math.ceil(ink.x1) + 3), iy1 = Math.min(ph, Math.ceil(ink.y1) + 3);
+      if (ix1 > ix0 && iy1 > iy0) { spr.cx = ix0; spr.cy = iy0; spr.cw = ix1 - ix0; spr.ch = iy1 - iy0; }
+    }
     return spr;
   }
-  /* EXPERIMENT (branch exp-grafica): where on its picture a thing is drawn, found once when it is
-     made, so each frame puts only that part on the screen. The box holds the thing, its shadow and
-     room to spare: over a Freeride only 31% of it was drawn on (27% with the low-poly things, whose
-     boxes are taller), and the phone fills every pixel of what it is given, empty or not. Read
-     back from a canvas kept in memory (willReadFrequently), which costs no wait on the GPU. */
-  function cropOf(s, cx) {
-    var pw = s.pw, ph = s.ph, d, x, y, i, x0 = pw, x1 = -1, y0 = -1, y1 = -1;
-    if (pw * ph > 160000 || !cx.getImageData) return;
-    try { d = cx.getImageData(0, 0, pw, ph).data; } catch (e) { return; }
-    for (y = 0; y < ph && y0 < 0; y++) for (i = y * pw * 4 + 3, x = 0; x < pw; x++, i += 4) if (d[i] > 2) { y0 = y; break; }
-    if (y0 < 0) { s.cw = 0; return; }                // nothing on it
-    for (y = ph - 1; y >= y0 && y1 < 0; y--) for (i = y * pw * 4 + 3, x = 0; x < pw; x++, i += 4) if (d[i] > 2) { y1 = y; break; }
-    for (y = y0; y <= y1; y++) {
-      var row = y * pw * 4 + 3;
-      for (x = 0; x < x0; x++) if (d[row + x * 4] > 2) { x0 = x; break; }
-      for (x = pw - 1; x > x1; x--) if (d[row + x * 4] > 2) { x1 = x; break; }
+  /* EXPERIMENT (branch exp-grafica): where on its picture a thing is drawn, so each frame puts only
+     that part on the screen. The box holds the thing, its shadow and room to spare: over a Freeride
+     only 31% of it was drawn on (27% with the low-poly things, whose boxes are taller), and the
+     phone fills every pixel of what it is given, empty or not. Found from the drawing itself, not
+     read back from the picture: read back, the pictures had to be kept off the GPU and painted by
+     the phone's own processor, and the OPPO went from 54.8 to 52.1 fps (23 Dec 2026). The
+     low-poly things say where their points went (lowpoly.js trackOff), the shadow says where it
+     fell (castShadow); a picture is cut only when its body said so. In canvas pixels. */
+  var INK = null;
+  function inkAdd(lx0, ly0, lx1, ly1, body) {      // a box in the current drawing's own units
+    if (!INK) return;
+    var m = PX.ctx.getTransform(), xs = [lx0, lx1, lx0, lx1], ys = [ly0, ly0, ly1, ly1];
+    for (var i = 0; i < 4; i++) {
+      var X = m.a * xs[i] + m.c * ys[i] + m.e, Y = m.b * xs[i] + m.d * ys[i] + m.f;
+      if (X < INK.x0) INK.x0 = X; if (X > INK.x1) INK.x1 = X; if (Y < INK.y0) INK.y0 = Y; if (Y > INK.y1) INK.y1 = Y;
     }
-    x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(pw - 1, x1 + 1); y1 = Math.min(ph - 1, y1 + 1);   // a pixel more, for the smoothing at the edge
-    s.cx = x0; s.cy = y0; s.cw = x1 - x0 + 1; s.ch = y1 - y0 + 1;
+    if (body) INK.body = true;
   }
+  if (typeof window !== 'undefined') window.__expInkAdd = inkAdd;
   function rockKey(P) { return P.rock + P.rockDark + (P.cap || '') + (P.rocks ? P.rocks.join() : '') + '|' + PX.drawK; }
   function treeKey(P) { return P.tree + P.treeDark + (P.cap || '') + (P.snowyTrees || 0) + (P.trees ? P.trees.join() : '') + '|' + PX.drawK; }
   function plantKey(P) { return (P.flora ? P.flora + P.trunk : '') + treeKey(P); }
   function blit(spr, x, y) {
     if (spr.dead) return;
     if (spr.cw === undefined) PX.ctx.drawImage(spr.cv, 0, 0, spr.pw, spr.ph, x + spr.x0, y + spr.y0, spr.w, spr.h);
-    else if (spr.cw > 0) {                           // only where it is drawn on (cropOf)
+    else if (spr.cw > 0) {                           // only where it is drawn on (INK)
       var kx = spr.w / spr.pw, ky = spr.h / spr.ph;
       PX.ctx.drawImage(spr.cv, spr.cx, spr.cy, spr.cw, spr.ch, x + spr.x0 + spr.cx * kx, y + spr.y0 + spr.cy * ky, spr.cw * kx, spr.ch * ky);
     }
@@ -3042,9 +3046,11 @@ function makeProps(PX) {
     PX.ctx.closePath(); PX.ctx.fill();
     PX.ctx.globalAlpha = 0.5;                            // softer towards its tip
     PX.ctx.beginPath(); PX.ctx.ellipse(L * 0.35, 0, L * 0.55 + w * 0.3, w * 1.15, 0, 0, 6.2832); PX.ctx.fill();
+    if (INK) inkAdd(-Math.max(w, L * 0.2 + w * 0.3) - 1, -w * 1.15 - 1, Math.max(L + w * 0.5, L * 0.9 + w * 0.3) + 1, w * 1.15 + 1);
     PX.ctx.restore();
     PX.ctx.fillStyle = 'rgba(16,40,72,.22)';             // contact
     PX.ctx.beginPath(); PX.ctx.ellipse(r * 0.1, r * 0.14, r * 0.84, r * 0.78, 0, 0, 6.2832); PX.ctx.fill();
+    if (INK) inkAdd(r * 0.1 - r * 0.84 - 1, r * 0.14 - r * 0.78 - 1, r * 0.1 + r * 0.84 + 1, r * 0.14 + r * 0.78 + 1);
   }
 
   /* how long a stone's shadow is: as tall as it stands */
