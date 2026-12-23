@@ -854,6 +854,100 @@
     ctx.beginPath(); ctx.ellipse(x + h * 0.3, y + h * 0.2, s * 0.7, s * 0.45, 0.6, 0, 6.2832); ctx.fill();
     return up;
   };
+
+  /* ---- a ramp, seen at its tilt: its foot on the ice, its lip up in the air at the far end, the
+     slope between facing the rider. A drift of snow (swell), pale planks laid up it (kicker), or a
+     dark deck of boards across it (deck). Where it sends him up is where it always was. ---- */
+  function ramp(ctx, o, B, kind) {
+    var hw = o.w / 2, TOP = -48 * 0.62, BOT = 48 * 0.5, H = 26, u = Math.max(0.3, Math.min(1, hw / 50)), rs = seeded(o, 71), i, j;
+    var LW = hw * 0.72, FW = kind === 'swell' ? hw * 1.15 : hw * 1.02;
+    var R = kind === 'deck' ? 9 : kind === 'swell' ? 10 : 6, C = kind === 'kicker' ? 7 : kind === 'swell' ? 10 : 4, G = [];                                       // a grid over the slope: rows foot to lip, columns across
+    for (i = 0; i <= R; i++) {
+      var t = i / R, y = BOT + (TOP - BOT) * t, half = FW + (LW - FW) * t, row = [];
+      var zr = kind === 'swell' ? H * (1 - Math.pow(1 - t, 1.7)) : H * t;
+      for (j = 0; j <= C; j++) {
+        var s = j / C * 2 - 1, x = s * half, z = zr;
+        if (kind === 'swell') { z = zr * Math.pow(Math.max(0, 1 - s * s), 0.3); x *= 1 + (1 - t) * 0.12; }
+        row.push([x, y, Math.max(0, z)]);
+      }
+      G.push(row);
+    }
+    /* its shadow, off to the lower right: the ramp's own ground and the lip cast down by the sun */
+    var cast = function (p) { return [p[0] + p[2] * 0.75, p[1] + p[2] * 0.95]; };
+    var SHP = [[-FW, BOT], [FW, BOT], [LW, TOP], [-LW, TOP], cast(G[R][0]), cast(G[R][C]), cast(G[Math.floor(R / 2)][C])].map(function (p) { return P([p[0], p[1], 0]); });
+    ctx.fillStyle = 'rgba(40,78,116,.2)'; var SH2 = hull(SHP); ctx.beginPath();
+    SH2.forEach(function (q, k) { if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill();
+    /* each plank (kicker: the columns) or board (deck: the rows) its own tone of the wood */
+    function plank(dk, lt, salt) { var jit = 0.86 + rs(salt) * 0.28, wv = (rs(salt + 50) - 0.5) * 0.16;
+      return function (d) { return tone(mix(dk, [0, 0, 0], 0.1 - wv), mix(lt, [255, 240, 210], wv), Math.min(1, d * jit)); }; }
+    var PAINT = [];
+    for (i = 0; i < R; i++) { PAINT.push([]); for (j = 0; j < C; j++) {
+      if (kind === 'swell') PAINT[i].push(function (d) { return tone(hex('#9fbcd4'), hex('#ffffff'), Math.min(1, d * 1.2)); });
+      else if (kind === 'kicker') PAINT[i].push(plank(hex('#7a6248'), hex('#e6d2b0'), 200 + j));
+      else PAINT[i].push(plank(hex('#24190f'), hex('#8a684c'), 300 + i));
+    } }
+    var side = kind === 'swell' ? null : (kind === 'kicker' ? paintOf(hex('#3a2a1c'), hex('#9a7a58'), null) : paintOf(hex('#160f0a'), hex('#4a382a'), null));
+    var cen = [0, (TOP + BOT) / 2, H * 0.3];
+    if (side) {                                                      // its sides, down to the ice
+      [0, C].forEach(function (jj) {
+        for (i = 0; i < R; i++) { var a = G[i][jj], b = G[i + 1][jj]; fc(ctx, a, b, [b[0], b[1], 0], cen, side); fc(ctx, a, [b[0], b[1], 0], [a[0], a[1], 0], cen, side); }
+      });
+    }
+    for (i = 0; i < R; i++) for (j = 0; j < C; j++) {               // the slope
+      var p00 = G[i][j], p01 = G[i][j + 1], p10 = G[i + 1][j], p11 = G[i + 1][j + 1];
+      fc(ctx, p00, p01, p11, null, PAINT[i][j]); fc(ctx, p00, p11, p10, null, PAINT[i][j]);
+    }
+    if (side) {                                                      // a beam along each side, raised a little
+      var beamP = kind === 'kicker' ? paintOf(hex('#3a2a1c'), hex('#a8865e'), null) : paintOf(hex('#120c08'), hex('#5a4434'), null);
+      [0, C].forEach(function (jj) { post(ctx, G[0][jj], add(G[R][jj], [0, 0, 1], 2 * u), 3.2 * u, 3.2 * u, 4, 0.78, beamP); });
+    }
+    function along(tt, ss) {                                          // a point on the slope: tt up it, ss across (-1..1)
+      var fi = tt * R, i0 = Math.min(R - 1, Math.floor(fi)), f = fi - i0, fj = (ss + 1) / 2 * C, j0 = Math.min(C - 1, Math.floor(fj)), g = fj - j0;
+      var a = G[i0][j0], b = G[i0][j0 + 1], c = G[i0 + 1][j0], d = G[i0 + 1][j0 + 1];
+      return [0, 1, 2].map(function (k) { return (a[k] * (1 - g) + b[k] * g) * (1 - f) + (c[k] * (1 - g) + d[k] * g) * f; });
+    }
+    var k2;
+    if (kind === 'kicker') {                                          // the gaps between the planks, up the slope
+      for (k2 = 1; k2 < 7; k2++) { var ss = k2 / 7 * 2 - 1, L2 = []; for (i = 0; i <= 8; i++) L2.push(along(i / 8, ss)); line(ctx, L2, 'rgba(70,50,32,.7)', Math.max(0.8, 1.4 * u)); }
+      for (k2 = 0; k2 < 5; k2++) { var nt = 0.15 + rs(40 + k2) * 0.7, ns = (rs(50 + k2) * 2 - 1) * 0.8, np = P(along(nt, ns)); ctx.fillStyle = 'rgba(60,44,30,.8)'; ctx.beginPath(); ctx.arc(np[0], np[1], Math.max(0.6, 1.1 * u), 0, 6.2832); ctx.fill(); }
+    } else if (kind === 'deck') {                                     // the boards, across
+      var NB = 9;
+      for (k2 = 1; k2 < NB; k2++) { var bt = k2 / NB; line(ctx, [along(bt, -1), along(bt, 1)], 'rgba(10,6,4,.75)', Math.max(0.8, 1.5 * u)); }
+      for (k2 = 0; k2 < NB; k2++) if (rs(60 + k2) < 0.5) { var bt2 = (k2 + 0.5) / NB, x0 = -0.6 + rs(70 + k2) * 0.6; line(ctx, [along(bt2, x0), along(bt2, x0 + 0.5)], 'rgba(245,250,253,.85)', Math.max(1, 2.4 * u)); }
+    } else {                                                          // the drift: a few wind-ripples, sparkles
+      for (k2 = 0; k2 < 3; k2++) { var wt = 0.2 + k2 * 0.25 + rs(80 + k2) * 0.08, W2 = []; for (j = 0; j <= 8; j++) W2.push(along(wt + Math.sin(j * 0.9 + k2) * 0.025, (j / 8 * 2 - 1) * 0.6)); line(ctx, W2, 'rgba(150,185,215,.25)', Math.max(0.8, 1.1 * u)); }
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      for (k2 = 0; k2 < 9; k2++) { var sp = P(along(rs(100 + k2) * 0.9, (rs(110 + k2) * 2 - 1) * 0.8)); ctx.beginPath(); ctx.arc(sp[0], sp[1], Math.max(0.6, 1.1 * u), 0, 6.2832); ctx.fill(); }
+    }
+    /* heaps of snow by its foot, and one on the slope (not on the drift) */
+    function lump(p, rx, ry) {
+      var q = P(p); ctx.fillStyle = 'rgba(80,120,160,.3)'; ctx.beginPath(); ctx.ellipse(q[0] + rx * 0.15, q[1] + ry * 0.4, rx, ry, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#f4f9fd'; ctx.beginPath(); ctx.ellipse(q[0], q[1], rx, ry, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(q[0] - rx * 0.2, q[1] - ry * 0.3, rx * 0.55, ry * 0.45, 0, 0, 6.2832); ctx.fill();
+    }
+    lump([-FW * 1.05, BOT + 5, 0], 10 * u, 4.5 * u); lump([FW * 1.08, BOT + 3, 0], 7 * u, 3.4 * u);
+    if (kind !== 'swell') lump(along(0.35 + rs(120) * 0.3, (rs(121) - 0.5) * 1.2), 5 * u, 2.4 * u);
+    /* the lip: its edge, and snow along it */
+    var LIP = []; for (j = 0; j <= C; j++) LIP.push(G[R][j]);
+    if (kind === 'swell') {                                           // a cornice of snow: blue shade under its curl
+      line(ctx, LIP.map(function (p) { return [p[0], p[1] + 2.5 * u, p[2] - 3 * u]; }), 'rgba(110,150,195,.45)', Math.max(1.5, 4 * u));
+    } else line(ctx, LIP, 'rgba(15,10,8,.75)', Math.max(1, 2 * u));
+    ctx.fillStyle = '#f6fafd'; ctx.beginPath();
+    var lp0 = P(LIP[0]); ctx.moveTo(lp0[0], lp0[1]);
+    for (j = 0; j <= 10; j++) { var q = P(along(1, j / 10 * 2 - 1)); ctx.lineTo(q[0], q[1] - (1.5 + rs(90 + j) * 2.5) * u); }
+    var lp1 = P(LIP[C]); ctx.lineTo(lp1[0], lp1[1]); ctx.closePath(); ctx.fill();
+  }
+  window.__expRamp = function (ctx, x, y, o, B, kind) {
+    if (!ON) return false;
+    SH = shOf(o);
+    ctx.save(); ctx.translate(x, y); ctx.lineWidth = 0.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ramp(ctx, o, B, kind);
+    ctx.restore();
+    return true;
+  };
+  /* the gate's leaping fish: the arc as high as its tilt shows it (the steepest tilt is how it was drawn) */
+  window.__expGateK = function (o) { return ON ? shOf(o) / 0.85 : 1; };
+
   /* ---- the hill in perspective (the owner, 23 Dec 2026: "schimba si perspectiva partiei sa se
      combine cu 0.50 pana la 0.85 la obstacole, schimbarile sa nu fie foarte radicale", then "hai sa
      vedem cum va fi cu 7%"). The hill as drawn is redrawn onto the screen in thin bands, the far

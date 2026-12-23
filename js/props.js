@@ -5043,13 +5043,15 @@ function makeProps(PX) {
     var hw = o.w / 2, h = 48;
     var TOP = -h * 0.62, BOT = h * 0.5;
     if (!bare && PX.HILL && drawPictured(o, x, y, B, rampKey, function (P) {
-      var spr = spriteOf(-hw * 1.7 - 12, TOP - 22, hw * 1.7 + 28, BOT + 44,
+      var spr = spriteOf(-hw * 1.7 - 12, TOP - 22 - (typeof window !== 'undefined' && window.__expRamp ? 26 : 0), hw * 1.7 + 28, BOT + 44,
                       function (cx, cy) { drawRamp(cx, cy, o, P, true); });
       if (spr && typeof window !== 'undefined' && window.__expTexSprite)     /* EXPERIMENT: planks of real wood */
         window.__expTexSprite(spr, 'ramp:' + rampKind(o), function (cx, cy) { drawRamp(cx, cy, o, P, 'body'); }, PX, hw);
       return spr;
     })) return;
     var kind = rampKind(o);
+    /* EXPERIMENT 5 (branch exp-grafica): the ramp low-poly, at its tilt (not the pages' pictures) */
+    if (bare !== 'page' && bare !== 'body' && typeof window !== 'undefined' && window.__expRamp && window.__expRamp(PX.ctx, x, y, o, B, kind)) return;
     var seed = Math.round(o.w * 7.3 + (o.d || 0) * 0.13);
     var u = clamp(hw / 50, 0.3, 1);                  // the small things are sized to the ramp: the icon's is tiny
     var iceL = (lumOf(B.iceTop) + lumOf(B.iceBot)) * 0.5 - (B.fog || 0) * 60;
@@ -5259,7 +5261,7 @@ function makeProps(PX) {
        (tidyLaid): the arc then spans them, a little off centre */
     var hL = o.hl || hw, hR = o.hr || hw, mid = (hR - hL) / 2;
     hw = (hL + hR) / 2;
-    var H = hw * 0.85;
+    var H = hw * 0.85 * (typeof window !== 'undefined' && window.__expGateK ? window.__expGateK(o) : 1);   // EXPERIMENT 5
     var ice = part !== 'front', arch = part !== 'back';   // null or undefined: all of it
     var lit = o.scored, gone = o.passed && !o.scored;
     var hr = clamp(hw * 0.17, 4, 12), N = 5, spd = 0.016, seedG = (o.d || 0) % 97;

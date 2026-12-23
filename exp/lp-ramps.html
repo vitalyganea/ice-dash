@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>low-poly ramps</title>
+<style>body{margin:0;background:#bfe3f5}canvas{display:block}</style></head>
+<body><canvas id="c" width="1200" height="640"></canvas>
+<script src="lowpoly.js"></script>
+<script>
+/* EXPERIMENT 5: the three ramps drawn big, at the least and the most tilt */
+var c = document.getElementById('c'), x = c.getContext('2d');
+var g = x.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, '#b6e2f7'); g.addColorStop(1, '#8fcbe9'); x.fillStyle = g; x.fillRect(0, 0, 1200, 640);
+x.save(); x.scale(1.6, 1.6);
+[0.5, 0.85].forEach(function (tl, ti) {
+  window.__expTilt(tl);
+  ['swell', 'kicker', 'deck'].forEach(function (k, i) { window.__expRamp(x, 125 + i * 250, 90 + ti * 190, { w: 120, d: i * 50, x: i * 7 }, {}, k); });
+});
+x.restore();
+x.fillStyle = '#1c3550'; x.font = 'bold 22px sans-serif';
+x.fillText('inclinare 0.5:  zapada · scanduri in sus · scanduri de-a curmezisul', 14, 26); x.fillText('inclinare 0.85', 14, 330);
+window.__done = true;
+</script></body></html>
