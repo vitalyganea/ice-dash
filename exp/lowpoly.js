@@ -16,7 +16,11 @@
   /* A little from the side (the owner, 23 Dec 2026: "sa se vada parca putin dintr-o parte"): seen
      from above and a little from behind the rider, so a thing's height lifts it up the screen by SH
      of itself and its front shows. The ground is not tilted: a thing's foot stays where it is hit. */
-  var SH = Q.get('tilt') == null ? 0.35 : +Q.get('tilt');
+  var SH = Q.get('tilt') == null ? 0.35 : +Q.get('tilt') || 0;
+  /* ?tilt=rand: each thing its own tilt, from nearly straight down to well from the side (the owner,
+     23 Dec 2026: "random sa fie putin inclinat sau mai mult lateral"), the same for it every time */
+  var RAND = Q.get('tilt') === 'rand', SH0 = SH;
+  function shOf(o) { if (!RAND) return SH0; var v = Math.sin(((o.rot || 0) * 7.13 + (o.d || 0) * 0.0173 + (o.x || 0) * 0.031 + 77) * 12.9898) * 43758.5453; return 0.12 + (v - Math.floor(v)) * 0.53; }
   function P(p) { return [p[0], p[1] - p[2] * SH]; }
   function seen(a, b, c) {
     var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -305,6 +309,7 @@
     if (!ON || B.flora) return false;
     if (look !== 'pine' && look !== 'charred' && look !== 'ghost' && look !== 'bush') return false;
     var r = o.r;
+    SH = shOf(o);
     ctx.save(); ctx.translate(x, y);
     if (!bare || bare === 'shadow') G.castShadow(r, r * (look === 'bush' ? 1.0 : 1.9), 'rgba(66,104,144,.24)');
     if (look === 'bush') bush(ctx, o, B); else conifer(ctx, o, B, look);
@@ -313,6 +318,7 @@
   };
   window.__expRock = function (ctx, x, y, o, B, bare, look, G) {
     if (!ON || !/^(stone|moss|split|banded)$/.test(look) || !o.pts) return false;
+    SH = shOf(o);
     ctx.save(); ctx.translate(x, y);
     if (!bare || bare === 'shadow') G.castShadow(o.r, G.rsh, B.shadow || 'rgba(86,132,176,.26)');
     boulder(ctx, o, B, look);
@@ -320,7 +326,7 @@
     return true;
   };
   /* how much higher than its footprint a thing's picture must reach, for the game's picture box */
-  window.__expUp = function (o) { return ON ? o.r * 3.2 * SH : 0; };
-  window.__expTilt = function (v) { SH = v; };
+  window.__expUp = function (o) { return ON ? o.r * 3.2 * shOf(o) : 0; };
+  window.__expTilt = function (v) { SH = SH0 = v; };
   window.__expReady = function () { return Promise.resolve(true); };
 })();
