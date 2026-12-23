@@ -867,7 +867,8 @@
       var zr = kind === 'swell' ? H * (1 - Math.pow(1 - t, 1.7)) : H * t;
       for (j = 0; j <= C; j++) {
         var s = j / C * 2 - 1, x = s * half, z = zr;
-        if (kind === 'swell') { z = zr * Math.pow(Math.max(0, 1 - s * s), 0.3); x *= 1 + (1 - t) * 0.12; }
+        if (kind === 'swell') { z = zr * Math.pow(Math.max(0, 1 - s * s), 0.3); x *= 1 + (1 - t) * 0.12;
+          if (j === 0 || j === C) x += (rs(500 + i) - 0.4) * 5 * u * (j ? 1 : -1); else z += (rs(520 + i * 11 + j) - 0.5) * 0.8 * u * Math.sin(Math.PI * t); }
         row.push([x, y, Math.max(0, z)]);
       }
       G.push(row);
@@ -894,7 +895,7 @@
     for (i = 0; i < R; i++) { PAINT.push([]); for (j = 0; j < C; j++) {
       /* darker toward its foot, where the light reaches it least */
       var ao = 0.62 + 0.38 * Math.pow((i + 0.5) / R, 0.7);
-      if (kind === 'swell') PAINT[i].push((function (ao) { return function (d) { return tone(hex('#7f9fbe'), hex('#ffffff'), Math.min(1, Math.pow(d * 1.25, 1.3) * (0.8 + 0.2 * ao))); }; })(ao));
+      if (kind === 'swell') PAINT[i].push((function (ao) { return function (d) { return tone(hex('#a9c5de'), hex('#ffffff'), Math.min(1, (0.38 + 0.72 * Math.pow(d * 1.3, 1.1)) * (0.86 + 0.14 * ao))); }; })(ao));
       else if (kind === 'kicker') PAINT[i].push((function (f, ao) { return function (d) { return f(d * ao); }; })(plank(hex('#5e4a36'), hex('#e6d2b0'), 200 + j), ao));
       else PAINT[i].push((function (f, ao) { return function (d) { return f(d * ao); }; })(plank(hex('#1a120b'), hex('#8a684c'), 300 + i), ao));
     } }
@@ -934,10 +935,30 @@
       var NB = 9;
       for (k2 = 1; k2 < NB; k2++) { var bt = k2 / NB; line(ctx, [along(bt, -1), along(bt, 1)], 'rgba(10,6,4,.75)', Math.max(0.8, 1.5 * u)); }
       for (k2 = 0; k2 < NB; k2++) if (rs(60 + k2) < 0.5) { var bt2 = (k2 + 0.5) / NB, x0 = -0.6 + rs(70 + k2) * 0.6; line(ctx, [along(bt2, x0), along(bt2, x0 + 0.5)], 'rgba(245,250,253,.85)', Math.max(1, 2.4 * u)); }
-    } else {                                                          // the drift: a few wind-ripples, sparkles
-      for (k2 = 0; k2 < 3; k2++) { var wt = 0.2 + k2 * 0.25 + rs(80 + k2) * 0.08, W2 = []; for (j = 0; j <= 8; j++) W2.push(along(wt + Math.sin(j * 0.9 + k2) * 0.025, (j / 8 * 2 - 1) * 0.6)); line(ctx, W2, 'rgba(150,185,215,.25)', Math.max(0.8, 1.1 * u)); }
-      ctx.fillStyle = 'rgba(255,255,255,.95)';
-      for (k2 = 0; k2 < 9; k2++) { var sp = P(along(rs(100 + k2) * 0.9, (rs(110 + k2) * 2 - 1) * 0.8)); ctx.beginPath(); ctx.arc(sp[0], sp[1], Math.max(0.6, 1.1 * u), 0, 6.2832); ctx.fill(); }
+    } else {
+      /* the drift (the owner, 23 Dec 2026: "mai multe detalii de zapada"): the grain of the snow,
+         ridges the wind left across it (a lit crest, its blue shade under), lumps lying on it,
+         clods spilled at its foot, glints */
+      var GR = new Path2D(), GW = new Path2D();
+      for (k2 = 0; k2 < 70; k2++) {
+        var gp = P(along(rs(600 + k2) * 0.95, (rs(700 + k2) * 2 - 1) * 0.85)), gs = Math.max(0.4, (0.5 + rs(800 + k2)) * 0.6 * u);
+        var pth = rs(900 + k2) < 0.55 ? GR : GW; pth.moveTo(gp[0] + gs, gp[1]); pth.arc(gp[0], gp[1], gs, 0, 6.2832);
+      }
+      ctx.fillStyle = 'rgba(120,155,195,.28)'; ctx.fill(GR); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fill(GW);
+      for (k2 = 0; k2 < 8; k2++) {                    // short ridges here and there, each its own curve
+        var wt = 0.1 + k2 * 0.105 + rs(80 + k2) * 0.04, wc = (k2 % 2 ? 0.25 : -0.25) + (rs(85 + k2) - 0.5) * 0.4, wl = 0.2 + rs(87 + k2) * 0.3, Wc = [], Ws = [];
+        for (j = 0; j <= 8; j++) { var ws = wc - wl + 2 * wl * j / 8, wv = wt + Math.sin(j * 0.9 + k2 * 1.7) * 0.02 + Math.sin(Math.PI * j / 8) * 0.03;
+          Wc.push(along(wv, ws)); Ws.push(along(wv - 0.022, ws)); }
+        line(ctx, Ws, 'rgba(110,150,195,.33)', Math.max(1, 2.8 * u));
+        line(ctx, Wc, 'rgba(255,255,255,.8)', Math.max(0.7, 1.1 * u));
+      }
+      for (k2 = 0; k2 < 5; k2++) lump(add(along(0.1 + rs(130 + k2) * 0.75, (rs(140 + k2) * 2 - 1) * 0.7), [0, 0, 1], 1.2 * u), (2.6 + rs(150 + k2) * 2.4) * u, (1.3 + rs(160 + k2) * 1.1) * u);
+      for (k2 = 0; k2 < 8; k2++) { var cx2 = (rs(170 + k2) * 2 - 1) * FW * 1.1, cy2 = BOT + 3 + rs(180 + k2) * 7; lump([cx2, cy2, 0], (2 + rs(190 + k2) * 3) * u, (1 + rs(195 + k2) * 1.4) * u); }
+      ctx.fillStyle = 'rgba(255,255,255,1)';
+      for (k2 = 0; k2 < 16; k2++) { var sp = P(along(rs(100 + k2) * 0.95, (rs(110 + k2) * 2 - 1) * 0.85)), sr = Math.max(0.6, (0.7 + rs(115 + k2) * 0.8) * u);
+        ctx.beginPath(); ctx.moveTo(sp[0] - sr * 2, sp[1]); ctx.lineTo(sp[0] + sr * 2, sp[1]); ctx.moveTo(sp[0], sp[1] - sr * 2); ctx.lineTo(sp[0], sp[1] + sr * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(0.5, 0.5 * u); ctx.stroke(); ctx.beginPath(); ctx.arc(sp[0], sp[1], sr * 0.6, 0, 6.2832); ctx.fill(); }
+      ctx.lineWidth = 0.7;
     }
     /* heaps of snow by its foot, and one on the slope (not on the drift) */
     function lump(p, rx, ry) {
@@ -955,14 +976,22 @@
       line(ctx, LIP.map(function (p, jj) { return along(1 - 0.06, jj / C * 2 - 1); }), 'rgba(10,6,2,.32)', Math.max(1.5, 4 * u));   // shade under the lip's board
       line(ctx, LIP, 'rgba(15,10,8,.75)', Math.max(1, 2 * u));
     }
+    var cor = kind === 'swell' ? 2.2 : 1, NL = kind === 'swell' ? 16 : 10;
     ctx.fillStyle = '#f6fafd'; ctx.beginPath();
     var lp0 = P(LIP[0]); ctx.moveTo(lp0[0], lp0[1]);
-    for (j = 0; j <= 10; j++) { var q = P(along(1, j / 10 * 2 - 1)); ctx.lineTo(q[0], q[1] - (1.5 + rs(90 + j) * 2.5) * u); }
-    var lp1 = P(LIP[C]); ctx.lineTo(lp1[0], lp1[1]); ctx.closePath(); ctx.fill();
+    for (j = 0; j <= NL; j++) { var q = P(along(1, j / NL * 2 - 1)); ctx.lineTo(q[0], q[1] - (1.5 + rs(90 + j) * 2.5) * u * cor); }
+    var lp1 = P(LIP[C]); ctx.lineTo(lp1[0], lp1[1]);
+    if (kind === 'swell') for (j = NL; j >= 0; j--) { var q2 = P(along(0.94, j / NL * 2 - 1)); ctx.lineTo(q2[0], q2[1] + (0.5 + rs(130 + j) * 1.5) * u); }
+    ctx.closePath(); ctx.fill();
+    if (kind === 'swell') {                                           // the cornice's lit top and the curl's shade under it
+      var CT = []; for (j = 0; j <= NL; j++) { var q3 = P(along(1, j / NL * 2 - 1)); CT.push([q3[0], q3[1] - (1.5 + rs(90 + j) * 2.5) * u * cor]); }
+      ctx.strokeStyle = 'rgba(255,255,255,1)'; ctx.lineWidth = Math.max(1, 1.6 * u); ctx.beginPath(); CT.forEach(function (q, k) { if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke();
+      ctx.lineWidth = 0.7;
+    }
   }
   window.__expRamp = function (ctx, x, y, o, B, kind) {
     if (!ON) return false;
-    SH = shOf(o);
+    SH = RAND ? 0.5 : SH0;                           // every ramp at 0.5 (the owner, 23 Dec 2026)
     ctx.save(); ctx.translate(x, y); ctx.lineWidth = 0.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ramp(ctx, o, B, kind);
     ctx.restore();
