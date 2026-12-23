@@ -219,6 +219,12 @@ work always starts at the top.
    y' = Y(y), as `persp` in js/lowpoly.js), one canvas, no CSS lean, no second layer. More work
    (every draw on the hill goes through it, the banks and the ice are paths of many points) and a
    little more script time each frame, but nothing left for the compositor.
+   **The rest of the hill, one by one** (the owner, 23 Dec 2026: "fale toate rand pe rand"): done on
+   `grafica-3d` (58c79f2): the nunatak, the snowdrift, the geyser's lips as plates of ice. Left, in
+   this order: the gates' rims of broken ice round the holes, the snow bridge, the rolling boulder,
+   the ice-cube find, the gifts and lanterns, the crevasse walls, the run's banks (the dearest for
+   speed). Fish stay as they are. Each: pictures to the owner first, then `test/lowpoly.js`, then
+   the OPPO (none of the three done so far is measured there yet).
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
