@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Experiment 2 — PixiJS</title>
+<!-- EXPERIMENT 2 (branch exp-grafica): the hill drawn on the graphics card with PixiJS 8 (MIT,
+     lib/LICENSE-pixi.txt), out of the game's OWN pictures: trees, stones, fish and the penguin are
+     painted by the game's painters (Game.drawHint, Game.drawSkinPreview) once, then are textures.
+     What PixiJS adds: the ice shimmers (a displacement filter from the snow's photographed relief),
+     fish glow (additive light), 300 snowflakes in a particle container, banks in real snow.
+     ?mode=canvas draws the same scene with Canvas 2D, for the frame rate side by side.
+     ?n=objects on screen (default 60), ?fx=0 without the shimmer and glow, ?t=seconds for a still. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #0d3a5c; overflow: hidden; }
+  canvas { display: block; }
+  #fps { position: fixed; left: 8px; top: 8px; z-index: 9; font: 700 13px system-ui; color: #fff; background: rgba(0,0,0,.4); padding: 3px 7px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="fps">…</div>
+<script src="../js/i18n.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/biomes.js"></script>
+<script src="../js/skins.js"></script>
+<script src="../js/courses.js"></script>
+<script src="../js/achievements.js"></script>
+<script src="../js/album.js"></script>
+<script src="../js/comic.js"></script>
+<script src="../js/medals.js"></script>
+<script src="../js/chest.js"></script>
+<script src="../js/props.js"></script>
+<script src="../js/creatures.js"></script>
+<script src="../js/effects.js"></script>
+<script src="../js/hud.js"></script>
+<script src="../js/game.js"></script>
+<script src="lib/pixi.min.js"></script>
+<script>
+(async function () {
+  var Q = new URLSearchParams(location.search);
+  var MODE = Q.get('mode') || 'pixi', N = +(Q.get('n') || 60), FX = Q.get('fx') !== '0', STILL = +(Q.get('t') || 0);
+  var VW = innerWidth, VH = innerHeight, DPR = Math.min(devicePixelRatio || 1, +(Q.get('dpr') || 2));
+  var RUN = Math.min(VW * 0.78, 340);           // the ice run's width on the screen
+
+  /* ---- the game's own pictures, painted once ---- */
+  function pic(kind, size) { var c = document.createElement('canvas'); Game.drawHint(c, kind, size); return c; }
+  function skin(id, size) { var c = document.createElement('canvas'); c.width = c.height = size * 2; Game.drawSkinPreview(c, id, size * 2); return c; }
+  var PICS = { tree: pic('tree', 70), rock: pic('rock', 56), fish: pic('fish', 40), gold: pic('gold', 40) };
+  var PENG = skin('snowcap', 64);
+  function img(src) { return new Promise(function (r) { var i = new Image(); i.onload = function () { r(i); }; i.src = src; }); }
+  var SNOW = await img('tex/snow_02_diff_1k.jpg'), NOR = await img('tex/snow_02_nor_gl_1k.jpg'), SHADE = await img('tex/snow_shade.png');
+  function halo(r, col) {                          // a soft round light, for the fish's glow
+    var c = document.createElement('canvas'); c.width = c.height = r * 2;
+    var x = c.getContext('2d'), g = x.createRadialGradient(r, r, 0, r, r, r);
+    g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, r * 2, r * 2); return c;
+  }
+  function flake() { var c = document.createElement('canvas'); c.width = c.height = 8; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(4, 4, 3, 0, 6.3); x.fill(); return c; }
+  function iceCanvas() {                           // the run's own colours, top to bottom
+    var c = document.createElement('canvas'); c.width = 4; c.height = 256;
+    var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#b6e2f7'); g.addColorStop(1, '#6fb8e4'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); return c;
+  }
+
+  /* ---- the world: things down the run, recycled as they go off the bottom ---- */
+  var seed = 11; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  var things = [];
+  for (var i = 0; i < N; i++) {
+    var r = rnd(), kind = r < 0.38 ? 'tree' : r < 0.7 ? 'rock' : r < 0.95 ? 'fish' : 'gold';
+    things.push({ kind: kind, x: (rnd() - 0.5) * RUN * 0.9, y: -rnd() * VH * 2.2, s: 0.8 + rnd() * 0.45 });
+  }
+  var flakes = []; for (i = 0; i < 300; i++) flakes.push({ x: rnd() * VW, y: rnd() * VH, v: 30 + rnd() * 70, w: rnd() * 6.3, s: 0.3 + rnd() * 0.7 });
+  var SPEED = 260, dist = 0, t = 0;
+  function runX(d) { return VW / 2 + Math.sin(d * 0.0021) * VW * 0.08; }   // the run bends a little
+  function stepWorld(dt) {
+    t += dt; dist += SPEED * dt;
+    for (var i = 0; i < things.length; i++) { var o = things[i]; o.y += SPEED * dt; if (o.y > VH + 80) { o.y -= VH * 2.4; o.x = (rnd() - 0.5) * RUN * 0.9; } }
+    for (i = 0; i < flakes.length; i++) { var f = flakes[i]; f.y += f.v * dt; f.x += Math.sin(t * 1.3 + f.w) * 12 * dt; if (f.y > VH) { f.y -= VH; f.x = rnd() * VW; } }
+  }
+  var fpsEl = document.getElementById('fps'), frames = 0, t0 = performance.now(), last = t0, stats = [];
+  function tickFps(now) {
+    frames++;
+    if (now - t0 > 1000) { var f = frames * 1000 / (now - t0); stats.push(f); fpsEl.textContent = MODE + ' · ' + N + ' obiecte · ' + Math.round(f) + ' fps'; frames = 0; t0 = now; }
+  }
+  window.__fps = function () { return stats.slice(); };
+
+  if (MODE === 'canvas') {
+    /* ---- the same scene in Canvas 2D, the way the game draws today ---- */
+    var cv = document.createElement('canvas'); cv.width = VW * DPR; cv.height = VH * DPR; cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
+    document.body.appendChild(cv);
+    var x = cv.getContext('2d'), snowP = x.createPattern(SNOW, 'repeat'), iceG = null, FL = flake();
+    function draw() {
+      x.setTransform(DPR, 0, 0, DPR, 0, 0);
+      x.fillStyle = '#f2f8fc'; x.fillRect(0, 0, VW, VH); x.globalAlpha = 0.3; x.fillStyle = snowP; snowP.setTransform(new DOMMatrix().translateSelf(0, dist % 430).scaleSelf(0.42)); x.fillRect(0, 0, VW, VH); x.globalAlpha = 1;
+      iceG = x.createLinearGradient(0, 0, 0, VH); iceG.addColorStop(0, '#b6e2f7'); iceG.addColorStop(1, '#6fb8e4');
+      x.fillStyle = iceG; x.beginPath();
+      for (var y = 0; y <= VH; y += 16) x.lineTo(runX(dist + VH - y) - RUN / 2, y);
+      for (y = VH; y >= 0; y -= 16) x.lineTo(runX(dist + VH - y) + RUN / 2, y);
+      x.closePath(); x.fill();
+      for (var i = 0; i < things.length; i++) {
+        var o = things[i], p = PICS[o.kind], w = p.width / Math.min(devicePixelRatio || 1, 2.5) * o.s, h = p.height / Math.min(devicePixelRatio || 1, 2.5) * o.s;
+        if (o.y < -h || o.y > VH + h) continue;
+        x.drawImage(p, runX(dist + VH - o.y) + o.x - w / 2, o.y - h / 2, w, h);
+      }
+      x.drawImage(PENG, VW / 2 + Math.sin(t * 1.6) * RUN * 0.3 - 32, VH * 0.72 - 32, 64, 64);
+      x.globalAlpha = 0.85;
+      for (i = 0; i < flakes.length; i++) { var f = flakes[i]; x.drawImage(FL, f.x, f.y, 8 * f.s, 8 * f.s); }
+      x.globalAlpha = 1;
+    }
+    if (STILL) { for (var k = 0; k < STILL * 60; k++) stepWorld(1 / 60); draw(); window.__done = true; return; }
+    (function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; stepWorld(dt); draw(); tickFps(now); requestAnimationFrame(loop); })(performance.now());
+    window.__done = true;
+    return;
+  }
+
+  /* ---- PixiJS ---- */
+  var app = new PIXI.Application();
+  await app.init({ width: VW, height: VH, resolution: DPR, autoDensity: true, antialias: false, background: '#f2f8fc', preserveDrawingBuffer: true });
+  document.body.appendChild(app.canvas);
+  var T = function (c) { return PIXI.Texture.from(c); };
+  var tex = { tree: T(PICS.tree), rock: T(PICS.rock), fish: T(PICS.fish), gold: T(PICS.gold), peng: T(PENG), snow: T(SNOW), shade: T(SHADE), nor: T(NOR), ice: T(iceCanvas()), halo: T(halo(48, 'rgba(255,236,150,.9)')), flake: T(flake()) };
+
+  // the banks: real snow, tiled, and its relief over it
+  var banks = new PIXI.TilingSprite({ texture: tex.snow, width: VW, height: VH }); banks.tileScale.set(0.42); banks.alpha = 0.3;
+  var relief = new PIXI.TilingSprite({ texture: tex.shade, width: VW, height: VH }); relief.tileScale.set(0.42); relief.blendMode = 'multiply'; relief.alpha = 0.25;
+  app.stage.addChild(banks, relief);
+  // the ice run: a mesh strip that bends, its colour from the game's palette
+  var ice = new PIXI.Graphics(); app.stage.addChild(ice);
+  var frost = new PIXI.TilingSprite({ texture: tex.shade, width: VW, height: VH }); frost.tileScale.set(0.9); frost.blendMode = 'overlay'; frost.alpha = 0.16;
+  var frostMask = new PIXI.Graphics(); frost.mask = frostMask; app.stage.addChild(frost, frostMask);
+  // the shimmer: the snow's normal map, moving, bends the light through the ice
+  if (FX) {
+    var disp = new PIXI.Sprite(tex.nor); disp.texture.source.addressMode = 'repeat'; disp.scale.set(0.6); disp.renderable = false; app.stage.addChild(disp);
+    var dfilter = new PIXI.DisplacementFilter({ sprite: disp, scale: 8 });
+    frost.filters = [dfilter];
+  }
+  var layer = new PIXI.Container(); app.stage.addChild(layer);
+  var glow = new PIXI.Container(); app.stage.addChild(glow);
+  var sprites = things.map(function (o) {
+    var s = new PIXI.Sprite(tex[o.kind]); s.anchor.set(0.5); var k = 1 / Math.min(devicePixelRatio || 1, 2.5);
+    s.scale.set(o.s * k); layer.addChild(s);
+    if (FX && (o.kind === 'fish' || o.kind === 'gold')) { var h = new PIXI.Sprite(tex.halo); h.anchor.set(0.5); h.blendMode = 'add'; h.alpha = 0.55; glow.addChild(h); s._halo = h; }
+    return s;
+  });
+  var peng = new PIXI.Sprite(tex.peng); peng.anchor.set(0.5); peng.width = peng.height = 64; app.stage.addChild(peng);
+  var snowfall = new PIXI.ParticleContainer({ dynamicProperties: { position: true } });
+  var parts = flakes.map(function (f) { var p = new PIXI.Particle({ texture: tex.flake, x: f.x, y: f.y, scaleX: f.s, scaleY: f.s, alpha: 0.85 }); snowfall.addParticle(p); return p; });
+  app.stage.addChild(snowfall);
+
+  function sync() {
+    banks.tilePosition.set(0, dist % (1024 * 0.42) / 0.42 * 0.42); relief.tilePosition.copyFrom(banks.tilePosition);
+    ice.clear(); frostMask.clear();
+    var pts = [];
+    for (var y = 0; y <= VH; y += 16) pts.push(runX(dist + VH - y) - RUN / 2, y);
+    for (y = VH; y >= 0; y -= 16) pts.push(runX(dist + VH - y) + RUN / 2, y);
+    ice.poly(pts).fill({ texture: tex.ice, textureSpace: 'global', matrix: new PIXI.Matrix().scale(VW / 4, VH / 256) });
+    frostMask.poly(pts).fill(0xffffff);
+    frost.tilePosition.set(137, dist % 922);
+    if (FX) { disp.x = (t * 18) % 600; disp.y = (dist * 0.5) % 600; }
+    for (var i = 0; i < things.length; i++) {
+      var o = things[i], s = sprites[i]; s.x = runX(dist + VH - o.y) + o.x; s.y = o.y;
+      if (s._halo) { s._halo.x = s.x; s._halo.y = s.y; s._halo.alpha = 0.4 + 0.25 * Math.sin(t * 4 + i); }
+    }
+    peng.x = VW / 2 + Math.sin(t * 1.6) * RUN * 0.3; peng.y = VH * 0.72; peng.rotation = Math.cos(t * 1.6) * 0.3;
+    for (i = 0; i < flakes.length; i++) { parts[i].x = flakes[i].x; parts[i].y = flakes[i].y; }
+  }
+  if (STILL) { for (var k2 = 0; k2 < STILL * 60; k2++) stepWorld(1 / 60); sync(); app.render(); app.stop(); window.__done = true; return; }
+  app.ticker.add(function () { var now = performance.now(); var dt = Math.min(0.05, (now - last) / 1000); last = now; stepWorld(dt); sync(); tickFps(now); });
+  window.__done = true;
+})().catch(function (e) { document.getElementById('fps').textContent = 'EROARE: ' + e.message; console.error(e); });
+</script>
+</body>
+</html>
