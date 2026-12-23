@@ -20,7 +20,8 @@ var row = [
   ['tree', PINE, 'pine', 1.1], ['tree', PINE, 'pine', 2.3], ['tree', ROCKY, 'pine', 3.7], ['tree', PINE, 'ghost', 4.1], ['tree', ASH, 'charred', 5.3], ['tree', PINE, 'bush', 6.6]
 ];
 var rocks = [[PINE, 'stone'], [PINE, 'moss'], [PINE, 'split'], [ROCKY, 'banded'], [ROCKY, 'stone'], [ASH, 'stone']];
-[[0, 'drept de sus'], [0.35, 'putin din lateral'], [0.6, 'mai mult din lateral']].forEach(function (tl, ti) {
+var TL = new URLSearchParams(location.search).get('tilts');
+(TL ? TL.split(',').map(function (v) { return [+v, 'inclinare ' + v]; }) : [[0, 'drept de sus'], [0.35, 'putin din lateral'], [0.6, 'mai mult din lateral']]).forEach(function (tl, ti) {
   window.__expTilt(tl[0]);
   var y0 = 150 + ti * 400;
   x.fillStyle = '#1c3550'; x.font = 'bold 22px sans-serif'; x.fillText(tl[1], 20, y0 - 110);
