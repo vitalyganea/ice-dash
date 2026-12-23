@@ -1010,6 +1010,7 @@
      ?persp=0 for none, ?persp=0.14 for more. ---- */
   var PK = Q.get('persp') == null ? 0.07 : +Q.get('persp') || 0, PBUF = null, BANDS = 96;
   window.__expPerspK = function (v) { PK = v; };
+  window.__expPerspW = function () { return ON && PK ? 1 + PK : 1; };
   window.__expPersp = function (ctx) {
     if (!ON || !PK) return;
     var cv = ctx.canvas, w = cv.width, h = cv.height;
@@ -1020,7 +1021,7 @@
     /* a projective map: the top samples the width (1 + PK), the bottom (1 - PK) */
     var Wt = 1 + PK, e = Wt / (1 - PK) - 1;
     function sy(v) { return h * v * (1 + e) / (1 + e * v); }
-    function sc(v) { return Wt / (1 + e * v); }
+    function sc(v) { return 1 / (1 + e * v); }       // the hill was painted Wt wide into the screen: the top takes it all
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
     for (var i = 0; i < BANDS; i++) {
       var Y0 = Math.floor(i * h / BANDS), Y1 = Math.floor((i + 1) * h / BANDS), s0 = sy(Y0 / h), s1 = sy(Y1 / h), s = sc((Y0 + Y1) / 2 / h);

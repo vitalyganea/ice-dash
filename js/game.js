@@ -3062,6 +3062,11 @@ var Game = (function () {
       if (z > 1) ctx.translate(-(z - 1) * (W.px - chuteHere()), 0);
       VIEW_W = keepW / z; VIEW_H = keepH / z; PLAYER_Y = keepP / z; ctx.scale(z, z);
     }
+    /* EXPERIMENT 5: for the perspective the hill is painted wider than the screen and pressed in
+       to fit, so what the far end shows past the screen's edges is truly painted (filled from the
+       edge, a stone at the edge was smeared across: the owner, 23 Dec 2026) */
+    var perW = typeof window !== 'undefined' && window.__expPerspW ? window.__expPerspW() : 1;
+    if (perW > 1) { ctx.translate(VIEW_W / 2, 0); ctx.scale(1 / perW, 1); ctx.translate(-VIEW_W * perW / 2, 0); VIEW_W = VIEW_W * perW; }
     try {
     HILL = true;
     if (W.objects.length) prepBridges();
