@@ -2139,6 +2139,9 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .bp-rank{ display:flex; align-items:center; gap:8px; margin-left:4px; padding-left:12px;
           border-left:2px solid rgba(92,54,0,.3); }
 .bp-rank.hidden{ display:none; }
+/* the place one line as tight as the best's own words, so the plaque is as high as
+   My profile's avatar beside it (46 px; the owner, 24 Dec 2026: "in drept") */
+.bp-rank .bp-num{ line-height:1; }
 .bp-go{ width:10px; height:10px; border-right:3px solid #3d2400; border-top:3px solid #3d2400;
         transform:rotate(45deg); margin-left:-2px; opacity:.75; }
 .best-plaque.tight .bp-unit{ display:none; }        /* set by ui.js when the place would go under */
@@ -2771,10 +2774,6 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
   box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85); font-variant-numeric:tabular-nums; text-align:center; }
 .board-season.last{ color:#fff; background:#d0303a; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5); }
 .board-season:empty{ display:none; }
-.bp-rank.season{ display:grid; grid-template-columns:auto auto; column-gap:8px; align-items:center; }
-.bp-rank.season .bp-num{ grid-column:1; grid-row:1; line-height:.95; }
-.bp-rank.season .bp-lab{ grid-column:1; grid-row:2; font-size:9.5px; letter-spacing:.06em; }
-.bp-rank.season .bp-go{ grid-column:2; grid-row:1 / span 2; }
 /* the badge in the card's corner: the big card's top right, clear of the
    portrait; on a small card, at its right end */
 .pcard{ position:relative; }

@@ -656,7 +656,6 @@ var STRINGS = {
   'season.label': { en: 'SEASON {n}', ru: 'СЕЗОН {n}' },
   'board.seasonNone': { en: 'No run of yours this season yet. Every Freeride run this month counts!', ru: 'У тебя ещё нет заездов в этом сезоне. Каждый заезд во Фрирайде в этом месяце идёт в зачёт!' },
   'board.seasonOff': { en: 'The season\'s board can\'t be reached right now. Here are the best scores of all time.', ru: 'Таблица сезона сейчас недоступна. Вот рекорды за всё время.' },
-  'title.rank.season': { en: 'this season', ru: 'в сезоне' },
   'season.newTitle': { en: 'Season {n} has begun!', ru: 'Начался сезон {n}!' },
   'season.newText': { en: 'Every Freeride run this month counts. When the season ends, everyone on its board gets a badge with their place.', ru: 'Каждый заезд во Фрирайде в этом месяце идёт в зачёт. Когда сезон закончится, все из его таблицы получат значок со своим местом.' },
   'season.lastPlace': { en: 'In Season {s} you finished in place {p} of {of}.', ru: 'В сезоне {s} ты занял место {p} из {of}.' },

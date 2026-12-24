@@ -1084,9 +1084,10 @@ async function walk(cdp, sid, P) {
        'Show it on my card: the badge goes to the server, and the window says it is on the card');
     await click('#sheet-season .upd-later');
     await sleep(500);
-    var sp = await ev("({num:document.getElementById('bp-rank-num').textContent,lab:document.getElementById('bp-rank-lab').textContent," +
-      "season:document.getElementById('bp-rank').classList.contains('season')})");
-    ok(sp.num === '#2' && sp.lab === 'this season' && sp.season, 'the plaque\'s place is this season\'s (' + JSON.stringify(sp) + ')');
+    var sp = await ev("({num:document.getElementById('bp-rank-num').textContent,lab:document.getElementById('bp-rank-lab').classList.contains('hidden')," +
+      "ph:Math.round(document.getElementById('title-best').getBoundingClientRect().height),oh:Math.round(document.getElementById('btn-profile').getBoundingClientRect().height)})");
+    ok(sp.num === '#2' && sp.lab && Math.abs(sp.ph - sp.oh) <= 2,
+       'the plaque shows this season\'s place alone, one row as high as the avatar beside it (' + JSON.stringify(sp) + ')');
     await clickFor('#title-best', '#screen-board');
     await sleep(1200);
     var sbd = await ev("({on:document.querySelector('.q-opt[data-span].on').getAttribute('data-span'),left:document.getElementById('board-season').textContent," +

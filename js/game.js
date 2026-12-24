@@ -3422,8 +3422,9 @@ var Game = (function () {
       var o = list[i], x = scrX(o.x), y = scrY(o.d);
       /* turned with a bend (never a tunnel: none is laid on one) */
       if (o.a) { ctx.save(); ctx.translate(x, y); ctx.rotate(o.a); ctx.translate(-x, -y); }
-      /* what hovers (the fish, the bubbles, the finds...) is lifted by its height at its tilt, its
-         shadow under it on the ice (lowpoly.js lift); where it is caught is not moved */
+      /* what hovers (the fish, the bubbles, the finds...) lifted by its height at its tilt, its
+         shadow under it on the ice (lowpoly.js lift; off since 24 Dec 2026: it looked to tremble on
+         the iPhone); where it is caught is not moved */
       if (LP && o.t !== 'roll') y -= LP.lift(ctx, o, x, y, W.t);
       if (o.t === 'tunnel')      continue;               // drawn in its own pass
       else if (o.t === 'finish')  drawFinish(y, o, B);

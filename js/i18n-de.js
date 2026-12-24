@@ -736,7 +736,6 @@ var DE = {
   'season.label': 'SAISON {n}',
   'board.seasonNone': 'Du hast in dieser Saison noch keine Fahrt. Jede Freeride-Fahrt in diesem Monat zählt!',
   'board.seasonOff': 'Die Saison-Bestenliste ist gerade nicht erreichbar. Hier die Bestwerte aller Zeiten.',
-  'title.rank.season': 'Saison',
   'season.newTitle': 'Saison {n} hat begonnen!',
   'season.newText': 'Jede Freeride-Fahrt in diesem Monat zählt. Wenn die Saison endet, bekommt jeder in ihrer Bestenliste ein Abzeichen mit seinem Platz.',
   'season.lastPlace': 'In Saison {s} bist du auf Platz {p} von {of} gelandet.',

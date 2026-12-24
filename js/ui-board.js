@@ -47,11 +47,13 @@ function makeBoard(UX) {
     if (myRank && rankSeason && rankS !== seasonAt(Date.now()).n) { myRank = 0; rankAt = 0; }
     $('bp-rank-num').textContent = myRank ? t('title.rank.num', { n: num(myRank) }) : '';
     $('bp-rank-num').classList.toggle('hidden', !myRank);
-    /* the word under it: "this season" with a place of the season (1.3.20),
-       "Leaderboard" until there is a place */
-    $('bp-rank-lab').textContent = myRank && rankSeason ? t('title.rank.season') : t('btn.board');
-    $('bp-rank-lab').classList.toggle('hidden', !!myRank && !rankSeason);
-    $('bp-rank').classList.toggle('season', !!myRank && rankSeason);
+    /* the word under it: "Leaderboard" until there is a place; with a place,
+       the place alone, of the season or of all time, so the plaque stays one
+       row as high as My profile's avatar beside it (the owner, 24 Dec 2026:
+       "este posibil sa il stergem? am nevoie ca avatarul sa fie in drept cu
+       butonul de clasament"; 1.3.20 had "this season" under it) */
+    $('bp-rank-lab').textContent = t('btn.board');
+    $('bp-rank-lab').classList.toggle('hidden', !!myRank);
     $('bp-rank').classList.toggle('hidden', !go);
     el.classList.toggle('to-board', go);
     if (go) {
