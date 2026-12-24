@@ -289,6 +289,17 @@ work always starts at the top.
       still names only a version already live in each store; and the `iOS` workflow (.github/workflows/ios.yml)
       starts a Mac build on every push to `main` that touches js/css/ios: decide whether to keep it;
     - update CLAUDE.md and the release notes in SYSTEMS so the next session knows `main` is the release branch.
+38. A new trailer and new store screenshots (the owner, 24 Dec 2026: "sa facem un trailer nou, alte screen-uri mai
+    interesante sa captureze atentia oamenilor care le vad prin magazine"). For Google Play (screenshots, feature
+    graphic, the YouTube trailer) and the App Store (screenshots for each iPhone/iPad size, an app preview video):
+    - show what 1.3.20 has that the old pictures do not: the low-poly 3D hill and its perspective, the seasons and the
+      board, the creatures and their skins, the ribbons and frames, the medallions, the rolling boulder and the
+      snowball, the events (New Year, ANIME, the Thaw);
+    - the first two screenshots carry the hook (most people see only those): action, a short caption in big letters,
+      in the store's language (six languages);
+    - the trailer short (15-30 s), the best moments first, recorded from real play at 60 fps (the headless recorder
+      or a phone), with the game's own sounds; no copyrighted music or characters;
+    - show the owner the drafts first (~/Desktop/<folder>), then upload with their OK.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
