@@ -9,12 +9,13 @@ var G = path.join(__dirname, '..', '..') + path.sep;
 var UI = ['ui.js'].concat(fs.readdirSync(G + 'js').filter(function (f) { return /^ui-.*\.js$/.test(f); }))
   .map(function (f) { return fs.readFileSync(G + 'js/' + f, 'utf8'); }).join('\n');   // ui.js and its parts (SYSTEMS 263)
 global.window = global; global.document = {};
-eval(fs.readFileSync(G + 'js/skins.js', 'utf8') + '; global.FRAMES=FRAMES; global.FRAME_RAR=FRAME_RAR; global.ALT_SKINS=ALT_SKINS; global.RARITIES=RARITIES; global.SKINS=SKINS;');
+eval(fs.readFileSync(G + 'js/skins.js', 'utf8') + '; global.FRAMES=FRAMES; global.FRAME_RAR=FRAME_RAR; global.ALT_SKINS=ALT_SKINS; global.RARITIES=RARITIES; global.SKINS=SKINS; global.TITLES=TITLES; global.ribbonRar=ribbonRar;');
 
 var CHESTS = eval(UI.match(/var CHESTS = (\[[^\]]*\])/)[1]);
 if (process.env.PRICES) process.env.PRICES.split(',').map(Number).forEach(function (p, i) { CHESTS[i].price = p; });
 var PRIZE_ODDS = eval(UI.match(/var PRIZE_ODDS = (\[[^;]*\]);/)[1]);   // the owner's chances, 17 Dec 2026
 var RARE_SKIN = +UI.match(/RARE_SKIN = ([\d.]+)/)[1], RARE_FRAME = +UI.match(/RARE_FRAME = ([\d.]+)/)[1];
+var RARE_RIB = +((UI.match(/RARE_RIB = ([\d.]+)/) || [0, 0])[1]);   // ribbons in chests (24 Dec 2026)
 var RAR_WEIGHT = eval('(' + UI.match(/var RAR_WEIGHT = (\{[^}]*\})/)[1] + ')');
 var LIFE_PRICE = +UI.match(/LIFE_PRICE = (\d+)/)[1];
 // earning per hour, casual on Snowcap, as sim.py has it: fish from rates.jsonl,
@@ -29,7 +30,7 @@ var GOLD_IN_FISH = FISH_H / GOLD_H;                          // fish of play a g
 
 var R = Math.random;
 function mkState(opts) {
-  return { frames: new Set(opts.frames || ['ice']), alts: new Set(opts.alts || []), owned: opts.owned || ['snowcap'], };
+  return { frames: new Set(opts.frames || ['ice']), alts: new Set(opts.alts || []), ribs: new Set(opts.ribs || []), owned: opts.owned || ['snowcap'], };
 }
 function rareRoll(S, taken) {
   var r = R(), pool, kind;
@@ -46,6 +47,17 @@ function rareRoll(S, taken) {
       x = R() * tw;
       for (var i = 0; i < tiers.length; i++) { x -= RAR_WEIGHT[tiers[i]]; if (x < 0) { tier = tiers[i]; break; } }
       pool = all.filter(function (F) { return FRAME_RAR[F.id] === tier; });
+    }
+  } else if (r < RARE_SKIN + RARE_FRAME + RARE_RIB) {
+    kind = 'rib';
+    var rall = TITLES.filter(function (T) { return T.rib && !S.ribs.has(T.id) && taken.indexOf(T.id) < 0; });
+    var rt = RARITIES.filter(function (T) { return rall.some(function (L) { return ribbonRar(L) === T; }); });
+    if (rt.length) {
+      var rw = 0, y, rtier = rt[rt.length - 1];
+      rt.forEach(function (T) { rw += RAR_WEIGHT[T]; });
+      y = R() * rw;
+      for (var j = 0; j < rt.length; j++) { y -= RAR_WEIGHT[rt[j]]; if (y < 0) { rtier = rt[j]; break; } }
+      pool = rall.filter(function (L) { return ribbonRar(L) === rtier; });
     }
   }
   if (!pool || !pool.length) return null;
@@ -76,8 +88,8 @@ function giftRoll(S) {
 }
 function openChest(S, ch) {
   var list = [];
-  while (list.length < ch.n) list.push(chestRoll(S, list.filter(function (p) { return p.kind === 'skin' || p.kind === 'frame'; }).map(function (p) { return p.id; })));
-  list.forEach(function (p) { if (p.kind === 'skin') S.alts.add(p.id); if (p.kind === 'frame') S.frames.add(p.id); });
+  while (list.length < ch.n) list.push(chestRoll(S, list.filter(function (p) { return p.kind === 'skin' || p.kind === 'frame' || p.kind === 'rib'; }).map(function (p) { return p.id; })));
+  list.forEach(function (p) { if (p.kind === 'skin') S.alts.add(p.id); if (p.kind === 'frame') S.frames.add(p.id); if (p.kind === 'rib') S.ribs.add(p.id); });
   return list;
 }
 
@@ -93,21 +105,22 @@ function fmt(n, d) { return n.toLocaleString('en-US', { maximumFractionDigits: d
 /* 1. what a chest gives, on average (100,000 of each), endgame and early */
 function contents(label, opts) {
   console.log('\n## ' + label);
-  console.log('chest      price  fish back  golden  lives  parts  skins%  frames%  chest-only%  value(fish)  value/price');
+  console.log('chest      price  fish back  golden  lives  parts  skins%  frames%  ribbons%  chest-only%  value(fish)  value/price');
   CHESTS.forEach(function (ch) {
-    var N = 100000, t = { fish: 0, gold: 0, life: 0, part: 0, skin: 0, frame: 0, chestfr: 0, lookVal: 0 };
+    var N = 100000, t = { fish: 0, gold: 0, life: 0, part: 0, skin: 0, frame: 0, rib: 0, chestfr: 0, lookVal: 0 };
     for (var i = 0; i < N; i++) {
       var S = mkState(opts);
       openChest(S, ch).forEach(function (p) {
         if (p.kind === 'fish') t.fish += p.n; else if (p.kind === 'gold') t.gold += p.n; else if (p.kind === 'life') t.life++;
         else if (p.kind === 'part') t.part++;
         else if (p.kind === 'skin') { t.skin++; t.lookVal += ALT_PRICE[p.id] * GOLD_IN_FISH; }
+        else if (p.kind === 'rib') { t.rib++; var RT = TITLES.filter(function (T) { return T.id === p.id; })[0]; t.lookVal += RT.price * GOLD_IN_FISH; }
         else { t.frame++; var F = FR_BY[p.id]; if (F.currency === 'chest') t.chestfr++; else t.lookVal += F.currency === 'gold' ? F.price * GOLD_IN_FISH : F.price; }
       });
     }
     var val = (t.fish + t.gold * GOLD_IN_FISH + t.life * LIFE_PRICE + t.lookVal) / N;   // parts and chest-only frames not counted in fish
     console.log(('lv' + ch.lv + ' (' + ch.n + ')').padEnd(10) + String(ch.price).padStart(6) + fmt(t.fish / N).padStart(11) + fmt(t.gold / N, 1).padStart(8) +
-      fmt(t.life / N, 2).padStart(7) + fmt(t.part / N, 2).padStart(7) + fmt(100 * t.skin / N, 1).padStart(8) + fmt(100 * t.frame / N, 1).padStart(9) +
+      fmt(t.life / N, 2).padStart(7) + fmt(t.part / N, 2).padStart(7) + fmt(100 * t.skin / N, 1).padStart(8) + fmt(100 * t.frame / N, 1).padStart(9) + fmt(100 * t.rib / N, 1).padStart(10) +
       fmt(100 * t.chestfr / N, 2).padStart(13) + fmt(val).padStart(13) + fmt(val / ch.price, 2).padStart(13));
   });
 }
@@ -153,4 +166,4 @@ collect('lv3, Market frames not had', CHESTS[2], { frames: ['ice'], alts: ALT_SK
   for (var i = 0; i < N; i++) { var p = giftRoll(mkState(endgame)); if (p.kind === 'frame') { frames++; if (FR_BY[p.id].currency === 'chest') chestfr++; } if (p.kind === 'skin') skins++; }
   console.log('\n## the free gift, past the Market: a chest-only frame in ' + fmt(100 * chestfr / N, 2) + '% of gifts, i.e. one every ' + fmt(N / chestfr / 2, 0) + ' days at two gifts a day');
 })();
-console.log('\nprices ' + CHESTS.map(function (C) { return C.price; }).join(' / ') + ', every prize by chance (' + PRIZE_ODDS.map(function (o) { return o[0] + ' ' + o[1]; }).join(', ') + ' of 100, a skin ' + (100 * RARE_SKIN) + ', a frame ' + (100 * RARE_FRAME) + ')' + '; rates: ' + fmt(FISH_H) + ' fish/h, ' + fmt(GOLD_H, 1) + ' golden/h casual => a golden fish is worth ' + fmt(GOLD_IN_FISH, 0) + ' fish of play; a life ' + LIFE_PRICE + ' fish (its Market price)');
+console.log('\nprices ' + CHESTS.map(function (C) { return C.price; }).join(' / ') + ', every prize by chance (' + PRIZE_ODDS.map(function (o) { return o[0] + ' ' + o[1]; }).join(', ') + ' of 100, a skin ' + (100 * RARE_SKIN) + ', a frame ' + Math.round(100 * RARE_FRAME) + ', a ribbon ' + Math.round(100 * RARE_RIB) + ')' + '; rates: ' + fmt(FISH_H) + ' fish/h, ' + fmt(GOLD_H, 1) + ' golden/h casual => a golden fish is worth ' + fmt(GOLD_IN_FISH, 0) + ' fish of play; a life ' + LIFE_PRICE + ' fish (its Market price)');

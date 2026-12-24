@@ -850,7 +850,7 @@
     if (fish) bits.push('+' + fish + '\u00a0' + t('cur.fish', { n: fish }));
     if (paid.starPay) bits.push(t('over.starpay', { n: paid.starPay }));
     if (gold)  bits.push('+' + gold + '\u00a0' + t('cur.gold', { n: gold }));
-    if (paid.parts) bits.push(t('over.parts', { n: paid.parts }));
+    /* the medallion parts have their own row with their picture (showWon) */
     earned.textContent = bits.join('   ');
     earned.classList.toggle('hidden', !bits.length);
   }
@@ -988,7 +988,7 @@
     var storyWon = albumCheck(save, rode);           // pays its chapters' fish
     var won = achCheck(save);
     store();
-    showWon(won, taskWon, storyWon);
+    showWon(won, taskWon, storyWon, runParts, save.med.parts);
     paid = { coins: res.coins || 0, starPay: starPay, gold: res.gold || 0, doubled: false, findFish: 0, findGold: 0, parts: runParts };
     overBits = null;                   // this run's detail line is written below
     showEarned();
@@ -1083,6 +1083,7 @@
                      best: ['#fff1a8', '#ff6b8a', '255,220,120'],
                      skin: ['#f0dcff', '#a35ee8', '200,150,255'],
                      frame: ['#f0dcff', '#a35ee8', '200,150,255'],
+                     rib: ['#f0dcff', '#a35ee8', '200,150,255'],
                      /* a frame out of a chest, in the colour of how rare it is (17 Dec 2026) */
                      'rar-common':    ['#eef4f8', '#9fb2c0', '205,220,232'],
                      'rar-rare':      ['#d6ecff', '#2f8fe6', '120,190,255'],
@@ -1852,6 +1853,7 @@
     num: num,
     owns: owns,
     ownsAlt: ownsAlt,
+    ribbonEl: PRF.ribbonEl,
     save: save,
     sellButton: sellButton,
     store: store,
@@ -1974,7 +1976,7 @@
       var T = TITLES[idxOf(TITLES, L.title)];
       if (!T || !T.rib) return;
       if (save.prof.ribs.indexOf(T.id) < 0) {
-        if (!pay(T)) return;
+        if (T.currency === 'chest' || !pay(T)) return;   // a chest's own: never bought (24 Dec 2026)
         save.prof.ribs.push(T.id);
         Sfx.gold(); buzz(28);
         var r2 = this.getBoundingClientRect();

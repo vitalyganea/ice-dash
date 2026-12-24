@@ -22,14 +22,14 @@ function makeGiftStage(UX) {
      colour, with confetti; the chest stays open under it; then the words
      and the button. Without motion, the end at once. */
   var GIFT_RAYS = { fish: ['#bfe8ff', '#4fb0ea'], gold: ['#fff1a8', '#f0b020'], life: ['#ffd0dc', '#ff5a8a'], part: ['#e4f3fc', '#7fb4dc'],
-                    skin: ['#f0dcff', '#a35ee8'], frame: ['#f0dcff', '#a35ee8'],
+                    skin: ['#f0dcff', '#a35ee8'], frame: ['#f0dcff', '#a35ee8'], rib: ['#f0dcff', '#a35ee8'],
                     'rar-common': ['#eef4f8', '#9fb2c0'], 'rar-rare': ['#d6ecff', '#2f8fe6'],
                     'rar-epic': ['#f0dcff', '#a35ee8'], 'rar-legendary': ['#fff1b8', '#ff9f1a'] };
   var giftRaf = null, giftSkip = null;
   /* a tap on the card while the box shakes opens it at once (the owner,
      14 Dec 2026), and the words come with it */
   document.querySelector('#sheet-gift .gift-card').addEventListener('pointerdown', function () { if (giftSkip) giftSkip(); });
-  var PRIZE_RANK = { skin: 6, frame: 5, part: 4, gold: 3, life: 2, fish: 1 };
+  var PRIZE_RANK = { skin: 6, frame: 5, rib: 5, part: 4, gold: 3, life: 2, fish: 1 };
   /* a rare look in the scene: a star in violet light (the look itself is
      shown under it, on the player's own face: giftLook) */
   function rareStar(c, x, y, r, s, tone) {
@@ -110,8 +110,8 @@ function makeGiftStage(UX) {
       pm.addColorStop(0, '#000'); pm.addColorStop(1, 'rgba(0,0,0,0)');
       pc.fillStyle = pm; pc.fillRect(0, 0, pw, pw); pc.globalCompositeOperation = 'source-over';
     }
-    /* a frame in the colour of how rare it is (17 Dec 2026) */
-    var tone = kind === 'frame' && info.id ? 'rar-' + frameRar(info.id) : kind;
+    /* a frame, or a ribbon (24 Dec 2026), in the colour of how rare it is (17 Dec 2026) */
+    var tone = prizeRar(kind, info.id) ? 'rar-' + prizeRar(kind, info.id) : kind;
     var col = GIFT_RAYS[tone] || GIFT_RAYS[kind] || GIFT_RAYS.fish;
     var sparks = [], t0 = performance.now(), popped = false, still = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var OPEN = 1150, skipped = false;
@@ -235,7 +235,7 @@ function makeGiftStage(UX) {
           if (Sfx.boom) Sfx.boom();
           if (SN && Sfx.snowOff) Sfx.snowOff();
           /* how rare the best of it is: its own sound, and a harder buzz */
-          var rar = kind === 'frame' && info.id ? frameRar(info.id) : '';
+          var rar = prizeRar(kind, info.id);
           var tier = kind === 'fish' ? 1 : kind === 'gold' || kind === 'life' ? 2 : kind === 'skin' || rar === 'epic' ? 4 : rar === 'legendary' ? 5 : 3;
           if (Sfx.chest) Sfx.chest(tier); else Sfx.gold();
           buzz([[40, 30, 60], [60, 30, 100], [60, 30, 120], [80, 40, 80, 40, 140], [100, 40, 100, 40, 200]][tier - 1]);
@@ -256,7 +256,7 @@ function makeGiftStage(UX) {
           var oi = o - i * 110, sp = spots[i];
           if (oi < 0) return;
           var e = ease(Math.min(1, oi / 500));
-          if (isLook(it)) rareStar(c, cx + (sp.x - cx) * e, MOUTH + (sp.y - MOUTH) * e, sp.r, oi / 1000, it.kind === 'frame' && it.info.id ? BURST_TONE['rar-' + frameRar(it.info.id)] : null);
+          if (isLook(it)) rareStar(c, cx + (sp.x - cx) * e, MOUTH + (sp.y - MOUTH) * e, sp.r, oi / 1000, prizeRar(it.kind, it.info.id) ? BURST_TONE['rar-' + prizeRar(it.kind, it.info.id)] : null);
           else Game.prizeFx(c, it.kind, it.info, oi / 1000, cx + (sp.x - cx) * e, MOUTH + (sp.y - MOUTH) * e, sp.r, (BURST_TONE[it.kind] || BURST_TONE.fish)[2]);
         });
         else {

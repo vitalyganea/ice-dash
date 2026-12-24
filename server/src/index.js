@@ -20,7 +20,8 @@
                        {score, kind:'best', card?, taps?, stats?} the save's old best, once
      POST   /v1/card   {card?, taps?, stats?}      the profile card as it is now,
                                                    and/or the taps, the stats (one of them)
-     GET    /v1/top?span=all|day|week|season -> {span, rows:[{rank, name, score, card, plat, k, taps?, badge?}]}
+     GET    /v1/top?span=all|day|week|season -> {span, rows:[{rank, name, score, card, plat, k, taps?, badge?, best?}]}
+                       (best: of all time, on the other spans' rows)
      GET    /v1/me     -> {all:{rank,score}, day:{...}, week:{...}, season:{...},
                            s, badges:[{s, p, of, score}], badge}
      GET    /v1/cards  -> {rows:[{name, card, plat, k, taps?, badge?}]} the hundred newest cards
@@ -386,12 +387,19 @@ async function top(req, env, ctx, span) {
   const now = Date.now(), s = spanSql(span, now);
   return cached(req, ctx, async () => {
     const r = await env.DB.prepare(
-      'SELECT id, plat, name, card, taps, badge, ' + s.col + ' AS score FROM players WHERE ' + s.where +
+      'SELECT id, plat, name, card, taps, badge, best AS allbest, ' + s.col + ' AS score FROM players WHERE ' + s.where +
       ' ORDER BY ' + s.col + ' DESC, ' + s.tie + ' ASC LIMIT ' + TOP_N
     ).bind(s.arg).all();
     const rows = [];
-    for (const [i, x] of (r.results || []).entries())
-      rows.push(withTaps({ rank: i + 1, name: x.name, score: x.score, card: x.card, plat: x.plat, k: await keyOf(x.id, env) }, x));
+    for (const [i, x] of (r.results || []).entries()) {
+      const o = withTaps({ rank: i + 1, name: x.name, score: x.score, card: x.card, plat: x.plat, k: await keyOf(x.id, env) }, x);
+      /* the player's best of all time, on the day's, week's and season's
+         rows too: a tap on a row shows it on their card as their record
+         (the owner, 24 Dec 2026: "as vrea sa-l arate pe scorul lui maxim
+         general din timpul jocului") */
+      if (span !== 'all' && x.allbest > 0) o.best = x.allbest;
+      rows.push(o);
+    }
     const out = { span, rows };
     if (span === 'season') { out.s = seasonNo(s.arg); out.ends = Date.UTC(Math.floor((s.arg + 1) / 12), (s.arg + 1) % 12, 1); }
     return json(out);

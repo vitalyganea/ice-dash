@@ -14,13 +14,18 @@ vm.createContext(ctx);
   try { vm.runInContext(J(f), ctx, { filename: f }); } catch (e) { console.log('  (' + f + ': ' + e.message + ')'); }
 });
 var R = vm.runInContext('TITLES.filter(function (T) { return T.rib; })', ctx);
+var M = R.filter(function (T) { return T.currency !== 'chest'; }), C = R.filter(function (T) { return T.currency === 'chest'; });
 var css = J('css/ribbons.css'), body = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-console.log('\n--- the twelve ---');
-ok(R.length === 12 && R.filter(function (T) { return T.anim; }).length === 4, 'twelve ribbons, four with words that move (' + R.map(function (T) { return T.id; }).join() + ')');
-ok(R.every(function (T) { return T.currency === 'gold' && T.price >= 15 && T.price <= 300; }), 'each for golden fish only, from 15 to 300');
-ok(R.filter(function (T) { return T.anim; }).every(function (T) { return R.filter(function (U) { return !U.anim; }).every(function (U) { return U.price < T.price; }); }),
+console.log('\n--- the twelve, and the eight of the chests ---');
+ok(M.length === 12 && M.filter(function (T) { return T.anim; }).length === 4, 'twelve in the Market, four with words that move (' + M.map(function (T) { return T.id; }).join() + ')');
+ok(M.every(function (T) { return T.currency === 'gold' && T.price >= 15 && T.price <= 300; }), 'each for golden fish only, from 15 to 300');
+ok(M.filter(function (T) { return T.anim; }).every(function (T) { return M.filter(function (U) { return !U.anim; }).every(function (U) { return U.price < T.price; }); }),
    'every one that moves dearer than every still one');
+/* the chests' own (the owner, 24 Dec 2026: "da, go - fa-le"): eight, never sold, after the twelve */
+ok(C.length === 8 && C.filter(function (T) { return T.anim; }).length === 3 && C.every(function (T) { return !T.price; }),
+   'eight found only in chests, three that move, no price (' + C.map(function (T) { return T.id; }).join() + ')');
+ok(R.indexOf(C[0]) === M.length, 'the chests\' own come after the twelve (only ever add at the end)');
 ok(vm.runInContext('TITLES.slice(0, 10).every(function (T) { return !T.rib && "ach" in T; }) && TITLES.length <= 64', ctx),
    'after the ten titles won with trophies, which stay as they were; never more than 64 (six bits on the card)');
 ok(R.every(function (T) { return vm.runInContext('ribbonRar(TITLES[idxOf(TITLES, "' + T.id + '")])', ctx) === (T.anim ? 'legendary' : 'epic'); }),
@@ -46,7 +51,7 @@ console.log('\n--- their pictures ---');
 ok(R.every(function (T) { return body.indexOf('.rb-' + T.id + '{') >= 0; }), 'each drawn in css/ribbons.css (.rb-<id>)');
 ok(!/filter\s*:|drop-shadow/.test(body), 'with no filters (SYSTEMS: stray pieces on the owner\'s GPU)');
 ok(!/url\((?!"data:)/.test(body), 'and no image files: every picture is SVG data in the CSS');
-ok(R.filter(function (T) { return T.anim; }).every(function (T) { return new RegExp('\\.rb-' + T.id + '[^{]*\\{[^}]*animation').test(body); }), 'the four that move have an animation');
+ok(R.filter(function (T) { return T.anim; }).every(function (T) { return new RegExp('\\.rb-' + T.id + '[^{]*\\{[^}]*animation').test(body); }), 'every one that moves has an animation');
 var html = J('index.html'), build = J('build-android.sh');
 ok(/href="css\/ribbons\.css"/.test(html) && /^css\/ribbons\.css$/m.test(build), 'on the page, and in the apps\' files (build-android.sh)');
 

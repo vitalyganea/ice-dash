@@ -341,8 +341,13 @@ function makeBoard(UX) {
     /* and the season badge they show (1.3.20): the player's own as they
        chose it, anyone else's as it came with their row */
     var kept = x.me && PLAT.seasonKept ? PLAT.seasonKept() : null;
+    /* the card's Record is the player's best of all time, whichever tab
+       (the owner, 24 Dec 2026: on This week it was their best of the week):
+       the player's own from the save, anyone else's as the server sends it
+       with the row; Play Games and Game Center have only the tab's */
+    var best = Math.max(x.score || 0, x.me ? (save.best || 0) : (x.best || 0));
     box.appendChild(UX.profileCard(card || { skin: 'snowcap', frame: 'ice', title: 'rookie', trophies: 0 },
-                                { name: x.me ? t('prof.you') : (x.name || '—'), best: x.score, rank: x.rank, size: 118, hero: true,
+                                { name: x.me ? t('prof.you') : (x.name || '—'), best: best, rank: x.rank, size: 118, hero: true,
                                   taps: x.me ? (save.totTaps || 0) : x.taps > 0 ? x.taps : null,
                                   badge: x.me ? (kept && kept.badge) || x.badge || myBadgeRow : x.badge }));
     $('sheet-prof-note').textContent = card ? '' : t('prof.nocard');

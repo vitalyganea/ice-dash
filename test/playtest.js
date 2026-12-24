@@ -2117,7 +2117,8 @@ async function walk(cdp, sid, P) {
       await click('#shop-supply .chest-open');
       var g1 = await readSave();
       ok(await waitFor('#sheet-gift', 2000) && (g1.fish > g0.fish || g1.gold > g0.gold || (g1.lives || 0) > (g0.lives || 0) ||
-          ((g1.med || {}).parts || 0) > ((g0.med || {}).parts || 0)) &&
+          ((g1.med || {}).parts || 0) > ((g0.med || {}).parts || 0) ||                      // or a rare look: 15 in 100 since 24 Dec 2026
+          g1.alts.own.length > g0.alts.own.length || g1.prof.own.length > g0.prof.own.length || (g1.prof.ribs || []).length > (g0.prof.ribs || []).length) &&
          g1.gift > 0 && !(await ev("!!document.querySelector('#shop-supply .chest-open')")),
          'the free gift opens, pays (' + (await ev("document.getElementById('gift-prize').textContent")) + ') and is gone until the next');
       /* a tap on it while it shakes opens it at once (14 Dec 2026): the
@@ -2140,7 +2141,7 @@ async function walk(cdp, sid, P) {
     if (lvBuy) {
       await click('#shop-supply [data-buy-chest="' + lvBuy + '"]');
       var c1 = await readSave();
-      var looks = (c1.alts.own.length - c0.alts.own.length) + (c1.prof.own.length - c0.prof.own.length);
+      var looks = (c1.alts.own.length - c0.alts.own.length) + (c1.prof.own.length - c0.prof.own.length) + ((c1.prof.ribs || []).length - (c0.prof.ribs || []).length);
       var gained = (c1.gold - c0.gold > 0) + (c1.med.parts > c0.med.parts) + ((c1.lives || 0) > (c0.lives || 0)) + (c1.fish > c0.fish - PRICES[lvBuy]) + (looks > 0);
       ok(await waitFor('#sheet-gift', 2000) && await ev("document.getElementById('gift-title').textContent === t('chest." + lvBuy + "') && document.getElementById('gift-next').classList.contains('hidden')") &&
          gained >= 1,
@@ -2162,8 +2163,8 @@ async function walk(cdp, sid, P) {
       ok(stepsOk, 'its prizes come one at a time, Next to the last, then Great!: ' + JSON.stringify(seen));
       await click('#gift-ok');
     }
-    /* a rare look out of a chest (17 Dec 2026): each prize 1 in 100 a skin
-       for a creature the player has, 2 in 100 a frame not had, a chest's own
+    /* a rare look out of a chest (17 Dec 2026): each prize 3 in 100 a skin
+       for a creature the player has, 5 in 100 a frame not had (1 and 3 until 24 Dec 2026), a chest's own
        among them. Math.random is set for the one tap only: the first draw
        picks the kind, the second which one (the last of the frames not had,
        a chest's own; the first skin, the zombie, taken away for it and
@@ -2179,7 +2180,7 @@ async function walk(cdp, sid, P) {
     }
     var lastChest = await ev("FRAMES[FRAMES.length-1].id");
     /* the draws: a frame, then how rare (the last kind, Legendary), then which (the last of them) */
-    await rigged([0.015, 0.999, 0.999], '#shop-supply .chest-open');
+    await rigged([0.05, 0.999, 0.999], '#shop-supply .chest-open');
     var rf = await readSave();
     ok(await waitFor('#sheet-gift', 2000) && rf.prof.own.indexOf(lastChest) >= 0 &&
        await ev("document.getElementById('gift-prize').textContent === t('find.frame',{f:t('prof.f." + lastChest + "')}) && !document.getElementById('gift-look').classList.contains('hidden') && !!document.querySelector('#gift-look .pcard-av.pf-" + lastChest + " canvas')"),
@@ -2193,7 +2194,7 @@ async function walk(cdp, sid, P) {
     await shot('16l-chest-rare-frame');
     await click('#sheet-gift [data-action="close-sheet"]');
     var rs0 = await readSave();
-    await rigged([0.005, 0], '#shop-supply [data-buy-chest="1"]');
+    await rigged([0.015, 0], '#shop-supply [data-buy-chest="1"]');
     var rs1 = await readSave(), newAlt = rs1.alts.own.filter(function (a) { return rs0.alts.own.indexOf(a) < 0; })[0];
     ok(await waitFor('#sheet-gift', 2000) && !!newAlt && rs1.fish === rs0.fish - PRICES[1] &&
        await ev("(function(){var A=ALT_BY_ID['" + newAlt + "'];return document.getElementById('gift-prize').textContent === t('find.skin',{skin:t('alt.'+A.id),who:t('skin.'+A.of+'.name')}) && !!document.querySelector('#gift-look .pcard-av canvas');})()"),
@@ -2201,6 +2202,26 @@ async function walk(cdp, sid, P) {
     await click('#gift-art');
     await waitFor('#sheet-gift.gift-done', 4000);
     await shot('16m-chest-rare-skin');
+    await click('#sheet-gift [data-action="close-sheet"]');
+    /* a ribbon out of a chest (24 Dec 2026, the owner: a frame 5 in 100, a ribbon 7, never one
+       already had): the draws a ribbon, then how rare (the last kind, Legendary), then which */
+    var rr0 = await readSave(), lastRib = await ev("TITLES.filter(function(T){return T.rib&&T.anim;}).pop().id");
+    await rigged([0.11, 0.999, 0.999], '#shop-supply [data-buy-chest="1"]');
+    var rr1 = await readSave();
+    ok(await waitFor('#sheet-gift', 2000) && rr1.prof.ribs.indexOf(lastRib) >= 0 && (rr0.prof.ribs || []).indexOf(lastRib) < 0 &&
+       await ev("document.getElementById('gift-prize').textContent === t('find.rib',{r:t('prof.t." + lastRib + "')}) && !!document.querySelector('#gift-look .gift-rib .rb.rb-" + lastRib + "') && document.getElementById('gift-rar').classList.contains('rar-legendary')"),
+       'a chest can hold a ribbon not had: had, named, the ribbon itself shown, its rarity over it (' + lastRib + ')');
+    await click('#gift-art');
+    await waitFor('#sheet-gift.gift-done', 4000);
+    await shot('16m2-chest-ribbon');
+    await click('#sheet-gift [data-action="close-sheet"]');
+    /* and never one already had: the same draws again give the next Legendary */
+    await rigged([0.11, 0.999, 0.999], '#shop-supply [data-buy-chest="1"]');
+    var rr2 = await readSave(), newRib = rr2.prof.ribs.filter(function (r) { return rr1.prof.ribs.indexOf(r) < 0; });
+    ok(await waitFor('#sheet-gift', 2000) && newRib.length === 1 && newRib[0] !== lastRib,
+       'the same draws again never give the ribbon already had (' + JSON.stringify(newRib) + ')');
+    await click('#gift-art');
+    await waitFor('#sheet-gift.gift-done', 4000);
     await click('#sheet-gift [data-action="close-sheet"]');
     await click('#screen-shop [data-stab="fr"]');
     ok(!(await ev("FRAMES.some(function(F){return F.currency==='chest'&&!!document.querySelector('#shop-frames [data-frame=\"'+F.id+'\"]');})")),
