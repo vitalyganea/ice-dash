@@ -736,7 +736,6 @@ var PT = {
   'season.label': 'TEMPORADA {n}',
   'board.seasonNone': 'Você ainda não tem corridas nesta temporada. Cada corrida no Freeride deste mês conta!',
   'board.seasonOff': 'Não deu para carregar o ranking da temporada agora. Estes são os recordes de todos os tempos.',
-  'title.rank.season': 'temporada',
   'season.newTitle': 'Começou a temporada {n}!',
   'season.newText': 'Cada corrida no Freeride deste mês conta. Quando a temporada acabar, todos no ranking ganham uma insígnia com a sua posição.',
   'season.lastPlace': 'Na temporada {s} você terminou em {p}º lugar de {of}.',

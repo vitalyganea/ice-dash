@@ -741,7 +741,6 @@ var RO = {
   'season.label': 'SEZONUL {n}',
   'board.seasonNone': 'Încă nu ai nicio cursă în sezonul acesta. Fiecare cursă Freeride din luna asta contează!',
   'board.seasonOff': 'Clasamentul sezonului nu se poate încărca acum. Iată recordurile din toate timpurile.',
-  'title.rank.season': 'în sezon',
   'season.newTitle': 'Sezonul {n} a început!',
   'season.newText': 'Fiecare cursă Freeride din luna aceasta contează. Când se încheie sezonul, toți cei din clasament primesc o insignă cu locul lor.',
   'season.lastPlace': 'În Sezonul {s} ai terminat pe locul {p} din {of}.',
