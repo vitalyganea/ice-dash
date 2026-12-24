@@ -1039,6 +1039,240 @@ var LOWPOLY = (function () {
     return true;
   }
 
+  /* ---- a gate's hole: open water in a rim of broken ice ----
+     The leaping fish's two holes (props.js drawGate). Seen from up the hill and a little above, the
+     far side of the hole shows its wall, the ice as thick as it is, in its own blue; the water under
+     it, dark in the middle; round the hole the ice pushed up into plates by the fish going in and
+     out, each a thin slab tilted up toward the water, the run's ice colours, lit where a face looks
+     at the sun, a little shadow under each, a crust of snow on the ring. Painted once for each hole
+     (props.js gateRimPic); only the rings on the water, the splashes and the fish are drawn every
+     frame. The hole's middle at 0,0, the water hr across and 0.6 hr deep. With no ctx: whether it
+     is drawn at all. side: -1 the left hole, 1 the right. */
+  function gateRim(ctx, hr, B, o, side) {
+    if (!ON || OFF.gate) return false;
+    if (!ctx) return true;
+    SH = shOf(o); setInf(ctx); trackOn(ctx);
+    var rs = seeded(o, side > 0 ? 131 : 113), I0 = col(B.iceTop, '#b6e2f7'), I1 = col(B.iceBot, '#8ccbec'), snow = col(B.cap, '#f4f9fc');
+    /* the plates are the ring's own snow-crusted ice: white on top, their sides in the ice's blue
+       shade, so the hole still reads at a glance as the white ring it always was */
+    var sdark = mix(I1, [40, 96, 148], 0.38), slite = mix(snow, [255, 255, 255], 0.55), glint = [255, 255, 255];
+    var pt = function (d, up) { var t = up > 0.8 ? Math.min(1, 0.55 + d * 0.6) : d * 0.85; return t > 0.9 ? css(mix(slite, glint, (t - 0.9) * 10)) : tone(sdark, slite, t); };
+    var RY = 0.6, k, i;
+    ctx.save(); ctx.lineJoin = 'round';
+    /* the ring of ice and snow round the hole, ragged, a blue edge where it meets the run */
+    var ring = [];
+    for (k = 0; k < 14; k++) {
+      var qa = k / 14 * 6.2832, qr = hr * (1.4 + 0.2 * rs(k));
+      ring.push(P([Math.cos(qa) * qr, Math.sin(qa) * qr * 0.62, 0]));
+    }
+    ctx.fillStyle = css(mix(slite, [255, 255, 255], 0.3)); ctx.strokeStyle = 'rgba(70,120,160,.38)'; ctx.lineWidth = Math.max(0.7, hr * 0.08);
+    ctx.beginPath(); ring.forEach(function (p, j) { if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    /* the hole: its far wall, the ice's thickness, then the water below it */
+    var wall = Math.max(1.2, hr * 0.3 * (SH / 0.85));
+    var wg = ctx.createLinearGradient(0, -hr * RY, 0, -hr * RY + wall * 1.6);
+    wg.addColorStop(0, css(mix(I0, [70, 140, 190], 0.3))); wg.addColorStop(0.6, css(mix(I1, [18, 60, 100], 0.5))); wg.addColorStop(1, '#0a2f4c');
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(0, 0, hr, hr * RY, 0, 0, 6.2832); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, hr, hr * RY, 0, 0, 6.2832); ctx.clip();
+    var wy = wall * 0.6, wa = ctx.createRadialGradient(0, wy, 1, 0, wy, hr);
+    wa.addColorStop(0, '#062a44'); wa.addColorStop(0.7, '#0f557e'); wa.addColorStop(1, '#3a9cc4');
+    ctx.fillStyle = wa; ctx.beginPath(); ctx.ellipse(0, wy, hr * 0.98, hr * RY - wall * 0.36, 0, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(170,225,250,.5)'; ctx.lineWidth = Math.max(0.6, hr * 0.06);   // where the wall meets the water
+    ctx.beginPath(); ctx.ellipse(0, wy, hr * 0.98, hr * RY - wall * 0.36, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.restore();
+    /* the near lip, lit where it looks up at the sun */
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(0.7, hr * 0.09);
+    ctx.beginPath(); ctx.ellipse(0, 0, hr, hr * RY, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+    /* the plates on the ring: a few shards of the crust broken by the fish, tilted up toward the
+       water, longer along the ring than across it */
+    var PL = [], m = 5 + Math.floor(rs(3) * 2), t0 = rs(4) * 6.2832;
+    for (k = 0; k < m; k++) {
+      var t = t0 + (k + (rs(10 + k) - 0.5) * 0.45) / m * 6.2832, rr0 = hr * (1.22 + rs(30 + k) * 0.12);
+      var cx0 = Math.cos(t) * rr0, cy0 = Math.sin(t) * rr0 * 0.62, len = Math.sqrt(cx0 * cx0 + cy0 * cy0) || 1;
+      PL.push({ c: [cx0, cy0], sz: hr * (0.3 + rs(50 + k) * 0.14), ang: Math.atan2(Math.cos(t) * 0.62, -Math.sin(t)) + (rs(70 + k) - 0.5) * 0.4,
+                tx: -cx0 / len, ty: -cy0 / len, s: k });
+    }
+    PL.sort(function (a, b) { return a.c[1] - b.c[1]; });   // the far ones first
+    PL.forEach(function (L) {
+      var n = 4 + Math.floor(rs(90 + L.s) * 2), BOT = [], TOP = [], th = L.sz * (0.28 + rs(80 + L.s) * 0.12), ca = Math.cos(L.ang), sa = Math.sin(L.ang);
+      for (k = 0; k < n; k++) {
+        var a = (k + (rs(100 + L.s * 5 + k) - 0.5) * 0.6) / n * 6.2832, rr = L.sz * (0.7 + rs(130 + L.s * 5 + k) * 0.4);
+        var lx = Math.cos(a) * rr * 1.25, ly = Math.sin(a) * rr * 0.55, x = L.c[0] + lx * ca - ly * sa, y = L.c[1] + lx * sa + ly * ca;
+        var toward = ((x - L.c[0]) * L.tx + (y - L.c[1]) * L.ty) / L.sz;             // +1 at the water's side
+        BOT.push([x, y, 0]); TOP.push([x, y, th + L.sz * 0.36 * Math.max(0, (toward + 1) / 2)]);
+      }
+      ctx.fillStyle = 'rgba(' + Math.round(sdark[0]) + ',' + Math.round(sdark[1]) + ',' + Math.round(sdark[2]) + ',.28)'; ctx.beginPath();
+      BOT.forEach(function (p, j) { var sx = p[0] + th * 1.2, sy = p[1] + th * 1.4; trackPt(sx, sy); if (j) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); });
+      ctx.closePath(); ctx.fill();
+      block(ctx, BOT, TOP, [L.c[0], L.c[1], th * 0.5], pt);
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(0.5, hr * 0.05); ctx.beginPath();
+      for (k = 0; k < n; k++) { var a0 = TOP[k], a1 = TOP[(k + 1) % n]; if ((a1[0] - a0[0]) * LY - (a1[1] - a0[1]) * LX < 0) continue; var p0 = P(a0), p1 = P(a1); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); }
+      ctx.stroke();
+    });
+    ctx.restore();
+    trackOff(ctx, hr * 1.6);
+    return true;
+  }
+
+  /* ---- a crevasse: the split clean through the run's ice ----
+     Seen from up the hill and a little above, only its far wall shows: faces of glacier ice dropping
+     from the far lip to the meltwater, turned away from the sun and so in its own blue shade, the
+     faces that lean to the left catching some light, a season's layer between its rows. Along the
+     far lip a cornice of snow overhangs the hole, lit on top, icicles hanging from it, now and then
+     a drop falling from one and ringing out on the water; the water in the wall's shadow near it;
+     the floes on it slabs of ice; a span of ice across it with its sun side lit, its shaded side
+     dark, its shadow on the water and icicles under its edges. What stands still ('wall' under the water, 'shade',
+     'lips' and 'span' over it) is painted once into two pictures that slide with the hill (props.js
+     drawCrevasse, SYSTEMS 269): made again every frame, they took the OPPO from 59 to 35 fps with
+     one on the screen (24 Dec 2026). Every frame only what moves: 'floes' (three fills each) and
+     'drips'. G: top, bot,
+     wTop (the water's line), lTop, rTop, lBot, rBot, rimT(x), rimB(x), t (frames), o, span
+     ({x, h, k, mid, dy} or null). */
+  function icicles(G, X, n, rs, f) {
+    for (var i = 0; i < n; i++) for (var k = 0; k < 2; k++) {
+      if (rs(400 + i * 3 + k) < 0.3) continue;
+      var ix = X[i] + (X[i + 1] - X[i]) * (0.25 + k * 0.5 + (rs(420 + i * 3 + k) - 0.5) * 0.3);
+      f(ix, G.rimT(ix) + 3.5, 4 + rs(440 + i * 3 + k) * 13, 1.6 + rs(460 + i * 3 + k) * 1.6, i, k);
+    }
+  }
+  var CRV = { dark: [8, 30, 52], lite: [126, 192, 230], snow: [246, 251, 255], snowSh: [168, 204, 230], ice: [206, 238, 252], iceSh: [120, 182, 220] };
+  function crevasse(ctx, part, G) {
+    if (!ON || OFF.crevasse) return false;
+    if (part === 'on') return true;                              // only asked whether it would draw
+    SH = shOf(G.o); setInf(ctx);
+    var rs = seeded(G.o, 61), i, k;
+    var xa = G.lTop - 14, xb = G.rTop + 14, n = Math.max(8, Math.round((xb - xa) / 24));
+    var X = [];
+    for (i = 0; i <= n; i++) X.push(xa + (xb - xa) * i / n + (i && i < n ? (rs(10 + i) - 0.5) * 9 : 0));
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (part === 'wall') {
+      /* three rows of points down the far wall: its lip, a ledge, its foot under the water */
+      var R = [[], [], []];
+      for (i = 0; i <= n; i++) {
+        var y0 = G.rimT(X[i]), D = (G.wTop + 6 - y0) / SH;
+        R[0].push([X[i], y0, 0]);
+        /* the ledge pushed out or back, each a little: faces that lean out catch the sky and the sun */
+        R[1].push([X[i] + (rs(30 + i) - 0.5) * 10, y0 + (i % 2 ? 1 : -1) * (5 + rs(50 + i) * 10), -D * (0.4 + rs(70 + i) * 0.16)]);
+        R[2].push([X[i] + (rs(90 + i) - 0.5) * 10, y0 + (rs(110 + i) - 0.5) * 12, -D * 1.02]);
+      }
+      for (var r = 0; r < 2; r++) {
+        var lay = r ? 0 : 0.1;                                   // the upper layer a season paler
+        var paint = function (d, up) { return tone(mix(CRV.dark, CRV.lite, lay), CRV.lite, Math.min(1, 0.08 + d * 1.5 + Math.max(0, up) * 0.35)); };
+        for (i = 0; i < n; i++) {
+          var A = R[r][i], B2 = R[r][i + 1], C = R[r + 1][i], D2 = R[r + 1][i + 1];
+          var cen = [(A[0] + B2[0]) / 2, A[1] - 40, (A[2] + C[2]) / 2];   // inside the ice, behind the wall
+          fc(ctx, A, B2, D2, cen, paint); fc(ctx, A, D2, C, cen, paint);
+        }
+      }
+      /* the layers between the rows, as the cut through a glacier shows its years */
+      ctx.strokeStyle = 'rgba(170,225,250,.1)'; ctx.lineWidth = 1.2; ctx.beginPath();
+      for (i = 0; i <= n; i++) { var q = P(R[1][i]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+      ctx.stroke();
+      /* meltwater running down it from the lip, a few bright threads */
+      ctx.strokeStyle = 'rgba(196,238,255,.28)'; ctx.lineWidth = 1;
+      for (i = 0; i < n; i += 3) {
+        var tx = X[i] + (X[i + 1] - X[i]) * rs(140 + i), ty = G.rimT(tx) + 4, tl = (G.wTop - ty) * (0.5 + rs(160 + i) * 0.45);
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + (rs(180 + i) - 0.5) * 6, ty + tl * 0.5, tx + (rs(185 + i) - 0.5) * 4, ty + tl); ctx.stroke();
+      }
+    } else if (part === 'floes') {
+      var ph = G.t * 0.035 + (G.o.d % 211) * 0.03;
+      [0, 1, 2].forEach(function (fl) {
+        var fx = ((fl * 331 + G.t * 0.22 + G.o.d * 2) % (G.W + 120)) - 60;
+        var fy = G.wTop + 12 + ((fl * 71) % Math.max(8, G.bot - G.wTop - 22)) + Math.sin(fx / 70 + ph) * 2.5;
+        var fr = 9 + (fl % 3) * 5, rot = Math.sin(G.t * 0.01 + fl) * 0.3, m = 5, TOP = [], th = 2.2 + fl * 0.6;
+        for (k = 0; k < m; k++) {
+          var a = rot + (k + (rs(200 + fl * 9 + k) - 0.5) * 0.5) / m * 6.2832, rr = fr * (0.7 + rs(220 + fl * 9 + k) * 0.45);
+          TOP.push([fx + Math.cos(a) * rr * 1.2, fy + Math.sin(a) * rr * 0.45 - th]);
+        }
+        /* three fills a floe, drawn every frame: its shadow on the water, its edge in the water, its top */
+        ctx.fillStyle = 'rgba(2,14,28,.35)'; ctx.beginPath();
+        TOP.forEach(function (p, j) { if (j) ctx.lineTo(p[0] + 3, p[1] + th + 2.5); else ctx.moveTo(p[0] + 3, p[1] + th + 2.5); });
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = css(CRV.iceSh); ctx.beginPath();
+        TOP.forEach(function (p, j) { if (j) ctx.lineTo(p[0], p[1] + th); else ctx.moveTo(p[0], p[1] + th); });
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = css(CRV.ice); ctx.beginPath();
+        TOP.forEach(function (p, j) { if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+        ctx.closePath(); ctx.fill();
+      });
+    } else if (part === 'shade') {
+      /* the far wall's shadow over the water near it */
+      var sg = ctx.createLinearGradient(0, G.wTop, 0, G.wTop + (G.bot - G.wTop) * 0.6);
+      sg.addColorStop(0, 'rgba(1,8,18,.5)'); sg.addColorStop(1, 'rgba(1,8,18,0)');
+      ctx.fillStyle = sg; ctx.fillRect(xa - 40, G.wTop - 2, xb - xa + 80, (G.bot - G.wTop) * 0.6 + 2);
+      if (G.span) {                                               // the span's, off to the lower right
+        var S = G.span, off = (G.bot - G.wTop) * 0.55;
+        ctx.fillStyle = 'rgba(1,8,18,.4)'; ctx.beginPath();
+        ctx.moveTo(S.x - S.h * S.k, G.wTop); ctx.lineTo(S.x + S.h * S.k, G.wTop);
+        ctx.lineTo(S.x + S.h + off, G.bot + 4); ctx.lineTo(S.x - S.h + off, G.bot + 4);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (part === 'lips') {
+      /* the cornice along the far lip: a front face in its own shade over the hole, a lit top */
+      var F = [], T = [], Bk = [];
+      for (i = 0; i <= n; i++) {
+        var yl = G.rimT(X[i]), h = 3 + rs(300 + i) * 4;
+        F.push([X[i], yl + 2.5 + rs(320 + i) * 2, 0]); T.push([X[i], yl + 1.5, h]); Bk.push([X[i], yl - 7 - rs(340 + i) * 3, h * 0.55]);
+      }
+      var snow = function (d, up) { return tone(CRV.snowSh, CRV.snow, Math.min(1, 0.35 + d * 0.9)); };
+      for (i = 0; i < n; i++) {
+        var cn = [(X[i] + X[i + 1]) / 2, G.rimT(X[i]) - 3, 0];
+        fc(ctx, F[i], F[i + 1], T[i + 1], cn, snow); fc(ctx, F[i], T[i + 1], T[i], cn, snow);
+        fc(ctx, T[i], T[i + 1], Bk[i + 1], cn, snow); fc(ctx, T[i], Bk[i + 1], Bk[i], cn, snow);
+      }
+      /* icicles from it (their drops: 'drips', every frame) */
+      icicles(G, X, n, rs, function (ix, iy, len, w) {
+        ctx.fillStyle = css(CRV.ice); ctx.beginPath(); ctx.moveTo(ix - w, iy); ctx.lineTo(ix, iy); ctx.lineTo(ix, iy + len); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = css(CRV.iceSh); ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ix + w, iy); ctx.lineTo(ix, iy + len); ctx.closePath(); ctx.fill();
+      });
+      /* the near lip: the run's ice ending in a clean white edge, a blue line of its thickness */
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.beginPath();
+      for (i = 0; i <= 16; i++) { var xx = G.lBot + (G.rBot - G.lBot) * i / 16, yy = G.rimB(xx); if (i) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,190,232,.55)'; ctx.lineWidth = 1.4; ctx.beginPath();
+      for (i = 0; i <= 16; i++) { var x2 = G.lBot + (G.rBot - G.lBot) * i / 16, y2 = G.rimB(x2) - 2.6; if (i) ctx.lineTo(x2, y2); else ctx.moveTo(x2, y2); }
+      ctx.stroke();
+    } else if (part === 'drips') {
+      /* now and then a drop falls from an icicle and rings out on the water */
+      icicles(G, X, n, rs, function (ix, iy, len, w, i, k) {
+        if ((i * 2 + k) % 5 !== 2) return;
+        var per = 170 + rs(480 + i) * 90, u = ((G.t + rs(500 + i) * per) % per) / per, wy = G.wTop + 8 + ((i * 13) % Math.max(6, G.bot - G.wTop - 16));
+        if (u < 0.35) {
+          var dy = (u / 0.35) * (u / 0.35) * (wy - iy - len);
+          ctx.fillStyle = 'rgba(226,247,255,.95)'; ctx.beginPath(); ctx.ellipse(ix, iy + len + dy, 1.1, 1.8, 0, 0, 6.2832); ctx.fill();
+        } else if (u < 0.7) {
+          var g2 = (u - 0.35) / 0.35;
+          ctx.strokeStyle = 'rgba(200,236,255,' + (0.6 * (1 - g2)).toFixed(3) + ')'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(ix, wy, 2 + g2 * 9, (2 + g2 * 9) * 0.35, 0, 0, 6.2832); ctx.stroke();
+        }
+      });
+    } else if (part === 'span') {
+      /* the span's sides: its sun side lit, its shaded side dark, icicles under both */
+      var S2 = G.span;
+      function side(sg2, t) {   // the side's bow, from the far lip (t 0) to the near (t 1)
+        var x0 = S2.x + sg2 * S2.h, y0 = G.rimT(x0), x3 = x0, y3 = G.rimB(x0), x1 = S2.x + sg2 * S2.h * S2.k, y1 = S2.mid - S2.dy, y2 = S2.mid + S2.dy, u = 1 - t;
+        return [u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x1 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3];
+      }
+      [-1, 1].forEach(function (sg2) {
+        var pts = []; for (k = 0; k <= 10; k++) pts.push(side(sg2, k / 10));
+        for (k = 1; k < 10; k++) {                                 // icicles, out over the hole
+          if (rs(600 + k + (sg2 > 0 ? 20 : 0)) < 0.35) continue;
+          var p = pts[k], len2 = 3 + rs(640 + k + (sg2 > 0 ? 20 : 0)) * 7, ox = sg2 * 2.5;
+          ctx.fillStyle = css(sg2 < 0 ? CRV.ice : CRV.iceSh); ctx.beginPath();
+          ctx.moveTo(p[0] + ox - 1.6, p[1]); ctx.lineTo(p[0] + ox + 1.6, p[1]); ctx.lineTo(p[0] + ox, p[1] + len2); ctx.closePath(); ctx.fill();
+        }
+        if (sg2 > 0) {                                             // the shaded side: its edge dark, then a thin lit lip
+          ctx.strokeStyle = 'rgba(14,44,72,.55)'; ctx.lineWidth = 3; ctx.beginPath();
+          pts.forEach(function (q2, j) { if (j) ctx.lineTo(q2[0] + 1.5, q2[1] + 1); else ctx.moveTo(q2[0] + 1.5, q2[1] + 1); }); ctx.stroke();
+        }
+        ctx.strokeStyle = sg2 < 0 ? '#ffffff' : '#d4e9f6'; ctx.lineWidth = sg2 < 0 ? 4 : 3; ctx.beginPath();
+        pts.forEach(function (q2, j) { if (j) ctx.lineTo(q2[0], q2[1]); else ctx.moveTo(q2[0], q2[1]); }); ctx.stroke();
+      });
+    }
+    ctx.restore();
+    return true;
+  }
+
   var STONES = {
     ice:    { draw: iceBlock, sh: [1, 0.8, 'rgba(26,88,150,.24)'] },
     crate:  { draw: crate, sh: [0.9, 0.8, 'rgba(40,64,96,.28)'] },
@@ -1305,7 +1539,7 @@ var LOWPOLY = (function () {
   }
   var CROP = true;
   return {
-    tree: tree, rock: rock, ramp: rampHook, nunatak: nunatak, drift: drift, geyser: geyser, lift: lift, gateK: gateK, up: up,
+    tree: tree, rock: rock, ramp: rampHook, nunatak: nunatak, drift: drift, geyser: geyser, crevasse: crevasse, lift: lift, gateK: gateK, gateRim: gateRim, up: up,
     perspW: perspW, persp: persp, hud: hud, tiltOf: shOf,
     crop: function () { return CROP; },
     inkSink: function (f) { INKADD = f; },             // props.js: where a picture's drawn part is told

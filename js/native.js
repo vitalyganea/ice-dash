@@ -660,6 +660,7 @@
       var r = { rank: x.rank, name: x.name, score: x.score, plat: x.plat, me: !!(srv.k && x.k === srv.k) };
       if (x.card) r.tag = x.card;
       if (x.taps > 0) r.taps = x.taps;
+      if (typeof x.badge === 'string' && x.badge) r.badge = x.badge;      // the season badge the player shows (1.3.20)
       return r;
     });
   }
@@ -685,29 +686,72 @@
        kept here are let go and every list it asks for (each span, the
        cards) is fetched past the server's cache too. */
     PLAT.boardFresh = function () { srvTops = {}; srvBust = Date.now(); };
+    /* the player's own places and season badges (/v1/me), kept a minute:
+       the board, the place on the title and the new season's window all
+       ask for it */
+    var srvMe = null, srvMeAt = 0;
+    function srvMine() {
+      if (srvMe && Date.now() - srvMeAt < 60000 && srvMeAt >= (srv.posted || 0)) return Promise.resolve(srvMe);
+      return srvSend().then(function () { return srvAuthed('GET', '/v1/me'); }).then(function (r) {
+        srvMe = r; srvMeAt = Date.now();
+        /* the badges kept on the device, for My profile with no network */
+        if (r && Object.prototype.toString.call(r.badges) === '[object Array]') { srv.badges = r.badges.slice(0, 120); srv.badge = r.badge || ''; srvKeep(); }
+        return r;
+      });
+    }
     function srvTop(span) {
       var c = srvTops[span];
       if (c && Date.now() - c.at < 30000 && c.at >= (srv.posted || 0)) return Promise.resolve(c.out);
-      var mine = srvSend().then(function () { return srvAuthed('GET', '/v1/me'); }).catch(function () { return null; });
+      var mine = srvMine().catch(function () { return null; });
       return Promise.all([srvReq('GET', '/v1/top?span=' + encodeURIComponent(span) + srvFresh()), mine]).then(function (a) {
         var out = { rows: srvRows(a[0].rows) }, me = a[1] && a[1][span];
         if (me) out.me = { rank: me.rank, score: me.score, name: srv.name || '', plat: IOS ? 'ios' : 'android' };
+        if (a[1] && a[1].badge) out.myBadge = a[1].badge;
+        if (span === 'season') out.s = a[0].s;
+        out.shared = true;                           // the shared board: a player with no row simply has no run in it
         srvTops[span] = { at: Date.now(), out: out };
         return out;
       });
     }
+    /* The season (1.3.20) is only the shared board's: Play Games and Game
+       Center have no month. With the server out of reach the season's tab
+       shows their board of all time, and says so (fallback). */
+    function nativeFor(span) {
+      if (!nativeTop) return Promise.reject(new Error('no board'));
+      if (span !== 'season') return nativeTop(span);
+      return nativeTop('all').then(function (r) { r = r || {}; r.fallback = 'all'; return r; });
+    }
     PLAT.boardTop = function (span) {
       return srvWait(6000).then(function () {
-        if (!srvUse()) return nativeTop ? nativeTop(span) : Promise.reject(new Error('no board'));
-        return srvTop(span).catch(function () { return nativeTop ? nativeTop(span) : Promise.reject(new Error('no board')); });
+        if (!srvUse()) return nativeFor(span);
+        return srvTop(span).catch(function () { return nativeFor(span); });
       });
     };
+    /* the place on the title: this season's (1.3.20), { rank, score, season: true },
+       or none yet this season; of all time from the platform's own board */
     PLAT.boardMine = function () {
       return srvWait(6000).then(function () {
         if (!srvUse()) return nativeMine ? nativeMine() : null;
-        return srvSend().then(function () { return srvAuthed('GET', '/v1/me'); })
-          .then(function (r) { return r && r.all && r.all.rank > 0 ? r.all : null; })
+        return srvMine().then(function (r) { return r && r.season && r.season.rank > 0 ? { rank: r.season.rank, score: r.season.score, season: true } : { none: true, season: true }; })
           .catch(function () { return nativeMine ? nativeMine() : null; });
+      });
+    };
+    /* the season badges (1.3.20): { s, badges:[{s,p,of,score}], badge } from
+       the server, or what was kept from it last time (no network) */
+    PLAT.seasonMe = function (fresh) {
+      if (!srvUse()) return Promise.resolve(null);
+      if (fresh) srvMeAt = 0;
+      return srvMine().then(function (r) { return r ? { s: r.s, badges: r.badges || [], badge: r.badge || '', season: r.season || null } : null; },
+        function () { return srv.badges ? { s: null, badges: srv.badges, badge: srv.badge || '', season: null, kept: true } : null; });
+    };
+    PLAT.seasonKept = function () { return srv.badges ? { badges: srv.badges, badge: srv.badge || '' } : null; };
+    /* the badge on the player's card, { s, p } or null for none */
+    PLAT.badgeSet = function (b) {
+      return srvAuthed('POST', '/v1/badge', b ? { s: b.s, p: b.p } : {}).then(function (r) {
+        srv.badge = r && r.badge || ''; srvKeep();
+        if (srvMe) srvMe.badge = srv.badge;
+        srvTops = {}; srvBust = Date.now();          // the rows carry it: fetched again past the cache
+        return srv.badge;
       });
     };
     PLAT.cardTop = function () {
@@ -743,7 +787,7 @@
     var srvStart = function () {
       var was = srvUse();
       srvLogin().then(function () {
-        return srvSend().then(function () { return srvTop('all').catch(function () {}); }).then(function () {
+        return srvSend().then(function () { return srvTop('season').catch(function () {}); }).then(function () {
           if (!was) { try { window.dispatchEvent(new Event('icedash-board-fresh')); } catch (e) {} }
         });
       }, function () {});

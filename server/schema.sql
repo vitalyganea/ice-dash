@@ -31,12 +31,39 @@ CREATE TABLE IF NOT EXISTS players (
   -- ALTER TABLE players ADD COLUMN stats_t INTEGER NOT NULL DEFAULT 0
   stats     TEXT    NOT NULL DEFAULT '',
   stats_t   INTEGER NOT NULL DEFAULT 0,
+  -- the season (1.3.20): the month season_best belongs to (2027 * 12 + 0
+  -- for January 2027, Season 1), and when it was made; badge: the season
+  -- badge on the player's card, "season:place:players" ('' for none).
+  -- On the live database they come with migrate-1320.sql
+  season      INTEGER NOT NULL DEFAULT 0,
+  season_best INTEGER NOT NULL DEFAULT 0,
+  season_t    INTEGER NOT NULL DEFAULT 0,
+  badge       TEXT    NOT NULL DEFAULT '',
   created   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS players_best ON players (best DESC, best_t);
 CREATE INDEX IF NOT EXISTS players_day  ON players (day, day_best DESC, best_t);
 CREATE INDEX IF NOT EXISTS players_week ON players (week, week_best DESC, best_t);
 CREATE INDEX IF NOT EXISTS players_card ON players (card_t DESC);
+CREATE INDEX IF NOT EXISTS players_season ON players (season, season_best DESC, season_t);
+
+-- A season's board once the month is over (1.3.20): every player on it
+-- with their place, made once by the server (index.js closeSeasons). A
+-- place is a badge the player may show on their card.
+CREATE TABLE IF NOT EXISTS season_results (
+  season INTEGER NOT NULL,
+  id     TEXT    NOT NULL,
+  place  INTEGER NOT NULL,
+  score  INTEGER NOT NULL,
+  PRIMARY KEY (season, id)
+);
+CREATE INDEX IF NOT EXISTS season_results_id ON season_results (id, season DESC);
+-- the seasons closed, with how many players were on each board
+CREATE TABLE IF NOT EXISTS seasons (
+  season  INTEGER PRIMARY KEY,
+  players INTEGER NOT NULL,
+  closed  INTEGER NOT NULL
+);
 
 -- The transfer code (1.3.15): a save on its way from one phone to another,
 -- Android to iPhone or back. The code is the key (7 characters, kept

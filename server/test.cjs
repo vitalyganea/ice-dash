@@ -263,6 +263,68 @@ function fakeCert(spki) {
   }
   ok(seen.size === 300, 'three hundred codes, all different and all readable back');
 
+  console.log('\n--- seasons (1.3.20) ---');
+  /* a token lasts 30 days: the players sign in again as the months go by */
+  const P1 = {}, P2 = {}, P3 = {}, P4 = {};
+  const relog = async () => { for (const [P, code] of [[P1, 's1'], [P2, 's2'], [P3, 's3'], [P4, 's4']])
+    Object.assign(P, (await call('POST', '/v1/auth', { plat: 'android', code: 'good-' + code })).j); };
+  const run = async (P, n) => { clock += 4000; return call('POST', '/v1/score', { score: n, dist: Math.ceil(n / 30), secs: 600 }, P.token); };
+  clock = Date.UTC(2026, 11, 20, 12, 0, 0);               // December 2026: before the first season
+  await relog();
+  await run(P1, 500);
+  let sn = await call('GET', '/v1/top?span=season&t=dec');
+  ok(sn.s === 200 && sn.j.s === 0 && sn.j.rows.length === 1 && sn.j.ends === Date.UTC(2027, 0, 1),
+     'December 2026 is Season 0: its board is there, and it ends on 1 January (' + JSON.stringify({ s: sn.j.s, n: sn.j.rows.length }) + ')');
+  clock = Date.UTC(2027, 0, 10, 9, 0, 0);                  // January 2027: Season 1
+  await relog();
+  await run(P1, 4000); await run(P2, 6000); await run(P3, 4000); await run(P4, 9000); await run(P1, 1200);
+  clock += 4000;
+  await call('POST', '/v1/score', { score: 90000, kind: 'best' }, P3.token);
+  db.prepare("UPDATE players SET banned = 1 WHERE id = 'a:gs4'").run();
+  sn = await call('GET', '/v1/top?span=season&t=jan');
+  ok(sn.j.s === 1 && sn.j.rows.map((r) => r.k).join() === [P2.k, P1.k, P3.k].join() && sn.j.rows[1].score === 4000,
+     'January is Season 1: the month\'s best of each, a tie to the earlier, the old best and a banned player left out (' +
+     JSON.stringify(sn.j.rows.map((r) => r.score)) + ')');
+  let m1 = await call('GET', '/v1/me', null, P1.token);
+  ok(m1.j.season && m1.j.season.rank === 2 && m1.j.season.score === 4000 && m1.j.s === 1 && m1.j.badges.length === 0 && m1.j.badge === '',
+     'my place this season: 2nd, no badges yet (' + JSON.stringify(m1.j.season) + ')');
+  ok((await call('POST', '/v1/badge', { s: 1, p: 2 }, P1.token)).s === 403, 'a badge of a season still going: refused');
+  clock = Date.UTC(2027, 1, 1, 0, 0, 30);                  // February: Season 2
+  await relog();
+  sn = await call('GET', '/v1/top?span=season&t=feb');
+  ok(sn.j.s === 2 && sn.j.rows.length === 0, 'a new month: an empty board');
+  await run(P3, 700);
+  const res = db.prepare('SELECT id, place, score FROM season_results WHERE season = ? ORDER BY place').all(2027 * 12);
+  ok(res.map((r) => r.id + ':' + r.place).join() === 'a:gs2:1,a:gs1:2,a:gs3:3' &&
+     db.prepare('SELECT players FROM seasons WHERE season = ?').get(2027 * 12).players === 3,
+     'January closed by the first run of February, before that run moved its row: three places (' + JSON.stringify(res) + ')');
+  ok(db.prepare('SELECT COUNT(*) AS n FROM seasons WHERE season < ?').get(2027 * 12).n === 0, 'December, Season 0, is never closed into badges');
+  m1 = await call('GET', '/v1/me', null, P1.token);
+  ok(m1.j.s === 2 && m1.j.season === null && JSON.stringify(m1.j.badges) === JSON.stringify([{ s: 1, p: 2, of: 3, score: 4000 }]),
+     'my badges: Season 1, 2nd of 3; no place yet this season (' + JSON.stringify(m1.j.badges) + ')');
+  ok((await call('POST', '/v1/badge', { s: 1, p: 1 }, P1.token)).s === 403 && (await call('POST', '/v1/badge', { s: 1, p: 2 }, P2.token)).s === 403 &&
+     (await call('POST', '/v1/badge', { s: 'x' }, P1.token)).s === 400, 'another\'s place, or nonsense: refused');
+  const bd = await call('POST', '/v1/badge', { s: 1, p: 2 }, P1.token);
+  ok(bd.s === 200 && bd.j.badge === '1:2:3', 'my own place: it is my badge now (' + bd.j.badge + ')');
+  await run(P1, 300);
+  clock += 4000; await call('POST', '/v1/card', { card: 'abc' }, P1.token);
+  sn = await call('GET', '/v1/top?span=season&t=feb2');
+  c = await call('GET', '/v1/cards?t=feb2');
+  ok(sn.j.rows.find((r) => r.k === P1.k).badge === '1:2:3' && !('badge' in sn.j.rows.find((r) => r.k === P3.k)) &&
+     c.j.rows.find((r) => r.k === P1.k).badge === '1:2:3', 'and it goes out with my rows and my card, nobody else gets one');
+  ok((await call('POST', '/v1/badge', {}, P1.token)).j.badge === '' &&
+     !('badge' in (await call('GET', '/v1/cards?t=feb3')).j.rows.find((r) => r.k === P1.k)), 'none shown: taken off');
+  clock = Date.UTC(2027, 3, 3, 8, 0, 0);                   // April: nobody came in March
+  await relog();
+  m1 = await call('GET', '/v1/me', null, P3.token);
+  ok(m1.j.s === 4 && m1.j.badges.map((b) => b.s + ':' + b.p + '/' + b.of).join() === '2:1/2,1:3/3',
+     'a month with nobody asking: February still closed, in April, the newest badge first (' + JSON.stringify(m1.j.badges) + ')');
+  ok(!db.prepare('SELECT COUNT(*) AS n FROM seasons WHERE season = ?').get(2027 * 12 + 2).n, 'and March, which nobody played, is no season of anyone\'s');
+  ok((await call('DELETE', '/v1/me', null, P3.token)).s === 200 &&
+     db.prepare("SELECT COUNT(*) AS n FROM season_results WHERE id = 'a:gs3'").get().n === 0, 'a player removed takes their places with them');
+  ok(mod.monthOf(Date.UTC(2027, 0, 31, 23, 59, 59)) === 2027 * 12 && mod.monthOf(Date.UTC(2027, 1, 1)) === 2027 * 12 + 1 && mod.seasonNo(2027 * 12 + 11) === 12,
+     'a month is UTC; December 2027 is Season 12');
+
   console.log('\n--- small things ---');
   ok(mod.weekOf(Date.UTC(2026, 10, 29, 23, 0)) === '2026-11-23' && mod.weekOf(Date.UTC(2026, 10, 30, 0, 1)) === '2026-11-30', 'the week starts on Monday, UTC');
   const tok = await mod.signToken({ p: 'a:x', e: clock - 1 }, 'k');

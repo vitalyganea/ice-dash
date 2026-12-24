@@ -224,6 +224,7 @@ var Game = (function () {
         for (pk in perkMemo) pm[pk] = perkMemo[pk];
         if (MEDAL.reach) pm.reach = Math.max(pm.reach || 1, MEDAL.reach);
         if (MEDAL.goldReach) pm.goldReach = Math.max(pm.goldReach || 1, MEDAL.goldReach);
+        if (MEDAL.goldRate) pm.goldRate = Math.max(pm.goldRate || 1, MEDAL.goldRate);   // the Golden Hook (medals.js)
         perkMemo = pm;
       }
     }
@@ -3397,6 +3398,8 @@ var Game = (function () {
         else if (o.t === 'tree') drawTree(x, y, o, B);
         else if (o.t === 'deco') { if (o.kind === 'tree') drawTree(x, y, o, B); else drawRock(x, y, o, B); }
         else if (o.t === 'ramp') drawRamp(x, y, o, B);
+        else if (o.t === 'crevasse') drawCrevasse(y, o, B);   // its two pictures (props.js), so they are not made the frame it shows
+        else if (o.t === 'gate') drawGate(x, y, o, 'back');   // its two holes' pictures (props.js gateRimPic)
         else continue;
         PICS.ahead += n0 - PRP.spriteBudget;
       }

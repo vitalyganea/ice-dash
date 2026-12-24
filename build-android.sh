@@ -16,6 +16,7 @@ index.html
 css/font.css
 css/style.css
 css/frames.css
+css/ribbons.css
 js/i18n.js
 js/i18n-ro.js
 js/i18n-es.js
@@ -38,6 +39,7 @@ js/hud.js
 js/game.js
 js/portraits.js
 js/events.js
+js/seasons.js
 js/ui-board.js
 js/ui-medals.js
 js/ui-profile.js

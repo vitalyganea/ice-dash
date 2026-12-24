@@ -82,5 +82,51 @@ G.setMedal(medalById('magnet')); G.setMedal(null);
 var c1 = ride(77, 'snowcap', '');
 ok(c1.fish === ride(77, 'snowcap', '').fish, 'taken off, he is as he was');
 
+console.log('\nD. the Golden Hook on the hill (24 Dec 2026)');
+/* golden fish come only past the first stretch of a run: a long ride, kept going, counting the
+   golden fish laid on the hill (not only those he catches) */
+function goldsLaid(seed, skin, medal) {
+  H.setSeed(seed); G.setLevels({}); G.setMedal(medal ? medalById(medal) : null);
+  G.start(0, {}, skin); G.tap();
+  var laid = [], rows = 0, seen = {};
+  for (var f = 0; f < 9000; f++) {
+    var W = G.debug(); if (!W || W.state !== 'run') break;
+    W.invuln = 1e9; W.grace = 1e9;
+    W.rows.forEach(function (r) { var k = Math.round(r.d); if (!seen[k]) { seen[k] = 1; rows++; } });
+    W.objects.forEach(function (o) { if (o.t === 'gold' && laid.indexOf(o) < 0) laid.push(o); });
+    steer(W); H.frames(1);
+  }
+  G.stop(); G.setMedal(null);
+  return { gold: laid.length, rows: rows };
+}
+var hA = 0, hB = 0, hRows = true;
+[77, 78, 79, 80].forEach(function (seed) {
+  var x = goldsLaid(seed, 'snowcap', ''), y = goldsLaid(seed, 'snowcap', 'hook');
+  hRows = hRows && x.rows === y.rows && x.rows > 60;
+  hA += x.gold; hB += y.gold;
+});
+var fA = 0, fB = 0, hSame = true;
+[77, 78, 79].forEach(function (seed) { var x = ride(seed, 'snowcap', ''), y = ride(seed, 'snowcap', 'hook'); hSame = hSame && x.sig === y.sig; fA += x.fish; fB += y.fish; });
+ok(hSame && hRows, 'Snowcap with and without the Hook rides the same hill');
+ok(hB > hA * 1.12, 'with it more golden fish are laid on the hill (' + hB + ' vs ' + hA + ' in four long rides)');
+ok(fA === fB, 'and the same fish (' + fB + ' vs ' + fA + '): it gives golden fish, not reach');
+/* the same run twice in a row does not lay exactly the same golden fish in this harness (59 and
+   58 for Seal on seed 78, no medallion either time), so the Seal is checked on the rule itself */
+function goldRateOn(skin, medal) {
+  H.setSeed(5); G.setLevels({}); G.setMedal(medal ? medalById(medal) : null); G.start(0, {}, skin);
+  var g = G._perk().goldRate || 1; G.stop(); G.setMedal(null); return g;
+}
+var sealOwn = goldRateOn('seal', ''), sealHook = goldRateOn('seal', 'hook'), snowHook = goldRateOn('snowcap', 'hook');
+ok(sealOwn >= 2.4 && sealHook === sealOwn && snowHook === 1.3,
+   'on Seal, whose golden fish come ' + sealOwn + 'x as often, it adds nothing (' + sealHook + '); on Snowcap 1x becomes ' + snowHook + 'x: the larger, not the two multiplied');
+var hk = medalById('hook');
+ok(hk && hk.goldRate > 1 && !hk.reach && !hk.goldReach, 'the Hook: golden fish more often, and nothing else');
+var mm = medalFresh(); mm.parts = MEDAL_PARTS * 2;
+ok(medalMake(mm, 'magnet') && medalMake(mm, 'hook') && medalPut(mm, 'magnet', 'fox') && medalPut(mm, 'hook', 'fox') && medalOn(mm, 'fox') === 'hook' && mm.own.magnet === '',
+   'both made, one creature wears one: the Hook put on the fox takes the Magnet off him');
+var langs = ['', '-ro', '-es', '-pt', '-de'].map(function (f) { return fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n' + f + '.js'), 'utf8'); });
+ok(langs.every(function (src) { return /'med\.hook\.name':/.test(src) && /'med\.hook\.text':/.test(src); }) && /'med\.hook\.name': \{ en: '[^']+', ru: '[^']+' \}/.test(langs[0]),
+   'its name and what it does in all six languages');
+
 console.log('\n' + (fail ? fail + ' FAILURE(S)' : 'medallion checks passed'));
 process.exit(fail ? 1 : 0);

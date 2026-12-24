@@ -20,9 +20,22 @@
                        {score, kind:'best', card?, taps?, stats?} the save's old best, once
      POST   /v1/card   {card?, taps?, stats?}      the profile card as it is now,
                                                    and/or the taps, the stats (one of them)
-     GET    /v1/top?span=all|day|week -> {span, rows:[{rank, name, score, card, plat, k, taps?}]}
-     GET    /v1/me     -> {all:{rank,score}, day:{...}, week:{...}}
-     GET    /v1/cards  -> {rows:[{name, card, plat, k, taps?}]} the hundred newest cards
+     GET    /v1/top?span=all|day|week|season -> {span, rows:[{rank, name, score, card, plat, k, taps?, badge?}]}
+     GET    /v1/me     -> {all:{rank,score}, day:{...}, week:{...}, season:{...},
+                           s, badges:[{s, p, of, score}], badge}
+     GET    /v1/cards  -> {rows:[{name, card, plat, k, taps?, badge?}]} the hundred newest cards
+     POST   /v1/badge  {s, p} | {}   the season badge shown on the player's card, or none
+   Seasons (1.3.20; the owner, 24 Dec 2026: "record per sezon, fiecare
+   sezon va dura o luna", "luna calendaristica", "oricine a jucat"): a
+   season is a calendar month, UTC; Season 1 is January 2027. Every
+   Freeride run counts for the month's board as for the day's and the
+   week's. Once a month is over its board is closed: every player on it
+   gets their place (season_results), the first time anything is asked of
+   the server in the new month (closeSeasons), before any score of the
+   new month can move a row on. A place is a badge: the player picks the
+   one their card shows (POST /v1/badge), the server checks it is theirs,
+   and it goes out with their rows as "s:p:of" (season, place, players).
+   The all-time board stays for the apps from before 1.3.20.
    taps (1.3.13, the owner, 12 Dec 2026): every tap of the player's in every
    mode, all their life (save.totTaps), shown on their card when another
    player opens it. Only ever grows here (a late send never lowers it).
@@ -64,6 +77,12 @@ const MAX_TAPS = 1000000000;        // a tap a second for thirty years is a bill
    SPEED_MAX 6.4 units a frame, 8 units a metre, is 48 m/s at 60 frames. */
 const SCORE_PER_M = 32, SCORE_FREE = 3000, MAX_MPS = 60;
 
+/* the month a time is in, as a number (2027 * 12 + 0 for January 2027);
+   Season 1 is January 2027, December 2026 is Season 0, before the first */
+const SEASON_ONE = 2027 * 12;
+export function monthOf(ms) { const d = new Date(ms); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+export function seasonNo(month) { return month - SEASON_ONE + 1; }
+
 const XFER_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const XFER_LEN = 7, XFER_MS = 24 * 3600000, XFER_MAX = 262144, TAKE_MAX = 10;
 
@@ -95,6 +114,7 @@ async function route(req, env, ctx) {
   if (p === '/v1/card' && m === 'POST') return card(req, env, await who(req, env));
   if (p === '/v1/me' && m === 'GET') return mine(env, await who(req, env));
   if (p === '/v1/me' && m === 'DELETE') return forget(env, await who(req, env));
+  if (p === '/v1/badge' && m === 'POST') return setBadge(req, env, await who(req, env));
   if (p === '/v1/transfer' && m === 'POST') return xferPut(req, env);
   if (p === '/v1/transfer/take' && m === 'POST') return xferTake(req, env);
   if (p === '/v1/transfer/done' && m === 'POST') return xferDone(req, env);
@@ -250,6 +270,7 @@ async function score(req, env, id) {
   if (!row) throw new HttpError(401, 'no player');
   const now = Date.now(), cd = cleanCard(b.card), tp = cleanTaps(b.taps), st = cleanStats(b.stats);
   if (row.banned) return json({ ok: true, taken: false, best: row.best });
+  if (b.kind !== 'best') await closeSeasons(env, now);
   if (b.kind === 'best') {
     /* the best kept in the save from before this board, once a player */
     if (row.imported) return json({ ok: true, taken: false, best: row.best });
@@ -264,15 +285,19 @@ async function score(req, env, id) {
   if (!Number.isFinite(dist) || dist < 0 || !Number.isFinite(secs) || secs <= 0) throw new HttpError(400, 'run');
   if (n > SCORE_PER_M * dist + SCORE_FREE || dist > MAX_MPS * secs + 50) throw new HttpError(422, 'not a run');
   if (now - row.last_t < MIN_GAP_MS) throw new HttpError(429, 'too soon');
-  const day = dayOf(now), week = weekOf(now);
+  const day = dayOf(now), week = weekOf(now), month = monthOf(now);
+  /* the month's best and when it was made: of two equal, the earlier
+     is ahead (SQLite reads every column as it was before the update) */
   await env.DB.prepare(
     'UPDATE players SET ' +
     'best = MAX(best, ?2), best_t = CASE WHEN ?2 > best THEN ?3 ELSE best_t END, ' +
     'day_best = CASE WHEN day = ?4 THEN MAX(day_best, ?2) ELSE ?2 END, day = ?4, ' +
     'week_best = CASE WHEN week = ?5 THEN MAX(week_best, ?2) ELSE ?2 END, week = ?5, last_t = ?3, ' +
+    'season_t = CASE WHEN season <> ?9 OR ?2 > season_best THEN ?3 ELSE season_t END, ' +
+    'season_best = CASE WHEN season = ?9 THEN MAX(season_best, ?2) ELSE ?2 END, season = ?9, ' +
     'card = CASE WHEN ?6 <> \'\' THEN ?6 ELSE card END, card_t = CASE WHEN ?6 <> \'\' AND ?6 <> card THEN ?3 ELSE card_t END, ' +
     'taps = MAX(taps, ?7), stats = CASE WHEN ?8 <> \'\' THEN ?8 ELSE stats END, stats_t = CASE WHEN ?8 <> \'\' THEN ?3 ELSE stats_t END WHERE id = ?1'
-  ).bind(id, n, now, day, week, cd, tp, st).run();
+  ).bind(id, n, now, day, week, cd, tp, st, month).run();
   return json({ ok: true, taken: true, best: Math.max(row.best, n) });
 }
 
@@ -290,10 +315,61 @@ async function card(req, env, id) {
 }
 
 function spanSql(span, now) {
-  if (span === 'day') return { col: 'day_best', where: 'day = ?1 AND day_best > 0 AND banned = 0', arg: dayOf(now) };
-  if (span === 'week') return { col: 'week_best', where: 'week = ?1 AND week_best > 0 AND banned = 0', arg: weekOf(now) };
-  if (span === 'all') return { col: 'best', where: 'best > 0 AND banned = 0 AND ?1 = ?1', arg: '' };
+  if (span === 'day') return { col: 'day_best', key: 'day', tie: 'best_t', where: 'day = ?1 AND day_best > 0 AND banned = 0', arg: dayOf(now) };
+  if (span === 'week') return { col: 'week_best', key: 'week', tie: 'best_t', where: 'week = ?1 AND week_best > 0 AND banned = 0', arg: weekOf(now) };
+  if (span === 'season') return { col: 'season_best', key: 'season', tie: 'season_t', where: 'season = ?1 AND season_best > 0 AND banned = 0', arg: monthOf(now) };
+  if (span === 'all') return { col: 'best', key: '', tie: 'best_t', where: 'best > 0 AND banned = 0 AND ?1 = ?1', arg: '' };
   throw new HttpError(400, 'span');
+}
+
+/* ---------------- seasons ---------------- */
+
+/* Every month before this one closed: once a month on each of the
+   server's copies, the months whose board is not closed yet are looked
+   for, and each gets its places. Two copies closing a month at once agree
+   (the same rows, the same order) and the first one's places stand. */
+let closedBelow = 0;
+async function closeSeasons(env, now) {
+  const cur = monthOf(now);
+  if (closedBelow >= cur) return;
+  const open = await env.DB.prepare(
+    'SELECT DISTINCT season FROM players WHERE season >= ?1 AND season < ?2 AND season NOT IN (SELECT season FROM seasons)'
+  ).bind(SEASON_ONE, cur).all();
+  for (const r of open.results || []) {
+    await env.DB.prepare(
+      'INSERT OR IGNORE INTO season_results (season, id, place, score) ' +
+      'SELECT season, id, ROW_NUMBER() OVER (ORDER BY season_best DESC, season_t ASC), season_best ' +
+      'FROM players WHERE season = ?1 AND season_best > 0 AND banned = 0'
+    ).bind(r.season).run();
+    const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM season_results WHERE season = ?1').bind(r.season).first();
+    await env.DB.prepare('INSERT OR IGNORE INTO seasons (season, players, closed) VALUES (?1, ?2, ?3)')
+      .bind(r.season, c ? c.n : 0, now).run();
+  }
+  closedBelow = cur;
+}
+/* only for the test: a fresh database, a fresh server */
+export function _forgetClosed() { closedBelow = 0; }
+
+/* a badge as it is kept and sent: season, place, players ("3:37:1240") */
+function badgeOf(s, p, of) { return s + ':' + p + ':' + of; }
+
+async function setBadge(req, env, id) {
+  const b = await body(req);
+  const row = await env.DB.prepare('SELECT id FROM players WHERE id = ?1').bind(id).first();
+  if (!row) throw new HttpError(401, 'no player');
+  if (b.s == null) {                                  // none shown
+    await env.DB.prepare('UPDATE players SET badge = \'\' WHERE id = ?1').bind(id).run();
+    return json({ ok: true, badge: '' });
+  }
+  const s = Math.floor(Number(b.s)), p = Math.floor(Number(b.p));
+  if (!Number.isFinite(s) || !Number.isFinite(p) || s < 1 || p < 1) throw new HttpError(400, 'badge');
+  const r = await env.DB.prepare(
+    'SELECT r.place, x.players FROM season_results r JOIN seasons x ON x.season = r.season WHERE r.season = ?1 AND r.id = ?2'
+  ).bind(s - 1 + SEASON_ONE, id).first();
+  if (!r || r.place !== p) throw new HttpError(403, 'not yours');
+  const badge = badgeOf(s, p, r.players);
+  await env.DB.prepare('UPDATE players SET badge = ?2 WHERE id = ?1').bind(id, badge).run();
+  return json({ ok: true, badge });
 }
 
 async function cached(req, ctx, make) {
@@ -307,23 +383,25 @@ async function cached(req, ctx, make) {
 }
 
 async function top(req, env, ctx, span) {
-  const s = spanSql(span, Date.now());
+  const now = Date.now(), s = spanSql(span, now);
   return cached(req, ctx, async () => {
     const r = await env.DB.prepare(
-      'SELECT id, plat, name, card, taps, ' + s.col + ' AS score FROM players WHERE ' + s.where +
-      ' ORDER BY ' + s.col + ' DESC, best_t ASC LIMIT ' + TOP_N
+      'SELECT id, plat, name, card, taps, badge, ' + s.col + ' AS score FROM players WHERE ' + s.where +
+      ' ORDER BY ' + s.col + ' DESC, ' + s.tie + ' ASC LIMIT ' + TOP_N
     ).bind(s.arg).all();
     const rows = [];
     for (const [i, x] of (r.results || []).entries())
       rows.push(withTaps({ rank: i + 1, name: x.name, score: x.score, card: x.card, plat: x.plat, k: await keyOf(x.id, env) }, x));
-    return json({ span, rows });
+    const out = { span, rows };
+    if (span === 'season') { out.s = seasonNo(s.arg); out.ends = Date.UTC(Math.floor((s.arg + 1) / 12), (s.arg + 1) % 12, 1); }
+    return json(out);
   });
 }
 
 async function cards(req, env, ctx) {
   return cached(req, ctx, async () => {
     const r = await env.DB.prepare(
-      'SELECT id, plat, name, card, taps FROM players WHERE card <> \'\' AND banned = 0 ORDER BY card_t DESC LIMIT ' + TOP_N
+      'SELECT id, plat, name, card, taps, badge FROM players WHERE card <> \'\' AND banned = 0 ORDER BY card_t DESC LIMIT ' + TOP_N
     ).all();
     const rows = [];
     for (const x of r.results || []) rows.push(withTaps({ name: x.name, card: x.card, plat: x.plat, k: await keyOf(x.id, env) }, x));
@@ -332,25 +410,37 @@ async function cards(req, env, ctx) {
 }
 
 async function mine(env, id) {
+  const now = Date.now();
+  await closeSeasons(env, now);
   const row = await env.DB.prepare('SELECT * FROM players WHERE id = ?1').bind(id).first();
   if (!row) throw new HttpError(401, 'no player');
-  const now = Date.now(), out = {};
-  for (const span of ['all', 'day', 'week']) {
+  const out = {};
+  for (const span of ['all', 'day', 'week', 'season']) {
     const s = spanSql(span, now);
     if (row.banned) { out[span] = null; continue; }
-    const mineScore = span === 'all' ? row.best : (row[span] === s.arg ? row[s.col] : 0);
+    const mineScore = span === 'all' ? row.best : (row[s.key] === s.arg ? row[s.col] : 0);
     if (!mineScore) { out[span] = null; continue; }
     const c = await env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM players WHERE ' + s.where + ' AND (' + s.col + ' > ?2 OR (' + s.col + ' = ?2 AND best_t < ?3))'
-    ).bind(s.arg, mineScore, row.best_t).first();
+      'SELECT COUNT(*) AS n FROM players WHERE ' + s.where + ' AND (' + s.col + ' > ?2 OR (' + s.col + ' = ?2 AND ' + s.tie + ' < ?3))'
+    ).bind(s.arg, mineScore, row[s.tie]).first();
     out[span] = { rank: (c ? c.n : 0) + 1, score: mineScore };
   }
+  /* the season now, and every place the player has had: their badges,
+     the newest first */
+  out.s = seasonNo(monthOf(now));
+  const b = await env.DB.prepare(
+    'SELECT r.season, r.place, r.score, x.players FROM season_results r JOIN seasons x ON x.season = r.season ' +
+    'WHERE r.id = ?1 ORDER BY r.season DESC LIMIT 120'
+  ).bind(id).all();
+  out.badges = (b.results || []).map((x) => ({ s: seasonNo(x.season), p: x.place, of: x.players, score: x.score }));
+  out.badge = row.badge || '';
   out.k = await keyOf(id, env);
   return json(out);
 }
 
 async function forget(env, id) {
   await env.DB.prepare('DELETE FROM players WHERE id = ?1').bind(id).run();
+  await env.DB.prepare('DELETE FROM season_results WHERE id = ?1').bind(id).run();
   return json({ ok: true });
 }
 
@@ -449,7 +539,7 @@ function cleanTaps(v) {
    range, and the version as x.y.z; anything else is dropped. Kept as JSON,
    '' when nothing is left (an older app sends none). */
 const STATS = { runs: 1e7, tfish: 1e10, tgold: 1e8, fish: 1e10, gold: 1e8, owned: 200, alts: 200,
-                frames: 200, ups: 10000, ach: 1000, days: 20000 };
+                frames: 200, ribs: 200, ups: 10000, ach: 1000, days: 20000 };
 export function cleanStats(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return '';
   const out = {};
@@ -460,8 +550,9 @@ export function cleanStats(o) {
   if (typeof o.v === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(o.v)) out.v = o.v;
   return Object.keys(out).length ? JSON.stringify(out) : '';
 }
-/* a row's taps only when there are some: a player on an older app has none */
-function withTaps(o, x) { if (x.taps > 0) o.taps = x.taps; return o; }
+/* a row's taps only when there are some: a player on an older app has
+   none; and the season badge they show, when they show one */
+function withTaps(o, x) { if (x.taps > 0) o.taps = x.taps; if (x.badge) o.badge = x.badge; return o; }
 function cleanCard(c) {
   const s = String(c == null ? '' : c).toLowerCase();
   return /^[0-9a-z]{1,16}$/.test(s) ? s : '';

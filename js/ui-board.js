@@ -23,12 +23,19 @@ function makeBoard(UX) {
      The place is kept on the device (outside the save, like the graphics
      tier), so the title shows it at once and asks Google again only now
      and then. */
-  var RANK_KEY = 'icedash-rank', RANK_EVERY = 5 * 60000;
-  var myRank = 0, rankAt = 0, rankFor = -1, rankBusy = false;
+  /* Since the seasons (1.3.20) the place is this season's, from the shared
+     board (a key of its own, so an old place of all time is never shown as
+     the season's); kept with its season, and dropped when the month turns.
+     From the platform's own board, with no shared one, it is still the
+     place of all time. */
+  var RANK_KEY = 'icedash-rank-s', RANK_EVERY = 5 * 60000;
+  var myRank = 0, rankAt = 0, rankFor = -1, rankBusy = false, rankSeason = false, rankS = null;
   if (PLAT.boardMine) {
     try {
       var rc = JSON.parse(localStorage.getItem(RANK_KEY) || 'null');
-      if (rc && rc.rank > 0) { myRank = rc.rank | 0; rankAt = +rc.at || 0; rankFor = +rc.best || -1; }
+      if (rc && rc.rank > 0 && (!rc.season || rc.s === seasonAt(Date.now()).n)) {
+        myRank = rc.rank | 0; rankAt = +rc.at || 0; rankFor = +rc.best || -1; rankSeason = !!rc.season; rankS = rc.s;
+      }
     } catch (e) {}
   }
   function bestPlaque() {
@@ -36,10 +43,15 @@ function makeBoard(UX) {
     $('bp-lab').textContent = t('title.best.lab');
     $('bp-num').textContent = num(save.best);
     $('bp-unit').textContent = t('title.best.unit', { n: save.best });
+    /* a place of a season gone by is no place: the month turned since */
+    if (myRank && rankSeason && rankS !== seasonAt(Date.now()).n) { myRank = 0; rankAt = 0; }
     $('bp-rank-num').textContent = myRank ? t('title.rank.num', { n: num(myRank) }) : '';
     $('bp-rank-num').classList.toggle('hidden', !myRank);
-    $('bp-rank-lab').textContent = t('btn.board');      // until Google has said
-    $('bp-rank-lab').classList.toggle('hidden', !!myRank);
+    /* the word under it: "this season" with a place of the season (1.3.20),
+       "Leaderboard" until there is a place */
+    $('bp-rank-lab').textContent = myRank && rankSeason ? t('title.rank.season') : t('btn.board');
+    $('bp-rank-lab').classList.toggle('hidden', !!myRank && !rankSeason);
+    $('bp-rank').classList.toggle('season', !!myRank && rankSeason);
     $('bp-rank').classList.toggle('hidden', !go);
     el.classList.toggle('to-board', go);
     if (go) {
@@ -81,12 +93,84 @@ function makeBoard(UX) {
     var want = save.best;
     PLAT.boardMine().then(function (r) {
       rankBusy = false;
-      if (!r || !(r.rank > 0)) return;
-      myRank = r.rank; rankAt = Date.now(); rankFor = want;
-      try { localStorage.setItem(RANK_KEY, JSON.stringify({ rank: myRank, best: want, at: rankAt })); } catch (e) {}
+      if (!r) return;
+      /* no run yet this season: no place, "Leaderboard" again */
+      if (r.none) { myRank = 0; rankAt = Date.now(); rankFor = want; try { localStorage.removeItem(RANK_KEY); } catch (e) {} if (UX.currentScreen === 'title') bestPlaque(); return; }
+      if (!(r.rank > 0)) return;
+      myRank = r.rank; rankAt = Date.now(); rankFor = want; rankSeason = !!r.season; rankS = seasonAt(rankAt).n;
+      try { localStorage.setItem(RANK_KEY, JSON.stringify({ rank: myRank, best: want, at: rankAt, season: rankSeason, s: rankS })); } catch (e) {}
       if (UX.currentScreen === 'title') bestPlaque();
     }, function () { rankBusy = false; });
   }
+  /* ---- a new season (1.3.20) ----
+     Once a season, on the title (the owner, 24 Dec 2026: a page like the
+     update's to say a new season has begun). Asked of the server when the
+     title comes up; shown when the title is in front with no other window
+     up and no run going, so after the update's window if both are due.
+     Counted as shown in the save (seasonSeen), so a phone changed or the
+     cloud save brought back does not show it again. A player with fewer
+     than three runs is not told: the season is just how the board is. */
+  var newsMe = null, newsTimer = 0, newsBusy = false, newsBadge = null;
+  function seasonNews() {
+    if (!PLAT.seasonMe || newsBusy || newsMe) return;
+    var S = seasonAt(Date.now());
+    if (S.n < 1 || (save.seasonSeen | 0) >= S.n) return;
+    newsBusy = true;
+    PLAT.seasonMe().then(function (me) {
+      newsBusy = false;
+      if (!me || me.kept || me.s !== seasonAt(Date.now()).n) return;   // only on the server's own word
+      if ((save.runs || 0) < 3) { save.seasonSeen = me.s; store(); return; }
+      newsMe = me;
+      if (!newsTimer) newsShow();
+    }, function () { newsBusy = false; });
+  }
+  function newsShow() {
+    newsTimer = 0;
+    if (!newsMe) return;
+    if (UX.currentScreen !== 'title' || document.querySelector('.sheet:not(.hidden)') || Game.isRunning()) {
+      newsTimer = setTimeout(newsShow, 2000);
+      return;
+    }
+    var me = newsMe, S = seasonAt(Date.now());
+    newsMe = null;
+    if (me.s !== S.n || (save.seasonSeen | 0) >= S.n) return;
+    save.seasonSeen = S.n; store();
+    /* the last season's place, if the player was on its board */
+    var last = null;
+    (me.badges || []).forEach(function (b) { if (b && b.s === S.n - 1) last = b; });
+    newsBadge = last;
+    $('sheet-season-title').textContent = t('season.newTitle', { n: S.n });
+    $('sheet-season-badge').innerHTML = badgeSvg(last || { s: S.n, p: 0 }, 150, t('season.label', { n: last ? last.s : S.n }));
+    var ln = $('sheet-season-last');
+    ln.classList.toggle('hidden', !last);
+    ln.textContent = last ? t('season.lastPlace', { s: last.s, p: num(last.p), of: num(last.of) }) : '';
+    var worn = !!last && me.badge === badgeKey(last);
+    $('sheet-season-wear-row').classList.toggle('hidden', !last);
+    $('sheet-season-wear').classList.toggle('hidden', worn);
+    $('sheet-season-worn').classList.toggle('hidden', !worn);
+    $('sheet-season-left').textContent = t('season.ends', { n: S.n, left: leftText(seasonLeft(Date.now())) });
+    $('sheet-season').classList.remove('hidden');
+  }
+  $('sheet-season-wear').addEventListener('click', function () {
+    var b = newsBadge, btn = this;
+    if (!b || !PLAT.badgeSet || btn.disabled) return;
+    Sfx.click();
+    btn.disabled = true;
+    PLAT.badgeSet(b).then(function () {
+      btn.disabled = false;
+      btn.classList.add('hidden');
+      $('sheet-season-worn').classList.remove('hidden');
+      try { window.dispatchEvent(new Event('icedash-badge')); } catch (e) {}
+    }, function () {
+      btn.disabled = false;
+      $('sheet-season-left').textContent = t('prof.badgeOff');
+    });
+  });
+  $('sheet-season-board').addEventListener('click', function () {
+    Sfx.click();
+    $('sheet-season').classList.add('hidden');
+    act('board');
+  });
   $('title-best').addEventListener('keydown', function (e) {
     if (!boardReady() || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
@@ -97,6 +181,7 @@ function makeBoard(UX) {
   function boardButtons() {
     bestPlaque();
     boardRank();
+    seasonNews();
     if (!boardReady()) $('over-board').classList.add('hidden');
   }
   window.addEventListener('icedash-board', boardButtons);
@@ -106,7 +191,7 @@ function makeBoard(UX) {
   window.addEventListener('icedash-board-fresh', function () {
     rankAt = 0;
     if (UX.currentScreen === 'board') buildBoard();
-    else if (UX.currentScreen === 'title') boardRank();
+    else if (UX.currentScreen === 'title') { boardRank(); seasonNews(); }
   });
   boardButtons();
 
@@ -116,7 +201,8 @@ function makeBoard(UX) {
      the place on a disc after that, the Play Games name and the score. The
      player's own row is edged in green; further down than 100, it comes
      after the hundredth, with the player's real place on it. */
-  var boardSpan = 'all', boardAsk = 0;
+  /* the season's board first (1.3.20: in place of All time, the owner, 24 Dec 2026) */
+  var boardSpan = 'season', boardAsk = 0;
   var CUP = [['#ffd84a', '#b97f00'], ['#e8eef4', '#7f8f9e'], ['#eba56b', '#9a531e']];
   function cupSvg(place) {
     var c = CUP[place - 1];
@@ -157,14 +243,14 @@ function makeBoard(UX) {
   }
   function rowCard(x) {
     if (x.me) return UX.myCard();
-    var c = freshCards.cards[x.name] || (boardSpan !== 'day' && freshCards.day[x.name]) || (boardSpan === 'all' && freshCards.week[x.name]) || cardCode(x);
+    var c = freshCards.cards[x.name] || (boardSpan !== 'day' && freshCards.day[x.name]) || ((boardSpan === 'all' || boardSpan === 'season') && freshCards.week[x.name]) || cardCode(x);
     return profileFrom(c || 0);
   }
   /* the fresher boards' cards, quietly, then the avatars painted again: the
      cards board (1.3.1: each player's card as it is now, the hundred newest),
      and today's and this week's */
   function fetchFresh(list, ask) {
-    var spans = (PLAT.cardTop ? ['cards'] : []).concat(boardSpan === 'all' ? ['day', 'week'] : boardSpan === 'week' ? ['day'] : []);
+    var spans = (PLAT.cardTop ? ['cards'] : []).concat(boardSpan === 'all' || boardSpan === 'season' ? ['day', 'week'] : boardSpan === 'week' ? ['day'] : []);
     spans.forEach(function (sp) {
       (sp === 'cards' ? PLAT.cardTop() : PLAT.boardTop(sp)).then(function (r) {
         noteCards(sp, r && r.rows);
@@ -250,9 +336,13 @@ function makeBoard(UX) {
     /* the taps (the owner, 12 Dec 2026): the player's own from the save,
        anyone else's from the shared board, none from Play Games or Game
        Center or an older app */
+    /* and the season badge they show (1.3.20): the player's own as they
+       chose it, anyone else's as it came with their row */
+    var kept = x.me && PLAT.seasonKept ? PLAT.seasonKept() : null;
     box.appendChild(UX.profileCard(card || { skin: 'snowcap', frame: 'ice', title: 'rookie', trophies: 0 },
                                 { name: x.me ? t('prof.you') : (x.name || '—'), best: x.score, rank: x.rank, size: 118, hero: true,
-                                  taps: x.me ? (save.totTaps || 0) : x.taps > 0 ? x.taps : null }));
+                                  taps: x.me ? (save.totTaps || 0) : x.taps > 0 ? x.taps : null,
+                                  badge: x.me ? (kept && kept.badge) || x.badge || myBadgeRow : x.badge }));
     $('sheet-prof-note').textContent = card ? '' : t('prof.nocard');
     $('sheet-prof').classList.remove('hidden');
   });
@@ -263,9 +353,40 @@ function makeBoard(UX) {
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
   }
+  /* The countdown to the season's end, over the list on every tab (the
+     owner, 24 Dec 2026: "in pagina de clasamente v-om arata un count down
+     la sezon"): days and hours, then hours and minutes on its last day, in
+     red. Before the first season, the time until it starts. Written again
+     every twenty seconds while the board is up. */
+  function leftText(L) { return L.d > 0 ? t('season.dh', { d: L.d, h: L.h }) : t('season.hm', { h: L.h, m: L.m }); }
+  function seasonLine() {
+    var el = $('board-season');
+    if (!el) return;
+    var now = Date.now(), S = seasonAt(now);
+    if (S.n < 1) {
+      var mins = Math.ceil((Date.UTC(2027, 0, 1) - now) / 60000);
+      el.textContent = t('season.starts', { n: 1, left: leftText({ d: Math.floor(mins / 1440), h: Math.floor(mins % 1440 / 60), m: mins % 60 }) });
+      el.classList.remove('last');
+    } else {
+      var L = seasonLeft(now);
+      el.textContent = t('season.ends', { n: S.n, left: leftText(L) });
+      el.classList.toggle('last', L.last);
+    }
+  }
+  var seasonTick = 0;
+  function seasonClock() {
+    clearInterval(seasonTick);
+    seasonLine();
+    seasonTick = setInterval(function () {
+      if (UX.currentScreen !== 'board') { clearInterval(seasonTick); seasonTick = 0; return; }
+      seasonLine();
+    }, 20000);
+  }
+  var myBadgeRow = '';
   var BOARD_WAIT = 12000;
   function buildBoard() {
     syncBoardSpan();
+    seasonClock();
     var list = $('board-list'), note = $('board-note'), ask = ++boardAsk;
     function say(key) { note.textContent = key ? t(key) : ''; note.classList.toggle('hidden', !key); }
     list.innerHTML = '';
@@ -292,6 +413,7 @@ function makeBoard(UX) {
       if (ask !== boardAsk || UX.currentScreen !== 'board') return;
       list.innerHTML = '';
       var rows = (r && r.rows) || [], me = r && r.me;
+      if (r && r.myBadge) myBadgeRow = r.myBadge;
       /* the player's own name on the board, kept for the dragon's comic */
       if (me && me.name && String(me.name).slice(0, 24) !== save.boardName) { save.boardName = String(me.name).slice(0, 24); store(); }
       noteCards(boardSpan, rows);
@@ -305,7 +427,12 @@ function makeBoard(UX) {
          and this week's too) and no row of the player's own: Play Games
          lists only public profiles, and a new one is private. Without a word
          the player takes the best for lost. */
-      say(!mine && save.best > 0 ? 'board.private' : rows.length ? '' : 'board.empty');
+      /* On the shared board no row of the player's own only means no run of
+         theirs in it yet (a season, a day, a week); the Play Games words
+         about private profiles are only for Play Games' own board. */
+      say(r && r.fallback ? 'board.seasonOff' :
+          r && r.shared ? (!mine && boardSpan === 'season' && save.best > 0 ? 'board.seasonNone' : rows.length ? '' : 'board.empty') :
+          !mine && save.best > 0 ? 'board.private' : rows.length ? '' : 'board.empty');
       paintAvatars(list);
       fetchFresh(list, ask);
       /* the list opens at the top, or with the player's own row in view */
@@ -325,7 +452,7 @@ function makeBoard(UX) {
   });
   return {
     bestPlaque: bestPlaque,
-    boardRank: boardRank,
+    boardRank: function () { boardRank(); seasonNews(); },
     boardReady: boardReady,
     buildBoard: buildBoard
   };
