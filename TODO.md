@@ -227,7 +227,7 @@ work always starts at the top.
    drops, floes and span, costing on the OPPO what the old crevasse cost (SYSTEMS 269). It goes
    into the next push with the rest of the 3D, the seasons and the ribbons (the owner, 24 Dec 2026:
    "da, actualizarea data tot va intra in urmatorul push tot cu efectele 3d"): in 1.3.20 as rebuilt
-   24 Dec (Android 45, a new iOS build), with the seasons, the ribbons and the Golden Hook (the owner:
+   24 Dec (Android 45 sent for review 24 Dec, iOS build 33 submitted 24 Dec 12:47Z), with the seasons, the ribbons and the Golden Hook (the owner:
    "fa commit si push la tot pe ios si android fara rezultate la teste"). Then the gates' holes (24 Dec):
    open water in a ring of snow-crusted ice, plates of the crust tilted toward the water, painted
    once for each hole (SYSTEMS 269). Left, in this order: the snow bridge, the rolling boulder, the ice-cube
