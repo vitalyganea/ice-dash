@@ -13,7 +13,12 @@
    rides, after: the perspective done by the browser (persp), the faces filled grown by half a pixel
    instead of stroked, the pictures cut to what they hold. */
 var LOWPOLY = (function () {
-  var ON = true, OFF = {}, INKADD = null;
+  /* lift off from the start: on the iPhone the fish and the power-ups lifted over their shadows
+     looked to tremble (the owner, 24 Dec 2026: "parca putin putin isi schimba pozitia si este un
+     efect de tremurare"); compared on the phone, lifted and bobbing (1.3.20), lifted and still, and
+     on the ice, the last was the steadiest ("E merge parca mai stabil ca D"), so they sit on the ice
+     again, as before 1.3.20 (and the rolling boulder with them); LOWPOLY.set('lift', 1) brings it back */
+  var ON = true, OFF = { lift: true }, INKADD = null;
   /* Path2D everywhere the game runs; the tests' stub DOM has none */
   function NoPath() {}
   NoPath.prototype.moveTo = NoPath.prototype.lineTo = NoPath.prototype.arc = NoPath.prototype.closePath =
