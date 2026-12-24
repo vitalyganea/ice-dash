@@ -226,8 +226,9 @@ work always starts at the top.
    drops, floes and span, costing on the OPPO what the old crevasse cost (SYSTEMS 269). It goes
    into the next push with the rest of the 3D, the seasons and the ribbons (the owner, 24 Dec 2026:
    "da, actualizarea data tot va intra in urmatorul push tot cu efectele 3d"); 1.3.20 as built
-   (5c2b484, Android 44, iOS build 32) has it not and is held. Left, in this order: the
-   gates' rims of broken ice round the holes, the snow bridge, the rolling boulder, the ice-cube
+   (5c2b484, Android 44, iOS build 32) has it not and is held. Then the gates' holes (24 Dec):
+   open water in a ring of snow-crusted ice, plates of the crust tilted toward the water, painted
+   once for each hole (SYSTEMS 269). Left, in this order: the snow bridge, the rolling boulder, the ice-cube
    find, the gifts and lanterns, the run's banks (the dearest for speed). Fish stay as they are.
    Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO (the four done so far
    measured 24 Dec: no cost over the rest of the look, SYSTEMS 269). Before measuring on the OPPO,
@@ -250,9 +251,9 @@ work always starts at the top.
    "panglicile imi plac"; scratchpad ribbons/gen.js, ~/Desktop/panglici). Another set only out of
    chests: which ones, the owner's answer (8 proposed). The 10 trophy titles stay, won by trophies.
    **The tab and the twelve built 24 Dec on `grafica-3d` (SYSTEMS 271)**; the chest set waits.
-33. A second medallion (the owner, 24 Dec 2026: "am mai putea adauga inca un medalion"): which one is
-   the owner's choice (proposed: Golden Hook, golden fish about 25% more often; Treasure, more finds
-   and gifts; not a shield, which would help distance and the seasons' fairness).
+33. A second medallion (the owner, 24 Dec 2026: "am mai putea adauga inca un medalion", then "da ...
+   carligul de aur"). **Built 24 Dec on `grafica-3d` (SYSTEMS 272): the Golden Hook, golden fish 1.3x
+   as often**; the strength is the owner's to change.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
