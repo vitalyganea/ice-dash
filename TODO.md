@@ -268,6 +268,16 @@ work always starts at the top.
 35. A player's card on the board shows their record of all time on every tab (the owner, 24 Dec 2026).
     **Built 24 Dec (SYSTEMS 276); the server deployed 24 Dec, the rows carry `best`; the app goes out in 1.3.20
     Android 47 / iOS build 35 with items 32 (chest ribbons) and 34.**
+36. Clean the warnings (the owner, 24 Dec 2026: "putem pe viitor sa reparam Avertismentele ca pe viitor sa fie totul curat?"):
+    - Play, every upload: "This App Bundle contains native code, and you've not uploaded debug symbols". The only native
+      code is androidx datastore's libdatastore_shared_counter.so. Fix: install the Android NDK (sdkmanager, a download:
+      ask first) and add `ndk { debugSymbolLevel 'SYMBOL_TABLE' }` to the release build type in android/app/build.gradle,
+      so the symbols go inside the bundle; check the next upload shows no warning.
+    - Crashlytics (Android, 90 days, the only crash): Capacitor 8.5.2 SystemBars.getWebViewMajorVersion does
+      Integer.valueOf on the WebView's version, and a WebView named "Developer Build" throws NumberFormatException
+      (a rooted Samsung Galaxy A70 on Android 8.1, app 1.3.6, 3 crashes on 22 Dec, 1 user). Fix: a Capacitor release that
+      parses it safely, or a small patch of that function (patch-package) until then. iOS: no crashes at all.
+    - iOS, every upload: warning 90725, built with the iOS 26.5 SDK (see "The iPhone build on Xcode 27" below).
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
