@@ -265,6 +265,9 @@ work always starts at the top.
    as often**; the strength is the owner's to change.
 34. The medallion part on the results (the owner, 24 Dec 2026: "adauga la sfarsit de cursa iconita + text").
     **Built 24 Dec on `grafica-3d` (SYSTEMS 275)**: its own row with the six places, what it was for, how far.
+35. A player's card on the board shows their record of all time on every tab (the owner, 24 Dec 2026).
+    **App built 24 Dec on `grafica-3d` (SYSTEMS 276); the server's part (`best` on /v1/top rows) is written and
+    tested but waits for the owner's OK to deploy** (`cd server && npx wrangler deploy`).
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them

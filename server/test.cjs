@@ -142,6 +142,8 @@ function fakeCert(spki) {
   t = await call('GET', '/v1/top?span=day');
   ok(t.j.rows.length === 2 && t.j.rows[0].score === 5000 && t.j.rows[1].score === 2000,
      'today: the old best is not a run of today, only the runs are (' + JSON.stringify(t.j.rows.map((r) => r.score)) + ')');
+  ok(t.j.rows[0].best === 5000 && t.j.rows[1].best === 7000 && !('best' in (await call('GET', '/v1/top?span=all')).j.rows[0]),
+     'and each row carries the player\'s best of all time, for their card (' + JSON.stringify(t.j.rows.map((r) => r.best)) + ')');
   ok((await call('GET', '/v1/top?span=year')).s === 400, 'an unknown span: 400');
   let me = await call('GET', '/v1/me', null, tA);
   ok(me.j.all.rank === 2 && me.j.all.score === 5000 && me.j.day.rank === 1 && me.j.week.rank === 1 && me.j.k === kA,

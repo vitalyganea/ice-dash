@@ -661,6 +661,7 @@
       if (x.card) r.tag = x.card;
       if (x.taps > 0) r.taps = x.taps;
       if (typeof x.badge === 'string' && x.badge) r.badge = x.badge;      // the season badge the player shows (1.3.20)
+      if (x.best > 0) r.best = x.best;                                    // their best of all time, for the card (24 Dec 2026)
       return r;
     });
   }
