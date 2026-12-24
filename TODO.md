@@ -205,7 +205,8 @@ work always starts at the top.
    textures in the real game (exp/textures.html), a Three.js penguin and hill (exp/three.html), a
    PixiJS hill from the game's own pictures (exp/pixi.html). The owner chose the low-poly things
    (Experiment 5) and the hill's perspective: moved into the game on branch `grafica-3d` (23 Dec,
-   js/lowpoly.js, SYSTEMS 269), for a version after 1.3.20 (which one: the owner). Before it ships:
+   js/lowpoly.js, SYSTEMS 269); it ships in 1.3.20 with the buttons (the owner, 24 Dec: "vreau asta sa
+   treaca pe live pentru next update"; the avatars' coats not yet). Before it ships:
    an iPhone check of the leaned canvas and the readouts' layer (not yet seen on WebKit), and
    Freeride on the OPPO once more. The creatures' and avatars' coats are on branch `texturi`.
    On the OPPO (23 Dec) it costs about 3 fps in long Freeride rides (old 56.3 / 50.9, new 53.8 /
