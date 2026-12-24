@@ -1039,6 +1039,81 @@ var LOWPOLY = (function () {
     return true;
   }
 
+  /* ---- a gate's hole: open water in a rim of broken ice ----
+     The leaping fish's two holes (props.js drawGate). Seen from up the hill and a little above, the
+     far side of the hole shows its wall, the ice as thick as it is, in its own blue; the water under
+     it, dark in the middle; round the hole the ice pushed up into plates by the fish going in and
+     out, each a thin slab tilted up toward the water, the run's ice colours, lit where a face looks
+     at the sun, a little shadow under each, a crust of snow on the ring. Painted once for each hole
+     (props.js gateRimPic); only the rings on the water, the splashes and the fish are drawn every
+     frame. The hole's middle at 0,0, the water hr across and 0.6 hr deep. With no ctx: whether it
+     is drawn at all. side: -1 the left hole, 1 the right. */
+  function gateRim(ctx, hr, B, o, side) {
+    if (!ON || OFF.gate) return false;
+    if (!ctx) return true;
+    SH = shOf(o); setInf(ctx); trackOn(ctx);
+    var rs = seeded(o, side > 0 ? 131 : 113), I0 = col(B.iceTop, '#b6e2f7'), I1 = col(B.iceBot, '#8ccbec'), snow = col(B.cap, '#f4f9fc');
+    /* the plates are the ring's own snow-crusted ice: white on top, their sides in the ice's blue
+       shade, so the hole still reads at a glance as the white ring it always was */
+    var sdark = mix(I1, [40, 96, 148], 0.38), slite = mix(snow, [255, 255, 255], 0.55), glint = [255, 255, 255];
+    var pt = function (d, up) { var t = up > 0.8 ? Math.min(1, 0.55 + d * 0.6) : d * 0.85; return t > 0.9 ? css(mix(slite, glint, (t - 0.9) * 10)) : tone(sdark, slite, t); };
+    var RY = 0.6, k, i;
+    ctx.save(); ctx.lineJoin = 'round';
+    /* the ring of ice and snow round the hole, ragged, a blue edge where it meets the run */
+    var ring = [];
+    for (k = 0; k < 14; k++) {
+      var qa = k / 14 * 6.2832, qr = hr * (1.4 + 0.2 * rs(k));
+      ring.push(P([Math.cos(qa) * qr, Math.sin(qa) * qr * 0.62, 0]));
+    }
+    ctx.fillStyle = css(mix(slite, [255, 255, 255], 0.3)); ctx.strokeStyle = 'rgba(70,120,160,.38)'; ctx.lineWidth = Math.max(0.7, hr * 0.08);
+    ctx.beginPath(); ring.forEach(function (p, j) { if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    /* the hole: its far wall, the ice's thickness, then the water below it */
+    var wall = Math.max(1.2, hr * 0.3 * (SH / 0.85));
+    var wg = ctx.createLinearGradient(0, -hr * RY, 0, -hr * RY + wall * 1.6);
+    wg.addColorStop(0, css(mix(I0, [70, 140, 190], 0.3))); wg.addColorStop(0.6, css(mix(I1, [18, 60, 100], 0.5))); wg.addColorStop(1, '#0a2f4c');
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(0, 0, hr, hr * RY, 0, 0, 6.2832); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, hr, hr * RY, 0, 0, 6.2832); ctx.clip();
+    var wy = wall * 0.6, wa = ctx.createRadialGradient(0, wy, 1, 0, wy, hr);
+    wa.addColorStop(0, '#062a44'); wa.addColorStop(0.7, '#0f557e'); wa.addColorStop(1, '#3a9cc4');
+    ctx.fillStyle = wa; ctx.beginPath(); ctx.ellipse(0, wy, hr * 0.98, hr * RY - wall * 0.36, 0, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(170,225,250,.5)'; ctx.lineWidth = Math.max(0.6, hr * 0.06);   // where the wall meets the water
+    ctx.beginPath(); ctx.ellipse(0, wy, hr * 0.98, hr * RY - wall * 0.36, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.restore();
+    /* the near lip, lit where it looks up at the sun */
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(0.7, hr * 0.09);
+    ctx.beginPath(); ctx.ellipse(0, 0, hr, hr * RY, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+    /* the plates on the ring: a few shards of the crust broken by the fish, tilted up toward the
+       water, longer along the ring than across it */
+    var PL = [], m = 5 + Math.floor(rs(3) * 2), t0 = rs(4) * 6.2832;
+    for (k = 0; k < m; k++) {
+      var t = t0 + (k + (rs(10 + k) - 0.5) * 0.45) / m * 6.2832, rr0 = hr * (1.22 + rs(30 + k) * 0.12);
+      var cx0 = Math.cos(t) * rr0, cy0 = Math.sin(t) * rr0 * 0.62, len = Math.sqrt(cx0 * cx0 + cy0 * cy0) || 1;
+      PL.push({ c: [cx0, cy0], sz: hr * (0.3 + rs(50 + k) * 0.14), ang: Math.atan2(Math.cos(t) * 0.62, -Math.sin(t)) + (rs(70 + k) - 0.5) * 0.4,
+                tx: -cx0 / len, ty: -cy0 / len, s: k });
+    }
+    PL.sort(function (a, b) { return a.c[1] - b.c[1]; });   // the far ones first
+    PL.forEach(function (L) {
+      var n = 4 + Math.floor(rs(90 + L.s) * 2), BOT = [], TOP = [], th = L.sz * (0.28 + rs(80 + L.s) * 0.12), ca = Math.cos(L.ang), sa = Math.sin(L.ang);
+      for (k = 0; k < n; k++) {
+        var a = (k + (rs(100 + L.s * 5 + k) - 0.5) * 0.6) / n * 6.2832, rr = L.sz * (0.7 + rs(130 + L.s * 5 + k) * 0.4);
+        var lx = Math.cos(a) * rr * 1.25, ly = Math.sin(a) * rr * 0.55, x = L.c[0] + lx * ca - ly * sa, y = L.c[1] + lx * sa + ly * ca;
+        var toward = ((x - L.c[0]) * L.tx + (y - L.c[1]) * L.ty) / L.sz;             // +1 at the water's side
+        BOT.push([x, y, 0]); TOP.push([x, y, th + L.sz * 0.36 * Math.max(0, (toward + 1) / 2)]);
+      }
+      ctx.fillStyle = 'rgba(' + Math.round(sdark[0]) + ',' + Math.round(sdark[1]) + ',' + Math.round(sdark[2]) + ',.28)'; ctx.beginPath();
+      BOT.forEach(function (p, j) { var sx = p[0] + th * 1.2, sy = p[1] + th * 1.4; trackPt(sx, sy); if (j) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); });
+      ctx.closePath(); ctx.fill();
+      block(ctx, BOT, TOP, [L.c[0], L.c[1], th * 0.5], pt);
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(0.5, hr * 0.05); ctx.beginPath();
+      for (k = 0; k < n; k++) { var a0 = TOP[k], a1 = TOP[(k + 1) % n]; if ((a1[0] - a0[0]) * LY - (a1[1] - a0[1]) * LX < 0) continue; var p0 = P(a0), p1 = P(a1); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); }
+      ctx.stroke();
+    });
+    ctx.restore();
+    trackOff(ctx, hr * 1.6);
+    return true;
+  }
+
   /* ---- a crevasse: the split clean through the run's ice ----
      Seen from up the hill and a little above, only its far wall shows: faces of glacier ice dropping
      from the far lip to the meltwater, turned away from the sun and so in its own blue shade, the
@@ -1464,7 +1539,7 @@ var LOWPOLY = (function () {
   }
   var CROP = true;
   return {
-    tree: tree, rock: rock, ramp: rampHook, nunatak: nunatak, drift: drift, geyser: geyser, crevasse: crevasse, lift: lift, gateK: gateK, up: up,
+    tree: tree, rock: rock, ramp: rampHook, nunatak: nunatak, drift: drift, geyser: geyser, crevasse: crevasse, lift: lift, gateK: gateK, gateRim: gateRim, up: up,
     perspW: perspW, persp: persp, hud: hud, tiltOf: shOf,
     crop: function () { return CROP; },
     inkSink: function (f) { INKADD = f; },             // props.js: where a picture's drawn part is told

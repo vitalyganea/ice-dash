@@ -2927,6 +2927,7 @@ function makeProps(PX) {
     if (o._pics) { for (i = 0; i < o._pics.length; i++) free(o._pics[i]); o._pics = null; }
     if (o._roofs) { for (i = 0; i < o._roofs.length; i++) free({ s: o._roofs[i] }); o._roofs = null; }
     if (o._crv) { freeAll(o._crv.U); freeAll(o._crv.O); o._crv = null; }   // a crevasse's two pictures (drawCrevasse)
+    if (o._gr) { freeAll(o._gr.L); freeAll(o._gr.R); o._gr = null; }        // a gate's two holes (gateRimPic)
   }
   /* the smallest kept canvas that holds pw by ph, if one is not much bigger */
   function takeCanvas(pw, ph) {
@@ -5374,6 +5375,19 @@ function makeProps(PX) {
     else { PX.ctx.rotate(Math.PI / 2); realFish(PX.ctx, gold ? 24 : 18, gold ? 7.8 : 6.1, ph, gold, 0.6); }
     PX.ctx.restore();
   }
+  /* A hole as low-poly 3D (lowpoly.js gateRim): its wall, its water and
+     the plates of ice round it, painted once into a picture of its own that
+     slides with the hill; each hole on its own holder, so the two do not
+     push each other out (pictureOf keeps one a thing). The rings on the
+     water, the splashes and the fish stay drawn every frame, over it. */
+  function gateRimPic(o, k, hx, hr) {
+    if (!(LP && LP.gateRim && PX.HILL && LP.gateRim(null))) return false;
+    var H = o._gr || (o._gr = { L: {}, R: {} }), B = PX.PAL;
+    var x0 = -hr * 1.9 - 4, x1 = hr * 1.9 + 4, y0 = -hr * 1.5 - 6, y1 = hr * 1.3 + 6;
+    return drawPictured(H[k < 0 ? 'L' : 'R'], hx, 2, B, function (P) { return 'gr' + hr.toFixed(2) + (P.iceTop || '') + (P.iceBot || '') + (P.cap || '') + '|' + PX.drawK; }, function (P) {
+      return spriteOf(x0, y0, x1, y1, function (cx, cy) { PX.ctx.save(); PX.ctx.translate(cx, cy); LP.gateRim(PX.ctx, hr, P, o, k); PX.ctx.restore(); });
+    });
+  }
   function drawGate(x, y, o, part) {
     /* The gate scores on his centre, so his body passes as far again to
        either side: the holes sit that much wider than the scoring zone,
@@ -5388,6 +5402,7 @@ function makeProps(PX) {
     var ice = part !== 'front', arch = part !== 'back';   // null or undefined: all of it
     var lit = o.scored, gone = o.passed && !o.scored;
     var hr = clamp(hw * 0.17, 4, 12), N = 5, spd = 0.016, seedG = (o.d || 0) % 97;
+    if (PX.PREP) { gateRimPic(o, -1, -hw, hr); gateRimPic(o, 1, hw, hr); return; }   // just above the screen (prepAhead): the holes' pictures made, nothing drawn
     PX.ctx.save();
     PX.ctx.translate(x + mid, y);
     if (gone) PX.ctx.globalAlpha = 0.7;
@@ -5402,18 +5417,20 @@ function makeProps(PX) {
       /* the holes: open water in a rim of broken ice, rings spreading on it */
       [-1, 1].forEach(function (k) {
         var hx = k * hw;
-        PX.ctx.fillStyle = 'rgba(255,255,255,.95)';
-        PX.ctx.beginPath();
-        for (var q = 0; q < 10; q++) {
-          var qa = q / 10 * 6.2832, qr = hr * (1.35 + 0.18 * hh(seedG + k, q));
-          PX.ctx.lineTo(hx + Math.cos(qa) * qr, 2 + Math.sin(qa) * qr * 0.62);
+        if (!gateRimPic(o, k, hx, hr)) {               // the old flat hole: an icon, a comic, the low-poly look off
+          PX.ctx.fillStyle = 'rgba(255,255,255,.95)';
+          PX.ctx.beginPath();
+          for (var q = 0; q < 10; q++) {
+            var qa = q / 10 * 6.2832, qr = hr * (1.35 + 0.18 * hh(seedG + k, q));
+            PX.ctx.lineTo(hx + Math.cos(qa) * qr, 2 + Math.sin(qa) * qr * 0.62);
+          }
+          PX.ctx.closePath(); PX.ctx.fill();
+          PX.ctx.strokeStyle = 'rgba(70,120,160,.35)'; PX.ctx.lineWidth = 1.1; PX.ctx.stroke();
+          var wg = PX.ctx.createRadialGradient(hx, 2, 1, hx, 2, hr);
+          wg.addColorStop(0, '#062a44'); wg.addColorStop(0.7, '#0f557e'); wg.addColorStop(1, '#3a9cc4');
+          PX.ctx.fillStyle = wg;
+          PX.ctx.beginPath(); PX.ctx.ellipse(hx, 2, hr, hr * 0.6, 0, 0, 6.2832); PX.ctx.fill();
         }
-        PX.ctx.closePath(); PX.ctx.fill();
-        PX.ctx.strokeStyle = 'rgba(70,120,160,.35)'; PX.ctx.lineWidth = 1.1; PX.ctx.stroke();
-        var wg = PX.ctx.createRadialGradient(hx, 2, 1, hx, 2, hr);
-        wg.addColorStop(0, '#062a44'); wg.addColorStop(0.7, '#0f557e'); wg.addColorStop(1, '#3a9cc4');
-        PX.ctx.fillStyle = wg;
-        PX.ctx.beginPath(); PX.ctx.ellipse(hx, 2, hr, hr * 0.6, 0, 0, 6.2832); PX.ctx.fill();
         PX.ctx.strokeStyle = 'rgba(210,244,255,.6)'; PX.ctx.lineWidth = 0.9;       // rings where they go in and out
         var rp = (PX.W.t * spd * N) % 1;
         PX.ctx.globalAlpha *= (1 - rp);

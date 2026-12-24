@@ -220,6 +220,34 @@ console.log('  (most faces: ' + worst + ', ' + worstN + ')');
   G.stop();
 })();
 
+/* ---- a gate's two holes: each painted once (props.js gateRimPic), on a holder of its own ----
+   As with the crevasse, two pictures on the gate itself would push each other out (pictureOf keeps
+   one a thing) and be made again every frame. Made above the screen (prepAhead), let go with it. */
+(function () {
+  var err = null, seen = null, pics = null, frames = 0, remade = 0, wentBy = false, freed = false, ahead = false;
+  function picOf(o, k) { var P = o._gr && o._gr[k] && o._gr[k]._pics; return P && P[0] ? P[0].s : null; }
+  try {
+    H.setSeed(13); G.quality({ res: 1, fx: 2 }); G.start(0, {}, 'snowcap', null, 9, {});
+    var W = G.debug(), K = G._consts(); G.tap(); W.invuln = 1e9; W.grace = 1e9;
+    for (var f = 0; f < 30000 && !wentBy; f++) {
+      H.frames(1); if (f % 80 === 40) G.tap(); W.invuln = 1e9; W.grace = 1e9;
+      if (!seen) {
+        for (var i = 0; i < W.objects.length; i++) { var o = W.objects[i];
+          if (o.t === 'gate' && picOf(o, 'L') && picOf(o, 'R')) { seen = o; pics = [picOf(o, 'L'), picOf(o, 'R')]; ahead = K.PLAYER_Y - (o.d - W.dist) < -100; break; } }
+        continue;
+      }
+      if (W.objects.indexOf(seen) < 0) { wentBy = true; freed = !seen._gr && pics[0].dead && pics[1].dead; break; }
+      frames++;
+      if (picOf(seen, 'L') !== pics[0] || picOf(seen, 'R') !== pics[1]) { remade++; pics = [picOf(seen, 'L'), picOf(seen, 'R')]; }
+    }
+  } catch (e) { err = e; }
+  ok(!err && seen, 'a gate in a Freeride gets a picture for each of its two holes' + (err ? ': ' + err.stack.split('\n').slice(0, 2).join(' / ') : ''));
+  ok(ahead, 'made above the screen, before it shows');
+  ok(frames > 30 && remade <= 1, 'and keeps them for as long as it is on the hill (' + frames + ' frames, made again ' + remade + ' times: once at most, for a new stretch\'s colours)');
+  ok(wentBy && freed, 'gone by, it lets both go');
+  G.stop();
+})();
+
 /* ---- the tilt ---- */
 var lo = 9, hi = -9, same = true, sum = 0, N = 3000;
 for (var j = 0; j < N; j++) {
