@@ -17,11 +17,12 @@ function makeTrophies(UX) {
       save = UX.save, screenBurst = UX.screenBurst, show = UX.show, store = UX.store;
   /* read through UX when used, as ui.js has them then: currentScreen, shopBack */
   /* -------------------------- trophies ----------------------- */
-  function showWon(won, tasks, stories) {
+  function showWon(won, tasks, stories, parts, have) {
     var box = $('over-won');
     tasks = tasks || []; stories = stories || [];
     box.textContent = '';
-    box.classList.toggle('hidden', !won.length && !tasks.length && !stories.length);
+    box.classList.toggle('hidden', !won.length && !tasks.length && !stories.length && !(parts > 0));
+    if (parts > 0) box.appendChild(partRow(parts, have || 0));
     stories.forEach(function (st) {
       var row = document.createElement('div');
       row.className = 'won-row won-story';
@@ -47,6 +48,37 @@ function makeTrophies(UX) {
       row.textContent = t('ach.' + a.id + '.name') + ' — ' + t('ach.toclaim', { n: a.reward });
       box.appendChild(row);
     });
+  }
+  /* A medallion part won on the hill (a rolling boulder broken by the
+     snowball): its own row, first, with the six places and how many are
+     filled now, what it was for and how far to a medallion (the owner,
+     24 Dec 2026: "adauga la sfarsit de cursa iconita + text sa fie mai pe
+     inteles"; it had been "medallion parts: +1" at the end of the line of
+     fish and gold, and was missed) */
+  function partRow(parts, have) {
+    var row = document.createElement('div');
+    row.className = 'won-row won-part';
+    var cv = document.createElement('canvas'), S = 52;
+    cv.setAttribute('aria-hidden', 'true');
+    if (cv.getContext && typeof paintParts === 'function') {
+      var k = Math.min(window.devicePixelRatio || 1, 2.5);
+      cv.width = cv.height = Math.round(S * k);
+      var c = cv.getContext('2d');
+      var paint = function (n) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, 0, 0); paintParts(c, S, Math.min(6, n)); };
+      /* the places as they were, then the new part(s) put in */
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      paint(still ? have : have - parts);
+      if (!still) setTimeout(function () { paint(have); cv.classList.add('bump'); }, 550);
+    }
+    var tx = document.createElement('div'), b = document.createElement('b'),
+        why = document.createElement('span'), far = document.createElement('span');
+    b.textContent = t('over.part.got', { n: parts });
+    why.textContent = t('over.part.why');
+    far.className = 'far';
+    far.textContent = have >= 6 ? t('over.part.ready') : t('over.part.have', { n: have });
+    tx.appendChild(b); tx.appendChild(why); tx.appendChild(far);
+    row.appendChild(cv); row.appendChild(tx);
+    return row;
   }
   function taskText(tk) { return t('task.' + tk.id, { n: tk.n }); }
   function todaysDone() {

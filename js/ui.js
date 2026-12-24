@@ -850,7 +850,7 @@
     if (fish) bits.push('+' + fish + '\u00a0' + t('cur.fish', { n: fish }));
     if (paid.starPay) bits.push(t('over.starpay', { n: paid.starPay }));
     if (gold)  bits.push('+' + gold + '\u00a0' + t('cur.gold', { n: gold }));
-    if (paid.parts) bits.push(t('over.parts', { n: paid.parts }));
+    /* the medallion parts have their own row with their picture (showWon) */
     earned.textContent = bits.join('   ');
     earned.classList.toggle('hidden', !bits.length);
   }
@@ -988,7 +988,7 @@
     var storyWon = albumCheck(save, rode);           // pays its chapters' fish
     var won = achCheck(save);
     store();
-    showWon(won, taskWon, storyWon);
+    showWon(won, taskWon, storyWon, runParts, save.med.parts);
     paid = { coins: res.coins || 0, starPay: starPay, gold: res.gold || 0, doubled: false, findFish: 0, findGold: 0, parts: runParts };
     overBits = null;                   // this run's detail line is written below
     showEarned();

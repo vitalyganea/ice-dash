@@ -256,9 +256,15 @@ work always starts at the top.
    A chest now gives ~2.7x its price counting looks at Market price: the owner's call whether prices move.
    **The chest set built 24 Dec (SYSTEMS 274)**: 8 ribbons only in chests (Pirate, Samurai, Treasure, Monarch,
    Mammoth; Comet, Dragon, Rainbow that move); 34 title places left of 64.
+   **10 more drawn 24 Dec (scratchpad ribbons3/gen2.js, ~/Desktop/panglici-10)**, redone with more detail
+   ("mai multe detalii si fa-le mai frumoase"): Viking, Ice Angler, Polar Lighthouse, Nordic Sweater, Snowman,
+   Hot Cocoa, Crystal Cave, Clockwork, Penguin Parade, Ice Phoenix (5 move). Waiting: the owner's look, and
+   where they go (chests, the Market for golden fish, or some of each).
 33. A second medallion (the owner, 24 Dec 2026: "am mai putea adauga inca un medalion", then "da ...
    carligul de aur"). **Built 24 Dec on `grafica-3d` (SYSTEMS 272): the Golden Hook, golden fish 1.3x
    as often**; the strength is the owner's to change.
+34. The medallion part on the results (the owner, 24 Dec 2026: "adauga la sfarsit de cursa iconita + text").
+    **Built 24 Dec on `grafica-3d` (SYSTEMS 275)**: its own row with the six places, what it was for, how far.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
