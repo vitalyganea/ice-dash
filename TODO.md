@@ -278,6 +278,17 @@ work always starts at the top.
       (a rooted Samsung Galaxy A70 on Android 8.1, app 1.3.6, 3 crashes on 22 Dec, 1 user). Fix: a Capacitor release that
       parses it safely, or a small patch of that function (patch-package) until then. iOS: no crashes at all.
     - iOS, every upload: warning 90725, built with the iOS 26.5 SDK (see "The iPhone build on Xcode 27" below).
+37. `main` becomes the branch the store builds come from (the owner, 24 Dec 2026: "pana cand lasam asa pana
+    actualizarile de azi nu ajung pe ambele magazine pe live, la viitoarele schimbari pentru live facem asa ca main
+    sa fie ramura principala pentru push pentru magazine"). Until 1.3.20 (Android 47, iOS build 35) is live on both
+    stores, nothing changes: releases from `1.3.18`, new work on `grafica-3d`. **Once it is live on both:**
+    - bring `main` up to date with `1.3.18` (and `grafica-3d`'s finished work), with version.json saying 1.3.20 on
+      both and its notes for players in six languages (the update window);
+    - from then on every Android bundle and every iOS build (Actions, branch `main`) is made from `main`;
+    - keep in mind: `main` is also the GitHub Pages site (version.json, privacy policy, test.html), so version.json
+      still names only a version already live in each store; and the `iOS` workflow (.github/workflows/ios.yml)
+      starts a Mac build on every push to `main` that touches js/css/ios: decide whether to keep it;
+    - update CLAUDE.md and the release notes in SYSTEMS so the next session knows `main` is the release branch.
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
