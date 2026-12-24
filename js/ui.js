@@ -46,6 +46,7 @@
   function medFresh() { return typeof medalFresh === 'function' ? medalFresh() : { parts: 0, own: {} }; }
   function defaults() {
     return { best: 0, boardBest: 0, cardSent: 0, runs: 0, sfx: true, music: true,
+             seasonSeen: 0,  // the last season whose news was shown (1.3.20, ui-board.js seasonNews)
              fish: 0, gold: 0, owned: ['snowcap'], equipped: 'snowcap', up: {},
              lang: detectLang(),
              /* Trophy progress is kept as running totals rather than being
@@ -97,7 +98,7 @@
                 creatures are in theirs: { own: [ids], on: { creature: id } } */
              alts: { own: [], on: {} },
              /* the profile card: frames bought, and the frame and title on it */
-             prof: { own: ['ice'], frame: 'ice', title: 'rookie', medals: [] },
+             prof: { own: ['ice'], frame: 'ice', title: 'rookie', medals: [], ribs: [] },
              /* events (events.js): { id: { g: gifts gathered, got: [steps claimed] } } */
              ev: {},
              /* when the free gift beside the Market was last opened (ms; 0
@@ -228,6 +229,7 @@
       save.egg = { day: typeof eg.day === 'string' ? eg.day : '', today: Math.max(0, Math.min(DRAGON.perDay, parseInt(eg.today, 10) || 0)),
                    fed: Math.max(0, Math.min(10, parseInt(eg.fed, 10) || 0)), hatched: eg.hatched === true };
       save.boardName = typeof o.boardName === 'string' ? o.boardName.slice(0, 24) : '';
+      save.seasonSeen = Math.max(0, Math.min(10000, parseInt(o.seasonSeen, 10) || 0));
       save.ev = {};
       if (o.ev && typeof o.ev === 'object' && typeof eventById === 'function')
         for (var evid in o.ev) {
@@ -247,10 +249,13 @@
             save.ev[evid].q = eq; save.ev[evid].days = edays.slice(-40);
           }
         }
-      save.prof = { own: ['ice'], frame: 'ice', title: 'rookie', medals: [] };
+      save.prof = { own: ['ice'], frame: 'ice', title: 'rookie', medals: [], ribs: [] };
       if (o.prof && typeof o.prof === 'object') {
         if (Object.prototype.toString.call(o.prof.own) === '[object Array]')
           o.prof.own.forEach(function (id) { if (idxOf(FRAMES, id) >= 0 && save.prof.own.indexOf(id) < 0) save.prof.own.push(id); });
+        /* the ribbons bought (1.3.20, skins.js TITLES rib) */
+        if (Object.prototype.toString.call(o.prof.ribs) === '[object Array]')
+          o.prof.ribs.forEach(function (id) { var T = TITLES[idxOf(TITLES, id)]; if (T && T.rib && save.prof.ribs.indexOf(id) < 0) save.prof.ribs.push(id); });
         if (save.prof.own.indexOf(o.prof.frame) >= 0) save.prof.frame = o.prof.frame;
         if (idxOf(TITLES, o.prof.title) >= 0) save.prof.title = o.prof.title;   // checked against the trophies once they are read
         /* the avatar: a known creature, and its own skin or none; whether
@@ -1435,6 +1440,7 @@
       case 'close-sheet': Sfx.click(); closeSheet(); break;
       case 'gift-step':  giftNext(); break;
       case 'medals':      Sfx.click(); if (sheetSkin) openMedals(sheetSkin); break;
+      case 'badges':      Sfx.click(); PRF.openBadges(); break;           // the season badges (1.3.20)
       case 'med-make':    medDo('make', el); break;
       case 'med-put':     medDo('put', el); break;
       case 'med-off':     medDo('off', el); break;
@@ -1942,6 +1948,13 @@
     Sfx.click();
     openLookSheet({ frame: b.getAttribute('data-frame') });
   });
+  /* a ribbon in the Market (1.3.20): on the player's own card first, Buy there */
+  $('shop-ribbons').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-title]') : null;
+    if (!b) return;
+    Sfx.click();
+    openLookSheet({ title: b.getAttribute('data-title') });
+  });
   $('sheet-frame-btn').addEventListener('click', function () {
     var L = PRF.sheetLook;
     if (!L) return;
@@ -1956,6 +1969,18 @@
         screenBurst('gold', r.left + r.width / 2, r.top + r.height / 2);
       } else Sfx.click();
       save.prof.frame = F.id;
+    } else if (L.title) {
+      /* a ribbon (1.3.20): bought here for golden fish, or put on */
+      var T = TITLES[idxOf(TITLES, L.title)];
+      if (!T || !T.rib) return;
+      if (save.prof.ribs.indexOf(T.id) < 0) {
+        if (!pay(T)) return;
+        save.prof.ribs.push(T.id);
+        Sfx.gold(); buzz(28);
+        var r2 = this.getBoundingClientRect();
+        screenBurst('gold', r2.left + r2.width / 2, r2.top + r2.height / 2);
+      } else Sfx.click();
+      save.prof.title = T.id;
     } else {
       if (save.owned.indexOf(L.av.skin) < 0 || (L.av.alt && !ownsAlt(L.av.alt))) return;
       Sfx.click();

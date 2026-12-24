@@ -2760,3 +2760,70 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .ach-row.go, .task-row.go{
   box-shadow:inset 0 5px 7px -4px rgba(255,255,255,.95), inset 0 -6px 10px -5px rgba(43,93,134,.2),
              0 5px 10px -4px rgba(43,93,134,.28); }
+
+/* ---- the seasons (1.3.20, seasons.js; the owner, 24 Dec 2026) ----
+   The countdown over the board's list; the place on the title's plaque as
+   this season's, the words under the number; a season badge in the corner
+   of a card; the badges' window; the new season's window. No filters
+   (SYSTEMS: stray pieces on the owner's GPU Chrome). */
+.board-season{ margin:-2px auto 6px; width:max-content; max-width:100%; padding:4px 14px; border-radius:999px;
+  font-weight:800; font-size:13.5px; color:#0d3a5c; background:rgba(214,236,250,.85);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85); font-variant-numeric:tabular-nums; text-align:center; }
+.board-season.last{ color:#fff; background:#d0303a; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5); }
+.board-season:empty{ display:none; }
+.bp-rank.season{ display:grid; grid-template-columns:auto auto; column-gap:8px; align-items:center; }
+.bp-rank.season .bp-num{ grid-column:1; grid-row:1; line-height:.95; }
+.bp-rank.season .bp-lab{ grid-column:1; grid-row:2; font-size:9.5px; letter-spacing:.06em; }
+.bp-rank.season .bp-go{ grid-column:2; grid-row:1 / span 2; }
+/* the badge in the card's corner: the big card's top right, clear of the
+   portrait; on a small card, at its right end */
+.pcard{ position:relative; }
+.pcard-badge{ position:absolute; z-index:3; top:8px; right:8px; padding:0; border:0; background:none; line-height:0; }
+.pcard-badge.small{ top:50%; right:6px; transform:translateY(-50%); }
+.pcard-badge svg{ display:block; }
+button.pcard-badge{ cursor:pointer; -webkit-tap-highlight-color:transparent; min-width:44px; min-height:44px; display:grid; place-items:center; }
+button.pcard-badge:active{ transform:translateY(2px); }
+.pcard-badge.empty{ top:12px; right:12px; width:46px; height:54px; border-radius:14px 14px 22px 22px;
+  border:2.5px dashed rgba(13,58,92,.45); background:rgba(255,255,255,.45); }
+.pcard-badge.empty::before, .pcard-badge.empty::after{ content:''; position:absolute; left:50%; top:50%; width:18px; height:3px; margin:-1.5px 0 0 -9px;
+  border-radius:2px; background:rgba(13,58,92,.55); }
+.pcard-badge.empty::after{ transform:rotate(90deg); }
+.badge-grid{ display:flex; flex-direction:column; gap:8px; margin:6px 0 4px; max-height:min(56vh,440px); overflow-y:auto; }
+.badge-tile{ position:relative; display:flex; align-items:center; gap:12px; width:100%; padding:8px 14px 8px 10px; border-radius:16px;
+  border:2px solid transparent; background:rgba(255,255,255,.85); font:inherit; color:var(--ink); cursor:pointer; text-align:left; }
+.badge-tile svg{ flex:0 0 auto; display:block; }
+.badge-tile.on{ border-color:var(--green); background:rgba(214,245,225,.96); }
+.badge-tile.busy{ opacity:.6; }
+.badge-what{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+.badge-what b{ font-family:var(--display); font-size:17px; color:var(--ink); }
+.badge-what small{ font-weight:700; font-size:12.5px; color:var(--ink-soft); }
+.badge-what span{ font-weight:800; font-size:14px; color:#0b4f7a; }
+.badge-on{ position:absolute; top:50%; right:12px; width:28px; height:28px; margin-top:-14px; border-radius:50%; display:grid; place-items:center;
+  font-style:normal; font-weight:900; font-size:16px; color:#fff; background:var(--green); box-shadow:0 0 0 2px #fff, 0 2px 4px rgba(0,40,30,.3); }
+.badge-tile.on{ padding-right:48px; }
+.season-card{ text-align:center; }
+.season-card .sheet-name{ padding:0 30px; margin-top:4px; }
+.season-pic{ display:flex; justify-content:center; margin:-6px 0 2px; }
+.season-last{ margin:2px auto 8px; max-width:30ch; font-weight:800; font-size:clamp(15px,2.2vw,17px); color:#0b4f7a; line-height:1.3; }
+.season-wear-row{ justify-content:center; margin:0 0 8px; }
+.season-left{ margin:6px auto 4px; width:max-content; max-width:100%; padding:4px 14px; border-radius:999px;
+  font-weight:800; font-size:13.5px; color:#0d3a5c; background:rgba(214,236,250,.85); }
+.season-text{ margin:6px auto 0; max-width:34ch; font-weight:700; font-size:14px; color:var(--ink-soft); line-height:1.35; }
+.season-row{ margin-top:14px; justify-content:center; }
+
+/* ---- the Market's Ornamente and the ribbons (1.3.20, css/ribbons.css) ----
+   One list: the frames under "Frames", the ribbons under "Ribbons", each
+   ribbon shown as it is, its rarity and price below it. On the big card a
+   ribbon stands where the blue title ribbon was. */
+.orn-head{ margin:14px 0 6px; font-family:var(--display); font-weight:800; font-size:18px; color:var(--ink); text-align:left; }
+.orn-head:first-child{ margin-top:2px; }
+.rib-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; margin:6px 0 12px; }
+.rib-tile{ position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; padding:22px 10px 10px; border-radius:16px;
+  border:2px solid transparent; background:rgba(255,255,255,.85); font:inherit; color:var(--ink); cursor:pointer; overflow:hidden; }
+.rib-tile.on{ border-color:var(--green); background:rgba(214,245,225,.96); }
+.rib-pic{ display:flex; justify-content:center; align-items:center; min-height:40px; padding:0 16px; max-width:100%; box-sizing:border-box; }
+.rib-foot{ display:flex; align-items:center; justify-content:center; gap:8px; }
+.rib-foot .skin-tag{ position:static; transform:none; }
+.pcard-rib{ display:flex; justify-content:center; margin:6px 0 4px; padding:0 14px; max-width:100%; box-sizing:border-box; }
+.title-row.rib-row{ padding:14px 14px 12px; }
+.title-row.rib-row .rib-pic{ justify-content:flex-start; padding-left:16px; }

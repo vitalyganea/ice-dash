@@ -234,6 +234,25 @@ work always starts at the top.
    look at its battery saver (`settings get global low_power`): on, it sits at the edge of 60 fps
    and the same thing measures a few fps apart from one minute to the next; compare by switching
    between variants often in one run (scratchpad tools/crv-bench.js REPEAT).
+31. Seasons (the owner, 24 Dec 2026; SYSTEMS 270): a calendar month each, Season 1 January 2027;
+   the board's All time is the Season, with a countdown; at a season's end everyone on its board
+   gets a badge with the season and their place (1, 2, 3 finer); the player picks the one their card
+   shows; a window like the update's when a new one begins. **Built 24 Dec on `grafica-3d`,
+   server and app, for the next push with the 3D.** The server is live since 24 Dec 2026 (the owner:
+   "da, actualizeaza serverul"): the database exported first (79 players), migrate-1320.sql tried on
+   a copy of it, then run on the live one, then `npx wrangler deploy` (version eb7766dd); span=all
+   answers as before for the apps out now, span=season gives Season 0 until 1 January. Decided by me while the owner was away, theirs to change: Season 1 = January 2027; the
+   plaque's place is the season's; a player with under three runs is not shown the window; the
+   badge chosen from the card in My profile (no fifth tab); "#15k" from 10,000.
+32. The Market's Frames tab becomes Ornamente (EN Cosmetics, RU Украшения, ES Adornos, PT Enfeites,
+   DE Deko; the owner, 24 Dec 2026): one list, "Rame" (frames) then "Panglici" (ribbons). 12 new
+   ribbons, bought only with golden fish, 4 of them with moving words (pictures approved 24 Dec:
+   "panglicile imi plac"; scratchpad ribbons/gen.js, ~/Desktop/panglici). Another set only out of
+   chests: which ones, the owner's answer (8 proposed). The 10 trophy titles stay, won by trophies.
+   **The tab and the twelve built 24 Dec on `grafica-3d` (SYSTEMS 271)**; the chest set waits.
+33. A second medallion (the owner, 24 Dec 2026: "am mai putea adauga inca un medalion"): which one is
+   the owner's choice (proposed: Golden Hook, golden fish about 25% more often; Treasure, more finds
+   and gifts; not a shield, which would help distance and the seasons' fairness).
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them

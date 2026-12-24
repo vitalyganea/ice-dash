@@ -80,6 +80,8 @@ var SCREENS = [
   ['shop-extras', 'shop', '[data-stab="ex"]'],
   /* a frame tapped in the Market: the player's card in it, its name over it (14 Dec 2026) */
   ['frame-sheet', 'shop', ['[data-stab="fr"]', '#shop-frames [data-frame="fishring"]']],
+  /* a ribbon tapped in the Market's Ornamente (1.3.20): the card wearing it */
+  ['ribbon-sheet', 'shop', ['[data-stab="fr"]', '#shop-ribbons [data-title="explorer"]']],
   ['skin-sheet-owned', 'shop', '#shop-grid [data-pick="mitten"]'],
   ['skin-sheet-locked', 'shop', '#shop-grid [data-pick="reindeer"]'],
   ['trophies', 'trophies'], ['settings', 'settings'], ['lang-sheet', 'settings', '#lang-open'],

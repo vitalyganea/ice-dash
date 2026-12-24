@@ -801,10 +801,35 @@ var TITLES = [
   { id: 'storm',  ach: 'av1500' },
   { id: 'daily',  ach: 'streak7' },
   { id: 'keeper', ach: 'wearAll' },
-  { id: 'legend', ach: '*' }
+  { id: 'legend', ach: '*' },
+  /* The ribbons (1.3.20; the owner, 24 Dec 2026: the Market's Ornamente,
+     frames and ribbons, "panglicile le v-om putea cumpara doar de pesti
+     galbeni"): bought, not won, each its own picture (css/ribbons.css, the
+     class rb-<id>), the last four with words that move (anim). Always at
+     the end: profileCode keeps a title's place in six bits (64), and a
+     build from before reads a place it does not know as the Rookie. Priced
+     with the frames (15 to 250 golden fish, about 53 an hour): the plainest
+     a little over half an hour, the four that move from three hours to
+     five, as the dearest frames. */
+  { id: 'calm',     rib: true, price: 30,  currency: 'gold' },
+  { id: 'angel',    rib: true, price: 40,  currency: 'gold' },
+  { id: 'north',    rib: true, price: 50,  currency: 'gold' },
+  { id: 'frost',    rib: true, price: 60,  currency: 'gold' },
+  { id: 'fish',     rib: true, price: 75,  currency: 'gold' },
+  { id: 'night',    rib: true, price: 90,  currency: 'gold' },
+  { id: 'iceberg',  rib: true, price: 100, currency: 'gold' },
+  { id: 'explorer', rib: true, price: 120, currency: 'gold' },
+  { id: 'blizzard', rib: true, price: 160, currency: 'gold', anim: true },
+  { id: 'aurora',   rib: true, price: 190, currency: 'gold', anim: true },
+  { id: 'bolt',     rib: true, price: 220, currency: 'gold', anim: true },
+  { id: 'flame',    rib: true, price: 260, currency: 'gold', anim: true }
 ];
+/* a ribbon's rarity, as the frames': Legendary if its words move, else Epic */
+function ribbonRar(T) { return T && T.anim ? 'legendary' : 'epic'; }
 function idxOf(list, id) { for (var i = 0; i < list.length; i++) if ((list[i].id || list[i]) === id) return i; return -1; }
 function titleWon(save, t) {
+  if (!t) return false;
+  if (t.rib) return !!(save.prof && save.prof.ribs && save.prof.ribs.indexOf(t.id) >= 0);   // a ribbon: bought
   if (!t.ach) return true;
   if (t.ach === '*') return typeof ACHIEVEMENTS !== 'undefined' && save.ach.length >= ACHIEVEMENTS.length;
   return save.ach.indexOf(t.ach) >= 0;

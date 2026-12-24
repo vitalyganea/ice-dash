@@ -57,7 +57,7 @@ function makeProfile(UX) {
     Object.keys(save.up || {}).forEach(function (k) { ups += save.up[k] || 0; });
     return { runs: save.runs || 0, tfish: save.totFish || 0, tgold: save.totGold || 0,
              fish: save.fish || 0, gold: save.gold || 0, owned: save.owned.length,
-             alts: (save.alts && save.alts.own || []).length, frames: save.prof.own.length, ups: ups,
+             alts: (save.alts && save.alts.own || []).length, frames: save.prof.own.length, ribs: (save.prof.ribs || []).length, ups: ups,
              ach: save.ach.length, days: save.since ? Math.floor((Date.now() - save.since) / 864e5) : 0 };
   };
   PLAT.boardSent = function (n) { if (n > (save.boardBest || 0)) { save.boardBest = n; store(); } };
@@ -69,6 +69,7 @@ function makeProfile(UX) {
     wallet();
     buildCreatures();
     buildShopFrames();
+    buildShopRibbons();
     buildUps();
   }
   /* The upgrades (1.3.4): every pickup that lasts a while lasts 10% longer
@@ -144,6 +145,41 @@ function makeProfile(UX) {
       fr.appendChild(el);
     });
   }
+  /* A ribbon (1.3.20, css/ribbons.css): its words fixed, in the player's
+     language; the tails and the picture behind the words are elements of
+     their own so each ribbon can draw on its ::before and ::after. */
+  function ribbonEl(id) {
+    var el = document.createElement('div');
+    el.className = 'rb rb-' + id;
+    ['rb-l', 'rb-d'].forEach(function (c) { var i = document.createElement('i'); i.className = c; i.setAttribute('aria-hidden', 'true'); el.appendChild(i); });
+    var w = document.createElement('span'); w.className = 'rb-t'; w.textContent = t('prof.t.' + id); el.appendChild(w);
+    var r = document.createElement('i'); r.className = 'rb-r'; r.setAttribute('aria-hidden', 'true'); el.appendChild(r);
+    return el;
+  }
+  /* The ribbons in the Market's Ornamente, under the frames (the owner, 24
+     Dec 2026: one list, "Rame" above, "Panglici" below): each as it looks,
+     how rare, and its price or a tick. A tap shows it on the player's own
+     card, with Buy (openLookSheet). */
+  function buildShopRibbons() {
+    var box = $('shop-ribbons');
+    if (!box) return;
+    box.textContent = '';
+    TITLES.forEach(function (T) {
+      if (!T.rib) return;
+      var own = save.prof.ribs.indexOf(T.id) >= 0;
+      var el = document.createElement('button');
+      el.className = 'rib-tile' + (own ? ' owned' : '') + (save.prof.title === T.id ? ' on' : '');
+      el.setAttribute('data-title', T.id);
+      el.setAttribute('aria-label', t('prof.t.' + T.id));
+      var pic = document.createElement('span'); pic.className = 'rib-pic'; pic.appendChild(ribbonEl(T.id)); el.appendChild(pic);
+      var foot = document.createElement('span'); foot.className = 'rib-foot';
+      var c = document.createElement('span'); c.className = 'rar-chip rar-' + ribbonRar(T); c.textContent = t('rar.' + ribbonRar(T)); foot.appendChild(c);
+      if (own) { var w = document.createElement('span'); w.className = 'skin-tag tag-worn'; w.textContent = '✓'; foot.appendChild(w); }
+      else foot.appendChild(priceTag(T, 'skin-tag tag-price'));
+      el.appendChild(foot);
+      box.appendChild(el);
+    });
+  }
   /* how rare a frame is, on its tile and in its window (skins.js FRAME_RAR) */
   function rarChip(id) {
     var R = frameRar(id), c = document.createElement('span');
@@ -155,8 +191,13 @@ function makeProfile(UX) {
      profile a tap chose at once; first show it, then let it be chosen).
      look: { frame: id } or { av: { skin, alt } }. */
   function openLookSheet(look) {
-    var card = myCard(), name, own = true, on, F = null;
-    if (look.frame) {
+    var card = myCard(), name, own = true, on, F = null, RT = null;
+    if (look.title) {
+      RT = TITLES[idxOf(TITLES, look.title)];
+      if (!RT || !RT.rib) return;
+      card.title = RT.id; name = t('prof.t.' + RT.id);
+      own = save.prof.ribs.indexOf(RT.id) >= 0; on = save.prof.title === RT.id;
+    } else if (look.frame) {
       F = FRAMES[idxOf(FRAMES, look.frame)];
       if (!F) return;
       card.frame = look.frame; name = t('prof.f.' + look.frame);
@@ -172,15 +213,16 @@ function makeProfile(UX) {
     $('sheet-frame-name').textContent = name;
     var rc = $('sheet-frame-rar');
     rc.textContent = '';
-    rc.classList.toggle('hidden', !look.frame);
+    rc.classList.toggle('hidden', !look.frame && !RT);
     if (look.frame) rc.appendChild(rarChip(look.frame));
+    if (RT) { var rch = document.createElement('span'); rch.className = 'rar-chip rar-' + ribbonRar(RT); rch.textContent = t('rar.' + ribbonRar(RT)); rc.appendChild(rch); }
     var box = $('sheet-frame-card');
     box.textContent = '';
     box.appendChild(profileCard(card, { best: save.best, size: 118, hero: true, mine: true }));
     var b = $('sheet-frame-btn'), tag = $('sheet-frame-tag');
     tag.textContent = t('shop.wearing');
     tag.classList.toggle('hidden', !on);
-    if (!own) buyButton(b, F);
+    if (!own) buyButton(b, F || RT);
     else { b.textContent = t('shop.wear'); b.disabled = false; b.className = 'btn btn-green'; }
     /* after the class is set: buyButton and the line above write the whole
        className, which took 'hidden' off, and Choose stood beside Worn */
@@ -310,14 +352,23 @@ function makeProfile(UX) {
     var nm = document.createElement('div');
     nm.className = 'pcard-name'; nm.textContent = o.name || t('prof.you');
     mid.appendChild(nm);
-    var ti = document.createElement('div');
-    ti.className = 'pcard-title';
-    /* its icon before the words (1.3.3) */
-    var tic = document.createElement('canvas'); tic.className = 'pcard-tico';
-    if (typeof drawTitleIcon === 'function') drawTitleIcon(tic, o.hero ? 16 : 18, p.title || 'rookie', o.hero ? '#fff' : false);
-    ti.appendChild(tic);
-    ti.appendChild(document.createTextNode(t('prof.t.' + (p.title || 'rookie'))));
-    mid.appendChild(ti);
+    var TT = TITLES[idxOf(TITLES, p.title || 'rookie')];
+    if (TT && TT.rib && o.hero) {
+      /* a ribbon (1.3.20): its own picture in place of the card's blue
+         one, in a box of its own, clear of the hero card's title rules */
+      var rw = document.createElement('div'); rw.className = 'pcard-rib';
+      rw.appendChild(ribbonEl(TT.id));
+      mid.appendChild(rw);
+    } else {
+      var ti = document.createElement('div');
+      ti.className = 'pcard-title';
+      /* its icon before the words (1.3.3) */
+      var tic = document.createElement('canvas'); tic.className = 'pcard-tico';
+      if (typeof drawTitleIcon === 'function' && !(TT && TT.rib)) drawTitleIcon(tic, o.hero ? 16 : 18, p.title || 'rookie', o.hero ? '#fff' : false);
+      if (!(TT && TT.rib)) ti.appendChild(tic);
+      ti.appendChild(document.createTextNode(t('prof.t.' + (p.title || 'rookie'))));
+      mid.appendChild(ti);
+    }
     /* the medals the player picked to show, none to three (1.3.3) */
     if (p.medals && p.medals.length && typeof drawMedal === 'function') {
       var md = document.createElement('div'); md.className = 'pcard-medals';
@@ -351,13 +402,85 @@ function makeProfile(UX) {
     st.classList.toggle('four', st.children.length === 4);
     mid.appendChild(st);
     el.appendChild(mid);
+    /* The season badge the player shows (1.3.20, seasons.js), in the card's
+       corner: anyone's as their row brought it; on the player's own card in
+       My profile it is the way to their badges (o.badgeSlot), and while
+       none is shown and there are some to show, a dashed place with a +. */
+    var bd = o.badge ? badgeParse(o.badge) : null;
+    if ((bd || o.badgeSlot) && typeof badgeSvg === 'function') {
+      var bx = document.createElement(o.badgeSlot ? 'button' : 'div');
+      bx.className = 'pcard-badge' + (bd ? '' : ' empty') + (o.hero ? '' : ' small');
+      if (bd) {
+        bx.innerHTML = badgeSvg(bd, o.hero ? 62 : 46);
+        var said = t('badge.of', { s: bd.s, p: num(bd.p), of: num(bd.of) });
+        bx.setAttribute('aria-label', said); bx.title = said;
+        if (!o.badgeSlot) bx.setAttribute('role', 'img');
+      } else bx.setAttribute('aria-label', t('prof.badges'));
+      if (o.badgeSlot) bx.setAttribute('data-action', 'badges');
+      el.appendChild(bx);
+    }
     return el;
   }
+  /* ---- the season badges (1.3.20) ----
+     Every place the player has had, as the server sent it last (kept on the
+     device by native.js), in a window opened from the badge's place on
+     their card. A tap shows one on the card; the shown one again, none. */
+  function badgesKept() { return PLAT.seasonKept ? PLAT.seasonKept() : null; }
+  function monthName(s) {
+    var m = SEASON_ONE + s - 1, d = Date.UTC(Math.floor(m / 12), m % 12, 15);
+    try { return new Intl.DateTimeFormat(getLang(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d); } catch (e) { return ''; }
+  }
+  function buildBadges(note) {
+    var box = $('sheet-badges-list'), kept = badgesKept(), list = kept ? kept.badges : [];
+    box.textContent = '';
+    $('sheet-badges-note').textContent = note ? t(note) : t(list.length ? 'prof.badgeNote' : 'prof.badgeNone');
+    list.forEach(function (b) {
+      if (!b || !(b.s >= 1) || !(b.p >= 1)) return;
+      var key = badgeKey(b), on = kept.badge === key;
+      var el = document.createElement('button');
+      el.className = 'badge-tile' + (on ? ' on' : '');
+      el.setAttribute('data-badge', key);
+      el.innerHTML = badgeSvg(b, 74);
+      var tx = document.createElement('span'); tx.className = 'badge-what';
+      var a = document.createElement('b'); a.textContent = t('season.name', { n: b.s });
+      var mn = document.createElement('small'); mn.textContent = monthName(b.s);
+      var pl = document.createElement('span'); pl.textContent = t('badge.place', { p: num(b.p), of: num(b.of) });
+      tx.appendChild(a); tx.appendChild(mn); tx.appendChild(pl);
+      el.appendChild(tx);
+      if (on) { var w = document.createElement('i'); w.className = 'badge-on'; w.textContent = '✓'; w.setAttribute('aria-hidden', 'true'); el.appendChild(w); }
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      box.appendChild(el);
+    });
+  }
+  function openBadges() {
+    buildBadges();
+    $('sheet-badges').classList.remove('hidden');
+    /* and asked of the server again, in case a season closed since */
+    if (PLAT.seasonMe) PLAT.seasonMe(true).then(function () { if (!$('sheet-badges').classList.contains('hidden')) buildBadges(); }, function () {});
+  }
+  var badgeBusy = false;
+  $('sheet-badges-list').addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-badge]') : null;
+    if (!el || badgeBusy || !PLAT.badgeSet) return;
+    var b = badgeParse(el.getAttribute('data-badge')), kept = badgesKept();
+    if (!b) return;
+    Sfx.click();
+    badgeBusy = true;
+    el.classList.add('busy');
+    PLAT.badgeSet(kept && kept.badge === badgeKey(b) ? null : b).then(function () {
+      badgeBusy = false;
+      buildBadges();
+      if (UX.currentScreen === 'profile') buildProfile();
+    }, function () { badgeBusy = false; buildBadges('prof.badgeOff'); });
+  });
+  window.addEventListener('icedash-badge', function () { if (UX.currentScreen === 'profile') buildProfile(); });
   function buildProfile() {
     var box = $('prof-preview');
     box.textContent = '';
     var shown = myCard();
-    box.appendChild(profileCard(shown, { best: save.best, size: 118, hero: true, mine: true }));
+    var kept = badgesKept();
+    box.appendChild(profileCard(shown, { best: save.best, size: 118, hero: true, mine: true,
+                                         badge: kept && kept.badge, badgeSlot: !!(kept && kept.badges && kept.badges.length) }));
     /* the avatars: every creature owned, and its skin if that is owned too */
     var ag = $('prof-avatars'), cur = avatarOf();
     ag.textContent = '';
@@ -398,10 +521,16 @@ function makeProfile(UX) {
       var el = document.createElement('button');
       el.className = 'title-row' + (on ? ' on' : '');
       el.setAttribute('data-title', T.id);
-      var ic = document.createElement('canvas'); ic.className = 'title-ico';
-      if (typeof drawTitleIcon === 'function') drawTitleIcon(ic, 34, T.id);
-      el.appendChild(ic);
-      var nm = document.createElement('span'); nm.className = 'title-name'; nm.textContent = t('prof.t.' + T.id); el.appendChild(nm);
+      if (T.rib) {
+        /* a ribbon bought (1.3.20): the ribbon itself, its words on it */
+        el.classList.add('rib-row');
+        var rp = document.createElement('span'); rp.className = 'title-name rib-pic'; rp.appendChild(ribbonEl(T.id)); el.appendChild(rp);
+      } else {
+        var ic = document.createElement('canvas'); ic.className = 'title-ico';
+        if (typeof drawTitleIcon === 'function') drawTitleIcon(ic, 34, T.id);
+        el.appendChild(ic);
+        var nm = document.createElement('span'); nm.className = 'title-name'; nm.textContent = t('prof.t.' + T.id); el.appendChild(nm);
+      }
       var ds = document.createElement('span'); ds.className = 'title-need';
       if (on) ds.textContent = '✓';
       el.appendChild(ds);
@@ -452,6 +581,7 @@ function makeProfile(UX) {
     buildShop: buildShop,
     buyButton: buyButton,
     myCard: myCard,
+    openBadges: openBadges,
     openLookSheet: openLookSheet,
     ownsAlt: ownsAlt,
     pay: pay,
