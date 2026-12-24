@@ -278,6 +278,8 @@ work always starts at the top.
       (a rooted Samsung Galaxy A70 on Android 8.1, app 1.3.6, 3 crashes on 22 Dec, 1 user). Fix: a Capacitor release that
       parses it safely, or a small patch of that function (patch-package) until then. iOS: no crashes at all.
     - iOS, every upload: warning 90725, built with the iOS 26.5 SDK (see "The iPhone build on Xcode 27" below).
+    - GitHub Actions, the iOS release run: "Node.js 20 is deprecated" for actions/checkout@v4 and
+      actions/setup-node@v4: move both workflows to the versions that run on Node 24 (checkout@v5, setup-node@v5).
 37. `main` becomes the branch the store builds come from (the owner, 24 Dec 2026: "pana cand lasam asa pana
     actualizarile de azi nu ajung pe ambele magazine pe live, la viitoarele schimbari pentru live facem asa ca main
     sa fie ramura principala pentru push pentru magazine"). Until 1.3.20 (Android 47, iOS build 35) is live on both
