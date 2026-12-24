@@ -224,6 +224,7 @@ var Game = (function () {
         for (pk in perkMemo) pm[pk] = perkMemo[pk];
         if (MEDAL.reach) pm.reach = Math.max(pm.reach || 1, MEDAL.reach);
         if (MEDAL.goldReach) pm.goldReach = Math.max(pm.goldReach || 1, MEDAL.goldReach);
+        if (MEDAL.goldRate) pm.goldRate = Math.max(pm.goldRate || 1, MEDAL.goldRate);   // the Golden Hook (medals.js)
         perkMemo = pm;
       }
     }

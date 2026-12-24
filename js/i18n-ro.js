@@ -572,6 +572,8 @@ var RO = {
   'stour.play': 'Hai la joacă!',
   'med.magnet.name': 'Magnet',
   'med.magnet.text': 'Peștii vin spre tine de mai departe (1,6×), și cei de aur (1,2×).',
+  'med.hook.name': 'Cârlig de Aur',
+  'med.hook.text': 'Peștii aurii apar mai des (1,3×).',
   'find.part': 'O parte de medalion! ({n})',
   'over.parts': 'părți de medalion: +{n}',
   'life.full': 'O viață de rezervă, dar ai deja {m} inimi. O vinzi?',

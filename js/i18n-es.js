@@ -567,6 +567,8 @@ var ES = {
   'stour.play': '¡A deslizar!',
   'med.magnet.name': 'Imán',
   'med.magnet.text': 'Los peces vienen a ti desde más lejos (×1,6), los dorados también (×1,2).',
+  'med.hook.name': 'Anzuelo de oro',
+  'med.hook.text': 'Los peces dorados aparecen más a menudo (×1,3).',
   'find.part': '¡Una pieza de medallón! ({n})',
   'over.parts': 'piezas de medallón: +{n}',
   'life.full': 'Una vida de repuesto, pero ya tienes {m} corazones. ¿La vendes?',

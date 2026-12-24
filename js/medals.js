@@ -13,6 +13,13 @@
    does not stack on a creature that already reaches: the larger of the
    two is taken (Game.setMedal, game.js perk()).
 
+   The second, the Golden Hook (the owner, 24 Dec 2026: "am mai putea
+   adauga inca un medalion", then "da ... carligul de aur"): golden fish
+   turn up on the hill 1.3x as often for the creature wearing it, nothing
+   else changed (the hill's rows are the same, only how many of them carry
+   a golden fish). Not on top of Seal's own 2.4: the larger of the two.
+   One creature wears one medallion, so it is the Magnet or the Hook.
+
    The save keeps { parts: n, own: { medalId: creatureId or '' }, intro }:
    a medallion not in `own` has not been made; '' is made and on no one.
    `intro` (17 Dec 2026, ui.js medGiftDue and the tour): 0 the first part
@@ -20,7 +27,8 @@
    =========================================================== */
 var MEDAL_PARTS = 6;
 var MEDALS = [
-  { id: 'magnet', reach: 1.6, goldReach: 1.2 }
+  { id: 'magnet', reach: 1.6, goldReach: 1.2 },
+  { id: 'hook', goldRate: 1.3 }
 ];
 function medalById(id) {
   for (var i = 0; i < MEDALS.length; i++) if (MEDALS[i].id === id) return MEDALS[i];
@@ -137,6 +145,96 @@ function medalOff(m, id) {
       }
     }
   }
+  /* the Golden Hook (24 Dec 2026): a gold fishing hook on its line, its
+     eye at the top, the bend and the barbed point at the bottom, bubbles
+     rising in the deep green (a drop under it, the owner: no sense there) */
+  function hook(c, x, y, r) {
+    var top = y - r * 0.6, sh = x + r * 0.2, bot = y + r * 0.3, br = r * 0.36;
+    var er = r * 0.2, ey = top - er;                           // the eye: a loop of the same wire, on top of the shank
+    var px = sh - br * 2, py = bot - r * 0.3;                 // where the bend comes back up to its point
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    /* The line, tied with a clinch knot as anglers tie it (the owner, after a knot wound on the shank:
+       "fa alt nod, acesta nu-i realistic"): through the eye and back up, its end twisted round the
+       line itself in a short tight coil just over the eye, a trimmed tag end out by the eye. */
+    var lw = Math.max(0.8, r * 0.05), kb = ey - er - r * 0.03, kt = kb - r * 0.34, A = lw * 0.95;
+    var EDGE = 'rgba(30,55,65,.62)', CORD = 'rgba(240,252,255,.97)', ew = Math.max(0.8, r * 0.028);
+    /* one wire: up the shank into the eye's loop and round it, then down and round the bend to the point */
+    function wire() {
+      c.beginPath();
+      c.arc(sh, ey, er, Math.PI * 0.5, Math.PI * 2.5, false);   // the eye, from where it meets the shank, all the way round
+      c.lineTo(sh, bot);
+      c.arc(sh - br, bot, br, 0, Math.PI, false);
+      c.lineTo(px, py);
+    }
+    function point() {                                        // the point, its barb turned in toward the shank
+      c.beginPath();
+      c.moveTo(px - r * 0.085, py + r * 0.04);
+      c.lineTo(px - r * 0.02, py - r * 0.24);
+      c.lineTo(px + r * 0.17, py + r * 0.06);
+      c.lineTo(px + r * 0.07, py + r * 0.02);
+      c.lineTo(px + r * 0.085, py + r * 0.08);
+      c.closePath();
+    }
+    var g = c.createLinearGradient(px, ey - er, sh + r * 0.1, bot + br);
+    g.addColorStop(0, '#fff6cf'); g.addColorStop(0.3, '#f6cd55'); g.addColorStop(0.65, '#d39a16'); g.addColorStop(1, '#9a6508');
+    /* its edge, all of it at once, then its gold, all of it at once: no seam where the eye meets the shank */
+    c.strokeStyle = '#5a3a05'; c.fillStyle = '#5a3a05';
+    c.lineWidth = r * 0.22; wire(); c.stroke();
+    c.lineWidth = r * 0.07; point(); c.fill(); c.stroke();
+    c.strokeStyle = g; c.fillStyle = g;
+    c.lineWidth = r * 0.14; wire(); c.stroke();
+    point(); c.fill();
+    /* the light along the wire: round the eye's left, down the shank, into the bend */
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = r * 0.035;
+    c.beginPath(); c.arc(sh, ey, er - r * 0.03, Math.PI * 0.85, Math.PI * 1.5, false); c.stroke();
+    c.beginPath(); c.moveTo(sh - r * 0.035, top + r * 0.06); c.lineTo(sh - r * 0.035, bot); c.arc(sh - br, bot, br - r * 0.035, 0, Math.PI * 0.35, false); c.stroke();
+    /* The rest of the line in one piece (the owner: the knot "sa arate ca un tot intreg"): the line
+       down from the rim, the strand up out of the eye, its end turned in a tight helix round the line
+       just over the eye, and the trimmed tag end; every bit outlined at once, then filled at once, so
+       nothing in it has a seam. Where the helix goes behind the line the line covers it; where it
+       comes round in front it lies over the line. */
+    var n = 5, P = [], k2;
+    for (k2 = 0; k2 <= n * 24; k2++) { var tt = k2 / 24; P.push([sh + A * Math.sin(tt * TAU), kb - (kb - kt) * tt / n, Math.cos(tt * TAU) > 0]); }
+    function helix(front) {                                   // the helix, its front turns, its back turns, or all of it
+      c.beginPath();
+      for (var j = 1; j < P.length; j++) {
+        if (front !== undefined && P[j][2] !== front) continue;
+        c.moveTo(P[j - 1][0], P[j - 1][1]); c.lineTo(P[j][0], P[j][1]);
+      }
+    }
+    function line() { c.beginPath(); c.moveTo(sh, y - r * 2.6); c.lineTo(sh, kb + r * 0.01); }
+    function strand() {                                       // down behind the eye's top, round in the hole, up over its front to the knot
+      c.beginPath(); c.moveTo(sh - A * 0.4, kb); c.lineTo(sh - er * 0.32, ey - er * 0.15);
+      c.quadraticCurveTo(sh - er * 0.05, ey + er * 0.42, sh + er * 0.3, ey - er * 0.3);
+      c.quadraticCurveTo(sh + A * 1.2, kb + r * 0.03, sh + A * 0.2, kb);
+    }
+    function tag() { c.beginPath(); c.moveTo(sh + A * 0.6, kb - r * 0.005); c.quadraticCurveTo(sh + r * 0.13, kb - r * 0.01, sh + r * 0.18, kb - r * 0.1); }
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = EDGE; c.lineWidth = lw + ew;
+    line(); c.stroke(); strand(); c.stroke(); helix(); c.stroke(); tag(); c.stroke();
+    c.strokeStyle = CORD; c.lineWidth = lw;
+    helix(false); c.stroke();                                // behind the line
+    line(); c.stroke(); strand(); c.stroke(); tag(); c.stroke();
+    c.strokeStyle = EDGE; c.lineWidth = lw + ew * 0.6; helix(true); c.stroke();   // in front of it
+    c.strokeStyle = CORD; c.lineWidth = lw; helix(true); c.stroke();
+    /* the eye's top left over the strand where it goes behind it: the same edge, gold and light as the
+       wire, only that arc, so the line passes under the eye and through it in one piece */
+    var a0 = Math.PI * 1.08, a1 = Math.PI * 1.44;
+    c.lineCap = 'butt';
+    c.strokeStyle = '#5a3a05'; c.lineWidth = r * 0.22; c.beginPath(); c.arc(sh, ey, er, a0, a1, false); c.stroke();
+    c.strokeStyle = g; c.lineWidth = r * 0.14; c.beginPath(); c.arc(sh, ey, er, a0 - 0.05, a1 + 0.05, false); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = r * 0.035; c.beginPath(); c.arc(sh, ey, er - r * 0.03, Math.max(a0, Math.PI * 0.85), a1, false); c.stroke();
+    c.lineCap = 'round';
+    c.strokeStyle = 'rgba(255,255,255,1)'; c.lineWidth = lw * 0.35;            // the light on each turn in front
+    c.beginPath();
+    for (k2 = 1; k2 < P.length; k2++) if (P[k2][2] && P[k2][0] < sh) { c.moveTo(P[k2 - 1][0] - lw * 0.1, P[k2 - 1][1] - lw * 0.15); c.lineTo(P[k2][0] - lw * 0.1, P[k2][1] - lw * 0.15); }
+    c.stroke();
+    /* bubbles rising in the deep */
+    c.strokeStyle = 'rgba(220,248,255,.7)'; c.lineWidth = Math.max(0.7, r * 0.035);
+    [[-0.58, -0.2, 0.08], [-0.42, -0.5, 0.055], [0.6, 0.1, 0.065], [0.55, -0.28, 0.045]].forEach(function (b) {
+      c.beginPath(); c.arc(x + b[0] * r, y + b[1] * r, b[2] * r, 0, TAU); c.stroke();
+    });
+  }
   function enamel(c, x, y, Ri, a, b) {
     var g = c.createRadialGradient(x - Ri * 0.3, y - Ri * 0.35, Ri * 0.1, x, y, Ri);
     g.addColorStop(0, a); g.addColorStop(1, b);
@@ -158,6 +256,11 @@ function medalOff(m, id) {
     if (id === 'magnet') {
       enamel(c, x, y, Ri, '#3d82d6', '#123a7a');
       magnet(c, x, y + Ri * 0.04, Ri * 0.9);
+    } else if (id === 'hook') {
+      enamel(c, x, y, Ri, '#2aa58f', '#0b4a4a');
+      c.save(); rimPath(c, x, y, Ri); c.clip();       // the line comes in over the top of the face
+      hook(c, x - Ri * 0.04, y + Ri * 0.2, Ri * 0.74);   // low enough for the knot over the eye to show
+      c.restore();
     } else {
       iceFace(c, x, y, Ri);
     }

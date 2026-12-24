@@ -463,6 +463,8 @@ var STRINGS = {
   'stour.play': { en: 'Let\'s ride!', ru: 'Поехали!' },
   'med.magnet.name': { en: 'Magnet', ru: 'Магнит' },
   'med.magnet.text': { en: 'Fish come to you from further away (1.6×), golden fish too (1.2×).', ru: 'Рыба тянется к тебе издалека (×1,6), золотая тоже (×1,2).' },
+  'med.hook.name': { en: 'Golden Hook', ru: 'Золотой крючок' },
+  'med.hook.text': { en: 'Golden fish turn up more often (1.3×).', ru: 'Золотая рыба попадается чаще (×1,3).' },
   'find.part': { en: 'A medallion part! ({n})', ru: 'Часть медальона! ({n})' },
   'over.parts': { en: 'medallion parts: +{n}', ru: 'части медальона: +{n}' },
   'life.full': { en: 'A spare life, but you already have {m} hearts. Sell it?', ru: 'Запасная жизнь, но у тебя уже {m} сердец. Продать её?' },

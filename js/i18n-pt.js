@@ -567,6 +567,8 @@ var PT = {
   'stour.play': 'Vamos lá!',
   'med.magnet.name': 'Ímã',
   'med.magnet.text': 'Os peixes vêm até você de mais longe (1,6×), os dourados também (1,2×).',
+  'med.hook.name': 'Anzol de Ouro',
+  'med.hook.text': 'Os peixes dourados aparecem com mais frequência (1,3×).',
   'find.part': 'Uma peça de medalhão! ({n})',
   'over.parts': 'peças de medalhão: +{n}',
   'life.full': 'Uma vida de reserva, mas você já tem {m} corações. Vender?',

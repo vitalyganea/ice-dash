@@ -567,6 +567,8 @@ var DE = {
   'stour.play': 'Los geht\'s!',
   'med.magnet.name': 'Magnet',
   'med.magnet.text': 'Fische kommen von weiter her zu dir (1,6×), goldene auch (1,2×).',
+  'med.hook.name': 'Goldener Haken',
+  'med.hook.text': 'Goldfische tauchen öfter auf (1,3×).',
   'find.part': 'Ein Medaillon-Teil! ({n})',
   'over.parts': 'Medaillon-Teile: +{n}',
   'life.full': 'Ein Ersatzleben, aber du hast schon {m} Herzen. Verkaufen?',
