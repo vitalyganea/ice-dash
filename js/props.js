@@ -2926,6 +2926,7 @@ function makeProps(PX) {
     var i;
     if (o._pics) { for (i = 0; i < o._pics.length; i++) free(o._pics[i]); o._pics = null; }
     if (o._roofs) { for (i = 0; i < o._roofs.length; i++) free({ s: o._roofs[i] }); o._roofs = null; }
+    if (o._crv) { freeAll(o._crv.U); freeAll(o._crv.O); o._crv = null; }   // a crevasse's two pictures (drawCrevasse)
   }
   /* the smallest kept canvas that holds pw by ph, if one is not much bigger */
   function takeCanvas(pw, ph) {
@@ -4926,6 +4927,64 @@ function makeProps(PX) {
     var lBot = PX.VIEW_W / 2 + cBot - CHUTE - 30, rBot = PX.VIEW_W / 2 + cBot + CHUTE + 30;
     var rimT = function (xx) { return rimAt(xx, top, lTop, rTop, 7, 0.6); },
         rimB = function (xx) { return rimAt(xx, bot, lBot, rBot, 7, 2.3); };
+    /* on the hill, low-poly (lowpoly.js): each part in its place below, the old drawing kept off it */
+    var G3 = LP && PX.HILL ? { top: top, bot: bot, wTop: top + (bot - top) * 0.46, lTop: lTop, rTop: rTop, lBot: lBot, rBot: rBot,
+      rimT: rimT, rimB: rimB, t: PX.W.t, o: o, W: PX.VIEW_W,
+      span: o.bw ? { x: scrX(o.bx), h: o.bw / 2, k: SPAN_BOW, mid: (top + bot) / 2, dy: (bot - top) * 0.2 } : null } : null;
+    var low = !!(G3 && LP.crevasse(null, 'on', G3));
+    /* What stands still in it is painted once into two pictures that slide with the hill, as a
+       bridge's roof is: under the water (its far wall) and over it (the cornice, its icicles, the
+       near lip, the span's sides). Painted fresh every frame, cut to the hole, it took the OPPO
+       from 54 to 23 fps with one on the screen (24 Dec 2026). Its shape is fixed to the hill: the
+       whole of it moves with the run's middle (ax) and its near lip (ay). */
+    var ax = PX.VIEW_W / 2 - chuteHere(), ay = bot;
+    var px0 = Math.min(lTop, lBot) - 24 - ax, px1 = Math.max(rTop, rBot) + 24 - ax;
+    function holePath() {
+      PX.ctx.beginPath();
+      PX.ctx.moveTo(lTop, top);
+      edge(top, lTop, rTop, 7, 0.6);
+      PX.ctx.lineTo(rBot, bot);
+      for (var i = 16; i >= 0; i--) {
+        var t = i / 16, xx = lBot + (rBot - lBot) * t;
+        PX.ctx.lineTo(xx, bot + Math.sin(t * 9 + 2.3) * 7 + Math.sin(t * 23) * 2.8);
+      }
+      PX.ctx.closePath();
+    }
+    function spanCut() {
+      PX.ctx.beginPath(); PX.ctx.rect(-PX.VIEW_W - 50, top - 400, 3 * PX.VIEW_W + 100, bot - top + 800);
+      spanPath(o, top, bot, rimT, rimB, 20);
+      PX.ctx.clip('evenodd');
+    }
+    /* in the order they were drawn on the hill, so a picture is the same as painting it there:
+       under the swell, the hole's dark fill, its far wall and the water's own colour; over it,
+       the shade and the breath off the water (clipped to the hole) and then the lips */
+    function paintUnder() {
+      PX.ctx.save(); if (o.bw) spanCut();
+      holePath(); PX.ctx.fillStyle = holeFill(); PX.ctx.fill();
+      holePath(); PX.ctx.clip(); LP.crevasse(PX.ctx, 'wall', G3);
+      PX.ctx.fillStyle = waterFill(); PX.ctx.fillRect(0, G3.wTop, PX.VIEW_W, bot - G3.wTop);
+      PX.ctx.restore();
+    }
+    function paintOver() {
+      PX.ctx.save(); if (o.bw) spanCut();
+      PX.ctx.save(); holePath(); PX.ctx.clip(); LP.crevasse(PX.ctx, 'shade', G3); mistOver(G3.wTop); PX.ctx.restore();
+      LP.crevasse(PX.ctx, 'lips', G3);
+      PX.ctx.restore();
+      if (o.bw) LP.crevasse(PX.ctx, 'span', G3);
+    }
+    var U0 = top - 14, U1 = bot + 12, O0 = top - 30, O1 = bot + 14;
+    function pic(kind, y0, y1, paint) {
+      /* each picture on its own holder: one thing keeps one picture (pictureOf's keep), so the two
+         on the crevasse itself pushed each other out and were both made again every frame */
+      var H = o._crv || (o._crv = { U: {}, O: {} });
+      return drawPictured(H[kind], ax, ay, CRV_B, function () { return 'crv' + kind + '|' + PX.drawK; }, function () {
+        return spriteOf(px0, y0 - ay, px1, y1 - ay, function (cx, cy) { PX.ctx.save(); PX.ctx.translate(cx - ax, cy - ay); paint(); PX.ctx.restore(); });
+      });
+    }
+    if (PX.PREP) {                                    // just above the screen (prepAhead): its pictures made, nothing drawn
+      if (low) { pic('U', U0, U1, paintUnder); pic('O', O0, O1, paintOver); }
+      return;
+    }
     /* A span of ice (1.3.5): the hole is not painted there at all, so what
        shows is the run itself, its own colour and its streaks, joined from
        lip to lip (the owner's picture); only the rim round each end of the
@@ -4944,20 +5003,29 @@ function makeProps(PX) {
         PX.ctx.lineTo(xx, yy + Math.sin(t * 9 + phase) * amp + Math.sin(t * 23) * amp * 0.4);
       }
     }
-    PX.ctx.beginPath();
-    PX.ctx.moveTo(lTop, top);
-    edge(top, lTop, rTop, 7, 0.6);
-    PX.ctx.lineTo(rBot, bot);
-    for (var i = 16; i >= 0; i--) {
-      var t = i / 16, xx = lBot + (rBot - lBot) * t;
-      PX.ctx.lineTo(xx, bot + Math.sin(t * 9 + 2.3) * 7 + Math.sin(t * 23) * 2.8);
+    function holeFill() {
+      var g = PX.ctx.createLinearGradient(0, top, 0, bot);
+      g.addColorStop(0, '#12354f'); g.addColorStop(0.45, '#06131f'); g.addColorStop(1, '#0d2841');
+      return g;
     }
-    PX.ctx.closePath();
-    var g = PX.ctx.createLinearGradient(0, top, 0, bot);
-    g.addColorStop(0, '#12354f'); g.addColorStop(0.45, '#06131f'); g.addColorStop(1, '#0d2841');
-    PX.ctx.fillStyle = g; PX.ctx.fill();
-
+    function waterFill() {
+      var wt = top + (bot - top) * 0.46, wg = PX.ctx.createLinearGradient(0, wt, 0, bot);
+      wg.addColorStop(0, 'rgba(6,26,48,.75)');
+      wg.addColorStop(1, 'rgba(14,52,86,.9)');
+      return wg;
+    }
+    function mistOver(wt) {
+      var mist = PX.ctx.createLinearGradient(0, wt - 26, 0, wt + 6);
+      mist.addColorStop(0, 'rgba(226,244,255,0)');     // breath coming off the water
+      mist.addColorStop(1, 'rgba(216,238,252,.22)');
+      PX.ctx.fillStyle = mist;
+      PX.ctx.fillRect(0, wt - 26, PX.VIEW_W, 32);
+    }
+    if (low) { if (!pic('U', U0, U1, paintUnder)) paintUnder(); }
+    else { holePath(); PX.ctx.fillStyle = holeFill(); PX.ctx.fill(); }
+    holePath();
     PX.ctx.save(); PX.ctx.clip();
+    if (!low) {
     PX.ctx.fillStyle = 'rgba(120,200,240,.3)';          // ice walls, lit near the lip
     PX.ctx.beginPath(); PX.ctx.rect(0, top, PX.VIEW_W, 16); PX.ctx.fill();
     PX.ctx.fillStyle = 'rgba(90,170,215,.2)';
@@ -4968,24 +5036,25 @@ function makeProps(PX) {
     PX.ctx.fillStyle = 'rgba(150,215,250,.07)';
     for (var ly = 1; ly < 5; ly++)
       PX.ctx.fillRect(0, top + (bot - top) * ly / 6, PX.VIEW_W, 3);
+    }
 
     /* Meltwater at the bottom of it, moving. The hole used to be an empty
        dark band — there was nothing down there to be afraid of. */
     var wTop = top + (bot - top) * 0.46;
-    var wg = PX.ctx.createLinearGradient(0, wTop, 0, bot);
-    wg.addColorStop(0, 'rgba(6,26,48,.75)');
-    wg.addColorStop(1, 'rgba(14,52,86,.9)');
-    PX.ctx.fillStyle = wg;
-    PX.ctx.fillRect(0, wTop, PX.VIEW_W, bot - wTop);
+    if (!low) { PX.ctx.fillStyle = waterFill(); PX.ctx.fillRect(0, wTop, PX.VIEW_W, bot - wTop); }   // low-poly: in its picture
 
     var ph = PX.W.t * 0.035 + (o.d % 211) * 0.03;
     PX.ctx.strokeStyle = 'rgba(150,205,240,.4)'; PX.ctx.lineWidth = 1.6;
+    /* only across the hole (it is cut to it), a point every 24 px: the waves are 330 px and more
+       long, so the line is off the curve by a tenth of a pixel; the whole width every 12 px cost
+       the OPPO 0.9 ms a frame (24 Dec 2026) */
+    var wx0 = Math.floor((Math.min(lTop, lBot) - 24) / 24) * 24, wx1 = Math.max(rTop, rBot) + 24;
     for (var wv = 0; wv < 4; wv++) {                 // swell running across it
       var wy = wTop + 6 + wv * (bot - wTop - 10) / 4;
       var amp = 2.4 + wv * 0.7, len = 52 + wv * 17;
       PX.ctx.globalAlpha = 0.5 - wv * 0.07;
       PX.ctx.beginPath();
-      for (var wx = -20; wx <= PX.VIEW_W + 20; wx += 12)
+      for (var wx = wx0; wx <= wx1 + 23; wx += 24)
         PX.ctx.lineTo(wx, wy + Math.sin(wx / len + ph + wv) * amp);
       PX.ctx.stroke();
     }
@@ -4998,7 +5067,7 @@ function makeProps(PX) {
       PX.ctx.fillRect(gx, gy + Math.sin(gx / 60 + ph) * 2, 5 + (gl % 3) * 3, 1.6);
     }
 
-    [0, 1, 2].forEach(function (fl) {                // floes turning on the water
+    if (!(low && LP.crevasse(PX.ctx, 'floes', G3))) [0, 1, 2].forEach(function (fl) {                // floes turning on the water
       var fx = ((fl * 331 + PX.W.t * 0.22 + o.d * 2) % (PX.VIEW_W + 120)) - 60;
       var fy = wTop + 12 + ((fl * 71) % Math.max(8, bot - wTop - 22));
       var fr2 = 9 + (fl % 3) * 5;
@@ -5015,17 +5084,16 @@ function makeProps(PX) {
       PX.ctx.restore();
     });
 
-    var mist = PX.ctx.createLinearGradient(0, wTop - 26, 0, wTop + 6);
-    mist.addColorStop(0, 'rgba(226,244,255,0)');     // breath coming off the water
-    mist.addColorStop(1, 'rgba(216,238,252,.22)');
-    PX.ctx.fillStyle = mist;
-    PX.ctx.fillRect(0, wTop - 26, PX.VIEW_W, 32);
+    if (!low) mistOver(wTop);                         // low-poly: the shade and this in its picture over it
     PX.ctx.restore();
 
-    PX.ctx.strokeStyle = '#ffffff'; PX.ctx.lineWidth = 4;  // the broken rim
-    PX.ctx.beginPath(); PX.ctx.moveTo(lTop, top); edge(top, lTop, rTop, 7, 0.6); PX.ctx.stroke();
-    PX.ctx.beginPath(); PX.ctx.moveTo(lBot, bot); edge(bot, lBot, rBot, 7, 2.3); PX.ctx.stroke();
-    if (o.bw) { PX.ctx.restore(); drawSpanRims(o, top, bot, rimT, rimB); }
+    if (!low) {
+      PX.ctx.strokeStyle = '#ffffff'; PX.ctx.lineWidth = 4;  // the broken rim
+      PX.ctx.beginPath(); PX.ctx.moveTo(lTop, top); edge(top, lTop, rTop, 7, 0.6); PX.ctx.stroke();
+      PX.ctx.beginPath(); PX.ctx.moveTo(lBot, bot); edge(bot, lBot, rBot, 7, 2.3); PX.ctx.stroke();
+    }
+    if (o.bw) { PX.ctx.restore(); if (!low) drawSpanRims(o, top, bot, rimT, rimB); }
+    if (low) { if (!pic('O', top - 30, bot + 14, paintOver)) paintOver(); LP.crevasse(PX.ctx, 'drips', G3); }
   }
   /* where the broken rim runs at x (the same wave as edge() draws) */
   function rimAt(xx, yy, xa, xb, amp, phase) {
@@ -5037,6 +5105,7 @@ function makeProps(PX) {
   /* The span's outline: its sides bowing a little inward from lip to lip,
      carried on straight past the lips by `over`. */
   var SPAN_BOW = 0.84;
+  var CRV_B = {};                       // the crevasse's pictures: its colours are its own, not a stretch's
   function spanPath(o, top, bot, rimT, rimB, over) {
     var x = scrX(o.bx), h = o.bw / 2, mid = (top + bot) / 2, dy = (bot - top) * 0.2, k = SPAN_BOW;
     PX.ctx.moveTo(x - h, top - over); PX.ctx.lineTo(x - h, rimT(x - h));

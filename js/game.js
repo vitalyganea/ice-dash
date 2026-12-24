@@ -3397,6 +3397,7 @@ var Game = (function () {
         else if (o.t === 'tree') drawTree(x, y, o, B);
         else if (o.t === 'deco') { if (o.kind === 'tree') drawTree(x, y, o, B); else drawRock(x, y, o, B); }
         else if (o.t === 'ramp') drawRamp(x, y, o, B);
+        else if (o.t === 'crevasse') drawCrevasse(y, o, B);   // its two pictures (props.js), so they are not made the frame it shows
         else continue;
         PICS.ahead += n0 - PRP.spriteBudget;
       }

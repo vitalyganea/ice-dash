@@ -220,11 +220,20 @@ work always starts at the top.
    (every draw on the hill goes through it, the banks and the ice are paths of many points) and a
    little more script time each frame, but nothing left for the compositor.
    **The rest of the hill, one by one** (the owner, 23 Dec 2026: "fale toate rand pe rand"): done on
-   `grafica-3d` (58c79f2): the nunatak, the snowdrift, the geyser's lips as plates of ice. Left, in
-   this order: the gates' rims of broken ice round the holes, the snow bridge, the rolling boulder,
-   the ice-cube find, the gifts and lanterns, the crevasse walls, the run's banks (the dearest for
-   speed). Fish stay as they are. Each: pictures to the owner first, then `test/lowpoly.js`, then
-   the OPPO (the three done so far measured 24 Dec: no cost over the rest of the look, SYSTEMS 269).
+   `grafica-3d` (58c79f2): the nunatak, the snowdrift, the geyser's lips as plates of ice; then the
+   crevasse (24 Dec, the owner: "am putea adauga ceva efecte, texturi, umbre, 3d la el?", then
+   "verifica puntea pana la final si optimizeaza daca este nevoie"): its wall, cornice, icicles,
+   drops, floes and span, costing on the OPPO what the old crevasse cost (SYSTEMS 269). It goes
+   into the next push with the rest of the 3D, the seasons and the ribbons (the owner, 24 Dec 2026:
+   "da, actualizarea data tot va intra in urmatorul push tot cu efectele 3d"); 1.3.20 as built
+   (5c2b484, Android 44, iOS build 32) has it not and is held. Left, in this order: the
+   gates' rims of broken ice round the holes, the snow bridge, the rolling boulder, the ice-cube
+   find, the gifts and lanterns, the run's banks (the dearest for speed). Fish stay as they are.
+   Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO (the four done so far
+   measured 24 Dec: no cost over the rest of the look, SYSTEMS 269). Before measuring on the OPPO,
+   look at its battery saver (`settings get global low_power`): on, it sits at the edge of 60 fps
+   and the same thing measures a few fps apart from one minute to the next; compare by switching
+   between variants often in one run (scratchpad tools/crv-bench.js REPEAT).
 
 Items 12, 13 and 19-21 went out on Android in 1.3.16 (live 16 Dec 2026); the iPhone skips
 1.3.16 and gets them in 1.3.17 with item 22, in one build (the owner, 17 Dec 2026). Remove them
