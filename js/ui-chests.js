@@ -114,16 +114,24 @@ function makeChests(UX) {
      the daily one too, each prize 1 in 100 a skin for a creature the player
      has, not had yet; 2 in 100 a frame not had, the Market's or one of the
      chests' own (currency 'chest', never in the Market). taken: ids already
-     in this chest, so one chest never gives the same look twice. */
-  var RARE_SKIN = 0.01, RARE_FRAME = 0.03;
+     in this chest, so one chest never gives the same look twice.
+     Ribbons too since 24 Dec 2026, and more often (the owner: "hai sa
+     adaugam si panglici sa pice din cufar, deasemenea marim procentele
+     frame: 5% panglica 7%"; then "acuma schimba pentru skin la 3%"): out
+     of 100 prizes a skin 3, a frame 5, a ribbon 7, one of the Market's
+     twelve not had yet (skins.js TITLES rib; Epic more often than
+     Legendary, as the frames). Never one already had (the owner: "o
+     regula, sa nu pice deja ceea ce ai in inventar"). */
+  var RARE_SKIN = 0.03, RARE_FRAME = 0.05, RARE_RIB = 0.07;
   /* Every prize of every chest by its own chance, the daily chest too (the
      owner, 17 Dec 2026: "eu vreau sa fie in procentaje, sa fie rar partea
      pentru medalion. gen ~5% rama sa fie ~3% (in dependenta cat e de rara)
      inima sa fie vrio 15-20% pesti albastri mai des si pesti galbeni mai rar
-     ca cei albastri"): out of 100 prizes a skin 1 and a frame 3 (rareRoll;
-     Common the most often, Legendary the least), then a medallion's part 5,
-     a life 18, golden fish 20 and fish 53. A look there is none left to have
-     is drawn again among the rest. No set prizes in any chest. */
+     ca cei albastri"): out of 100 prizes a skin 3, a frame 5 and a ribbon
+     7 (rareRoll, above; Common the most often, Legendary the least), then
+     the other 85 shared as a medallion's part 5, a life 18, golden fish 20
+     and fish 53. A look there is none left to have is drawn again among the
+     rest. No set prizes in any chest. */
   var PRIZE_ODDS = [['part', 5], ['life', 18], ['gold', 20], ['fish', 53]];
   function prizeKind() {
     var tot = 0, i;
@@ -135,6 +143,16 @@ function makeChests(UX) {
   /* a frame from a chest: Common the most often, Legendary the least
      (the owner, 17 Dec 2026; skins.js FRAME_RAR) */
   var RAR_WEIGHT = { common: 45, rare: 30, epic: 18, legendary: 7 };
+  /* first how rare (RAR_WEIGHT, among the kinds still to be had), then which */
+  function byRarity(all, rarOf) {
+    var tiers = RARITIES.filter(function (R) { return all.some(function (L) { return rarOf(L) === R; }); });
+    if (!tiers.length) return null;
+    var tw = 0, x, tier = tiers[tiers.length - 1];
+    tiers.forEach(function (R) { tw += RAR_WEIGHT[R]; });
+    x = Math.random() * tw;
+    for (var ti = 0; ti < tiers.length; ti++) { x -= RAR_WEIGHT[tiers[ti]]; if (x < 0) { tier = tiers[ti]; break; } }
+    return all.filter(function (L) { return rarOf(L) === tier; });
+  }
   function rareRoll(taken) {
     taken = taken || [];
     var r = Math.random(), pool, kind;
@@ -143,36 +161,34 @@ function makeChests(UX) {
       pool = ALT_SKINS.filter(function (A) { return owns(A.of) && !ownsAlt(A.id) && taken.indexOf(A.id) < 0; });
     } else if (r < RARE_SKIN + RARE_FRAME) {
       kind = 'frame';
-      var all = FRAMES.filter(function (F) {
+      pool = byRarity(FRAMES.filter(function (F) {
         return (F.currency === 'fish' || F.currency === 'gold' || F.currency === 'chest') && save.prof.own.indexOf(F.id) < 0 && taken.indexOf(F.id) < 0;
-      });
-      /* first how rare (RAR_WEIGHT, among the kinds still to be had), then which */
-      var tiers = RARITIES.filter(function (R) { return all.some(function (F) { return frameRar(F.id) === R; }); });
-      if (tiers.length) {
-        var tw = 0, x, tier = tiers[tiers.length - 1];
-        tiers.forEach(function (R) { tw += RAR_WEIGHT[R]; });
-        x = Math.random() * tw;
-        for (var ti = 0; ti < tiers.length; ti++) { x -= RAR_WEIGHT[tiers[ti]]; if (x < 0) { tier = tiers[ti]; break; } }
-        pool = all.filter(function (F) { return frameRar(F.id) === tier; });
-      }
+      }), function (F) { return frameRar(F.id); });
+    } else if (r < RARE_SKIN + RARE_FRAME + RARE_RIB) {
+      kind = 'rib';
+      pool = byRarity(TITLES.filter(function (T) {
+        return T.rib && save.prof.ribs.indexOf(T.id) < 0 && taken.indexOf(T.id) < 0;
+      }), ribbonRar);
     }
     if (!pool || !pool.length) return null;
     return { kind: kind, id: pool[Math.floor(Math.random() * pool.length)].id, n: 1 };
   }
-  function isLook(p) { return p.kind === 'skin' || p.kind === 'frame'; }
-  /* how rare a frame out of a chest is, over its words (skins.js FRAME_RAR) */
+  function isLook(p) { return p.kind === 'skin' || p.kind === 'frame' || p.kind === 'rib'; }
+  /* how rare a frame or a ribbon out of a chest is, over its words (skins.js prizeRar) */
   function giftRar(p) {
-    var el = $('gift-rar'), R = p && p.kind === 'frame' ? frameRar(p.id) : '';
+    var el = $('gift-rar'), R = p ? prizeRar(p.kind, p.id) : '';
     if (!el) return;
     el.className = 'rar-chip' + (R ? ' rar-' + R : ' hidden');
     el.textContent = R ? t('rar.' + R) : '';
   }
   function giveLook(p) {
     if (p.kind === 'skin') { if (!ownsAlt(p.id)) save.alts.own.push(p.id); }
+    else if (p.kind === 'rib') { if (save.prof.ribs.indexOf(p.id) < 0) save.prof.ribs.push(p.id); }
     else if (save.prof.own.indexOf(p.id) < 0) save.prof.own.push(p.id);
   }
   function lookWords(p) {
     if (p.kind === 'skin') return t('find.skin', { skin: t('alt.' + p.id, null, p.id), who: t('skin.' + ALT_BY_ID[p.id].of + '.name') });
+    if (p.kind === 'rib') return t('find.rib', { r: t('prof.t.' + p.id, null, p.id) });
     return t('find.frame', { f: t('prof.f.' + p.id, null, p.id) });
   }
   /* the looks won, on the player's own face: a skin on its creature, a
@@ -185,6 +201,12 @@ function makeChests(UX) {
     box.classList.toggle('hidden', !list.length);
     var size = list.length > 1 ? 64 : 84;
     list.forEach(function (p) {
+      /* a ribbon: the ribbon itself, its words on it (ui-profile.js ribbonEl) */
+      if (p.kind === 'rib') {
+        var rw = document.createElement('div'); rw.className = 'gift-rib';
+        rw.appendChild(UX.ribbonEl(p.id)); box.appendChild(rw);
+        return;
+      }
       var av = avatarOf(), skin = av.skin, alt = av.alt || '', frame = save.prof.frame || 'ice';
       if (p.kind === 'skin') { skin = ALT_BY_ID[p.id].of; alt = p.id; } else frame = p.id;
       var ring = document.createElement('div');

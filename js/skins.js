@@ -697,7 +697,7 @@ var FRAMES = [
   { id: 'manga',   price: 0,  currency: 'event', event: 'anime', anim: true },
   /* found only in chests (the owner, 17 Dec 2026: "rame ... care nu v-or
      fi in magazin) care le vei putea primi doar din asa chests"): never in
-     the Market, 2 in 100 a prize out of any chest (ui.js rareRoll); the
+     the Market, 5 in 100 a prize out of any chest is a frame (ui-chests.js rareRoll); the
      pictures by tools/chestframes.py, in frames.css. Always at the end:
      profileCode keeps a frame's place in six bits, and from the 65th on
      in version 2 of the code (PROFILE_V2): only ever add at the end */
@@ -822,10 +822,28 @@ var TITLES = [
   { id: 'blizzard', rib: true, price: 160, currency: 'gold', anim: true },
   { id: 'aurora',   rib: true, price: 190, currency: 'gold', anim: true },
   { id: 'bolt',     rib: true, price: 220, currency: 'gold', anim: true },
-  { id: 'flame',    rib: true, price: 260, currency: 'gold', anim: true }
+  { id: 'flame',    rib: true, price: 260, currency: 'gold', anim: true },
+  /* found only in chests (the owner, 24 Dec 2026: "da, go - fa-le"): never
+     in the Market, a chest's prize (ui-chests.js rareRoll), as the chest
+     frames; the last three move. Only ever add at the end (six bits). */
+  { id: 'pirate',   rib: true, price: 0, currency: 'chest' },
+  { id: 'samurai',  rib: true, price: 0, currency: 'chest' },
+  { id: 'treasure', rib: true, price: 0, currency: 'chest' },
+  { id: 'monarch',  rib: true, price: 0, currency: 'chest' },
+  { id: 'mammoth',  rib: true, price: 0, currency: 'chest' },
+  { id: 'comet',    rib: true, price: 0, currency: 'chest', anim: true },
+  { id: 'dragon',   rib: true, price: 0, currency: 'chest', anim: true },
+  { id: 'rainbow',  rib: true, price: 0, currency: 'chest', anim: true }
 ];
 /* a ribbon's rarity, as the frames': Legendary if its words move, else Epic */
 function ribbonRar(T) { return T && T.anim ? 'legendary' : 'epic'; }
+/* how rare a prize out of a chest is: a frame's or a ribbon's rarity, '' for anything else (ui-chests.js, ui-gift.js) */
+function prizeRar(kind, id) {
+  if (!id) return '';
+  if (kind === 'frame') return frameRar(id);
+  if (kind === 'rib') { var T = TITLES[idxOf(TITLES, id)]; return T && T.rib ? ribbonRar(T) : ''; }
+  return '';
+}
 function idxOf(list, id) { for (var i = 0; i < list.length; i++) if ((list[i].id || list[i]) === id) return i; return -1; }
 function titleWon(save, t) {
   if (!t) return false;

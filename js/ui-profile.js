@@ -165,7 +165,7 @@ function makeProfile(UX) {
     if (!box) return;
     box.textContent = '';
     TITLES.forEach(function (T) {
-      if (!T.rib) return;
+      if (!T.rib || T.currency === 'chest') return;       // the chests' own are never for sale (24 Dec 2026)
       var own = save.prof.ribs.indexOf(T.id) >= 0;
       var el = document.createElement('button');
       el.className = 'rib-tile' + (own ? ' owned' : '') + (save.prof.title === T.id ? ' on' : '');
@@ -194,7 +194,7 @@ function makeProfile(UX) {
     var card = myCard(), name, own = true, on, F = null, RT = null;
     if (look.title) {
       RT = TITLES[idxOf(TITLES, look.title)];
-      if (!RT || !RT.rib) return;
+      if (!RT || !RT.rib || (RT.currency === 'chest' && save.prof.ribs.indexOf(RT.id) < 0)) return;   // a chest's own: never for sale
       card.title = RT.id; name = t('prof.t.' + RT.id);
       own = save.prof.ribs.indexOf(RT.id) >= 0; on = save.prof.title === RT.id;
     } else if (look.frame) {
@@ -587,6 +587,7 @@ function makeProfile(UX) {
     pay: pay,
     profileBtn: profileBtn,
     profileCard: profileCard,
+    ribbonEl: ribbonEl,
     get altPick() { return altPick; }, set altPick(v) { altPick = v; },
     get sheetLook() { return sheetLook; }, set sheetLook(v) { sheetLook = v; }
   };

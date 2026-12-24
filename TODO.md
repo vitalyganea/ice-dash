@@ -249,8 +249,13 @@ work always starts at the top.
    DE Deko; the owner, 24 Dec 2026): one list, "Rame" (frames) then "Panglici" (ribbons). 12 new
    ribbons, bought only with golden fish, 4 of them with moving words (pictures approved 24 Dec:
    "panglicile imi plac"; scratchpad ribbons/gen.js, ~/Desktop/panglici). Another set only out of
-   chests: which ones, the owner's answer (8 proposed). The 10 trophy titles stay, won by trophies.
+   chests: 8, approved and built 24 Dec. The 10 trophy titles stay, won by trophies.
    **The tab and the twelve built 24 Dec on `grafica-3d` (SYSTEMS 271)**; the chest set waits.
+   **The twelve come out of chests too since 24 Dec (SYSTEMS 273)**: per prize a skin 3%, a frame 5%,
+   a ribbon 7%, never one already had (the owner: "o regula, sa nu pice deja ceea ce ai in inventar").
+   A chest now gives ~2.7x its price counting looks at Market price: the owner's call whether prices move.
+   **The chest set built 24 Dec (SYSTEMS 274)**: 8 ribbons only in chests (Pirate, Samurai, Treasure, Monarch,
+   Mammoth; Comet, Dragon, Rainbow that move); 34 title places left of 64.
 33. A second medallion (the owner, 24 Dec 2026: "am mai putea adauga inca un medalion", then "da ...
    carligul de aur"). **Built 24 Dec on `grafica-3d` (SYSTEMS 272): the Golden Hook, golden fish 1.3x
    as often**; the strength is the owner's to change.

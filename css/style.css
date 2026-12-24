@@ -2556,6 +2556,8 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .gift-look{ display:flex; justify-content:center; align-items:center; gap:14px; margin:4px 0 0; }
 #sheet-gift .gift-look{ opacity:0; transform:scale(.6); transition:opacity .35s, transform .45s cubic-bezier(.2,1.6,.4,1); }
 #sheet-gift.gift-done .gift-look{ opacity:1; transform:none; }
+/* a ribbon out of a chest (24 Dec 2026): the ribbon itself, room for its tails and the frost one's icicles */
+.gift-rib{ display:flex; justify-content:center; align-items:center; padding:4px 16px 12px; max-width:100%; box-sizing:border-box; }
 /* The daily chest in the Market, while it waits: it rocks, a soft halo
    breathes behind it and three twinkles round it, a yellow dot on its
    card (the owner, 17 Dec 2026). Once opened it stands open and still. */
