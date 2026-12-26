@@ -963,7 +963,13 @@
      clear of the camera hole through env(safe-area-inset-*). Only the status
      bar is hidden — the navigation bar or gesture line stays where the
      player expects it. */
+  /* And again each time the game comes back: a window of Google's over it
+     (Play Games' profile, sign-in, the board) shows the bar, and closed, it
+     left the clock and the battery over the game until the app was started
+     again (found playing on the OPPO, 26 Dec 2026). */
   if (P.SystemBars && P.SystemBars.hide) {
-    try { P.SystemBars.hide({ bar: 'StatusBar' }); } catch (e) {}
+    var hideBar = function () { try { P.SystemBars.hide({ bar: 'StatusBar' }); } catch (e) {} };
+    hideBar();
+    if (P.App && P.App.addListener) P.App.addListener('resume', hideBar);
   }
 })();
