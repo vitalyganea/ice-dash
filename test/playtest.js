@@ -354,6 +354,8 @@ async function walk(cdp, sid, P) {
     return -1;
   }
   async function tapAt(x, y) {
+    /* the loader (26 Dec 2026) takes every tap until it is gone */
+    for (var bw = 0; bw < 160 && await ev("!!document.getElementById('boot')"); bw++) await sleep(100);
     var p = { x: x, y: y, button: 'left', clickCount: 1 };
     if (P.touch) {
       await cdp.send('Input.dispatchTouchEvent',

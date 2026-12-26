@@ -7,12 +7,103 @@
 <meta name="theme-color" content="#8fd4ff">
 <title>Ice Dasher</title>
 <link rel="icon" href="img/logo.png">
+<!-- The loader (the owner, 26 Dec 2026: "vreau sa faci un loader pana intri in joc,
+     sa dispara doar cand totul sa incarcat"): its look here, in the page itself, so
+     it is up on the first paint, before the game's 2.8 MB of scripts are read; the
+     native splash's own blue and logo, so the one turns into the other unseen. -->
+<style>
+#boot{ position:fixed; inset:0; z-index:2147483000; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:#0d3a5c; transition:opacity .35s ease; touch-action:none; user-select:none; -webkit-user-select:none; overflow:hidden; }
+#boot.boot-out{ opacity:0; pointer-events:none; }
+/* the logo where the native splash has it: 80% of the width, its middle a little over the screen's */
+#boot .boot-mid{ position:absolute; left:50%; top:48.7%; width:min(80vw, 62vh, 560px); transform:translate(-50%, -50%); }
+#boot .boot-logo{ display:block; width:100%; height:auto; pointer-events:none; animation:bootBob 2.4s ease-in-out 1s infinite; }
+#boot .boot-bar{ position:absolute; left:50%; top:calc(48.7% + min(80vw, 62vh, 560px) * .24 + 7vh); transform:translateX(-50%); width:min(56vw, 300px); height:12px; border-radius:999px; overflow:hidden;
+  background:rgba(255,255,255,.14); box-shadow:inset 0 1px 3px rgba(0,0,0,.35), 0 0 0 2px rgba(143,212,255,.35); }
+#boot .boot-fill{ position:absolute; inset:0; border-radius:999px; transform-origin:0 50%; transform:scaleX(.04);
+  background:linear-gradient(180deg, #d9f3ff 0%, #8fd4ff 45%, #3ea6e8 100%); animation:bootCreep 3.5s cubic-bezier(.2,.6,.35,1) forwards; }
+#boot .boot-fill.real{ animation:none; transition:transform .35s ease-out; }
+#boot .boot-shine{ position:absolute; inset:0; background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,.55) 50%, transparent 100%);
+  width:40%; animation:bootShine 1.3s linear infinite; }
+#boot .boot-snow{ position:absolute; top:-10px; width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.75); animation:bootFall linear infinite; }
+@keyframes bootCreep{ from{ transform:scaleX(.04); } to{ transform:scaleX(.6); } }
+@keyframes bootShine{ from{ transform:translateX(-100%); } to{ transform:translateX(250%); } }
+@keyframes bootBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-6px); } }
+@keyframes bootFall{ from{ transform:translateY(0); } to{ transform:translateY(110vh); } }
+@media (prefers-reduced-motion: reduce){ #boot .boot-logo, #boot .boot-shine, #boot .boot-snow{ animation:none; } #boot .boot-snow{ display:none; } }
+</style>
 <link rel="stylesheet" href="css/font.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/frames.css">
 <link rel="stylesheet" href="css/ribbons.css">
 </head>
 <body>
+<div id="boot" role="progressbar" aria-label="Ice Dasher" aria-valuemin="0" aria-valuemax="100">
+  <i class="boot-snow" style="left:12%;animation-duration:7s;animation-delay:-2s"></i>
+  <i class="boot-snow" style="left:31%;animation-duration:9s;animation-delay:-6s;width:4px;height:4px"></i>
+  <i class="boot-snow" style="left:52%;animation-duration:8s;animation-delay:-1s"></i>
+  <i class="boot-snow" style="left:70%;animation-duration:10s;animation-delay:-4s;width:4px;height:4px"></i>
+  <i class="boot-snow" style="left:88%;animation-duration:7.5s;animation-delay:-5s"></i>
+  <div class="boot-mid"><img class="boot-logo" id="boot-logo" src="img/logo.webp" alt="" decoding="sync"></div>
+  <div class="boot-bar"><i class="boot-fill" id="boot-fill"></i><i class="boot-shine"></i></div>
+</div>
+<script>
+/* The loader's count (ui.js tells it its steps): it goes away only when
+   every script has run (ui), the fonts are in (fonts), the page with its
+   pictures is in (page), the save is read, the cloud's too for a new player
+   (save), and two frames of the title have been drawn after that. Until the
+   scripts run the bar creeps by itself (a CSS animation, drawn off the main
+   thread while it reads them); then each step moves it on. Never more than
+   15 s: a loader must not become a wall. */
+window.BOOT = (function () {
+  var el = document.getElementById('boot'), fill = document.getElementById('boot-fill');
+  var STEPS = { ui: 0.25, fonts: 0.1, page: 0.15, save: 0.3 }, got = {}, sum = 0, gone = false, now = 0;
+  function shown() {
+    var m = /matrix\(([^,]+)/.exec(getComputedStyle(fill).transform || '');
+    return m ? parseFloat(m[1]) || 0 : 0;
+  }
+  function bar(p) {
+    if (!fill.classList.contains('real')) { now = shown(); fill.classList.add('real'); }
+    now = Math.max(now, p);
+    fill.style.transform = 'scaleX(' + now + ')';
+    el.setAttribute('aria-valuenow', String(Math.round(now * 100)));
+  }
+  function finish() {
+    if (gone) return;
+    gone = true;
+    api.at = Math.round(performance.now());           // when it went (for the tests)
+    bar(1);
+    setTimeout(function () {
+      el.classList.add('boot-out');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+    }, 260);
+  }
+  function step(k) {
+    if (gone || got[k] || !(k in STEPS)) return;
+    got[k] = 1; sum += STEPS[k];
+    bar(0.2 + sum);
+    for (var s in STEPS) if (!got[s]) return;
+    /* all in: the title drawn twice over before the curtain lifts */
+    requestAnimationFrame(function () { requestAnimationFrame(finish); });
+  }
+  window.addEventListener('load', function () { step('page'); });
+  /* In the apps the native splash stays up (capacitor.config.json, 3 s at
+     most) until this has been drawn with its logo in: before, the splash
+     went at 0.6 s and the empty blue page showed for a moment */
+  function hideSplash() {
+    try {
+      var S = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SplashScreen;
+      if (S && S.hide) S.hide({ fadeOutDuration: 150 });
+    } catch (e) {}
+  }
+  var logo = document.getElementById('boot-logo');
+  function painted() { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(hideSplash, 120); }); }); }
+  if (logo.complete) painted(); else { logo.addEventListener('load', painted); logo.addEventListener('error', painted); }
+  setTimeout(finish, 15000);
+  var api = { step: step, finish: finish, done: function () { return gone; }, got: got };
+  return api;
+})();
+</script>
 
 <div id="stage">
   <canvas id="game"></canvas>

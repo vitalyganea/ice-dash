@@ -160,6 +160,8 @@ async function play(cdp, C) {
   }
   async function waitFor(sel, ms) { for (var i = 0; i < ms / 100; i++) { if (await visible(sel)) return true; await sleep(100); } return false; }
   async function tapAt(x, y) {
+    /* the loader (26 Dec 2026) takes every tap until it is gone */
+    for (var bw = 0; bw < 160 && await ev("!!document.getElementById('boot')"); bw++) await sleep(100);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x, y: y }] }, sid);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, sid);
   }

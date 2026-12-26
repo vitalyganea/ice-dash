@@ -2649,8 +2649,12 @@
   syncToggles();
   applyGfx(qRecord());
   show('title');
+  /* the loader in index.html (26 Dec 2026): every script has run */
+  function bootStep(k) { if (window.BOOT) window.BOOT.step(k); }
+  bootStep('ui');
   /* the title was measured in the fallback font; measure it again in its own */
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitScreen);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitScreen(); bootStep('fonts'); }, function () { bootStep('fonts'); });
+  else bootStep('fonts');
 
   /* The title's line under the logo changes every 8 to 10 s (the owner,
      21 Dec 2026): the first is always the old tagline, then the other 29
@@ -2698,6 +2702,7 @@
         else ride('tutorial');
       }
       else show(currentScreen === 'title' ? 'title' : currentScreen);
+      bootStep('save');                // the loader goes once this is drawn
     });
   });
 })();
