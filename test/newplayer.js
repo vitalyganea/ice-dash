@@ -282,7 +282,7 @@ async function play(cdp, C) {
 
   /* 6. The medallions' first part, in the Market's free chest, and the
      hand that shows the way to them; past 20 Jan 2027, neither */
-  if (onTitle) { await tapEl('#gift-ok'); await sleep(600); }
+  if (onTitle) { await tapEl('#gift-step'); await sleep(500); await tapEl('#gift-ok'); await sleep(600); }
   var medDue = !C.after;
   ok(!(await visible('#med-tour')), '  no hand on the title before the chest is opened');
   ok(await tapEl('#screen-title .market-btn[data-action="shop"]') && await waitFor('#screen-shop', 4000), '  the Market opens');
@@ -302,7 +302,7 @@ async function play(cdp, C) {
   if (medDue) ok(sv3.med && sv3.med.intro === 1 && sv3.med.parts === 1, '  it held the medallions\' first part (' + JSON.stringify(sv3.med) + ')');
   else ok(sv3.med && sv3.med.intro === 0, '  past 20 Jan 2027 an ordinary prize, not the medallions\' first part (' + JSON.stringify(sv3.med) + ')');
   await shot('6-gift');
-  ok(await tapEl('#gift-ok'), '  and its window closes');
+  ok(await tapEl('#gift-step') && (await sleep(500), await visible('#gift-sum')) && await tapEl('#gift-ok'), '  Next shows all it gave, and its window closes');
   var said2 = [];
   for (var ms = 0; ms < 8; ms++) {
     await sleep(800);

@@ -401,6 +401,12 @@ async function walk(cdp, sid, P) {
   /* offsetParent is null for anything position:fixed, which every screen
      in this game is — the first version of this helper called the whole
      interface invisible while screenshotting it perfectly happily. */
+  /* a chest's window put away: Next past its last prize to the list of
+     all it gave (the owner, 26 Dec 2026), then Great! */
+  async function giftClose() {
+    if (await visible('#gift-step')) { await click('#gift-step'); await waitFor('#gift-sum:not(.hidden)', 2000); }
+    await click('#gift-ok');
+  }
   function visible(sel) {
     return ev("(function(){var e=document.querySelector(" + JSON.stringify(sel) +
               ");if(!e)return false;var st=getComputedStyle(e);" +
@@ -2051,7 +2057,7 @@ async function walk(cdp, sid, P) {
          'the first gift is a medallion part (' + (await ev("document.getElementById('gift-prize').textContent")) + '), in the free gift\'s place: its 12 hours start');
       await click('#gift-art');
       await waitFor('#sheet-gift.gift-done', 4000);
-      await click('#sheet-gift [data-action="close-sheet"]');
+      await giftClose();
       /* opened in the Market, so the hand starts there, on the creatures */
       ok(await waitFor('#med-tour', 2000) && await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.creature') && document.querySelector('#screen-shop [data-stab=\"cr\"]').classList.contains('on')"),
          'then the hand points at the creature being ridden, the Market back on its creatures');
@@ -2127,7 +2133,7 @@ async function walk(cdp, sid, P) {
       await click('#gift-art');
       ok(early && await waitFor('#sheet-gift.gift-done', 4000) && Date.now() - gt0 < 1100,
          'and a tap while it shakes opens it at once, the words and the button with it (' + (Date.now() - gt0) + ' ms)');
-      await click('#sheet-gift [data-action="close-sheet"]');
+      await giftClose();
     } else ok(false, 'the daily chest is in the Market for a save that never opened one');
     /* the three chests for sale (17 Dec 2026): after the daily one, 1, 2
        and 5 prizes for fish; the dearest the purse can pay for is bought */
@@ -2147,20 +2153,27 @@ async function walk(cdp, sid, P) {
          gained >= 1,
          'a chest bought (' + lvBuy + '): paid for, opened under its own name, no "12 hours" line, every prize by chance');
       /* one prize at a time, Next to the last (the owner, 17 Dec 2026): a
-         count over it, Next under it, Great! only on the last */
+         count over it, Next under it; then the list of all of it, Great!
+         under that (26 Dec 2026) */
       var NPZ = { 1: 1, 2: 2, 3: 5 }[lvBuy], seen = [], stepsOk = true;
       await click('#gift-art');
       for (var si = 0; si < NPZ; si++) {
         stepsOk = await waitFor('#sheet-gift.gift-done', 4000) && stepsOk;
         var st = await ev("(function(){var v=function(id){return !document.getElementById(id).classList.contains('hidden');};return {cnt:document.getElementById('gift-count').textContent,cntOn:v('gift-count'),next:v('gift-step'),done:v('gift-ok'),words:document.getElementById('gift-prize').textContent};})()");
         var lastStep = si === NPZ - 1;
-        stepsOk = stepsOk && !!st.words && st.next === !lastStep && st.done === lastStep && (NPZ < 2 ? !st.cntOn : st.cntOn && st.cnt === (si + 1) + ' / ' + NPZ);
+        stepsOk = stepsOk && !!st.words && st.next && !st.done && (NPZ < 2 ? !st.cntOn : st.cntOn && st.cnt === (si + 1) + ' / ' + NPZ);
         seen.push(st.words);
         if (si === 0) await shot('16k-chest-bought');
-        if (!lastStep) { await click('#gift-step'); await sleep(120); }
+        if (lastStep) await shot('16k2-chest-last');
+        await click('#gift-step'); await sleep(120);
       }
-      await shot('16k2-chest-last');
-      ok(stepsOk, 'its prizes come one at a time, Next to the last, then Great!: ' + JSON.stringify(seen));
+      ok(stepsOk, 'its prizes come one at a time, Next on each: ' + JSON.stringify(seen));
+      var sum = await ev("(function(){var v=function(id){return !document.getElementById(id).classList.contains('hidden');};var rows=[].map.call(document.querySelectorAll('#gift-sum .sum-row'),function(e){return e.className.replace('sum-row sum-','');});return {on:v('gift-sum'),rows:rows,ok:v('gift-ok'),next:v('gift-step'),art:getComputedStyle(document.getElementById('gift-art')).display,words:document.getElementById('gift-prize').textContent};})()");
+      var kinds = {}; c1.fish > c0.fish - PRICES[lvBuy] && (kinds.fish = 1); c1.gold > c0.gold && (kinds.gold = 1); (c1.lives || 0) > (c0.lives || 0) && (kinds.life = 1); c1.med.parts > c0.med.parts && (kinds.part = 1);
+      await shot('16k3-chest-sum');
+      ok(sum.on && sum.ok && !sum.next && sum.art === 'none' && sum.words === await ev("t('sum.title')") &&
+         Object.keys(kinds).every(function (K) { return sum.rows.indexOf(K) >= 0; }) && sum.rows.length >= 1 && sum.rows.length <= NPZ,
+         'then the list of all of it, one row a kind, Great! under it: ' + JSON.stringify(sum.rows));
       await click('#gift-ok');
     }
     /* a rare look out of a chest (17 Dec 2026): each prize 3 in 100 a skin
@@ -2192,7 +2205,7 @@ async function walk(cdp, sid, P) {
     await click('#gift-art');
     await waitFor('#sheet-gift.gift-done', 4000);
     await shot('16l-chest-rare-frame');
-    await click('#sheet-gift [data-action="close-sheet"]');
+    await giftClose();
     var rs0 = await readSave();
     await rigged([0.015, 0], '#shop-supply [data-buy-chest="1"]');
     var rs1 = await readSave(), newAlt = rs1.alts.own.filter(function (a) { return rs0.alts.own.indexOf(a) < 0; })[0];
@@ -2202,7 +2215,7 @@ async function walk(cdp, sid, P) {
     await click('#gift-art');
     await waitFor('#sheet-gift.gift-done', 4000);
     await shot('16m-chest-rare-skin');
-    await click('#sheet-gift [data-action="close-sheet"]');
+    await giftClose();
     /* a ribbon out of a chest (24 Dec 2026, the owner: a frame 5 in 100, a ribbon 7, never one
        already had): the draws a ribbon, then how rare (the last kind, Legendary), then which */
     var rr0 = await readSave(), lastRib = await ev("TITLES.filter(function(T){return T.rib&&T.anim;}).pop().id");
@@ -2214,7 +2227,7 @@ async function walk(cdp, sid, P) {
     await click('#gift-art');
     await waitFor('#sheet-gift.gift-done', 4000);
     await shot('16m2-chest-ribbon');
-    await click('#sheet-gift [data-action="close-sheet"]');
+    await giftClose();
     /* and never one already had: the same draws again give the next Legendary */
     await rigged([0.11, 0.999, 0.999], '#shop-supply [data-buy-chest="1"]');
     var rr2 = await readSave(), newRib = rr2.prof.ribs.filter(function (r) { return rr1.prof.ribs.indexOf(r) < 0; });
@@ -2222,7 +2235,7 @@ async function walk(cdp, sid, P) {
        'the same draws again never give the ribbon already had (' + JSON.stringify(newRib) + ')');
     await click('#gift-art');
     await waitFor('#sheet-gift.gift-done', 4000);
-    await click('#sheet-gift [data-action="close-sheet"]');
+    await giftClose();
     await click('#screen-shop [data-stab="fr"]');
     ok(!(await ev("FRAMES.some(function(F){return F.currency==='chest'&&!!document.querySelector('#shop-frames [data-frame=\"'+F.id+'\"]');})")),
        'the chest frames are never for sale in the Market');

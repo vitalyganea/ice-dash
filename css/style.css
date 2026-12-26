@@ -2626,6 +2626,24 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .gift-prize.gp-gold{ color:#a86a00; }
 .gift-prize.gp-life{ color:#d0306a; }
 .gift-prize.gp-fish{ color:#1f6fb8; }
+/* the list at the end of a chest (26 Dec 2026, ui-chests.js giftSum): the scene and the one prize's words give way to it */
+#sheet-gift.gift-sum-on .gift-art, #sheet-gift.gift-sum-on .gift-look, #sheet-gift.gift-sum-on #gift-rar, #sheet-gift.gift-sum-on #gift-sell{ display:none; }
+#sheet-gift.gift-done .gift-prize.gp-sum{ animation:none; font-size:22px; margin-top:4px; }
+.gift-sum{ list-style:none; margin:6px auto 8px; padding:0; width:100%; max-width:320px; display:flex; flex-direction:column; gap:6px; }
+.sum-row{ display:flex; align-items:center; gap:10px; padding:5px 10px; border-radius:14px; background:rgba(61,107,134,.08); text-align:left;
+  animation:sumIn .35s cubic-bezier(.2,1.4,.4,1) both; }
+.sum-row:nth-child(2){ animation-delay:.06s; } .sum-row:nth-child(3){ animation-delay:.12s; } .sum-row:nth-child(4){ animation-delay:.18s; } .sum-row:nth-child(5){ animation-delay:.24s; }
+@keyframes sumIn{ from{ opacity:0; transform:translateY(8px) scale(.96); } to{ opacity:1; transform:none; } }
+.sum-ic{ flex:0 0 46px; height:46px; display:flex; align-items:center; justify-content:center; }
+.sum-ic .pcard-av{ padding:3px; }
+/* a ribbon carries its own words: it goes over the row's words, the row a column */
+.sum-row.sum-rib{ flex-direction:column; gap:2px; text-align:center; }
+.sum-row.sum-rib .sum-ic{ flex:0 0 auto; height:auto; max-width:100%; }
+.sum-w{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:flex-start; font-weight:900; font-size:15px; line-height:1.25; color:var(--ink); overflow-wrap:break-word; }
+.sum-row.sum-rib .sum-w{ align-items:center; }
+#sheet-gift .sum-row .rar-chip{ font-size:10.5px; padding:1px 8px; margin:3px 0 0; opacity:1; transform:none; transition:none; }
+.sum-fish .sum-w{ color:#1f6fb8; } .sum-gold .sum-w{ color:#a86a00; } .sum-life .sum-w{ color:#d0306a; }
+@media (prefers-reduced-motion: reduce){ .sum-row{ animation:none; } }
 .prof-orb{ flex:0 0 auto; width:46px; height:46px; padding:5px; box-sizing:border-box; border:0; border-radius:50%;
   cursor:pointer; position:relative;
   box-shadow:0 4px 0 rgba(4,40,90,.35), 0 6px 14px rgba(4,40,90,.25); transition:transform .12s; }

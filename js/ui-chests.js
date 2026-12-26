@@ -321,23 +321,121 @@ function makeChests(UX) {
     var cnt = $('gift-count');
     cnt.textContent = (G.at + 1) + ' / ' + n;
     cnt.classList.toggle('hidden', n < 2);
-    $('gift-step').classList.toggle('hidden', last);
-    $('gift-ok').classList.toggle('hidden', !last);
+    /* Next on the last too: it leads to the list of all of it (giftSum) */
+    $('gift-step').classList.remove('hidden');
+    $('gift-ok').classList.add('hidden');
+    sumOff();
     $('sheet-gift').classList.remove('gift-done');
     UX.giftStage([{ kind: p.kind, info: p.info }], G.lv, opened);
   }
   function giftNext() {
-    if (!giftSteps || giftSteps.at >= giftSteps.list.length - 1) return;
+    if (!giftSteps || giftSteps.sum) return;
     Sfx.click();
+    if (giftSteps.at >= giftSteps.list.length - 1) { giftSum(); return; }
     giftSteps.at++;
     giftStep(true);
   }
-  /* the daily chest: one prize, no count, Great! */
-  function giftOne() {
-    giftSteps = null;
+  /* the daily chest: one prize, no count, Next to the list */
+  function giftOne(p) {
+    giftSteps = { list: [p], at: 0, lv: 0 };
     $('gift-count').classList.add('hidden');
+    $('gift-step').classList.remove('hidden');
+    $('gift-ok').classList.add('hidden');
+    sumOff();
+  }
+  /* At the end, everything the chest gave on one page (the owner, 26 Dec
+     2026: "dupa ce deschizi cufarul as vrea ca la urma sa fie afisat toate
+     castigurile din cufar, chiar daca este un singur castig sau cufarul cu
+     5 castiguri"): after the last prize Next brings the list, Great! under
+     it. One row for each kind of prize, the fish together (a life there was
+     no room for is the fish it was sold for), each look a row of its own;
+     the best first, as the scene puts them. */
+  function sumOff() {
+    $('sheet-gift').classList.remove('gift-sum-on');
+    $('gift-sum').classList.add('hidden');
+  }
+  function sumIcon(kind, S) {
+    var cv = document.createElement('canvas');
+    cv.setAttribute('aria-hidden', 'true');
+    if (kind === 'part' && typeof paintPart === 'function') {
+      var k = Math.min(window.devicePixelRatio || 1, 2.5);
+      cv.width = cv.height = Math.round(S * k); cv.style.width = cv.style.height = S + 'px';
+      var c = cv.getContext && cv.getContext('2d');
+      if (c) { c.scale(k, k); paintPart(c, S); }
+    } else if (Game.drawHint) {
+      Game.drawHint(cv, kind === 'life' ? 'heart' : kind, S);
+      /* the golden fish's glow runs to the icon's edges: faded out in a
+         circle, so no square shows round it (as the scene does, ui-gift.js) */
+      var pc = cv.width && cv.getContext('2d'), pw = cv.width;
+      if (pc) {
+        pc.setTransform(1, 0, 0, 1, 0, 0); pc.globalCompositeOperation = 'destination-in';
+        var pm = pc.createRadialGradient(pw / 2, pw / 2, pw * 0.3, pw / 2, pw / 2, pw * 0.5);
+        pm.addColorStop(0, '#000'); pm.addColorStop(1, 'rgba(0,0,0,0)');
+        pc.fillStyle = pm; pc.fillRect(0, 0, pw, pw); pc.globalCompositeOperation = 'source-over';
+      }
+    }
+    return cv;
+  }
+  function sumLook(p) {
+    if (p.kind === 'rib') return UX.ribbonEl(p.id);
+    var av = avatarOf(), skin = av.skin, alt = av.alt || '', frame = save.prof.frame || 'ice';
+    if (p.kind === 'skin') { skin = ALT_BY_ID[p.id].of; alt = p.id; } else frame = p.id;
+    var ring = document.createElement('span');
+    ring.className = 'pcard-av pf-' + frame;
+    var cv = document.createElement('canvas');
+    if (typeof drawPortrait === 'function') drawPortrait(cv, 34, skin, alt);
+    else Game.drawSkinPreview(cv, skin, 34, alt);
+    ring.appendChild(cv);
+    return ring;
+  }
+  function sumWords(p) {
+    if (p.kind === 'skin') return t('sum.skin', { skin: t('alt.' + p.id, null, p.id), who: t('skin.' + ALT_BY_ID[p.id].of + '.name') });
+    if (p.kind === 'rib') return t('sum.rib', { r: t('prof.t.' + p.id, null, p.id) });
+    if (p.kind === 'frame') return t('sum.frame', { f: t('prof.f.' + p.id, null, p.id) });
+    return t('sum.' + p.kind, { n: p.n });
+  }
+  function giftSum() {
+    var G = giftSteps, rows = [], by = {};
+    G.sum = true;
+    G.list.forEach(function (p) {
+      if (isLook(p)) { rows.push(p); return; }
+      var kind = p.kind, n = p.n || 1;
+      if (kind === 'life' && (p.sold || p.sale)) { kind = 'fish'; n = p.sold || LIFE_PRICE; }
+      if (!by[kind]) rows.push(by[kind] = { kind: kind, n: 0 });
+      by[kind].n += n;
+    });
+    rows.sort(function (a, b) { return (UX.PRIZE_RANK[b.kind] || 0) - (UX.PRIZE_RANK[a.kind] || 0); });
+    var ul = $('gift-sum');
+    ul.textContent = '';
+    rows.forEach(function (p) {
+      var li = document.createElement('li');
+      li.className = 'sum-row sum-' + p.kind;
+      var ic = document.createElement('span');
+      ic.className = 'sum-ic';
+      ic.appendChild(isLook(p) ? sumLook(p) : sumIcon(p.kind, 36));
+      li.appendChild(ic);
+      /* the words, and under them how rare it is */
+      var w = document.createElement('span');
+      w.className = 'sum-w';
+      var nm = document.createElement('span');
+      nm.className = 'sum-nm'; nm.textContent = sumWords(p);
+      w.appendChild(nm);
+      var R = isLook(p) ? prizeRar(p.kind, p.id) : '';
+      if (R) { var chip = document.createElement('span'); chip.className = 'rar-chip rar-' + R; chip.textContent = t('rar.' + R); w.appendChild(chip); }
+      li.appendChild(w);
+      ul.appendChild(li);
+    });
+    giftLook([]);
+    giftRar(null);
+    $('gift-count').classList.add('hidden');
+    $('gift-prize').textContent = t('sum.title');
+    $('gift-prize').className = 'gift-prize gp-sum';
     $('gift-step').classList.add('hidden');
     $('gift-ok').classList.remove('hidden');
+    ul.classList.remove('hidden');
+    var sh = $('sheet-gift');
+    sh.classList.add('gift-sum-on');
+    sh.classList.add('gift-done');
   }
   /* the dot comes while the title is up, the minutes go down in the Market */
   setInterval(function () {
@@ -362,7 +460,7 @@ function makeChests(UX) {
     else if (p.kind === 'part') { save.med.parts++; msg = t('find.part', { n: medCount(save.med.parts) }); }
     else if (p.kind === 'gold') { save.gold += p.n; msg = t('find.gold', { n: p.n }); }
     else if (p.kind === 'life' && (save.lives || 0) < LIFE_CAP) { save.lives = (save.lives || 0) + 1; msg = t('find.life'); }
-    else if (p.kind === 'life') { UX.lifeSale = 'gift'; msg = t('life.full', { m: LIFE_CAP }); }
+    else if (p.kind === 'life') { UX.lifeSale = 'gift'; p.sale = true; msg = t('life.full', { m: LIFE_CAP }); }
     else { save.fish += p.n; msg = t('find.fish', { n: p.n }); }
     /* One gift at a time (the owner, 17 Dec 2026: "fa sa fie un singur
        cadou si sa contina partea de medalion. doar la prima deschidere dupa
@@ -377,7 +475,7 @@ function makeChests(UX) {
     $('gift-next').classList.toggle('hidden', first && !wasReady);
     Sfx.click(); buzz(15);
     $('gift-title').textContent = t('gift.title');   // a bought chest puts its own name there
-    giftOne();
+    giftOne(p);
     giftLook(isLook(p) ? [p] : []);
     giftRar(p);
     $('gift-prize').textContent = msg;
