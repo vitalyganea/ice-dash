@@ -6276,7 +6276,6 @@ function makeCreatures(GX) {
         c.fillStyle = 'rgba(160,178,200,.55)'; c.beginPath(); c.arc(2, 9.4, 0.9, 0, 6.2832); c.fill();
         c.restore();
         c.restore();
-        c.restore();
         /* the reins: a string of Christmas-tree lights from his gloves to
            the antlers, the bulbs taking turns to shine brighter */
         var cs = Math.cos(sway), sn = Math.sin(sway), LIGHT = ['#ff3b3b', '#ffd23a', '#3bd66a', '#3aa8ff', '#ff7ae0'];
