@@ -260,8 +260,12 @@ function makeTransfer(UX) {
     buildShop();
     var tile = document.querySelector('#shop-grid [data-pick="' + sk.id + '"]');
     if (tile) tile.classList.add('just-chosen');
-    /* bought, and it has a comic: its story opens straight away */
-    if (bought && comicFor(sk.id) && !save.comicSeen[sk.id])
+    /* bought, and it has a comic: its story opens straight away. Not the
+       pika's in the first friend's tour (save.starter 1): since his comic came
+       (22 Dec 2026) it opened halfway through the tour, a second comic in a
+       new player's first minutes, and the hand lost its way; it waits in
+       his window (Read the comic) instead */
+    if (bought && comicFor(sk.id) && !save.comicSeen[sk.id] && save.starter !== 1)
       openComic(sk.id, function () { show('shop'); });
   });
   /* A tap on the dimmed ground around a window closes it. */
