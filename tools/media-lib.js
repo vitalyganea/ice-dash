@@ -10,7 +10,8 @@
      video(opts)         a run recorded from Chrome's screencast, as MP4
    plus icon() and flatten() for the image files. Every picture is taken
    mid-run with a steady rider at the reins, so stores that want real
-   play in their pictures get it. Needs Chrome, ffmpeg and python3 + PIL.
+   play in their pictures get it. Needs Chrome and ffmpeg (the PNG work is
+   tools/png.js since 27 Dec 2026; python3 + PIL before).
    =========================================================== */
 var http = require('http'), fs = require('fs'), path = require('path');
 var cp = require('child_process'), os = require('os');
@@ -64,16 +65,14 @@ var RIDE_HUMAN = "(function(biome){var C=Game._consts(),DR=C.DRIFT,PR=C.PR||14,n
    readout never reaches it and the hill is not touched to get rid of it. */
 var CUT = 200;
 
-function py(code, args) { cp.execFileSync('python3', ['-c', code].concat(args)); }
+var PNG = require('./png.js');
 
 /* 24-bit PNG, no alpha channel: what the stores ask for. */
 function flatten(files) {
-  if (!files.length) return;
-  py("import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n Image.open(f).convert('RGB').save(f, optimize=True)", files);
+  files.forEach(function (f) { PNG.writeRGB(f, PNG.read(f)); });
 }
 function icon(src, dst, size) {
-  py("import sys\nfrom PIL import Image\nn=int(sys.argv[3])\nImage.open(sys.argv[1]).convert('RGB').resize((n,n), Image.LANCZOS).save(sys.argv[2], optimize=True)",
-     [src, dst, String(size)]);
+  PNG.writeRGB(dst, PNG.resize(PNG.read(src), size, size));
 }
 
 async function start(root, port, dport) {
@@ -91,7 +90,9 @@ async function start(root, port, dport) {
   var prof = fs.mkdtempSync(path.join(os.tmpdir(), 'icedash-media-'));
   /* Outside requests (a platform's SDK from its own CDN) are refused, so
      the copy runs as the plain game in every picture. */
-  var ch = cp.spawn('google-chrome', ['--headless=new', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+  /* Chrome where it is: $CHROME, Windows' own place, or google-chrome on the path */
+  var bin = process.env.CHROME || [path.join(process.env.PROGRAMFILES || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe')].filter(function (f) { return fs.existsSync(f); })[0] || 'google-chrome';
+  var ch = cp.spawn(bin, ['--headless=new', '--no-proxy-server', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--remote-debugging-port=' + dport, '--user-data-dir=' + prof, 'about:blank'], { stdio: 'ignore', detached: true });
   var ver = null;
@@ -157,9 +158,8 @@ async function start(root, port, dport) {
     var raw = path.join(os.tmpdir(), 'icedash-cover-raw.png');
     await shoot(tab, raw);
     await close(tab);
-    py("import sys\nfrom PIL import Image\nc=int(sys.argv[3])*2\nim=Image.open(sys.argv[1]).convert('RGB')\n" +
-       "im.crop((0,c,im.width,im.height)).resize((int(sys.argv[4]),int(sys.argv[5])), Image.LANCZOS).save(sys.argv[2], optimize=True)",
-       [raw, o.file, String(CUT), String(o.w), String(o.h)]);
+    var im = PNG.read(raw), c = CUT * 2;
+    PNG.writeRGB(o.file, PNG.resize(PNG.crop(im, 0, c, im.w, im.h - c), o.w, o.h));
   }
 
   /* A run recorded with the screencast: every frame Chrome paints, kept
