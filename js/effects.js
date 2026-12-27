@@ -63,6 +63,7 @@ function makeEffects(EX) {
     EX.ctx.fillRect(0, 0, EX.VIEW_W, H);
   }
 
+  var EMBER_N = 6, EMBERS = [[], [], [], [], [], []];
   function drawFlakes() {
     var A = (pal().air) || AIR0, hot = A.hot || 0, f, i, a;
     var lim = Math.round(EX.W.flakes.length * (0.34 + 0.66 * (A.n === undefined ? 0 : A.n)) * (EX.SPARE ? 0.4 : 1));
@@ -81,20 +82,38 @@ function makeEffects(EX) {
       return;
     }
     if (hot > 0.02) EX.ctx.globalCompositeOperation = 'lighter';
+    /* At low effects (or barely hot) the coals go down as one path for each of EMBER_N strengths, not
+       a fill apiece: forty of them were forty draws on a phone already struggling (27 Dec 2026) */
+    var grouped = EX.SPARE || hot <= 0.02, rgb = 'rgb(' + A.rgb + ')', core = hot > 0.5 ? '#ffe9b0' : rgb;
+    if (grouped) for (i = 0; i < EMBER_N; i++) EMBERS[i].length = 0;
     for (i = 0; i < lim; i++) {
       f = EX.W.flakes[i];
       /* An ember is a coal, not a flake: it pulses as it burns down. */
-      a = A.a * (hot ? 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(EX.W.t * 0.13 + f.ph)) : 1);
-      if (hot > 0.02 && !EX.SPARE) {                    // the heat it throws
-        EX.ctx.globalAlpha = a * 0.3 * hot;
-        EX.ctx.fillStyle = 'rgb(' + A.rgb + ')';
-        EX.ctx.beginPath(); EX.ctx.arc(f.x, f.y, f.r * 3.4, 0, 6.2832); EX.ctx.fill();
-      }
+      var pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(EX.W.t * 0.13 + f.ph));
+      if (grouped) { EMBERS[Math.min(EMBER_N - 1, Math.floor(pulse * EMBER_N))].push(f); continue; }
+      a = A.a * pulse;
+      EX.ctx.globalAlpha = a * 0.3 * hot;               // the heat it throws
+      EX.ctx.fillStyle = rgb;
+      EX.ctx.beginPath(); EX.ctx.arc(f.x, f.y, f.r * 3.4, 0, 6.2832); EX.ctx.fill();
       EX.ctx.globalAlpha = a;
-      EX.ctx.fillStyle = hot > 0.5 ? '#ffe9b0' : 'rgb(' + A.rgb + ')';
+      EX.ctx.fillStyle = core;
       EX.ctx.beginPath();
-      EX.ctx.arc(f.x, f.y, f.r * (hot ? 0.35 + 1.5 * (f.ph / 6.2832) : 1), 0, 6.2832);
+      EX.ctx.arc(f.x, f.y, f.r * (0.35 + 1.5 * (f.ph / 6.2832)), 0, 6.2832);
       EX.ctx.fill();
+    }
+    if (grouped) {
+      EX.ctx.fillStyle = core;
+      for (i = 0; i < EMBER_N; i++) {
+        var G = EMBERS[i];
+        if (!G.length) continue;
+        EX.ctx.globalAlpha = A.a * (i + 0.5) / EMBER_N;
+        EX.ctx.beginPath();
+        for (var j = 0; j < G.length; j++) {
+          f = G[j]; var rr = f.r * (0.35 + 1.5 * (f.ph / 6.2832));
+          EX.ctx.moveTo(f.x + rr, f.y); EX.ctx.arc(f.x, f.y, rr, 0, 6.2832);
+        }
+        EX.ctx.fill();
+      }
     }
     EX.ctx.globalCompositeOperation = 'source-over';
     EX.ctx.globalAlpha = 1;
@@ -118,6 +137,7 @@ function makeEffects(EX) {
     }
   }
 
+  var SPARK_N = 6;
   function drawGround() {
     var B = pal();
     /* Open lava either side of the line. It is the reason that stretch is
@@ -160,6 +180,9 @@ function makeEffects(EX) {
        in the snow, with the snow dimpled under each one. */
     if ((B.berries || 0) > 0.01) {
       var ba = B.berries;
+      /* every berry's dimple, then every berry, then every highlight, one path each: three fills a
+         berry were some 120 draws a frame on the jungle stretch (27 Dec 2026) */
+      var BX = [];
       eachAlong(58, 16, function (d, y, i) {
         var side = Math.sin(d * 0.021) > 0 ? 1 : -1;
         var off = 30 + ((i * 37) % 46);
@@ -167,18 +190,20 @@ function makeEffects(EX) {
         var n = 4 + ((i * 13) % 3);
         for (var k = 0; k < n; k++) {
           var a = k / n * 6.2832 + d * 0.01;
-          var px = bx + Math.cos(a) * 9, py = y + Math.sin(a) * 8;
-          EX.ctx.globalAlpha = 0.22 * ba;
-          EX.ctx.fillStyle = '#7c95ad';
-          EX.ctx.beginPath(); EX.ctx.arc(px + 1.5, py + 2, 4.2, 0, 6.2832); EX.ctx.fill();
-          EX.ctx.globalAlpha = ba;
-          EX.ctx.fillStyle = '#c62f28';
-          EX.ctx.beginPath(); EX.ctx.arc(px, py, 4.6, 0, 6.2832); EX.ctx.fill();
-          EX.ctx.fillStyle = 'rgba(255,190,180,.75)';     // the highlight on each
-          EX.ctx.beginPath(); EX.ctx.arc(px - 1.4, py - 1.5, 1.6, 0, 6.2832); EX.ctx.fill();
+          BX.push(bx + Math.cos(a) * 9, y + Math.sin(a) * 8);
         }
-        EX.ctx.globalAlpha = 1;
       });
+      var berryPass = function (dx, dy, r, col, al) {
+        EX.ctx.globalAlpha = al; EX.ctx.fillStyle = col; EX.ctx.beginPath();
+        for (var q = 0; q < BX.length; q += 2) { EX.ctx.moveTo(BX[q] + dx + r, BX[q + 1] + dy); EX.ctx.arc(BX[q] + dx, BX[q + 1] + dy, r, 0, 6.2832); }
+        EX.ctx.fill();
+      };
+      if (BX.length) {
+        berryPass(1.5, 2, 4.2, '#7c95ad', 0.22 * ba);
+        berryPass(0, 0, 4.6, '#c62f28', ba);
+        berryPass(-1.4, -1.5, 1.6, 'rgba(255,190,180,.75)', ba);   // the highlight on each
+      }
+      EX.ctx.globalAlpha = 1;
     }
 
     /* Frost catching the moon. Each point has its own clock, so they come
@@ -187,6 +212,11 @@ function makeEffects(EX) {
       var sa = B.sparkle;
       EX.ctx.save();
       EX.ctx.globalCompositeOperation = 'lighter';
+      /* gathered by strength into SPARK_N steps, each step's points one path and its flares another
+         (still added over the point, as when each was drawn alone): a fill and two rectangles a point
+         were over a hundred draws a frame (27 Dec 2026) */
+      var SP = [];
+      for (var sq = 0; sq < SPARK_N; sq++) SP.push([]);
       eachAlong(34, 30, function (d, y, i) {
         for (var s3 = 0; s3 < 3; s3++) {
           var seedy = Math.sin(d * 0.0731 + i * 2.7 + s3 * 1.9);
@@ -194,14 +224,26 @@ function makeEffects(EX) {
           var yy = y + ((s3 * 11) % 26) - 13;
           var tw = Math.sin(EX.W.t * 0.09 + d * 0.31 + s3 * 2.4);
           if (tw < 0.2) continue;
-          var k = (tw - 0.2) / 0.8, r = 1.4 + 3.0 * k;
-          EX.ctx.globalAlpha = k * 0.95 * sa;
-          EX.ctx.fillStyle = '#ffffff';
-          EX.ctx.beginPath(); EX.ctx.arc(x, yy, r, 0, 6.2832); EX.ctx.fill();
-          EX.ctx.fillRect(x - r * 3.4, yy - 0.7, r * 6.8, 1.4);   // the cross-flare
-          EX.ctx.fillRect(x - 0.7, yy - r * 3.4, 1.4, r * 6.8);
+          var k = (tw - 0.2) / 0.8;
+          SP[Math.min(SPARK_N - 1, Math.floor(k * SPARK_N))].push(x, yy);
         }
       });
+      EX.ctx.fillStyle = '#ffffff';
+      for (sq = 0; sq < SPARK_N; sq++) {
+        var L = SP[sq];
+        if (!L.length) continue;
+        var kq = (sq + 0.5) / SPARK_N, r = 1.4 + 3.0 * kq;
+        EX.ctx.globalAlpha = kq * 0.95 * sa;
+        EX.ctx.beginPath();
+        for (var p = 0; p < L.length; p += 2) { EX.ctx.moveTo(L[p] + r, L[p + 1]); EX.ctx.arc(L[p], L[p + 1], r, 0, 6.2832); }
+        EX.ctx.fill();
+        EX.ctx.beginPath();
+        for (p = 0; p < L.length; p += 2) {                  // the cross-flare
+          EX.ctx.rect(L[p] - r * 3.4, L[p + 1] - 0.7, r * 6.8, 1.4);
+          EX.ctx.rect(L[p] - 0.7, L[p + 1] - r * 3.4, 1.4, r * 6.8);
+        }
+        EX.ctx.fill();
+      }
       EX.ctx.globalAlpha = 1;
       EX.ctx.restore();
     }
@@ -296,8 +338,10 @@ function makeEffects(EX) {
     if (feet) { drawPrints(tr, feet); return; }
     /* Drawn as unbroken strokes, a few points each, so no two pieces of the
        line overlap: drawn segment by segment with round ends, every joint
-       was painted twice and the groove came out as a string of beads. */
-    var BAND = 6;
+       was painted twice and the groove came out as a string of beads.
+       Twelve points a stroke (it was six): half the strokes, a draw each, and the fade in steps still
+       too fine to see (27 Dec 2026). */
+    var BAND = 12;
     EX.ctx.save();
     EX.ctx.lineCap = 'butt'; EX.ctx.lineJoin = 'round';
     for (var pass = 0; pass < 2; pass++) {
@@ -415,9 +459,21 @@ function makeEffects(EX) {
     { on: Math.PI / 2, x: 9, y: 31, k: 'scuff', r: 2 }, { on: Math.PI * 1.5, x: -9, y: 31, k: 'scuff', r: 2 },
     { on: Math.PI / 2, mul: 0.55, x: 23, y: 8, k: 'stroke', r: 2.4 }, { on: Math.PI / 2, mul: 0.55, x: -23, y: 8, k: 'stroke', r: 2.4 }
   ];
+  /* Every print's ovals are gathered (PRINTS) and drawn after, one path a colour: each print was two to
+     five fills of its own, with a save, a turn and a restore, and a penguin's track holds dozens of them;
+     the trail cost the OPPO 6 to 7 frames a second at a late stretch (27 Dec 2026). Their alphas are
+     rounded to a twelfth so prints of near the same fade share a path. */
+  var PRINTS = {}, PRINT_KEYS = [];
+  function ell(col, al, x, y, A, lx, ly, rx, ry, rot) {
+    var q = Math.round(al * 12);
+    if (q <= 0) return;
+    var key = col + (q / 12).toFixed(3) + ')', L = PRINTS[key];
+    if (!L) { L = PRINTS[key] = []; PRINT_KEYS.push(key); }
+    var c = Math.cos(A), sn = Math.sin(A);
+    L.push(x + lx * c - ly * sn, y + lx * sn + ly * c, rx, ry, A + rot);
+  }
   function drawPrints(tr, feet) {
     var TAU = 6.2832, K = 1.45 * ((EX.skin || SKINS[0]).hill || 1);   // the body painter's scale on the hill
-    EX.ctx.save();
     for (var i = 1; i < tr.length; i++) {
       var p0 = tr[i - 1], p1 = tr[i];
       if (p0.x === null || p1.x === null || p1.g === undefined || p0.g === undefined || p1.g <= p0.g) continue;
@@ -436,51 +492,55 @@ function makeEffects(EX) {
         stampPrint(scrX(px), scrY(pd), a, F, fade * K, p1.rush);
       }
     }
-    EX.ctx.restore();
+    /* the light first, the shade over it, as each print was drawn */
+    PRINT_KEYS.sort(function (k1, k2) { return (k1.charAt(5) === '2' ? 0 : 1) - (k2.charAt(5) === '2' ? 0 : 1); });
+    for (var j = 0; j < PRINT_KEYS.length; j++) {
+      var L = PRINTS[PRINT_KEYS[j]];
+      EX.ctx.fillStyle = PRINT_KEYS[j];
+      EX.ctx.beginPath();
+      for (var e = 0; e < L.length; e += 5) {
+        var ex = L[e], ey = L[e + 1], rx = L[e + 2], ry = L[e + 3], ro = L[e + 4];
+        EX.ctx.moveTo(ex + rx * Math.cos(ro), ey + rx * Math.sin(ro));
+        EX.ctx.ellipse(ex, ey, rx, ry, ro, 0, 6.2832);
+      }
+      EX.ctx.fill();
+      delete PRINTS[PRINT_KEYS[j]];
+    }
+    PRINT_KEYS.length = 0;
   }
   /* One print, pressed into the ice: the hollow in the shade the groove
      has, and the snow it pushed up catching the light on the far side. */
+  var LIGHT = 'rgba(255,255,255,';
   function stampPrint(x, y, a, F, k, gold) {
     /* larger than life: a hoof print to scale is a few pixels across on a
        phone, and the eye reads them as specks, not as tracks */
     var r = F.r * k * 1.9, al = clamp(k / 1.45, 0, 1);
     var dark = gold ? 'rgba(150,110,40,' : 'rgba(40,96,140,';
-    EX.ctx.save();
-    EX.ctx.translate(x, y); EX.ctx.rotate(a);
     if (F.k === 'hoof') {
       /* cloven: two toes, a gap between them, pointing ahead */
-      [-1, 1].forEach(function (s2) {
-        EX.ctx.fillStyle = 'rgba(255,255,255,' + (0.55 * al).toFixed(3) + ')';
-        EX.ctx.beginPath(); EX.ctx.ellipse(s2 * r * 0.5 + 1, 1, r * 0.46, r * 0.86, s2 * 0.12, 0, 6.2832); EX.ctx.fill();
-        EX.ctx.fillStyle = dark + (0.5 * al).toFixed(3) + ')';
-        EX.ctx.beginPath(); EX.ctx.ellipse(s2 * r * 0.5, 0, r * 0.42, r * 0.8, s2 * 0.12, 0, 6.2832); EX.ctx.fill();
-      });
+      for (var s2 = -1; s2 <= 1; s2 += 2) {
+        ell(LIGHT, 0.55 * al, x, y, a, s2 * r * 0.5 + 1, 1, r * 0.46, r * 0.86, s2 * 0.12);
+        ell(dark, 0.5 * al, x, y, a, s2 * r * 0.5, 0, r * 0.42, r * 0.8, s2 * 0.12);
+      }
     } else if (F.k === 'pad') {
       /* a paw: the heel pad and four toes ahead of it (a cat's, a lemming's) */
-      EX.ctx.fillStyle = dark + (0.34 * al).toFixed(3) + ')';
-      EX.ctx.beginPath(); EX.ctx.ellipse(0, r * 0.25, r * 0.62, r * 0.5, 0, 0, 6.2832); EX.ctx.fill();
+      ell(dark, 0.34 * al, x, y, a, 0, r * 0.25, r * 0.62, r * 0.5, 0);
       for (var tq = 0; tq < 4; tq++) {
         var ta = -0.75 + tq * 0.5;
-        EX.ctx.beginPath(); EX.ctx.ellipse(Math.sin(ta) * r * 0.85, -r * 0.55 - Math.cos(ta) * r * 0.25, r * 0.24, r * 0.3, ta * 0.5, 0, 6.2832); EX.ctx.fill();
+        ell(dark, 0.34 * al, x, y, a, Math.sin(ta) * r * 0.85, -r * 0.55 - Math.cos(ta) * r * 0.25, r * 0.24, r * 0.3, ta * 0.5);
       }
     } else if (F.k === 'scuff' || F.k === 'stroke') {
       /* a penguin's: a foot's short scuff, a flipper's long brush swept
          out to its side */
-      var st = F.k === 'stroke', sd2 = F.x < 0 ? -1 : 1;
-      EX.ctx.rotate(sd2 * (st ? 0.35 : 0.15));
-      EX.ctx.fillStyle = 'rgba(255,255,255,' + (0.5 * al).toFixed(3) + ')';
-      EX.ctx.beginPath(); EX.ctx.ellipse(0.7, 0.5, r * (st ? 0.42 : 0.55), r * (st ? 3.2 : 1.4), 0, 0, 6.2832); EX.ctx.fill();
-      EX.ctx.fillStyle = dark + ((st ? 0.36 : 0.45) * al).toFixed(3) + ')';
-      EX.ctx.beginPath(); EX.ctx.ellipse(0, 0, r * (st ? 0.38 : 0.5), r * (st ? 3 : 1.3), 0, 0, 6.2832); EX.ctx.fill();
+      var st = F.k === 'stroke', sd2 = F.x < 0 ? -1 : 1, A = a + sd2 * (st ? 0.35 : 0.15);
+      ell(LIGHT, 0.5 * al, x, y, A, 0.7, 0.5, r * (st ? 0.42 : 0.55), r * (st ? 3.2 : 1.4), 0);
+      ell(dark, (st ? 0.36 : 0.45) * al, x, y, A, 0, 0, r * (st ? 0.38 : 0.5), r * (st ? 3 : 1.3), 0);
     } else {
       /* a long foot (a hare's hind foot) or a small round one */
       var long = F.k === 'long';
-      EX.ctx.fillStyle = 'rgba(255,255,255,' + (0.4 * al).toFixed(3) + ')';
-      EX.ctx.beginPath(); EX.ctx.ellipse(0.6, 0.6, r * (long ? 0.55 : 0.6), r * (long ? 1.5 : 0.7), 0, 0, 6.2832); EX.ctx.fill();
-      EX.ctx.fillStyle = dark + (0.34 * al).toFixed(3) + ')';
-      EX.ctx.beginPath(); EX.ctx.ellipse(0, 0, r * (long ? 0.5 : 0.55), r * (long ? 1.4 : 0.65), 0, 0, 6.2832); EX.ctx.fill();
+      ell(LIGHT, 0.4 * al, x, y, a, 0.6, 0.6, r * (long ? 0.55 : 0.6), r * (long ? 1.5 : 0.7), 0);
+      ell(dark, 0.34 * al, x, y, a, 0, 0, r * (long ? 0.5 : 0.55), r * (long ? 1.4 : 0.65), 0);
     }
-    EX.ctx.restore();
   }
 
   /* The avalanche: a churning wall of snow coming up from the bottom of

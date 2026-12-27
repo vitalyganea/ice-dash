@@ -291,29 +291,34 @@ function makeCreatures(GX) {
   /* Cartoon eyes (owner, 12 Nov 2026: "a bit cuter, like a cartoon"):
      big and glossy, white round a dark iris, two lights in each. They
      still blink, glance at the nearest fish and go wide in a fright. */
+  /* Both eyes go down a layer at a time, each layer one path for the two (they never overlap, so it
+     looks the same): eye by eye it was fourteen draws on every frame for the animal on the hill
+     (27 Dec 2026). */
   function cuteEyes(c, cy, spread, r, iris) {
-    var E = eyeState(), rr = r * Math.min(1.25, E.wide);
-    [-1, 1].forEach(function (k) {
-      var ex = k * spread, ey = cy;
-      c.fillStyle = 'rgba(0,0,0,.22)';
-      c.beginPath(); c.ellipse(ex + 0.3, ey + 0.9, rr * 1.04, rr * Math.max(0.3, E.shut), 0, 0, 6.2832); c.fill();
-      if (E.shut < 0.3) {                            // a blink: a happy curve
-        c.strokeStyle = '#121418'; c.lineWidth = Math.max(1, r * 0.4); c.lineCap = 'round';
-        c.beginPath(); c.moveTo(ex - rr * 0.9, ey); c.quadraticCurveTo(ex, ey - rr * 0.6, ex + rr * 0.9, ey); c.stroke();
-        return;
-      }
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.ellipse(ex, ey, rr, rr * 0.96 * E.shut, 0, 0, 6.2832); c.fill();
-      c.strokeStyle = 'rgba(20,24,32,.5)'; c.lineWidth = 0.6; c.stroke();
-      var px = ex + E.lx * r * 0.28 - k * r * 0.08, py = ey - r * 0.2 + E.ly * r * 0.28;   // looking ahead, a touch inward
-      c.fillStyle = iris || '#1c2230';
-      c.beginPath(); c.ellipse(px, py, r * 0.64, r * 0.64 * E.shut, 0, 0, 6.2832); c.fill();
-      c.fillStyle = '#0b0d12';
-      c.beginPath(); c.ellipse(px, py, r * 0.4, r * 0.4 * E.shut, 0, 0, 6.2832); c.fill();
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.arc(px - r * 0.24, py - r * 0.26, r * 0.24, 0, 6.2832); c.fill();
-      c.beginPath(); c.arc(px + r * 0.2, py + r * 0.2, r * 0.11, 0, 6.2832); c.fill();
-    });
+    var E = eyeState(), rr = r * Math.min(1.25, E.wide), k;
+    function oval(x, y, rx, ry) { c.moveTo(x + rx, y); c.ellipse(x, y, rx, ry, 0, 0, 6.2832); }
+    function pupX(k) { return k * spread + E.lx * r * 0.28 - k * r * 0.08; }   // looking ahead, a touch inward
+    var py = cy - r * 0.2 + E.ly * r * 0.28;
+    c.fillStyle = 'rgba(0,0,0,.22)';
+    c.beginPath(); for (k = -1; k <= 1; k += 2) oval(k * spread + 0.3, cy + 0.9, rr * 1.04, rr * Math.max(0.3, E.shut)); c.fill();
+    if (E.shut < 0.3) {                              // a blink: a happy curve
+      c.strokeStyle = '#121418'; c.lineWidth = Math.max(1, r * 0.4); c.lineCap = 'round';
+      c.beginPath();
+      for (k = -1; k <= 1; k += 2) { var ex = k * spread; c.moveTo(ex - rr * 0.9, cy); c.quadraticCurveTo(ex, cy - rr * 0.6, ex + rr * 0.9, cy); }
+      c.stroke();
+      return;
+    }
+    c.fillStyle = '#ffffff';
+    c.beginPath(); for (k = -1; k <= 1; k += 2) oval(k * spread, cy, rr, rr * 0.96 * E.shut); c.fill();
+    c.strokeStyle = 'rgba(20,24,32,.5)'; c.lineWidth = 0.6; c.stroke();
+    c.fillStyle = iris || '#1c2230';
+    c.beginPath(); for (k = -1; k <= 1; k += 2) oval(pupX(k), py, r * 0.64, r * 0.64 * E.shut); c.fill();
+    c.fillStyle = '#0b0d12';
+    c.beginPath(); for (k = -1; k <= 1; k += 2) oval(pupX(k), py, r * 0.4, r * 0.4 * E.shut); c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    for (k = -1; k <= 1; k += 2) { oval(pupX(k) - r * 0.24, py - r * 0.26, r * 0.24, r * 0.24); oval(pupX(k) + r * 0.2, py + r * 0.2, r * 0.11, r * 0.11); }
+    c.fill();
   }
   var PENG_ANG = 0;                     // his heading, for the compass needle
   function bodyPenguin(c, S, ang, wag, o) {
@@ -621,6 +626,7 @@ function makeCreatures(GX) {
   function furCoat(c, cy, rx, ry, n, tone, seed) {
     c.save();
     c.strokeStyle = tone; c.lineWidth = 1.3; c.lineCap = 'round';
+    c.beginPath();                    // every strand one path, one stroke (a stroke each was n draws a frame)
     for (var i = 0; i < n; i++) {
       var a = strandJit(i, seed) * 6.2832;
       var d = 0.3 + strandJit(i, seed + 3) * 0.62;
@@ -633,11 +639,10 @@ function makeCreatures(GX) {
       var m = Math.sqrt(ox * ox + oy * oy) || 1;
       ox /= m; oy /= m;
       var L = 2.6 + strandJit(i, seed + 7) * 3.4;
-      c.beginPath();
       c.moveTo(x - ox * L, y - oy * L);
       c.lineTo(x + ox * L, y + oy * L);
-      c.stroke();
     }
+    c.stroke();
     c.restore();
   }
 
