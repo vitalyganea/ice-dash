@@ -16,8 +16,11 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
      More modes' red badge for a new event waits until First Light is done;
    - the music with a room: reverb, an echo on the lead, warm wide pads, a bell an octave over the lead,
      the mountain's wind under it, at the old loudness. Old and new side by side in ~/Desktop/sunet-nou/.
-   Checked: test/newplayer.js (ro, 126 checks), test/music.js. Left: hear it and play it on the OPPO
-   (the convolver's cost on a slow phone too), then merge into `main` for the next release.
+   Checked: test/newplayer.js (ro, 126 checks), test/music.js, test/devices.js; on the OPPO, the new start
+   ~6 s from a cold launch to the tutorial and no frames lost to the music. The music's cost on the sound
+   thread was 7x the old tune; cut to ~5x by shared filter lanes, and the hall turns off by itself on a
+   phone that gave up its decoration (~/Desktop/sunet-nou/new-base-telefon-slab.wav). Left: hear it and
+   play it, then merge into `main` for the next release.
 2. Clean the warnings (the owner, 24 Dec 2026: "putem pe viitor sa reparam Avertismentele ca pe viitor sa fie totul curat?").
    **Done 27 Dec 2026 on `main`, for the next release:** the SystemBars crash (tools/patch-capacitor.js, run by
    npm install and android:sync; the debug APK builds with it), the iOS workflows on the `xcode-27` runner (the
@@ -29,7 +32,8 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
      `ndk { debugSymbolLevel 'SYMBOL_TABLE' }` the bundle still gets no symbols: there are none to take.
      Harmless (it would only name frames inside that 7 KB library in a crash; Crashlytics has none there).
      It goes away if a datastore release ships symbols; nothing to do until then.
-3. A better performance test, on many devices (below).
+3. A better performance test, on many devices (below). Step 1 is `test.html` (js/bench.js, since 24 Nov 2026);
+   step 2, `test/devices.js`, is on `imbunatatiri` (27 Dec 2026). Left: steps 3-5.
 4. The transfer code (below): built and live since 1.3.15. Left: Play Data safety / App Privacy
    checked against it, then a real Android to iPhone move.
 5. After the AdMob suspension: turn the test-ads switch on in the owner's phones (seven taps on
@@ -229,7 +233,10 @@ GPUs, heat, memory or 120 Hz screens.
      quality tier and any tier changes, the JS heap and the start-up time.
    - Writes a JSON result (console + a file on the phone + logcat), plus the
      device model, OS and web view version.
-2. **Several simulated devices on the PC** (fast, every change):
+2. **Several simulated devices on the PC** (fast, every change). **Done 27 Dec 2026 on `imbunatatiri`:**
+   `test/devices.js`, the three profiles below, Freeride with the music off and on, the Sakura scene with the
+   dragon, the tier reached, the sound thread's headroom, a baseline it fails 10% under. Not yet: the 120 Hz
+   clock and a run with the real GPU.
    - CDP profiles: low-end (CPU 6×, DPR 2, 360×800), mid (CPU 4×, DPR 2.6,
      412×915), high (CPU 1×, DPR 3, 430×932), plus a 120 Hz clock as in
      `test/hz.js`.
