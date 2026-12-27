@@ -1539,6 +1539,7 @@
   var Q_NAMES = ['q.high', 'q.mid', 'q.low', 'q.off'];
   function syncQuality() {
     var now = Game.qualityNow();
+    Sfx.room(now.fx < 2);           // the music's hall goes with the decoration (audio.js)
     Array.prototype.forEach.call(document.querySelectorAll('.q-sel[data-q]'), function (sel) {
       var q = sel.getAttribute('data-q'), want = save.gfx[q];
       sel.value = String(want);

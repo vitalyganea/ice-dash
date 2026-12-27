@@ -4,6 +4,7 @@
 var Sfx = (function () {
   var ctx = null, master = null, sfxBus = null, musBus = null;
   var echoIn = null, wind = null;  // the lead's echo, the mountain's wind (27 Dec 2026)
+  var hallIn = null, roomOn = true; // the reverb's way in, and whether the phone keeps it
   var sfxOn = true, musOn = true;
   var platformOn = true;          // YouTube's own audio setting — overrides everything
   var held = false;               // the Android app is out of sight (api.hold)
@@ -50,12 +51,14 @@ var Sfx = (function () {
       var rev = ctx.createConvolver(), wet = ctx.createGain();
       rev.buffer = hall(2.4);
       wet.gain.value = 0.3;
-      bus.connect(rev); rev.connect(wet); wet.connect(out);
+      var feed = ctx.createGain(); hallIn = feed;
+      feed.gain.value = roomOn ? 1 : 0;
+      bus.connect(feed); feed.connect(rev); rev.connect(wet); wet.connect(out);
       if (ctx.createDelay) {
         var dl = ctx.createDelay(1), fb = ctx.createGain(), dark = ctx.createBiquadFilter(), send = ctx.createGain();
         dl.delayTime.value = 0.33; fb.gain.value = 0.3; dark.type = 'lowpass'; dark.frequency.value = 2600; send.gain.value = 0.16;
         send.connect(dl); dl.connect(dark); dark.connect(fb); fb.connect(dl);
-        dark.connect(rev); dark.connect(out);
+        dark.connect(feed); dark.connect(out);
         echoIn = send;
       }
     }
@@ -467,23 +470,30 @@ var Sfx = (function () {
      the bass and the stabs are rounded off the same way; the lead keeps its
      wave and gains a glassy bell an octave over it, and the echo. */
   var PANS = [-0.45, 0.45, 0];
+  /* The lanes the notes go out by: one lowpass for each role and one for each
+     place left or right, made once and shared by every note (27 Dec 2026:
+     a filter and a panner made for each note cost the sound thread seven
+     times the old tune's work; shared, the same sound for a fraction). */
+  var lanes = {};
+  function lane(role, i) {
+    var cut = role === 'bass' ? 900 : role === 'stab' ? 2400 : role === 'pad' ? 1500 : 0;
+    if (!cut) return musBus;
+    var pan = role === 'bass' ? 0 : PANS[(i || 0) % 3], key = role + pan;
+    if (lanes[key]) return lanes[key];
+    var lp = ctx.createBiquadFilter(), out = musBus;
+    lp.type = 'lowpass'; lp.frequency.value = cut;
+    if (pan && ctx.createStereoPanner) { var pn = ctx.createStereoPanner(); pn.pan.value = pan; pn.connect(musBus); out = pn; }
+    lp.connect(out);
+    return (lanes[key] = lp);
+  }
   function playNote(freq, time, dur, type, vol, role, i) {
-    var g = ctx.createGain(), dest = musBus;
-    if (ctx.createStereoPanner && (role === 'pad' || role === 'stab')) {
-      var pn = ctx.createStereoPanner(); pn.pan.value = PANS[(i || 0) % 3]; pn.connect(musBus); dest = pn;
-    }
-    var into = g;
-    if (role === 'pad' || role === 'bass' || role === 'stab') {
-      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
-      lp.frequency.value = role === 'bass' ? 900 : role === 'stab' ? 2400 : 1500;
-      lp.connect(g); into = lp;
-    }
+    var g = ctx.createGain(), dest = lane(role, i);
     var voices = role === 'pad' ? [-7, 7] : [0];
     voices.forEach(function (cents) {
       var osc = ctx.createOscillator();
       osc.type = type; osc.frequency.setValueAtTime(freq, time);
       if (cents && osc.detune) osc.detune.value = cents;
-      osc.connect(into); osc.start(time); osc.stop(time + dur + 0.08);
+      osc.connect(g); osc.start(time); osc.stop(time + dur + 0.08);
     });
     var v = role === 'pad' ? vol * 0.75 : vol, rise = role === 'pad' ? Math.min(0.18, dur * 0.3) : 0.02;
     g.gain.setValueAtTime(0.0001, time);
@@ -554,6 +564,16 @@ var Sfx = (function () {
     }
   }
 
+  /* The reverb off on a phone that has had to give up the hill's decoration
+     (ui.js, from the graphics tier): of the music's work on the sound thread
+     the hall is about half (test/devices.js), and a slow phone's sound
+     crackles before its picture stutters. With nothing coming in, the
+     convolver goes quiet and stops working; the echo and the rest stay. */
+  api.room = function (on) {
+    roomOn = !!on;
+    if (hallIn) hallIn.gain.setTargetAtTime(roomOn ? 1 : 0, ctx.currentTime, 0.3);
+  };
+  api._roomOn = function () { return roomOn; };   // for test/devices.js
   api.music = function (on) {
     musOn = on;
     if (on) startMusic(); else stopMusic();
