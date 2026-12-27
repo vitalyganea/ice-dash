@@ -1031,6 +1031,8 @@ var RO = {
   'runs.locked': 'Termină {n} ca s-o deschizi',
   'runs.shut': 'Blocat',
   'mode.free.locked': 'Termină {n} ca să deschizi',
+  'mode.first': 'Joacă {n}',
+  'mode.first.sub': 'Prima ta linie. Începe de aici!',
   'runs.count': { one: '{a} din {b} stea', few: '{a} din {b} stele', other: '{a} din {b} de stele' },
   'runs.len': '{n} m',
   'over.finish': 'Ai reușit!',

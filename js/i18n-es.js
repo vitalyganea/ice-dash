@@ -1026,6 +1026,8 @@ var ES = {
   'runs.locked': 'Termina {n} para abrirla',
   'runs.shut': 'Bloqueada',
   'mode.free.locked': 'Termina {n} para abrirlo',
+  'mode.first': 'Jugar {n}',
+  'mode.first.sub': 'Tu primera línea. ¡Empieza aquí!',
   'runs.count': '{a} de {b} estrellas',
   'runs.len': '{n} m',
   'over.finish': '¡Lo lograste!',

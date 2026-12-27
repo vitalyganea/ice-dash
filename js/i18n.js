@@ -1245,6 +1245,9 @@ var STRINGS = {
   'runs.shut':      { en: 'Locked',                ru: 'Закрыто' },
   'mode.free.locked': { en: 'Finish {n} to open this up',
                         ru: 'Пройди «{n}», чтобы открыть' },
+  /* Freeride's button while it is shut: the way into the first line (27 Dec 2026) */
+  'mode.first':      { en: 'Play {n}', ru: 'Играть: {n}' },
+  'mode.first.sub':  { en: 'Your first line. Start here!', ru: 'Твоя первая линия. Начни отсюда!' },
   'runs.count':     { en: '{a} of {b} stars', ru: 'Звёзд: {a} из {b}' },
   'runs.len':       { en: '{n} m', ru: '{n} м' },
   'over.finish':    { en: 'Made it!',      ru: 'Есть!' },

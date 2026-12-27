@@ -677,13 +677,20 @@
     $('tutdone-earned').classList.toggle('hidden', !bits.length);
     Game.stop();
     lastCourse = null;
-    show('tutdone');
+    afterStory(function () { show('tutdone'); });
   }
   function skipTutorial() {
     Game.stop();
     lastCourse = null;
     endTutorial();
-    show('title');
+    afterStory(function () { show('title'); });
+  }
+  /* Snowcap's three pages once, right after a new player's tutorial
+     (finished or skipped): before 27 Dec 2026 they came before it, nine
+     panels and nine taps before the first touch of the ice. */
+  function afterStory(then) {
+    if (!save.comicSeen.snowcap) openComic('snowcap', then);
+    else then();
   }
 
   /* A crash with a life in hand is not the end of the run, so nothing may be
@@ -1392,7 +1399,7 @@
           if (gu && gu.course !== 'tutorial') { Sfx.click(); commitRun(gu); break; }
           if (lastCourse || lastMode) { Sfx.click(); ride(lastCourse, lastMode); break; }
         }
-        if (!freeUnlocked()) { Sfx.click(); show('runs'); break; }
+        if (!freeUnlocked()) { Sfx.click(); ride(COURSES[0].id); break; }
         Sfx.click(); ride(null); break;
       case 'use-life':   useLife(); break;
       case 'ad-life':    Sfx.click(); adLife(); break;
@@ -2267,6 +2274,22 @@
      ['btn-daily', 'daily-sub', 'mode.daily.sub']].forEach(function (m) {
       var b = $(m[0]), sub = $(m[1]);
       if (!b || !sub) return;
+      /* Freeride's big button, while it is shut, is the way in: First
+         Light by name, ridden at a tap (27 Dec 2026: the biggest thing on
+         a new player's title was a button that did nothing) */
+      if (m[0] === 'btn-free') {
+        var head = b.querySelector('b');
+        if (head) {
+          if (open) { head.setAttribute('data-i18n', 'mode.free'); head.textContent = t('mode.free'); }
+          else { head.removeAttribute('data-i18n'); head.textContent = t('mode.first', { n: t('course.' + COURSES[0].id + '.name') }); }
+        }
+        b.disabled = false;
+        b.classList.remove('locked');
+        b.classList.toggle('first-line', !open);
+        sub.setAttribute('data-i18n', open ? m[2] : 'mode.first.sub');
+        sub.textContent = t(open ? m[2] : 'mode.first.sub');
+        return;
+      }
       b.disabled = !open;
       b.classList.toggle('locked', !open);
       if (open) { sub.setAttribute('data-i18n', m[2]); sub.textContent = t(m[2]); }
@@ -2327,8 +2350,10 @@
     for (var id in untried) { var mbtn = $(id); if (mbtn) mbtn.classList.toggle('todo', untried[id]); }
     var inside = untried['btn-daily'] || untried['btn-rush'] || untried['btn-av'];
     var mb = $('more-badge');
-    /* the badge: something new inside, until the list has been opened today; or an event's prize waiting */
-    if (mb) mb.classList.toggle('hidden', !(((inside || evNew) && save.modesSeen !== today) || evOwed));
+    /* the badge: something new inside, until the list has been opened today; or an event's prize waiting.
+       Not before First Light is finished (27 Dec 2026): a new event's mark on a
+       new player's title pulled them away from the one line that teaches the game */
+    if (mb) mb.classList.toggle('hidden', !(((inside || (evNew && open)) && save.modesSeen !== today) || evOwed));
   }
 
 
@@ -2696,10 +2721,10 @@
          tutorial instead of a menu of things they have no words for yet.
          An existing save with runs in it never sees it unasked. */
       if (!save.tutDone && !save.runs && currentScreen === 'title') {
-        /* and before that, Snowcap's three pages: who he is and what the
-           hill asks of him, so the first tap has a story behind it */
-        if (!save.comicSeen.snowcap) openComic('snowcap', function () { ride('tutorial'); });
-        else ride('tutorial');
+        /* the hill first (27 Dec 2026): the first tap is on the ice a moment
+           after the loader, and Snowcap's three pages come once the
+           tutorial is over (afterStory), as the story of what was just done */
+        ride('tutorial');
       }
       else show(currentScreen === 'title' ? 'title' : currentScreen);
       bootStep('save');                // the loader goes once this is drawn
