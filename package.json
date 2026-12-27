@@ -4,8 +4,9 @@
   "private": true,
   "description": "Ice Dash — a one-tap endless slide. Android and iPhone builds via Capacitor; the game itself needs no build step.",
   "scripts": {
+    "postinstall": "node tools/patch-capacitor.js",
     "android:web": "bash build-android.sh",
-    "android:sync": "bash build-android.sh && npx cap sync android",
+    "android:sync": "node tools/patch-capacitor.js && bash build-android.sh && npx cap sync android",
     "android:open": "npx cap open android",
     "ios:sync": "bash build-android.sh && npx cap sync ios"
   },
