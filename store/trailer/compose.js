@@ -23,12 +23,12 @@ var SCENES = [
   { id: 'intro', t0: 0, t1: 3.2, note: ['ONE TAP. ENDLESS ICE.'] },
   { id: 'clip', t0: 3.2, t1: 6.8, clip: 'pine', from: 1, side: 'left', tap: true, text: ['ONE TAP'], note: 'to slide the other way' },
   { id: 'clip', t0: 6.8, t1: 9.6, clip: 'ember', from: 1, side: 'right', text: ['DODGE TREES,', 'CATCH FISH!'] },
-  { id: 'clip', t0: 9.6, t1: 14.7, side: 'left', each: 0.85, text: ['14', 'WORLDS'], note: 'each with its own weather and music',
+  { id: 'clip', t0: 9.6, t1: 14.7, side: 'left', each: 0.85, text: ['16', 'WORLDS'], note: 'each with its own weather and music',
     cuts: [['neon', 1, 'Neon'], ['caves', 1, 'Crystal Caves'], ['cosmic', 1, 'Cosmic Ice'], ['jungle', 1, 'Frozen Jungle'],
            ['night', 1, 'Night Run'], ['glacier', 1, 'Glacier']] },
   { id: 'clip', t0: 14.7, t1: 18.0, clip: 'rush', from: 1, side: 'right', text: ['BEAT', 'THE CLOCK!'], note: 'grab the time bubbles' },
   { id: 'clip', t0: 18.0, t1: 21.4, clip: 'avalanche', from: 18, side: 'left', text: ['OUTRUN THE', 'AVALANCHE!'] },
-  { id: 'clip', t0: 21.4, t1: 24.8, side: 'right', each: 0.85, zoom: 1.8, text: ['18', 'CREATURES'], note: 'each with a power of its own',
+  { id: 'clip', t0: 21.4, t1: 24.8, side: 'right', each: 0.85, zoom: 1.8, text: ['27', 'CREATURES'], note: 'each with a power of its own',
     cuts: [['ember', 55, 'Seal'], ['neon', 55, 'Orca'], ['cosmic', 55, 'Snow Leopard'], ['jungle', 55, 'Sea Otter']] },
   /* the penguin sliding at the camera (slideFrames): from its picture
      `from`, at `speed` times the GIF's own pace, into the lens at the end */
@@ -96,7 +96,7 @@ async function render(kind, audioFile) {
   /* the page's own little site: the frames, the art and the lettering */
   var site = path.join(stage, 'site');
   fs.mkdirSync(path.join(site, 'img'), { recursive: true }); fs.mkdirSync(path.join(site, 'css'));
-  fs.symlinkSync(FRAMES, path.join(site, 'frames'));
+  fs.symlinkSync(FRAMES, path.join(site, 'frames'), 'junction');   // a junction: Windows makes it without admin rights, elsewhere it is a plain link
   fs.copyFileSync(path.join(ROOT, 'img', 'logo.png'), path.join(site, 'img', 'logo.png'));
   fs.copyFileSync(path.join(ROOT, 'store', 'promo', 'mascot', 'penguin3d.png'), path.join(site, 'img', 'penguin3d.png'));
   fs.copyFileSync(path.join(ROOT, 'css', 'font.css'), path.join(site, 'css', 'font.css'));
