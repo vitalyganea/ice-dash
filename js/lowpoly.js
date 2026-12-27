@@ -18,7 +18,8 @@ var LOWPOLY = (function () {
      efect de tremurare"); compared on the phone, lifted and bobbing (1.3.20), lifted and still, and
      on the ice, the last was the steadiest ("E merge parca mai stabil ca D"), so they sit on the ice
      again, as before 1.3.20 (and the rolling boulder with them); LOWPOLY.set('lift', 1) brings it back */
-  var ON = true, OFF = { lift: true }, INKADD = null;
+  /* the snow bridge in faces waits for the owner's look (27 Dec 2026): LOWPOLY.set('bridge', 1) */
+  var ON = true, OFF = { lift: true, bridge: true }, INKADD = null;
   /* Path2D everywhere the game runs; the tests' stub DOM has none */
   function NoPath() {}
   NoPath.prototype.moveTo = NoPath.prototype.lineTo = NoPath.prototype.arc = NoPath.prototype.closePath =
@@ -1278,6 +1279,69 @@ var LOWPOLY = (function () {
     return true;
   }
 
+  /* ---- the snow bridge (draft, 27 Dec 2026; TODO 11) ----
+     Its back a hump of faces between the two mouths, each face one flat colour from the sun: the
+     far slope catches the light, the slope down to the near mouth falls into shade, so it reads as
+     a mound of snow (or ice, or stone) standing over the run instead of a band painted across it.
+     The face of the overhang under the near lip is a wall of faces too, lit at its top and blue in
+     its depth. Everything else of the bridge (the dark of the mouth, the run showing through, the
+     cornice, the icicles, his light under it) stays as props.js paints it. Drawn into the bridge's
+     picture, never every frame. G: { o, kind, B, near, far, X0, X1 } for 'roof', { o, kind, B,
+     pts, FACE } for 'face' (pts: [x, y of the lip, share of the face's height]). */
+  function brCols(kind, B) {
+    if (kind === 'ice') return { dark: [62, 132, 186], lite: [230, 248, 255], fdark: [22, 66, 108], flite: [226, 246, 255] };
+    if (kind === 'rock') { var r = col(B.rock, '#7d8794'); return { dark: mix(col(B.rockDark, '#4a525c'), [40, 56, 80], 0.15), lite: mix(r, [255, 255, 255], 0.3), fdark: mix(col(B.rockDark, '#4a525c'), [0, 0, 0], 0.35), flite: mix(r, [255, 255, 255], 0.35) }; }
+    var s = col(B.snowA, '#eef5fa');
+    return { dark: mix(s, [86, 122, 166], 0.34), lite: mix(s, [255, 255, 255], 0.55), fdark: [40, 64, 90], flite: [226, 241, 250] };
+  }
+  function bridge(ctx, part, G) {
+    if (!ON || OFF.bridge) return false;
+    if (part === 'on') return true;
+    SH = shOf(G.o); setInf(ctx);
+    var rs = seeded(G.o, 83), C = brCols(G.kind, G.B), i, j;
+    if (part === 'roof') {
+      var near = G.near, far = G.far, n = near.length - 1;
+      var yAt = function (pts, x) { var u = (x - pts[0][0]) / (pts[n][0] - pts[0][0]) * n, k = Math.max(0, Math.min(n - 1, Math.floor(u))), f = u - k; return pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f; };
+      var nc = Math.max(8, Math.round((G.X1 - G.X0) / 40)), NR = 6, V = [];
+      for (j = 0; j <= NR; j++) {
+        var v = j / NR, row = [];
+        for (i = 0; i <= nc; i++) {
+          var edge = i === 0 || i === nc, x = G.X0 + (G.X1 - G.X0) * i / nc + (edge ? 0 : (rs(i * 11 + j) - 0.5) * 22);
+          var yf = yAt(far, x), yn = yAt(near, x), deep = yn - yf;
+          var vv = j && j < NR ? Math.max(0.02, Math.min(0.98, v + (rs(300 + i * 7 + j) - 0.5) * 0.12)) : v;
+          var hump = Math.min(70, deep * 0.3) * Math.pow(Math.sin(Math.PI * vv), 0.8) * (0.75 + 0.5 * rs(500 + i * 5 + j));
+          row.push([x, yf + deep * vv, j && j < NR ? hump : 0]);
+        }
+        V.push(row);
+      }
+      var paint = function (d, up) { return tone(C.dark, C.lite, Math.min(1, 0.26 + d * 1.1 + Math.max(0, up - 0.9) * 0.6)); };
+      for (j = 0; j < NR; j++) for (i = 0; i < nc; i++) {           // far first: the near slope over it
+        var A = V[j][i], B2 = V[j][i + 1], Cc = V[j + 1][i], D = V[j + 1][i + 1];
+        if ((i + j) % 2) { fc(ctx, A, B2, D, null, paint); fc(ctx, A, D, Cc, null, paint); }
+        else { fc(ctx, A, B2, Cc, null, paint); fc(ctx, B2, D, Cc, null, paint); }
+      }
+      return true;
+    }
+    if (part === 'face') {
+      var pts = G.pts, FACE = G.FACE, L = [[], [], []], HS = [0, 0.5, 1];
+      for (i = 0; i < pts.length; i += 2) {
+        var p = pts[i], lean = i && i < pts.length - 1;
+        for (var r = 0; r < 3; r++)
+          L[r].push([p[0] + (lean && r ? (rs(700 + i * 3 + r) - 0.5) * 10 : 0), p[1] + (lean && r === 1 ? (rs(800 + i) - 0.5) * 10 : 0), -FACE * p[2] * HS[r] / SH]);
+      }
+      for (r = 0; r < 2; r++) {
+        var hr = r;
+        var wp = function (d, up) { return tone(C.fdark, C.flite, Math.max(0, Math.min(1, 0.9 - hr * 0.42 + d * 0.9 + up * 0.25))); };
+        for (i = 0; i < L[r].length - 1; i++) {
+          var a = L[r][i], b = L[r][i + 1], c = L[r + 1][i], d = L[r + 1][i + 1];
+          var cen = [(a[0] + b[0]) / 2, a[1] - 30, (a[2] + c[2]) / 2];
+          fc(ctx, a, b, d, cen, wp); fc(ctx, a, d, c, cen, wp);
+        }
+      }
+      return true;
+    }
+    return false;
+  }
   var STONES = {
     ice:    { draw: iceBlock, sh: [1, 0.8, 'rgba(26,88,150,.24)'] },
     crate:  { draw: crate, sh: [0.9, 0.8, 'rgba(40,64,96,.28)'] },
@@ -1544,7 +1608,7 @@ var LOWPOLY = (function () {
   }
   var CROP = true;
   return {
-    tree: tree, rock: rock, ramp: rampHook, nunatak: nunatak, drift: drift, geyser: geyser, crevasse: crevasse, lift: lift, gateK: gateK, gateRim: gateRim, up: up,
+    tree: tree, rock: rock, ramp: rampHook, nunatak: nunatak, drift: drift, geyser: geyser, crevasse: crevasse, bridge: bridge, lift: lift, gateK: gateK, gateRim: gateRim, up: up,
     perspW: perspW, persp: persp, hud: hud, tiltOf: shOf,
     crop: function () { return CROP; },
     inkSink: function (f) { INKADD = f; },             // props.js: where a picture's drawn part is told
