@@ -1,5 +1,5 @@
 /* ===========================================================
-   Bubble Reef — stylesheet
+   Ice Dasher — stylesheet
    =========================================================== */
 
 :root{
@@ -142,7 +142,7 @@ body{
   color:#fff;
   padding:5px 16px;
   border-radius:999px;
-  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);   /* -webkit- for iOS 15-17 (27 Dec 2026) */
   box-shadow:0 3px 0 rgba(0,0,0,.18);
   white-space:nowrap;
 }
@@ -183,7 +183,7 @@ body{
           calc(18px + env(safe-area-inset-bottom,0px))
           calc(18px + env(safe-area-inset-left,0px));
   background:radial-gradient(circle at 50% 40%, rgba(30,18,64,.28), rgba(16,9,38,.62));
-  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
   animation:fade .25s ease both;
   overflow-y:auto;
   overflow-x:hidden;               /* nothing scrolls sideways: a prize popping in grew past the edge for a moment */
@@ -1424,14 +1424,13 @@ body{
 .mode-event{ position:relative; }
 .tag-new{ position:absolute; top:-10px; right:-10px; z-index:2;
   display:grid; place-items:center; box-sizing:border-box;
-  min-width:25px; height:25px; padding:0 7px; border-radius:13px;
-  font-family:var(--display); font-size:14px; font-weight:900; line-height:1; letter-spacing:.02em;
+  min-width:25px; height:25px; padding:0 8px; border-radius:13px;
+  font-family:var(--display); font-size:12px; font-weight:900; line-height:1; letter-spacing:.05em;
   color:#fff; text-shadow:0 1px 0 rgba(110,0,20,.45);
   background:radial-gradient(circle at 35% 28%, #ff9a9a 0%, #f03a4e 48%, #c4142e 100%);
   border:2.5px solid #fff;
   box-shadow:0 3px 7px rgba(196,20,46,.45), inset 0 -2px 3px rgba(110,0,20,.3);
-  animation:badgeBob 1.6s ease-in-out infinite;
-  font-size:12px; padding:0 8px; letter-spacing:.05em; }
+  animation:badgeBob 1.6s ease-in-out infinite; }
 .tag-new.hidden{ display:none; }
 
 .revive-score{ margin:2px 0 12px; }
@@ -2087,7 +2086,7 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
    A child of its own, because a button's ::before and ::after are its snow. */
 .todo-dot{
   position:absolute; top:-10px; right:-10px; z-index:3;
-  display:grid; place-items:center; box-sizing:border-box;
+  place-items:center; box-sizing:border-box;
   min-width:25px; height:25px; padding:0 7px; border-radius:13px;
   font-family:var(--display); font-size:14px; font-weight:900; line-height:1; letter-spacing:.02em;
   color:#fff; text-shadow:0 1px 0 rgba(110,0,20,.45);
@@ -2476,7 +2475,6 @@ p.run-stars{ font-size:clamp(22px,4.4vw,34px); margin:2px 0 4px; letter-spacing:
 .board-av.none{ opacity:.45; }
 
 /* the card's face is a round portrait (portraits.js) */
-.pcard-av canvas{ border-radius:50%; }
 
 /* ---- My profile, 1.3.3 (the owner, 20 Nov 2026: more interesting) ----
    The player's card big, like a collector's card: the portrait in its
