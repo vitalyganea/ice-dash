@@ -8,30 +8,35 @@ work always starts at the top. Rewritten 27 Dec 2026: everything that went out u
 prize on one page, the status bar after Play Games, Santa's coat; SYSTEMS 277) was sent for review
 on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAUDE.md).
 
-1. Clean the warnings (the owner, 24 Dec 2026: "putem pe viitor sa reparam Avertismentele ca pe viitor sa fie totul curat?"):
-   - Crashlytics (Android, 90 days, the only crash): Capacitor 8.5.2 SystemBars.getWebViewMajorVersion does
-     Integer.valueOf on the WebView's version, and a WebView named "Developer Build" throws NumberFormatException
-     (a rooted Samsung Galaxy A70 on Android 8.1, app 1.3.6, 3 crashes on 22 Dec, 1 user). Fix: a Capacitor release that
-     parses it safely, or a small patch of that function (patch-package) until then. iOS: no crashes at all.
+1. The owner's look at the branch `imbunatatiri` (27 Dec 2026, made while the owner was away, after the
+   review that gave the game 6.5/10: the first seconds, the sound, a busy title). Nothing of it is on `main`:
+   - the hill first: a new player is in the tutorial a moment after the loader; Snowcap's comic comes right
+     after it (before: three pages, nine panels, nine taps before touching the ice);
+   - while Freeride is shut, its big button says "Play First Light" and rides it (it did nothing before);
+     More modes' red badge for a new event waits until First Light is done;
+   - the music with a room: reverb, an echo on the lead, warm wide pads, a bell an octave over the lead,
+     the mountain's wind under it, at the old loudness. Old and new side by side in ~/Desktop/sunet-nou/.
+   Checked: test/newplayer.js (ro, 126 checks), test/music.js. Left: hear it and play it on the OPPO
+   (the convolver's cost on a slow phone too), then merge into `main` for the next release.
+2. Clean the warnings (the owner, 24 Dec 2026: "putem pe viitor sa reparam Avertismentele ca pe viitor sa fie totul curat?").
+   **Done 27 Dec 2026 on `main`, for the next release:** the SystemBars crash (tools/patch-capacitor.js, run by
+   npm install and android:sync; the debug APK builds with it), the iOS workflows on the `xcode-27` runner (the
+   iOS 27 SDK; the walk passed on GitHub 27 Dec 2026, so warning 90725 goes with the next iOS build) and on Node 24
+   actions (checkout@v7, setup-node@v7, upload-artifact@v7). Left:
    - Play, every upload (1.3.21 too): "This App Bundle contains native code, and you've not uploaded debug symbols". The
      only native code is androidx datastore's libdatastore_shared_counter.so. Fix: install the Android NDK (sdkmanager, a
      download: ask first) and add `ndk { debugSymbolLevel 'SYMBOL_TABLE' }` to the release build type in
      android/app/build.gradle, so the symbols go inside the bundle; check the next upload shows no warning.
-   - iOS, every upload: warning 90725, built with the iOS 26.5 SDK (item 2).
-   - GitHub Actions, the iOS release run: "Node.js 20 is deprecated" for actions/checkout@v4 and
-     actions/setup-node@v4: move both workflows to the versions that run on Node 24 (checkout@v5, setup-node@v5).
-2. The iPhone build on Xcode 27 (the iOS 27 SDK) before April 2027 (below): Apple's
-   warning on every upload since 1.3.13 (code 90725), after which an older build is
-   refused. **Release:** the first version after GitHub's macOS runners carry Xcode 27.
 3. A better performance test, on many devices (below).
 4. The transfer code (below): built and live since 1.3.15. Left: Play Data safety / App Privacy
    checked against it, then a real Android to iPhone move.
 5. After the AdMob suspension: turn the test-ads switch on in the owner's phones (seven taps on
    the Settings title) before the suspension lifts (the AdSense email of 25 Nov 2026 says 29 days,
    one-time, non-appealable, pub-6104904420104536). Never watch or tap a real ad on a test phone.
-6. Store listings and SEO/ASO in every language (below). The old mode names in
-   the texts go too (Liber, Libre, Livre, Freie Fahrt: now Freeride). Also pause the old
-   Play closed-testing track "1.0" (the AD_ID error).
+6. Store listings and SEO/ASO in every language (below). In the files since 27 Dec 2026: Freeride by its
+   name in every language (no more Liber, Libre, Livre, Freie Fahrt) and today's counts (27 creatures, 25 skins,
+   78 frames, 16 lines) in store/listing.md and store/app-store-listing.md. Left: put them on the stores'
+   pages (the owner's word), and pause the old Play closed-testing track "1.0" (the AD_ID error).
 7. A new trailer and new store screenshots (the owner, 24 Dec 2026: "sa facem un trailer nou, alte screen-uri mai
    interesante sa captureze atentia oamenilor care le vad prin magazine"). For Google Play (screenshots, feature
    graphic, the YouTube trailer) and the App Store (screenshots for each iPhone/iPad size, an app preview video):
@@ -43,11 +48,17 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
    - the trailer short (15-30 s), the best moments first, recorded from real play at 60 fps (the headless recorder
      or a phone), with the game's own sounds; no copyrighted music or characters;
    - show the owner the drafts first (~/Desktop/<folder>), then upload with their OK.
+   **27 Dec 2026:** `store/promo.js` runs on Windows now (tools/png.js in place of python3 + PIL); the eight
+   pictures remade from 1.3.21 with the counts brought up to date, for Play and the iPhone in six languages,
+   drafts in ~/Desktop/capturi-noi/. Left: new frames for the seasons, the chests and the medallions; the owner's
+   look; the trailer, whose pipeline (store/trailer/) needs ffmpeg, not on this PC (a download: ask first).
 8. The rest of the brand book (the written book, store art style; below).
 9. The nine creatures the bot barely feels (shipped in 1.3.16, SYSTEMS row 248): left, a look on a
    phone at the owl's fish rings, the orca's two bubbles and the reindeer's glance.
 10. The CSS cleanup, after the audit of 23 Dec 2026 (the owner: "auditul pentru css il adaugam mai tarziu").
-   No syntax errors, no broken selectors, no page errors. To do, in this order:
+   No syntax errors, no broken selectors, no page errors. **27 Dec 2026, on `main`:** the menus' blur on
+   iOS 15-17 (-webkit-backdrop-filter), the declarations beaten inside their own rule, the "Bubble Reef"
+   header. To do, in this order:
    - **Dead code (nothing on screen changes):** 76 declarations that can never apply, mostly the old
      looks of Back, Pause, the switches, lists, language, Skip, the sheets' X, the tasks chip, the profile
      tab and orb, all redone by the ice-button block at the end (style.css ~2716); the old Market grid
@@ -62,8 +73,6 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
      buttons 18 not 16; the medals note 12 not 14; the earned trophy's green icon never shows (gold wins).
    - **Filters still in 23 places** despite the 10 Dec rule: riskiest the logo's drop-shadow
      (`.game-title`) and the icicles under the panels (`.drips`).
-   - **The menus' blur:** `.screen` has `backdrop-filter` without `-webkit-`, so iPhones on iOS 15-17
-     show no blur behind the menus and Android does.
    The checks are in `tools/css-audit/` (parse.js, static.js, drive.js with page-analyzer.js in
    headless Chrome over the game served on a local port, report.js, definitive.js).
 11. The rest of the hill in low-poly 3D, one by one (the owner, 23 Dec 2026: "fale toate rand pe rand"; the 3D
@@ -90,16 +99,13 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
 
 ## The iPhone build on Xcode 27 (Apple's SDK deadline)
 
-Every upload since 1.3.13 came back with warning 90725 (App Store Connect's
-build upload, read 15 Dec 2026): built with the iOS 26.5 SDK; from April 2027
-iPhone and iPad apps must be built with the iOS 27 SDK or later (Xcode 27) to
-be uploaded or submitted. `.github/workflows/ios-release.yml` and `ios.yml`
-run on `macos-26`; move them to the runner image that carries Xcode 27 once
-GitHub has one, build, and walk the app (`test/ios-check.js`) before the next
-release after that.
+Every upload since 1.3.13 came back with warning 90725: built with the iOS 26.5 SDK; from April
+2027 iPhone and iPad apps must be built with the iOS 27 SDK or later (Xcode 27). GitHub's
+`xcode-27` runner is generally available since 23 Nov 2026; both workflows moved to it on 27 Dec
+2026 and the walk (`test/ios-check.js`) passed there (run 52077830131).
 
-- **Release:** the first version after the runners have Xcode 27, and before
-  April 2027.
+- **Release:** the next iOS build (Actions → iOS release, branch `main`). Remove this section
+  once that upload comes back without warning 90725.
 
 ## SEO and store listings (ASO) in every language
 
