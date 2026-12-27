@@ -64,37 +64,43 @@ var APP_IOS = APP.replace("isNativePlatform:function(){return true;},", "isNativ
 /* The headlines: two lines (white, then yellow on the ribbon), and for
    some a line under them. Short enough to read on a thumbnail. */
 var TEXT = {
-  en: { tapw: 'TAP!', tap: ['ONE TAP.', 'ENDLESS ICE.'], fish: ['DODGE TREES,', 'CATCH FISH!'],
+  en: { chests: ['OPEN CHESTS,', 'RARE PRIZES', 'Frames, ribbons, skins and more'],
+        tapw: 'TAP!', tap: ['ONE TAP.', 'ENDLESS ICE.'], fish: ['DODGE TREES,', 'CATCH FISH!'],
         worlds: ['16 MOUNTAIN', 'WORLDS', 'Each with its own weather and music'],
         market: ['27 CREATURES,', '25 SKINS'], rush: ['BEAT', 'THE CLOCK!', '20 seconds. Grab time bubbles.'],
         lines: ['16 HAND-MADE', 'LINES', 'Three stars on each'], modes: ['DAILY LINE,', 'TIME RUSH & MORE'], profile: ['MY PROFILE:', '78 AVATAR FRAMES', 'Many of them come alive'],
         events: ['SEASONAL EVENTS,', 'NEW PRIZES', 'Win frames that move and rare creatures'],
         title: ['SIMPLE TO LEARN,', 'HARD TO MASTER'], signs: ['PLAYS OFFLINE', 'NO ACCOUNT NEEDED'] },
-  ro: { tapw: 'ATINGE!', tap: ['O ATINGERE.', 'GHEAȚĂ FĂRĂ SFÂRȘIT.'], fish: ['OCOLEȘTE BRAZII,', 'PRINDE PEȘTI!'],
+  ro: { chests: ['DESCHIDE CUFERE,', 'PREMII RARE', 'Rame, panglici, skin-uri și altele'],
+        tapw: 'ATINGE!', tap: ['O ATINGERE.', 'GHEAȚĂ FĂRĂ SFÂRȘIT.'], fish: ['OCOLEȘTE BRAZII,', 'PRINDE PEȘTI!'],
         worlds: ['16 LUMI', 'DE MUNTE', 'Fiecare cu vremea și muzica ei'],
         market: ['27 DE CREATURI,', '25 SKIN-URI'], rush: ['ÎNVINGE', 'CRONOMETRUL!', '20 de secunde. Prinde bule de timp.'],
         lines: ['16 TRASEE', 'FĂCUTE DE MÂNĂ', 'Trei stele pe fiecare'], modes: ['LINIA ZILEI,', 'CONTRA TIMP ȘI ALTELE'], profile: ['PROFILUL MEU:', '78 DE RAME', 'Multe dintre ele prind viață'],
         events: ['EVENIMENTE,', 'PREMII NOI', 'Câștigă rame animate și creaturi rare'],
         title: ['UȘOR DE ÎNVĂȚAT,', 'GREU DE STĂPÂNIT'], signs: ['MERGE OFFLINE', 'FĂRĂ CONT'] },
-  ru: { tapw: 'КОСНИСЬ!', tap: ['ОДНО КАСАНИЕ.', 'БЕСКОНЕЧНЫЙ ЛЁД.'], fish: ['ОБЪЕЗЖАЙ ЕЛИ,', 'ЛОВИ РЫБУ!'],
+  ru: { chests: ['ОТКРЫВАЙ СУНДУКИ,', 'РЕДКИЕ ПРИЗЫ', 'Рамки, ленты, скины и не только'],
+        tapw: 'КОСНИСЬ!', tap: ['ОДНО КАСАНИЕ.', 'БЕСКОНЕЧНЫЙ ЛЁД.'], fish: ['ОБЪЕЗЖАЙ ЕЛИ,', 'ЛОВИ РЫБУ!'],
         worlds: ['16 ГОРНЫХ', 'МИРОВ', 'У каждого своя погода и музыка'],
         market: ['27 СУЩЕСТВ,', '25 СКИНОВ'], rush: ['ОБГОНИ', 'ВРЕМЯ!', '20 секунд. Лови пузыри времени.'],
         lines: ['16 ТРАСС', 'РУЧНОЙ РАБОТЫ', 'Три звезды на каждой'], modes: ['ЛИНИЯ ДНЯ,', 'НА ВРЕМЯ И НЕ ТОЛЬКО'], profile: ['МОЙ ПРОФИЛЬ:', '78 РАМОК', 'Многие из них оживают'],
         events: ['СОБЫТИЯ', 'И НОВЫЕ ПРИЗЫ', 'Живые рамки и редкие существа'],
         title: ['ЛЕГКО НАЧАТЬ,', 'ТРУДНО СТАТЬ МАСТЕРОМ'], signs: ['БЕЗ ИНТЕРНЕТА', 'БЕЗ РЕГИСТРАЦИИ'] },
-  es: { tapw: '¡TOCA!', tap: ['UN TOQUE.', 'HIELO SIN FIN.'], fish: ['ESQUIVA PINOS,', '¡ATRAPA PECES!'],
+  es: { chests: ['¡ABRE COFRES,', 'PREMIOS RAROS!', 'Marcos, cintas, aspectos y más'],
+        tapw: '¡TOCA!', tap: ['UN TOQUE.', 'HIELO SIN FIN.'], fish: ['ESQUIVA PINOS,', '¡ATRAPA PECES!'],
         worlds: ['16 MUNDOS', 'DE MONTAÑA', 'Cada uno con su clima y su música'],
         market: ['27 CRIATURAS,', '25 ASPECTOS'], rush: ['¡GÁNALE AL', 'RELOJ!', '20 segundos. Atrapa burbujas de tiempo.'],
         lines: ['16 RUTAS', 'HECHAS A MANO', 'Tres estrellas en cada una'], modes: ['LÍNEA DEL DÍA,', 'CONTRARRELOJ Y MÁS'], profile: ['MI PERFIL:', '78 MARCOS', 'Muchos cobran vida'],
         events: ['EVENTOS,', 'NUEVOS PREMIOS', 'Gana marcos animados y criaturas raras'],
         title: ['FÁCIL DE APRENDER,', 'DIFÍCIL DE DOMINAR'], signs: ['SIN INTERNET', 'SIN CUENTA'] },
-  pt: { tapw: 'TOQUE!', tap: ['UM TOQUE.', 'GELO SEM FIM.'], fish: ['DESVIE DOS PINHEIROS,', 'PEGUE PEIXES!'],
+  pt: { chests: ['ABRA BAÚS,', 'PRÊMIOS RAROS', 'Molduras, faixas, visuais e mais'],
+        tapw: 'TOQUE!', tap: ['UM TOQUE.', 'GELO SEM FIM.'], fish: ['DESVIE DOS PINHEIROS,', 'PEGUE PEIXES!'],
         worlds: ['16 MUNDOS', 'DE MONTANHA', 'Cada um com seu clima e sua música'],
         market: ['27 CRIATURAS,', '25 VISUAIS'], rush: ['VENÇA O', 'RELÓGIO!', '20 segundos. Pegue bolhas de tempo.'],
         lines: ['16 PISTAS', 'FEITAS À MÃO', 'Três estrelas em cada uma'], modes: ['LINHA DO DIA,', 'CONTRA O TEMPO E MAIS'], profile: ['MEU PERFIL:', '78 MOLDURAS', 'Muitas ganham vida'],
         events: ['EVENTOS,', 'NOVOS PRÊMIOS', 'Ganhe molduras animadas e criaturas raras'],
         title: ['FÁCIL DE APRENDER,', 'DIFÍCIL DE DOMINAR'], signs: ['JOGUE OFFLINE', 'SEM CONTA'] },
-  de: { tapw: 'TIPP!', tap: ['EIN TIPP.', 'ENDLOSES EIS.'], fish: ['WEICH DEN BÄUMEN AUS,', 'FANG FISCHE!'],
+  de: { chests: ['ÖFFNE TRUHEN,', 'SELTENE PREISE', 'Rahmen, Bänder, Skins und mehr'],
+        tapw: 'TIPP!', tap: ['EIN TIPP.', 'ENDLOSES EIS.'], fish: ['WEICH DEN BÄUMEN AUS,', 'FANG FISCHE!'],
         worlds: ['16 BERG-', 'WELTEN', 'Jede mit eigenem Wetter und eigener Musik'],
         market: ['27 TIERE,', '25 SKINS'], rush: ['SCHLAG', 'DIE UHR!', '20 Sekunden. Schnapp dir Zeitblasen.'],
         lines: ['16 HANDGEMACHTE', 'STRECKEN', 'Drei Sterne pro Strecke'], modes: ['TAGESLINIE,', 'ZEITRENNEN UND MEHR'], profile: ['MEIN PROFIL:', '78 RAHMEN', 'Viele davon werden lebendig'],
@@ -642,6 +648,9 @@ async function main() {
       raw.events = await scene(path.join(tmp, lang + '-events.png'), save,
         "document.querySelector('[data-action=\"modes\"]').click();setTimeout(function(){var b=document.querySelector('[data-action=\"event\"][data-ev=\"anime2027\"]');if(b)b.click();},400)", 2200);
       raw.market = await scene(path.join(tmp, lang + '-market.png'), save, "document.querySelector('[data-action=\"shop\"]').click()");
+      /* a chest bursting open, its prize flying out (27 Dec 2026: the chests had no picture) */
+      raw.chest = await scene(path.join(tmp, lang + '-chest.png'), Object.assign({}, save, { fish: 9000, gold: 40, starter: 2, med: { intro: 2, parts: 3, own: {} } }),
+        "document.querySelector('[data-action=\"shop\"]').click();setTimeout(function(){document.querySelector('.shop-tabs [data-stab=\"ex\"]').click();setTimeout(function(){var b=document.querySelector('.chest-card .chest-open');if(b)b.click();},600);},600)", 2650);
       raw.lines = await scene(path.join(tmp, lang + '-lines.png'), save, "document.querySelector('[data-action=\"runs\"]').click()");
       raw.profile = await scene(path.join(tmp, lang + '-profile.png'), save, "document.querySelector('[data-action=\"profile\"]').click()", 1500);
       raw.title = await scene(path.join(tmp, lang + '-title.png'), save, null, 1500);
@@ -649,7 +658,7 @@ async function main() {
       var MAS = {
         '01-one-tap': { at: 'TR', pose: 'wave', tilt: -9 }, '02-catch-fish': { at: 'BL', pose: 'fish', tilt: 5 },
         '03-worlds': { at: 'TL', pose: 'cheer', tilt: 8 }, '04-creatures': { at: 'BR', pose: 'point', tilt: -5 },
-        '05-events': { at: 'TL', pose: 'point', tilt: 11 }, '06-known-lines': { at: 'TR', pose: 'star', tilt: -5 },
+        '05-events': { at: 'TL', pose: 'point', tilt: 11 }, '06-chests': { at: 'TR', pose: 'star', tilt: -5 },
         '07-profile': { at: 'BL', pose: 'cheer', tilt: -4 }, '08-offline': { at: 'TL', pose: 'wave', tilt: 6 }
       };
       /* a menu brought closer on a big screen; Play's frames as they were */
@@ -660,7 +669,7 @@ async function main() {
         ['03-worlds', { kind: 'worlds', tiles: tiles, lines: T.worlds }],
         ['04-creatures', { kind: 'card', img: raw.market, lines: T.market, zoom: zoom('market', 0) }],
         ['05-events', { kind: 'card', img: raw.events, lines: T.events, zoom: zoom('events', 0) }],
-        ['06-known-lines', { kind: 'card', img: raw.lines, lines: T.lines, zoom: zoom('lines', 0) }],
+        ['06-chests', { kind: 'card', img: raw.chest, lines: T.chests, zoom: zoom('chests', 1.45), origin: '50% 50%' }],   // closer: the chest and its prize
         ['07-profile', { kind: 'card', img: raw.profile, lines: T.profile, zoom: zoom('profile', 1.12), origin: '50% 4%' }],   // closer from the top: the card and the portraits
         ['08-offline', { kind: 'card', img: raw.title, lines: T.title, signs: T.signs, zoom: zoom('title', 0) }]
       ];
