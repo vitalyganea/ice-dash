@@ -105,7 +105,7 @@ Mereu aluneci într-o parte. Atinge oriunde ca să schimbi direcția. Prinde mom
 
 🏔 CINCI MODURI DE JOC
 • Linii știute — zece trasee făcute de mână, fiecare cu linie de final și trei stele. Învață o linie și rămâne învățată.
-• Liber — muntele fără sfârșit. Cât de departe ajungi? Recordul tău intră în clasamentul Google Play Jocuri.
+• Freeride — muntele fără sfârșit. Cât de departe ajungi? Recordul tău intră în clasamentul Google Play Jocuri.
 • Contra timp — douăzeci de secunde pe ceas. Prinde bule de timp ca să continui.
 • Linia zilei — un traseu nou în fiecare zi, același pentru toți. Păstrează-ți seria!
 • Avalanșa — zăpada vine chiar din spatele tău. Inelele de cristal o țin în loc.
@@ -191,7 +191,7 @@ Siempre te desvías hacia un lado. Toca en cualquier parte para cambiar. Calcula
 
 🏔 CINCO MODOS DE JUEGO
 • Líneas conocidas: diez rutas hechas a mano, cada una con meta y tres estrellas. Aprende una línea y ya no la olvidarás.
-• Libre: la montaña sin fin. ¿Hasta dónde llegarás? Tu récord entra en la clasificación de Google Play Juegos.
+• Freeride: la montaña sin fin. ¿Hasta dónde llegarás? Tu récord entra en la clasificación de Google Play Juegos.
 • Contrarreloj: veinte segundos en el reloj. Atrapa burbujas de tiempo para seguir.
 • Línea del día: una ruta nueva cada día, la misma para todos. ¡Mantén tu racha!
 • Avalancha: la nieve te pisa los talones. Los anillos de cristal la frenan.
@@ -234,7 +234,7 @@ Você está sempre deslizando para um lado. Toque em qualquer lugar para trocar.
 
 🏔 CINCO MODOS DE JOGO
 • Linhas conhecidas: dez pistas feitas à mão, cada uma com chegada e três estrelas. Aprendeu uma linha, ela é sua.
-• Livre: a montanha sem fim. Até onde você chega? Seu recorde entra no ranking do Google Play Games.
+• Freeride: a montanha sem fim. Até onde você chega? Seu recorde entra no ranking do Google Play Games.
 • Contra o Tempo: vinte segundos no relógio. Pegue bolhas de tempo para continuar.
 • Linha do dia: uma pista nova todo dia, a mesma para todos. Não perca sua sequência!
 • Avalanche: a neve vem logo atrás de você. Os anéis de cristal a seguram.
@@ -277,7 +277,7 @@ Du driftest immer zu einer Seite. Tippe irgendwo, um die Richtung zu wechseln. T
 
 🏔 FÜNF SPIELMODI
 • Bekannte Linien – zehn handgemachte Strecken mit Ziel und je drei Sternen. Einmal gelernt, bleibt eine Linie gelernt.
-• Freie Fahrt – der endlose Berg. Wie weit kommst du? Dein Rekord landet in der Bestenliste von Google Play Spiele.
+• Freeride – der endlose Berg. Wie weit kommst du? Dein Rekord landet in der Bestenliste von Google Play Spiele.
 • Zeitrennen – zwanzig Sekunden auf der Uhr. Schnapp dir Zeitblasen, um weiterzufahren.
 • Tageslinie – jeden Tag eine neue Strecke, für alle dieselbe. Halte deine Serie am Leben!
 • Lawine – der Schnee ist dir dicht auf den Fersen. Kristallringe halten ihn auf.
@@ -306,7 +306,7 @@ Ein lockeres Arcade-Spiel für kurze Pausen: Die nächste Fahrt ist nur einen Ti
 
 ## Full descriptions, 11 Dec 2026 (the store audit)
 
-Today's counts (14 Known Lines, 25 creatures, 18 skins, 28 avatar frames, 39 trophies),
+Counts as of 27 Dec 2026 (16 Known Lines, 27 creatures, 25 skins, 78 avatar frames, 39 trophies),
 the events and the profile card added; the leaderboard no longer named after Google
 (the board is shared by both phones). Google Play as below; the App Store the same
 without the emoji at the heads (with 1.3.12: a version in review cannot be edited).
@@ -330,10 +330,10 @@ You are always drifting to one side. Tap anywhere to switch. Time your taps to s
 Seasonal events bring something new to win: New Year gifts on the hill, a woolly mammoth to free from the ice, a dragon's egg to hatch, and the ANIME Festival with five avatar frames that come alive.
 
 🐟 CATCH, COLLECT, UNLOCK
-Fish are your money. Spend them at the Fish Market on 25 snow creatures — penguins, a seal, a lemming, a musk ox, an otter, an arctic hare, a snow leopard, a snowy owl, a walrus, a narwhal, a reindeer, a puffin, an orca, a husky, a polar bear and more. Each one changes how you play, and each has a comic of its own. Dress them up in 18 skins, from a pirate puffin to a Viking musk ox.
+Fish are your money. Spend them at the Fish Market on 27 snow creatures — penguins, a seal, a lemming, a musk ox, an otter, an arctic hare, a snow leopard, a snowy owl, a walrus, a narwhal, a reindeer, a puffin, an orca, a husky, a polar bear and more. Each one changes how you play, and each has a comic of its own. Dress them up in 25 skins, from a pirate puffin to a Viking musk ox.
 
 🪪 YOUR PROFILE CARD
-Pick a portrait, a title and one of 28 avatar frames: Japanese, made of fish, fire, crystal, icicles, space, comic and more. Your card goes with your score on the leaderboard.
+Pick a portrait, a title and one of 78 avatar frames: Japanese, made of fish, fire, crystal, icicles, space, comic and more. Your card goes with your score on the leaderboard.
 
 ❄ FOURTEEN STRETCHES OF MOUNTAIN
 Pine forest, glacier, night run, an ash field over a volcano, a frozen jungle, cosmic ice, crystal caves, neon… each with its own weather and its own music.
@@ -370,10 +370,10 @@ Mereu aluneci într-o parte. Atinge oriunde ca să schimbi direcția. Prinde mom
 Evenimentele de sezon aduc ceva nou de câștigat: cadouri de Anul Nou pe pârtie, un mamut lânos de eliberat din gheață, un ou de dragon de clocit și Festivalul ANIME, cu cinci rame de avatar care prind viață.
 
 🐟 PRINDE, STRÂNGE, DEBLOCHEAZĂ
-Peștii sunt banii tăi. Cheltuiește-i în Piața de pește pe 25 de creaturi ale zăpezii — pinguini, o focă, un leming, un bou moscat, o vidră, un iepure polar, un leopard al zăpezilor, o bufniță albă, o morsă, un narval, un ren, un pufin, o orcă, un husky, un urs polar și altele. Fiecare schimbă felul în care joci și fiecare are benzile ei desenate. Îmbracă-le în 18 skinuri, de la pufinul pirat la boul moscat viking.
+Peștii sunt banii tăi. Cheltuiește-i în Piața de pește pe 27 de creaturi ale zăpezii — pinguini, o focă, un leming, un bou moscat, o vidră, un iepure polar, un leopard al zăpezilor, o bufniță albă, o morsă, un narval, un ren, un pufin, o orcă, un husky, un urs polar și altele. Fiecare schimbă felul în care joci și fiecare are benzile ei desenate. Îmbracă-le în 25 skinuri, de la pufinul pirat la boul moscat viking.
 
 🪪 CARDUL TĂU DE PROFIL
-Alege un portret, un titlu și una dintre cele 28 de rame de avatar: japoneză, din pești, de foc, de cristal, cu țurțuri, cosmică, de benzi desenate și altele. Cardul tău apare lângă scor în clasament.
+Alege un portret, un titlu și una dintre cele 78 de rame de avatar: japoneză, din pești, de foc, de cristal, cu țurțuri, cosmică, de benzi desenate și altele. Cardul tău apare lângă scor în clasament.
 
 ❄ PAISPREZECE ZONE DE MUNTE
 Pădure de brazi, ghețar, coborâre de noapte, cenușă peste un vulcan, junglă înghețată, gheață cosmică, peșteri de cristal, neon… fiecare cu vremea și muzica ei.
@@ -410,10 +410,10 @@ Ice Dasher — игра про пингвина и бесконечный ран
 Сезонные события приносят новые призы: новогодние подарки на склоне, шерстистый мамонт, которого надо освободить изо льда, драконье яйцо, из которого кто-то вылупится, и Фестиваль АНИМЕ с пятью оживающими рамками аватара.
 
 🐟 ЛОВИ, СОБИРАЙ, ОТКРЫВАЙ
-Рыба — твои деньги. Трать её на Рыбном рынке на 25 северных существ — пингвинов, тюленя, лемминга, овцебыка, выдру, полярного зайца, снежного барса, полярную сову, моржа, нарвала, северного оленя, тупика, косатку, хаски, белого медведя и других. Каждое меняет игру, и у каждого свой комикс. Наряди их в 18 скинов — от тупика-пирата до овцебыка-викинга.
+Рыба — твои деньги. Трать её на Рыбном рынке на 27 северных существ — пингвинов, тюленя, лемминга, овцебыка, выдру, полярного зайца, снежного барса, полярную сову, моржа, нарвала, северного оленя, тупика, косатку, хаски, белого медведя и других. Каждое меняет игру, и у каждого свой комикс. Наряди их в 25 скинов — от тупика-пирата до овцебыка-викинга.
 
 🪪 ТВОЯ КАРТОЧКА
-Выбери портрет, титул и одну из 28 рамок аватара: японскую, из рыб, огненную, хрустальную, с сосульками, космическую, комикс и другие. Твоя карточка видна рядом со счётом в таблице рекордов.
+Выбери портрет, титул и одну из 78 рамок аватара: японскую, из рыб, огненную, хрустальную, с сосульками, космическую, комикс и другие. Твоя карточка видна рядом со счётом в таблице рекордов.
 
 ❄ ЧЕТЫРНАДЦАТЬ УЧАСТКОВ ГОРЫ
 Еловый лес, ледник, ночной спуск, пепел над вулканом, замёрзшие джунгли, космический лёд, кристальные пещеры, неон… у каждого своя погода и своя музыка.
@@ -450,10 +450,10 @@ Siempre te desvías hacia un lado. Toca en cualquier parte para cambiar. Calcula
 Los eventos de temporada traen algo nuevo que ganar: regalos de Año Nuevo en la pista, un mamut lanudo que liberar del hielo, un huevo de dragón que empollar y el Festival ANIME, con cinco marcos de avatar que cobran vida.
 
 🐟 ATRAPA, COLECCIONA, DESBLOQUEA
-Los peces son tu dinero. Gástalos en el Mercado de peces en 25 criaturas de la nieve: pingüinos, una foca, un lemming, un buey almizclero, una nutria, una liebre ártica, un leopardo de las nieves, un búho nival, una morsa, un narval, un reno, un frailecillo, una orca, un husky, un oso polar y más. Cada una cambia tu forma de jugar y cada una tiene su propio cómic. Vístelas con 18 aspectos, del frailecillo pirata al buey almizclero vikingo.
+Los peces son tu dinero. Gástalos en el Mercado de peces en 27 criaturas de la nieve: pingüinos, una foca, un lemming, un buey almizclero, una nutria, una liebre ártica, un leopardo de las nieves, un búho nival, una morsa, un narval, un reno, un frailecillo, una orca, un husky, un oso polar y más. Cada una cambia tu forma de jugar y cada una tiene su propio cómic. Vístelas con 25 aspectos, del frailecillo pirata al buey almizclero vikingo.
 
 🪪 TU TARJETA DE PERFIL
-Elige un retrato, un título y uno de los 28 marcos de avatar: japonés, de peces, de fuego, de cristal, de carámbanos, espacial, de cómic y más. Tu tarjeta aparece junto a tu puntuación en la clasificación.
+Elige un retrato, un título y uno de los 78 marcos de avatar: japonés, de peces, de fuego, de cristal, de carámbanos, espacial, de cómic y más. Tu tarjeta aparece junto a tu puntuación en la clasificación.
 
 ❄ CATORCE TRAMOS DE MONTAÑA
 Bosque de pinos, glaciar, bajada nocturna, ceniza sobre un volcán, selva helada, hielo cósmico, cuevas de cristal, neón… cada uno con su clima y su música.
@@ -490,10 +490,10 @@ Você está sempre deslizando para um lado. Toque em qualquer lugar para trocar.
 Os eventos de temporada trazem algo novo para ganhar: presentes de Ano Novo na pista, um mamute-lanoso para libertar do gelo, um ovo de dragão para chocar e o Festival ANIME, com cinco molduras de avatar que ganham vida.
 
 🐟 PEGUE, COLECIONE, DESBLOQUEIE
-Peixes são o seu dinheiro. Gaste-os no Mercado de peixes com 25 criaturas da neve: pinguins, uma foca, um lêmingue, um boi-almiscarado, uma lontra, uma lebre-ártica, um leopardo-das-neves, uma coruja-das-neves, uma morsa, um narval, uma rena, um papagaio-do-mar, uma orca, um husky, um urso-polar e mais. Cada uma muda o seu jeito de jogar e cada uma tem sua própria história em quadrinhos. Vista-as com 18 visuais, do papagaio-do-mar pirata ao boi-almiscarado viking.
+Peixes são o seu dinheiro. Gaste-os no Mercado de peixes com 27 criaturas da neve: pinguins, uma foca, um lêmingue, um boi-almiscarado, uma lontra, uma lebre-ártica, um leopardo-das-neves, uma coruja-das-neves, uma morsa, um narval, uma rena, um papagaio-do-mar, uma orca, um husky, um urso-polar e mais. Cada uma muda o seu jeito de jogar e cada uma tem sua própria história em quadrinhos. Vista-as com 25 visuais, do papagaio-do-mar pirata ao boi-almiscarado viking.
 
 🪪 SEU CARTÃO DE PERFIL
-Escolha um retrato, um título e uma das 28 molduras de avatar: japonesa, de peixes, de fogo, de cristal, de pingentes de gelo, espacial, de quadrinhos e mais. Seu cartão aparece ao lado da sua pontuação no ranking.
+Escolha um retrato, um título e uma das 78 molduras de avatar: japonesa, de peixes, de fogo, de cristal, de pingentes de gelo, espacial, de quadrinhos e mais. Seu cartão aparece ao lado da sua pontuação no ranking.
 
 ❄ CATORZE TRECHOS DE MONTANHA
 Floresta de pinheiros, geleira, descida noturna, cinzas sobre um vulcão, selva congelada, gelo cósmico, cavernas de cristal, neon… cada um com seu clima e sua música.
@@ -530,10 +530,10 @@ Du driftest immer zu einer Seite. Tippe irgendwo, um die Richtung zu wechseln. T
 Saisonale Events bringen Neues zu gewinnen: Neujahrsgeschenke auf der Piste, ein Wollmammut, das aus dem Eis befreit werden will, ein Drachenei zum Ausbrüten und das ANIME-Festival mit fünf Avatarrahmen, die lebendig werden.
 
 🐟 FANGEN, SAMMELN, FREISCHALTEN
-Fische sind dein Geld. Gib sie auf dem Fischmarkt für 25 Schneetiere aus – Pinguine, eine Robbe, einen Lemming, einen Moschusochsen, einen Otter, einen Polarhasen, einen Schneeleoparden, eine Schneeeule, ein Walross, einen Narwal, ein Rentier, einen Papageitaucher, einen Orca, einen Husky, einen Eisbären und mehr. Jedes verändert, wie du spielst, und jedes hat seinen eigenen Comic. Verkleide sie mit 18 Skins, vom Piraten-Papageitaucher bis zum Wikinger-Moschusochsen.
+Fische sind dein Geld. Gib sie auf dem Fischmarkt für 27 Schneetiere aus – Pinguine, eine Robbe, einen Lemming, einen Moschusochsen, einen Otter, einen Polarhasen, einen Schneeleoparden, eine Schneeeule, ein Walross, einen Narwal, ein Rentier, einen Papageitaucher, einen Orca, einen Husky, einen Eisbären und mehr. Jedes verändert, wie du spielst, und jedes hat seinen eigenen Comic. Verkleide sie mit 25 Skins, vom Piraten-Papageitaucher bis zum Wikinger-Moschusochsen.
 
 🪪 DEINE PROFILKARTE
-Wähle ein Porträt, einen Titel und einen von 28 Avatarrahmen: japanisch, aus Fischen, Feuer, Kristall, Eiszapfen, Weltraum, Comic und mehr. Deine Karte steht neben deinem Punktestand in der Bestenliste.
+Wähle ein Porträt, einen Titel und einen von 78 Avatarrahmen: japanisch, aus Fischen, Feuer, Kristall, Eiszapfen, Weltraum, Comic und mehr. Deine Karte steht neben deinem Punktestand in der Bestenliste.
 
 ❄ VIERZEHN BERGABSCHNITTE
 Kiefernwald, Gletscher, Nachtabfahrt, ein Aschefeld über einem Vulkan, ein gefrorener Dschungel, kosmisches Eis, Kristallhöhlen, Neon … jeder mit eigenem Wetter und eigener Musik.
