@@ -32,6 +32,186 @@ same short name as on Google Play (the owner's choice; "Ice Dasher" was free
 and is held by version 1.2.12). The subtitles stay as above and carry the
 search words.
 
+## What's New in 1.3.18 (21 Dec 2026)
+
+The Pika free for every new player with his tour, the ice-pillow buttons and one red badge, the geysers in rifts with steam and deep snow in heaps, chests under snow with a sound for each rarity, turning as fast both ways, the trophies sent to Play Games and Game Center (once they are made in the consoles). The same four lines on both stores.
+
+en:
+```
+• Meet the Pika: every new player gets the Pika for free, with his explorer outfit and a short tour.
+• New buttons: every button is now a soft pillow of ice, and one red badge shows what's waiting.
+• Geysers and deep snow: geysers burst from long rifts with steam, and deep snow lies in real heaps.
+• Chests under snow: chests shake off their snow as they open, with a sound for each rarity.
+```
+
+ro:
+```
+• Faceți cunoștință cu Pika: fiecare jucător nou primește gratuit pe Pika, cu costumul de explorator și un scurt tur.
+• Butoane noi: fiecare buton e acum o pernă moale de gheață, iar o singură bulină roșie arată ce te așteaptă.
+• Gheizere și zăpadă adâncă: gheizerele țâșnesc din crăpături lungi cu aburi, iar zăpada adâncă stă în troiene adevărate.
+• Cufere sub zăpadă: cuferele își scutură zăpada când se deschid, cu un sunet pentru fiecare raritate.
+```
+
+ru:
+```
+• Знакомьтесь, Пищуха: каждый новый игрок получает Пищуху бесплатно, в костюме исследователя и с короткой экскурсией.
+• Новые кнопки: каждая кнопка теперь мягкая ледяная подушка, а один красный значок показывает, что тебя ждёт.
+• Гейзеры и глубокий снег: гейзеры бьют из длинных трещин с паром, а глубокий снег лежит настоящими сугробами.
+• Сундуки под снегом: открываясь, сундуки стряхивают снег, и у каждой редкости свой звук.
+```
+
+es (Spain and Mexico):
+```
+• Conoce a la Pika: cada jugador nuevo recibe la Pika gratis, con su traje de explorador y un breve recorrido.
+• Botones nuevos: cada botón es ahora un cojín suave de hielo, y una sola insignia roja muestra lo que te espera.
+• Géiseres y nieve profunda: los géiseres brotan de grietas largas con vapor, y la nieve profunda forma montones de verdad.
+• Cofres bajo la nieve: los cofres se sacuden la nieve al abrirse, con un sonido para cada rareza.
+```
+
+pt-BR:
+```
+• Conheça o Pika: todo jogador novo ganha o Pika de graça, com a roupa de explorador e um pequeno tour.
+• Botões novos: cada botão agora é uma almofada macia de gelo, e um só selo vermelho mostra o que está esperando você.
+• Gêiseres e neve funda: os gêiseres jorram de fendas longas com vapor, e a neve funda forma montes de verdade.
+• Baús sob a neve: os baús sacodem a neve ao abrir, com um som para cada raridade.
+```
+
+de:
+```
+• Das Pika ist da: Jeder neue Spieler bekommt das Pika gratis, mit Forscheroutfit und einer kurzen Tour.
+• Neue Tasten: Jede Taste ist jetzt ein weiches Kissen aus Eis, und ein einziges rotes Abzeichen zeigt, was wartet.
+• Geysire und Tiefschnee: Geysire schießen mit Dampf aus langen Spalten, und Tiefschnee liegt in echten Haufen.
+• Truhen unter Schnee: Truhen schütteln beim Öffnen den Schnee ab, mit einem eigenen Klang für jede Seltenheit.
+```
+
+## What's New in 1.3.17 (17 Dec 2026)
+
+Chests in the Market and the free gift as the daily chest (SYSTEMS 257), rare looks out of chests (258), rarities for every frame (259), fifty chest-only frames, twenty that move on an opened profile (259-260), the chests' prices after the audit (261), the medallions' first part and the hand that shows the way (255), the pause button on the left (256). Not the achievements (the owner sees the list first). Android: these six lines (1.3.16 is live there). iPhone: these six, then the six of 1.3.16 below (the iPhone skipped 1.3.16).
+
+en:
+```
+• Chests in the Fish Market: the free daily chest and three to buy, with 1, 2 or 5 prizes
+• Now and then a chest holds a skin or a frame you don't have yet
+• 50 frames found only in chests; 20 of them move on an opened profile
+• Every frame is now Common, Rare, Epic or Legendary
+• Medallions: a first part for everyone and a hand that shows the way
+• Settings: the pause button can sit on the left
+```
+
+ro:
+```
+• Cufere în Piața de pește: cufărul zilnic gratuit și trei de cumpărat, cu 1, 2 sau 5 premii
+• Uneori un cufăr ascunde un costum sau o ramă pe care nu le ai încă
+• 50 de rame care se găsesc doar în cufere; 20 dintre ele se mișcă pe un profil deschis
+• Fiecare ramă e acum Comună, Rară, Epică sau Legendară
+• Medalioane: o primă parte pentru toți și o mână care arată drumul
+• Setări: butonul de pauză poate sta și în stânga
+```
+
+ru:
+```
+• Сундуки на Рыбном рынке: бесплатный ежедневный и три на покупку, с 1, 2 или 5 призами
+• Иногда в сундуке попадается облик или рамка, которых у тебя ещё нет
+• 50 рамок, которые бывают только в сундуках; 20 из них движутся в открытом профиле
+• Каждая рамка теперь Обычная, Редкая, Эпическая или Легендарная
+• Медальоны: первая часть для всех и рука, которая показывает путь
+• Настройки: кнопку паузы можно поставить слева
+```
+
+es (Spain and Mexico):
+```
+• Cofres en el Mercado de peces: el cofre diario gratis y tres para comprar, con 1, 2 o 5 premios
+• A veces un cofre trae un aspecto o un marco que aún no tienes
+• 50 marcos que solo salen de cofres; 20 de ellos se mueven al abrir un perfil
+• Cada marco es ahora Común, Raro, Épico o Legendario
+• Medallones: una primera pieza para todos y una mano que enseña el camino
+• Ajustes: el botón de pausa puede ir a la izquierda
+```
+
+pt-BR:
+```
+• Baús no Mercado de peixes: o baú diário grátis e três para comprar, com 1, 2 ou 5 prêmios
+• De vez em quando um baú traz uma skin ou uma moldura que você ainda não tem
+• 50 molduras que só saem de baús; 20 delas se mexem num perfil aberto
+• Cada moldura agora é Comum, Rara, Épica ou Lendária
+• Medalhões: uma primeira peça para todos e uma mão que mostra o caminho
+• Configurações: o botão de pausa pode ficar à esquerda
+```
+
+de:
+```
+• Truhen im Fischmarkt: die tägliche Gratistruhe und drei zum Kaufen, mit 1, 2 oder 5 Preisen
+• Ab und zu steckt in einer Truhe ein Kostüm oder ein Rahmen, den du noch nicht hast
+• 50 Rahmen, die es nur in Truhen gibt; 20 davon bewegen sich in einem geöffneten Profil
+• Jeder Rahmen ist jetzt Gewöhnlich, Selten, Episch oder Legendär
+• Medaillons: ein erstes Teil für alle und eine Hand, die den Weg zeigt
+• Einstellungen: die Pausentaste kann links sitzen
+```
+
+## What's New in 1.3.16 (16 Dec 2026)
+
+The Frozen Harbour and its line Moorings (SYSTEMS 250-251), the Arctic Fox and Reflexes (252), medallions and the Magnet (253), every prize opening its own way (254), Avalanche a chase from the start (249), the nine creatures the bot barely felt made stronger (248). Not the achievements (the owner sees the list first). The same lines on both stores, in the game's own names.
+
+en:
+```
+• New stretch of hill: the Frozen Harbour, with ships held in the ice, a lighthouse and its own tune, and a new Known Line, Moorings
+• A new creature, the Arctic Fox: just before a crash, time slows for a moment
+• Medallions: gather parts from gifts and frozen finds, make the Magnet and hang it on any creature
+• Every prize now opens its own way
+• Avalanche: the chase starts from the first second
+• Nine creatures' powers are stronger
+```
+
+ro:
+```
+• O porțiune nouă de pârtie: Portul înghețat, cu corăbii prinse în gheață, un far și melodia lui, și o linie nouă, La chei
+• O creatură nouă, Vulpea polară: chiar înainte de o lovitură, timpul încetinește o clipă
+• Medalioane: strânge părți din cadouri și din cuburile de gheață, fă Magnetul și pune-l pe orice creatură
+• Fiecare premiu se deschide acum în felul lui
+• Avalanșa: urmărirea începe din prima secundă
+• Nouă creaturi au acum puteri mai mari
+```
+
+ru:
+```
+• Новый участок склона: Замёрзшая гавань с вмёрзшими кораблями, маяком и своей мелодией, и новая линия — Причалы
+• Новое существо — Песец: перед самым столкновением время на миг замедляется
+• Медальоны: собирай части из подарков и ледяных находок, создай Магнит и надень на любое существо
+• Каждый приз теперь открывается по-своему
+• Лавина: погоня с первой секунды
+• Девять существ стали сильнее
+```
+
+es (Spain and Mexico):
+```
+• Un tramo nuevo: el Puerto helado, con barcos atrapados en el hielo, un faro y su propia música, y una línea nueva, Amarraderos
+• Una criatura nueva, el Zorro ártico: justo antes de un choque, el tiempo se frena un instante
+• Medallones: junta piezas de regalos y hallazgos helados, crea el Imán y pónselo a cualquier criatura
+• Cada premio se abre ahora a su manera
+• Avalancha: la persecución empieza desde el primer segundo
+• Nueve criaturas tienen poderes más fuertes
+```
+
+pt-BR:
+```
+• Um trecho novo: o Porto congelado, com navios presos no gelo, um farol e música própria, e uma linha nova, Atracadouro
+• Uma criatura nova, a Raposa-do-ártico: logo antes de uma batida, o tempo desacelera por um instante
+• Medalhões: junte peças dos presentes e achados congelados, crie o Ímã e coloque em qualquer criatura
+• Cada prêmio agora se abre do seu jeito
+• Avalanche: a perseguição começa no primeiro segundo
+• Nove criaturas ficaram com poderes mais fortes
+```
+
+de:
+```
+• Ein neuer Abschnitt: der Eishafen, mit Schiffen im Eis, einem Leuchtturm und eigener Musik, und eine neue Linie, Anlegestellen
+• Ein neues Tier, der Polarfuchs: kurz vor einem Zusammenstoß verlangsamt sich die Zeit
+• Medaillons: sammle Teile aus Geschenken und gefrorenen Funden, bau den Magneten und häng ihn an jedes Tier
+• Jeder Preis öffnet sich jetzt auf seine Art
+• Lawine: die Jagd beginnt ab der ersten Sekunde
+• Neun Tiere haben stärkere Kräfte
+```
+
 ## What's New in 1.3.15 (15 Dec 2026)
 
 The transfer code between Android and iPhone (SYSTEMS 243), the camera moving with what he does in every mode (245), the avalanche redrawn as one cartoon mass sliding in and out (247), a bend carrying him the whole way (244), and the update window kept until it is put away, in players' words (246). The same five lines on both stores, in the game's own words (Settings, Another phone, RAZOR!, PERFECT!).
@@ -83,11 +263,11 @@ pt-BR:
 
 de:
 ```
-• Neues Handy? Einstellungen > Anderes Handy gibt dir einen Code, der deinen ganzen Fortschritt zwischen Android und iPhone mitnimmt
+• Neues Handy? Einstellungen > Anderes Handy gibt dir einen Code für deinen ganzen Fortschritt, zwischen Android und iPhone
 • Die Kamera wird lebendig: Sie geht näher ran bei HAARSCHARF!, bei PERFEKT!, beim Zerschlagen und beim Sturz, in jedem Modus
-• Eine neue Lawine: eine einzige rollende Schneewand, die langsam auftaucht und wieder verschwindet
+• Eine neue Lawine: eine rollende Schneewand, die sanft auftaucht und wieder verschwindet
 • In einer Kurve trägt dich die Piste jetzt bis ganz herum
-• Das Fenster mit den Neuigkeiten bleibt, bis du es schließt, und sagt in einfachen Worten, was sich geändert hat
+• Das Neuigkeiten-Fenster bleibt, bis du es schließt, und sagt in einfachen Worten, was neu ist
 ```
 
 ## What's New in 1.3.14 (14 Dec 2026)

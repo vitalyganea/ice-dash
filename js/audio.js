@@ -83,8 +83,50 @@ var Sfx = (function () {
                          tone({ freq:2349, dur:0.25, type:'triangle', vol:0.05, delay:0.09 }); },
     gold:   function(){ [784,1046,1318,1760].forEach(function(f,i){
                           tone({ freq:f, dur:0.2, type:'triangle', vol:0.24, delay:i*0.055 }); }); },
+    /* A chest opening (the owner, 21 Dec 2026: "in dependenta de rarietatea
+       din nauntru sa fie sunet diferit"): by the best thing in it, 1 fish;
+       2 golden fish or a life; 3 a medallion part, a common or rare frame;
+       4 a skin, an epic frame; 5 a legendary frame. Each a step grander:
+       a pluck, the gold run, a shimmering climb, a magic swell with bells,
+       a full fanfare over a low boom with glitter running up and a held
+       chord ringing on. */
+    chest:  function(tier){
+      tier = Math.max(1, Math.min(5, tier || 1));
+      if (tier === 1) {
+        [659,988].forEach(function(f,i){ tone({ freq:f, dur:0.16, type:'triangle', vol:0.2, delay:i*0.07 }); });
+        tone({ freq:1976, dur:0.12, type:'sine', vol:0.06, delay:0.15 });
+        return;
+      }
+      if (tier === 2) { api.gold(); return; }
+      if (tier === 3) {
+        [523,659,784,1046,1318].forEach(function(f,i){
+          tone({ freq:f, dur:0.3, type:'triangle', vol:0.18, delay:i*0.06 });
+          tone({ freq:f*2, dur:0.2, type:'sine', vol:0.05, delay:i*0.06 + 0.02 }); });
+        tone({ freq:2093, dur:0.6, type:'sine', vol:0.07, delay:0.34 });
+        return;
+      }
+      if (tier === 4) {
+        [392,494,587,784].forEach(function(f){ tone({ freq:f, dur:1.1, type:'sine', vol:0.1 }); });
+        [784,988,1175,1568,1976,2349].forEach(function(f,i){
+          tone({ freq:f, dur:0.22, type:'triangle', vol:0.13, delay:0.08 + i*0.05 }); });
+        [1568,2093,2637].forEach(function(f,i){ tone({ freq:f, dur:0.7, type:'sine', vol:0.08, delay:0.45 + i*0.12 }); });
+        return;
+      }
+      tone({ freq:98, to:49, dur:0.7, type:'sine', vol:0.3 });
+      [[523,659,784],[587,740,880],[659,831,988],[784,988,1175,1568]].forEach(function(ch,j){
+        ch.forEach(function(f){ tone({ freq:f, dur:j === 3 ? 1.4 : 0.16, type:'triangle', vol:j === 3 ? 0.13 : 0.15, delay:j*0.13 }); }); });
+      for (var g = 0; g < 10; g++) tone({ freq:1568 * Math.pow(2, g / 8), dur:0.12, type:'sine', vol:0.06, delay:0.42 + g*0.035 });
+      [2093,2637,3136].forEach(function(f,i){ tone({ freq:f, dur:1.2, type:'sine', vol:0.06, delay:0.8 + i*0.1 }); });
+    },
+    /* the snow thrown off a chest: a soft heavy whump and its hiss */
+    snowOff: function(){ noise(0.35, 0.2, 700); noise(0.5, 0.09, 2600);
+                         tone({ freq:110, to:60, dur:0.2, type:'sine', vol:0.12 }); },
     bubble: function(){ tone({ freq:300, to:900, dur:0.3, type:'sine', vol:0.22 });
                         tone({ freq:1200, dur:0.18, type:'sine', vol:0.14, delay:0.12 }); },
+    /* the arctic fox's moment (1.3.16): a long falling note, time slowing,
+       and a soft high one held over it */
+    reflex: function(){ tone({ freq:660, to:220, dur:0.5, type:'sine', vol:0.16 });
+                        tone({ freq:1760, dur:0.4, type:'sine', vol:0.04, delay:0.04 }); },
     pop:    function(){ tone({ freq:900, to:200, dur:0.22, type:'sine', vol:0.24 });
                         noise(0.18, 0.16, 1100); },
     berry:  function(){ tone({ freq:880, dur:0.07, type:'triangle', vol:0.22 });
@@ -317,6 +359,14 @@ var Sfx = (function () {
       mel: line('D5 - D#5 - G5 - - A5   A#5 - A5 G5 - - D#5 -   D5 - - G4 A4 - A#4 -   A4 - G4 - D4 - - -'),
       hot: line('D5 D#5 G5 A5 A#5 A5 G5 D#5   D5 G4 A4 A#4 D5 A#4 A4 G4   D5 D#5 G5 A#5 D6 A#5 G5 D#5   D5 A4 G4 D#4 D4 - D4 -'),
       lead: 'triangle', dur: 0.2, vol: 0.075, tempo: 1.12, pad: 'sine' },
+    /* the Frozen Harbour: D dorian with a lilt, like a song sung on a
+       quay, a reedy square lead over a rocking bass */
+    harbour: {
+      chords: bars('D3 F3 A3 | C3 E3 G3 | D3 F3 A3 | A2 C#3 E3'),
+      bass:   bars('D2 A2 D3 | C2 G2 C3 | D2 A2 D3 | A1 E2 A2'),
+      mel: line('A4 - D5 - D5 E5 F5 -   E5 - C5 - C5 D5 E5 -   F5 - E5 D5 - A4 - B4   C#5 - E5 - D5 - - -'),
+      hot: line('A4 D5 D5 E5 F5 E5 F5 G5   E5 C5 C5 D5 E5 D5 E5 F5   F5 E5 D5 A4 B4 A4 B4 C5   C#5 E5 A5 E5 D5 - D5 -'),
+      lead: 'square', dur: 0.18, vol: 0.03, tempo: 1.0, pad: 'triangle' },
     neon: {
       chords: bars('A3 C4 E4 | F3 A3 C4 | C4 E4 G4 | G3 B3 D4'),
       bass:   bars('A2 E3 A3 | F2 C3 F3 | C3 G3 C4 | G2 D3 G3'),

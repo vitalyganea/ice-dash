@@ -15,6 +15,7 @@ function setNav(v) { Object.defineProperty(global, 'navigator', { value: v, conf
 setNav({ language: 'en' }); global.window = {};
 global.document = { documentElement: {}, querySelectorAll: function () { return []; } };
 eval(fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8'));
+['ro', 'es', 'pt', 'de'].forEach(function (l) { eval(fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n-' + l + '.js'), 'utf8')); });   // the other languages (SYSTEMS 263)
 function marks1(s) { return (s.match(/\{[a-z]\}/g) || []).sort().join(',') + '|' + (s.match(/<[^>]+>/g) || []).join(''); }
 /* a string's marks; for forms, the marks they all share, or a mismatch */
 function marks(v) {

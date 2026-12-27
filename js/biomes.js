@@ -9,7 +9,8 @@
    fall, so a lit ember climbs against the run instead of dropping with it.
    `aurora` hangs a band of light in the sky. Everything here is weather
    and rock: there is nothing on this hill that anybody built (save the
-   frozen magnet and the plank ramps, by the owner's choice: GAME_SPEC.md).
+   frozen magnet, the plank ramps and the Frozen Harbour, by the owner's
+   choice: GAME_SPEC.md).
 
    `trees` and `rocks` are the kinds of tree and stone that stand on a
    stretch (game.js lookOf; a kind named twice turns up twice as often).
@@ -302,5 +303,33 @@ var BIOMES = [
     fog:   0.08, fogRGB: '255,226,238',
     air:   { rgb: '255,182,210', a: 0.9, r: 2.3, rise: 0, drift: 1.8, n: 0.75 },
     snowyTrees: 0.15
+  },
+  {
+    /* The Frozen Harbour (1.3.16, chosen by the owner 15 Dec 2026): the run
+       crosses a harbour frozen solid under a grey sky. Icebergs grounded in
+       it, crates, barrels and anchors left on the ice, buoys frozen where
+       they floated; on the banks ships held fast, a lighthouse on its rock,
+       a quay (game.js drawShore), and gulls over it all. The third thing
+       on the hill that somebody built, kept by the owner on 16 Dec 2026
+       (GAME_SPEC.md). It is the last stretch of Freeride's round, and has
+       a marked line of its own (courses.js, 'harbour'). */
+    name: 'Frozen Harbour',
+    mood:  'harbour',          // its own tune (audio.js)
+    shore: 1,                  // ships, the lighthouse, the quay, the gulls
+    sky:   ['#a9bccb', '#e6eef4'],
+    hazeRGB: '230,238,244',
+    snowA: '#f3f7fa', iceTop: '#bcd6e6', iceBot: '#86aac4', bankEdge: '#dfe9f0', bankShade: '#b3c8d8',
+    far:   '#9fb4c4', edge: '#7d98ad',
+    tree:  '#2f6a55', treeDark: '#214c3d', trunk: '#6b4a32',
+    rock:  '#8f9aa6', rockDark: '#626d79',
+    trees: ['buoy'],
+    rocks: ['berg', 'berg', 'crate', 'barrel', 'anchor'],
+    grip:  1,
+    /* no fog: its veil over three quarters of the screen was the dearest
+       thing on the stretch (16 Dec 2026, Chrome at a quarter speed: the
+       harbour without it 6% quicker on a phone's screen, 23% on a wide
+       one); the grey is in its sky and its ice */
+    fog:   0,   fogRGB: '',
+    air:   { rgb: '255,255,255', a: 0.7, r: 1.7, rise: 0, drift: 1.6, n: 0.6 }
   }
 ];

@@ -40,7 +40,11 @@ var ALBUM_FEAT = {
   monkey:   { stat: 'geysers', n: 15 },
   raven:    { stat: 'glides',  n: 10 },
   bear:     { stat: 'spans',   n: 12 },
-  mammoth:  { stat: 'boulders', n: 40 }   // boulders broken on his way down
+  mammoth:  { stat: 'boulders', n: 40 },  // boulders broken on his way down
+  /* 1.3.16 */
+  fox:      { stat: 'reflexes', n: 25 },  // crashes his moment of slowed time saved him from
+  /* 1.3.19 */
+  pika:     { stat: 'triples', n: 300 }   // fish that paid him three
 };
 
 function albumGoals(id) {
@@ -53,9 +57,9 @@ function albumOf(save, id) {
   var a = save.album[id];
   if (!a) a = save.album[id] = { runs: 0, dist: 0, fish: 0, gold: 0, gates: 0, jumps: 0, saved: 0,
                                  clocks: 0, closes: 0, daily: 0, lines: 0, bestRun: 0, combo: 0, got: 0,
-                                 finds: 0, spans: 0, geysers: 0, glides: 0, avDist: 0, boulders: 0 };
+                                 finds: 0, spans: 0, geysers: 0, glides: 0, avDist: 0, boulders: 0, reflexes: 0, triples: 0 };
   /* a creature's totals from a save before 1.3.8 lack the newer ones */
-  ['finds', 'spans', 'geysers', 'glides', 'avDist', 'boulders'].forEach(function (k) { if (typeof a[k] !== 'number') a[k] = 0; });
+  ['finds', 'spans', 'geysers', 'glides', 'avDist', 'boulders', 'reflexes', 'triples'].forEach(function (k) { if (typeof a[k] !== 'number') a[k] = 0; });
   return a;
 }
 
@@ -78,6 +82,8 @@ function albumAdd(save, id, res) {
   a.geysers += res.geysers || 0;
   a.glides += res.glides || 0;
   a.boulders += res.boulders || 0;
+  a.reflexes += res.reflexes || 0;
+  a.triples += res.triples || 0;
   if (res.mode === 'avalanche') a.avDist += res.dist || 0;
   if (res.finished && res.course === 'daily') a.daily++;
   else if (res.finished && res.course) a.lines++;

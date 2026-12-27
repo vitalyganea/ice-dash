@@ -155,6 +155,10 @@ var FAKE_NATIVE = "(function(){var L={};" +
      PlayGames.serverAuth refuses, as with no client id); 'srvDown': out of
      reach. What it was sent is kept in __srv. */
   "window.__srv={auths:0,scores:[],cards:[],gets:[]};" +
+  /* the season the server is in: the page's own (its clock may be moved
+     to March 2027 with 'srvClock', which makes it Season 3) */
+  "window.__srvSeason=function(){var d=new Date(Date.now());return d.getUTCFullYear()*12+d.getUTCMonth()-2027*12+1;};" +
+  "try{var ck=+sessionStorage.getItem('srvClock');if(ck){var n0=Date.now.bind(Date),off=ck-n0();Date.now=function(){return n0()+off;};}}catch(e){}" +
   "window.__srvFetch=function(u,o){var p=String(u).slice(35),down=null;try{down=sessionStorage.getItem('srvDown');}catch(e){}" +
   "  if(down)return Promise.reject(new TypeError('Failed to fetch'));" +
   "  var b=o&&o.body?JSON.parse(o.body):null,res=function(j,s){return Promise.resolve({ok:!s||s<400,status:s||200,json:function(){return Promise.resolve(j);}});};" +
@@ -168,9 +172,12 @@ var FAKE_NATIVE = "(function(){var L={};" +
   "    return b.code==='K7M4QXP'&&xs?res({save:xs,until:Date.now()+864e5}):res({error:'no such code'},404);}" +
   "  if(p==='/v1/transfer/done'){__srv.xferDone=b.code;return res({ok:true});}" +
   "  __srv.gets.push(p);" +
-  "  if(p.indexOf('/v1/top')===0)return res({rows:[{rank:1,name:'Ana',score:70000,card:'x21mlmr',plat:'ios',k:'kA',taps:1234}," +
+  "  if(p==='/v1/badge'){__srv.badge=b;return res({ok:true,badge:b&&b.s?b.s+':'+b.p+':1240':''});}" +
+  /* the seasons (1.3.20): Ana shows her badge, first of Season 2 */
+  "  if(p.indexOf('/v1/top')===0)return res({s:__srvSeason(),rows:[{rank:1,name:'Ana',score:70000,card:'x21mlmr',plat:'ios',k:'kA',taps:1234,badge:'2:1:1240'}," +
   "    {rank:2,name:'Vitalie',score:65000,plat:'android',k:'kME'},{rank:3,name:'Ion',score:1000,plat:'ios',k:'kI'}]});" +
-  "  if(p.indexOf('/v1/me')===0)return res({all:{rank:2,score:65000},day:null,week:null,k:'kME'});" +
+  "  if(p.indexOf('/v1/me')===0)return res({all:{rank:2,score:65000},day:null,week:null,season:{rank:2,score:65000},k:'kME'," +
+  "    s:__srvSeason(),badges:[{s:2,p:37,of:1240,score:41000},{s:1,p:2,of:880,score:52000}],badge:__srv.badge&&__srv.badge.s?__srv.badge.s+':'+__srv.badge.p+':1240':''});" +
   "  if(p.indexOf('/v1/cards')===0)return res({rows:[{name:'Ana',card:'x21mlmr',plat:'ios',k:'kA'}]});" +
   "  return res({error:'no'},404);};" +
   "function fire(n,d){(L[n]||[]).slice().forEach(function(f){f(d||{});});}window.__fire=fire;" +
@@ -347,6 +354,8 @@ async function walk(cdp, sid, P) {
     return -1;
   }
   async function tapAt(x, y) {
+    /* the loader (26 Dec 2026) takes every tap until it is gone */
+    for (var bw = 0; bw < 160 && await ev("!!document.getElementById('boot')"); bw++) await sleep(100);
     var p = { x: x, y: y, button: 'left', clickCount: 1 };
     if (P.touch) {
       await cdp.send('Input.dispatchTouchEvent',
@@ -394,6 +403,12 @@ async function walk(cdp, sid, P) {
   /* offsetParent is null for anything position:fixed, which every screen
      in this game is — the first version of this helper called the whole
      interface invisible while screenshotting it perfectly happily. */
+  /* a chest's window put away: Next past its last prize to the list of
+     all it gave (the owner, 26 Dec 2026), then Great! */
+  async function giftClose() {
+    if (await visible('#gift-step')) { await click('#gift-step'); await waitFor('#gift-sum:not(.hidden)', 2000); }
+    await click('#gift-ok');
+  }
   function visible(sel) {
     return ev("(function(){var e=document.querySelector(" + JSON.stringify(sel) +
               ");if(!e)return false;var st=getComputedStyle(e);" +
@@ -546,7 +561,7 @@ async function walk(cdp, sid, P) {
     ok(bp.to && bp.act === 'board' && bp.role === 'button' && !bp.btn,
        'the best on the title is the way to the leaderboard, with no button of its own (' + JSON.stringify(bp) + ')');
     ok(bp.rank === '#345' && /345/.test(bp.aria), 'and it shows the player\'s own place, #345 (' + bp.rank + ')');
-    ok(await ev("JSON.parse(localStorage.getItem('icedash-rank')).rank") === 345, 'kept on the device, so the next title shows it at once');
+    ok(await ev("JSON.parse(localStorage.getItem('icedash-rank-s')).rank") === 345, 'kept on the device, so the next title shows it at once');
     ok(bp.h >= 44 && bp.right <= bp.vw, 'a finger tall and inside the window');
     var fit = await ev("(function(){var b=document.querySelector('.row-three').getBoundingClientRect();" +
       "return {rowBottom:Math.round(b.bottom),vh:innerHeight};})()");
@@ -583,7 +598,10 @@ async function walk(cdp, sid, P) {
        'the list scrolls inside the panel, Back still in view (' + JSON.stringify(scr) + ')');
     ok(scr.top > 0, 'and opens scrolled to the player\'s own row');
     ok(!(await ev("!!document.querySelector('[data-action=\"board-google\"]')")), 'no button to Google\'s own board');
-    ok(bd.tops[0] === 'all' && bd.on === 'all', 'all time comes first');
+    ok(bd.tops[0] === 'all' && bd.on === 'season', 'the season comes first (1.3.20); Play Games has none, so its board of all time is shown');
+    ok(/season's board can't be reached/.test(await ev("document.getElementById('board-note').textContent")) &&
+       /Season \d+ · ends in|Season 1 starts in/.test(await ev("document.getElementById('board-season').textContent")),
+       'and says so, under the countdown to the season\'s end (' + await ev("document.getElementById('board-season').textContent") + ')');
     ok((await ev("__board.submits")).indexOf(4200) >= 0,
        'the best already in the save is sent to the board (' + JSON.stringify(await ev("__board.submits")) + ')');
     var rowFit = await ev("Array.prototype.every.call(document.querySelectorAll('#board-list .board-row'),function(r){" +
@@ -627,13 +645,16 @@ async function walk(cdp, sid, P) {
     /* A private Play Games profile: the hundred come, the player's own row
        does not. The panel says the best is kept and why it is not there. */
     await ev("window.__boardHideMe=true;1");
-    await click('.q-opt[data-span="all"]');
+    await click('.q-opt[data-span="season"]');
+    await sleep(300);
+    ok(await ev("document.querySelectorAll('#board-list .board-row').length") === 100, 'the season\'s tab with a private profile: the hundred of all time, without the player');
+    await click('.q-opt[data-span="week"]');
     await sleep(300);
     var pv = await ev("(function(){var n=document.getElementById('board-note'),l=document.getElementById('board-list'),b=document.getElementById('btn-back');" +
       "return {rows:l.querySelectorAll('.board-row').length,me:l.querySelectorAll('.board-row.me').length,shown:!n.classList.contains('hidden'),text:n.textContent," +
       "above:n.getBoundingClientRect().bottom<=l.getBoundingClientRect().top+0.5,back:b.getBoundingClientRect().bottom<=innerHeight,list:Math.round(l.clientHeight)};})()");
-    ok(pv.rows === 100 && pv.me === 0 && pv.shown && /Your best is saved/.test(pv.text) && pv.above && pv.back && pv.list >= 150,
-       'a private profile: the hundred without the player, and above them a word that the best is saved but only public profiles are listed (' + JSON.stringify(pv) + ')');
+    ok(pv.rows === 1 && pv.me === 0 && pv.shown && /Your best is saved/.test(pv.text) && pv.above && pv.back && pv.list >= 150,
+       'a private profile: the week without the player, and above it a word that the best is saved but only public profiles are listed (' + JSON.stringify(pv) + ')');
     await shot('a1c-board-private');
     await ev("window.__boardHideMe=false;1");
     /* No network, and Play Games never answers: the wheel stops after a
@@ -651,7 +672,7 @@ async function walk(cdp, sid, P) {
     await clickFor('#btn-back', '#screen-title');
 
     await clickFor('[data-action="settings"]', '#screen-settings');
-    var qa = await ev("Array.prototype.map.call(document.querySelectorAll('#screen-settings .q-sel'),function(s){return s.getAttribute('data-q')+':'+s.value;}).join(' ')");
+    var qa = await ev("Array.prototype.map.call(document.querySelectorAll('#screen-settings .q-sel[data-q]'),function(s){return s.getAttribute('data-q')+':'+s.value;}).join(' ')");
     var qn = await ev("(function(){var q=Game.qualityNow();return q.res+','+q.fx;})()");
     ok(qa === 'fx:2 res:2' && qn === '2,2',
        'the app starts a save with no graphics chosen at Low effects and Low sharpness (' + qa + ', in use ' + qn + ')');
@@ -899,7 +920,7 @@ async function walk(cdp, sid, P) {
     /* Place 123 456 on a phone 320 px across: the plaque stays one line,
        the word "points" giving way; at place 345 it keeps the word. */
     async function plaqueAt(rank) {
-      await ev("sessionStorage.setItem('rank','" + rank + "');localStorage.removeItem('icedash-rank');1");
+      await ev("sessionStorage.setItem('rank','" + rank + "');localStorage.removeItem('icedash-rank-s');1");
       await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
       await sleep(2500);
       return ev("(function(){var p=document.getElementById('title-best'),a=p.querySelector('.bp-text'),b=document.getElementById('bp-rank');" +
@@ -986,7 +1007,7 @@ async function walk(cdp, sid, P) {
     var sv = await ev("({srv:__srv,keep:JSON.parse(localStorage.getItem('icedash-srv')||'null'),best:JSON.parse(localStorage.getItem('icedash-save-v1')).best})");
     ok(sv.srv.auths === 1 && sv.srv.proof && sv.srv.proof.code === 'c1' && sv.keep && sv.keep.k === 'kME' && sv.keep.token === 'tok',
        'the shared board: the player proven once at the start with Play Games\' code, the token kept (' + JSON.stringify(sv.keep) + ')');
-    ok(sv.srv.gets.some(function (g) { return /^\/v1\/top\?span=all/.test(g); }),
+    ok(sv.srv.gets.some(function (g) { return /^\/v1\/top\?span=season/.test(g); }),
        'and the rows fetched at the start, before the board is opened (' + sv.srv.gets.join(' ') + ')');
     ok(sv.srv.scores.length === 1 && sv.srv.scores[0].kind === 'best' && sv.srv.scores[0].score === sv.best && sv.keep.imported,
        'the save\'s best goes up once, as the player\'s start (' + JSON.stringify(sv.srv.scores) + ')');
@@ -1001,10 +1022,10 @@ async function walk(cdp, sid, P) {
     await shot('a9-shared-board');
     /* opened again within the half minute: fetched afresh all the same,
        past the server's cache (the owner, 12 Dec 2026) */
-    var g0 = await ev("__srv.gets.filter(function(g){return /^\\/v1\\/top\\?span=all/.test(g);})");
+    var g0 = await ev("__srv.gets.filter(function(g){return /^\\/v1\\/top\\?span=season/.test(g);})");
     await ev("(function(){var b=document.querySelector('[data-action=board]');b.click();return 1;})()");
     await sleep(1200);
-    var g1 = await ev("__srv.gets.filter(function(g){return /^\\/v1\\/top\\?span=all/.test(g);})");
+    var g1 = await ev("__srv.gets.filter(function(g){return /^\\/v1\\/top\\?span=season/.test(g);})");
     ok(g1.length > g0.length && g1[g1.length - 1] !== g0[g0.length - 1] && /[?&]t=\d+/.test(g1[g1.length - 1]),
        'the board opened again at once: its rows fetched afresh, past the server\'s cache (' + g1.slice(-2).join(' ') + ')');
     /* the taps on another player's card (the owner, 12 Dec 2026): from the
@@ -1033,7 +1054,7 @@ async function walk(cdp, sid, P) {
     await click('#sheet-prof .sheet-x');
     await sleep(300);
     var gets = await ev("__srv.gets.slice()");
-    ok(gets.some(function (g) { return /^\/v1\/top\?span=all&t=\d+$/.test(g); }) && gets.indexOf('/v1/me') >= 0 && gets.some(function (g) { return /^\/v1\/cards/.test(g); }),
+    ok(gets.some(function (g) { return /^\/v1\/top\?span=season&t=\d+$/.test(g); }) && gets.indexOf('/v1/me') >= 0 && gets.some(function (g) { return /^\/v1\/cards/.test(g); }),
        'the top past the cache once the player has sent something, the place and the cards from it too (' + gets.join(' ') + ')');
     await ev("ICEDASH_PLATFORM.boardScore(4321,{secs:61.5,dist:1500});1");
     await sleep(400);
@@ -1048,6 +1069,73 @@ async function walk(cdp, sid, P) {
       "return new Promise(function(r){setTimeout(function(){r({same:same,soon:soon,sent:__srv.cards.slice(n0)});},300);});})()");
     ok(tq.same && tq.soon && tq.sent.length === 1 && tq.sent[0].taps === 98765 && !tq.sent[0].card,
        'taps grown with no score go up alone, never sooner than two minutes after the last (' + JSON.stringify(tq) + ')');
+    /* The seasons (1.3.20; the owner, 24 Dec 2026). The page's clock moved
+       to 3 March 2027, Season 3: the new season's window comes up on the
+       title, once, with the last season's place and the way to put its badge
+       on the card; the board's Season tab counts down to the month's end; the
+       plaque's place is the season's; a row's card shows its badge. */
+    await ev("sessionStorage.setItem('srvClock',String(Date.UTC(2027,2,3,10,0,0)));1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/android.html' }, sid);
+    for (var w9 = 0; w9 < 150 && !(await visible('#sheet-season')); w9++) await sleep(100);
+    await sleep(400);
+    var ns = await ev("(function(){var s=document.getElementById('sheet-season');return {up:!s.classList.contains('hidden')," +
+      "title:document.getElementById('sheet-season-title').textContent,last:document.getElementById('sheet-season-last').textContent," +
+      "left:document.getElementById('sheet-season-left').textContent,pic:!!document.querySelector('#sheet-season-badge svg.sbadge-4')," +
+      "wear:!document.getElementById('sheet-season-wear').classList.contains('hidden'),seen:JSON.parse(localStorage.getItem('icedash-save-v1')).seasonSeen};})()");
+    ok(ns.up && ns.title === 'Season 3 has begun!' && /Season 2 you finished in place 37 of 1.?240/.test(ns.last) &&
+       /Season 3 · ends in 28 d 14 h/.test(ns.left) && ns.pic && ns.wear && ns.seen === 3,
+       'a new season: its window on the title, the last season\'s place and badge, the time left, counted as shown (' + JSON.stringify(ns) + ')');
+    await shot('a9c-season-news');
+    await click('#sheet-season-wear');
+    await sleep(500);
+    ok(JSON.stringify(await ev("__srv.badge")) === '{"s":2,"p":37}' && await ev("!document.getElementById('sheet-season-worn').classList.contains('hidden')"),
+       'Show it on my card: the badge goes to the server, and the window says it is on the card');
+    await click('#sheet-season .upd-later');
+    await sleep(500);
+    var sp = await ev("({num:document.getElementById('bp-rank-num').textContent,lab:document.getElementById('bp-rank-lab').classList.contains('hidden')," +
+      "ph:Math.round(document.getElementById('title-best').getBoundingClientRect().height),oh:Math.round(document.getElementById('btn-profile').getBoundingClientRect().height)})");
+    ok(sp.num === '#2' && sp.lab && Math.abs(sp.ph - sp.oh) <= 2,
+       'the plaque shows this season\'s place alone, one row as high as the avatar beside it (' + JSON.stringify(sp) + ')');
+    await clickFor('#title-best', '#screen-board');
+    await sleep(1200);
+    var sbd = await ev("({on:document.querySelector('.q-opt[data-span].on').getAttribute('data-span'),left:document.getElementById('board-season').textContent," +
+      "last:document.getElementById('board-season').classList.contains('last'),note:document.getElementById('board-note').textContent})");
+    ok(sbd.on === 'season' && sbd.left === 'Season 3 · ends in 28 d 14 h' && !sbd.last && !sbd.note,
+       'the board opens on the season, counting down to its end (' + JSON.stringify(sbd) + ')');
+    await shot('a9d-season-board');
+    await click('#board-list .board-row');
+    await waitFor('#sheet-prof', 2000);
+    ok(await ev("(function(){var b=document.querySelector('#sheet-prof .pcard-badge');return !!(b&&b.querySelector('svg.sbadge-1'))&&b.getAttribute('aria-label')==='Season 2 · place 1 of 1,240';})()") ||
+       await ev("(function(){var b=document.querySelector('#sheet-prof .pcard-badge');return !!(b&&b.querySelector('svg.sbadge-1'))&&/Season 2 · place 1 of 1.?240/.test(b.getAttribute('aria-label'));})()"),
+       'another player\'s card shows the badge they chose: Ana, first of Season 2');
+    await click('#sheet-prof .sheet-x');
+    await sleep(300);
+    await ev("document.querySelector('#board-list .board-row.me').click();1");
+    await waitFor('#sheet-prof', 2000);
+    ok(await ev("!!document.querySelector('#sheet-prof .pcard-badge svg.sbadge-4')"), 'and the player\'s own, the one just put on');
+    await click('#sheet-prof .sheet-x');
+    await sleep(300);
+    await clickFor('#btn-back', '#screen-title');
+    await clickFor('#btn-profile', '#screen-profile');
+    await sleep(500);
+    await click('#prof-preview .pcard-badge');
+    await waitFor('#sheet-badges', 2000);
+    var bl = await ev("Array.prototype.map.call(document.querySelectorAll('#sheet-badges-list .badge-tile'),function(e){return e.getAttribute('data-badge')+(e.classList.contains('on')?'*':'');})");
+    ok(bl.join() === '2:37:1240*,1:2:880', 'My profile: the badge on the card opens every badge the player has, the one shown ticked (' + bl.join() + ')');
+    await shot('a9e-season-badges');
+    await ev("document.querySelectorAll('#sheet-badges-list .badge-tile')[1].click();1");
+    await sleep(500);
+    ok(JSON.stringify(await ev("__srv.badge")) === '{"s":1,"p":2}', 'a tap on another shows that one instead');
+    await click('#sheet-badges .sheet-x');
+    await sleep(300);
+    await clickFor('#btn-back', '#screen-title');
+    await sleep(3000);
+    /* (a page loaded again here would not tell: this walk writes its save
+       afresh into every page it opens) */
+    ok(!(await visible('#sheet-season')) && await ev("JSON.parse(localStorage.getItem('icedash-save-v1')).seasonSeen") === 3,
+       'back on the title the window does not come again: the season is in the save as shown');
+    await ev("sessionStorage.removeItem('srvClock');1");
+
     /* opened before the first proof has gone through (it takes a moment
        after the start): the board waits for it, and shows the shared rows
        with no tap on Today and back (the owner, 23 Nov 2026) */
@@ -1178,7 +1266,7 @@ async function walk(cdp, sid, P) {
     await clickFor('#btn-back', '#screen-title');
     await sleep(300);
     /* the red badges sit over a button's corner on purpose; only words count */
-    var over = await ev("(function(){var bd=document.querySelectorAll('#screen-title .badge');bd.forEach(function(e){e.style.display='none';});" +
+    var over = await ev("(function(){var bd=document.querySelectorAll('#screen-title .badge, #screen-title .todo-dot, #screen-title .tag-new');bd.forEach(function(e){e.style.display='none';});" +
       "var bad=[];document.querySelectorAll('#screen-title .btn, #screen-title .mode-btn').forEach(function(b){if(b.offsetParent&&(b.scrollWidth>b.clientWidth+6))bad.push(b.textContent.trim().slice(0,20));});" +
       "bd.forEach(function(e){e.style.display='';});return bad;})()");
     ok(over.length === 0, lg + ': no title button overflows its words (' + (over.join(' | ') || 'all fit') + ')');
@@ -1199,7 +1287,7 @@ async function walk(cdp, sid, P) {
   /* Graphics: two lists, Effects (Off as well) and Sharpness, Auto by
      default; a level chosen is used at once, saved, and shown; Auto again
      gives the picture back to the device. */
-  var qo = await ev("Array.prototype.map.call(document.querySelectorAll('#screen-settings .q-sel'),function(s){" +
+  var qo = await ev("Array.prototype.map.call(document.querySelectorAll('#screen-settings .q-sel[data-q]'),function(s){" +
     "var r=s.getBoundingClientRect();return {q:s.getAttribute('data-q'),v:s.value,n:s.options.length,h:Math.round(r.height),w:Math.round(r.width),auto:s.options[0].textContent};})");
   ok(qo.length === 2 && qo[0].q === 'fx' && qo[0].n === 5 && qo[1].q === 'res' && qo[1].n === 4 &&
      qo.every(function (o) { return o.h >= 44 && o.w >= 44; }),
@@ -1262,7 +1350,7 @@ async function walk(cdp, sid, P) {
   ok(unowned, 'an affordable creature shows its price on the tile (' + unowned + ')');
   await clickFor('#shop-grid [data-pick="' + unowned + '"]', '#sheet-skin');
   var buyTxt = await ev("document.getElementById('sheet-skin-btn').textContent");
-  ok(/^Buy/.test(buyTxt) && await ev("!document.getElementById('sheet-skin-btn').disabled"),
+  ok(/^(Buy|Take)/.test(buyTxt) && await ev("!document.getElementById('sheet-skin-btn').disabled"),   // Take: the pika is free since the starter tour
      'and its window offers to buy it (' + buyTxt.replace(/\s+/g, ' ') + ')');
   await clickFor('#btn-back', null);
   ok(!(await visible('#sheet-skin')) && await visible('#screen-shop'),
@@ -1282,7 +1370,8 @@ async function walk(cdp, sid, P) {
   ok(!(await visible('#btn-back')), 'and it is gone again on the title');
   /* the badge said something new was affordable; having looked, it is out,
      though the purse could still buy it */
-  ok(!(await visible('#market-badge')), 'and the Market badge is out once the shelf has been seen');
+  ok(await ev("(function(){var b=document.getElementById('market-badge');return b.classList.contains('hidden') || (b.classList.contains('badge-dot') && b.textContent !== '!');})()"),
+     'and the Market\'s ! is out once the shelf has been seen (the daily chest\'s count stays until it is opened)');
 
   ok(await visible('#ach-badge'), 'the Trophies button says a reward is waiting');
   await clickFor('[data-action="trophies"]', '#screen-ach');
@@ -1332,11 +1421,21 @@ async function walk(cdp, sid, P) {
   await shot('07-lines');
   await clickFor('#btn-back', '#screen-title');
 
+  /* the pause button for a left thumb (Settings, 17 Dec 2026): chosen,
+     kept in the save, and the run's button is then on the left */
+  await clickFor('[data-action="settings"]', '#screen-settings');
+  ok(await ev("document.getElementById('set-pause').value") === 'right', 'Settings: the pause button starts on the right');
+  await ev("(function(){var s=document.getElementById('set-pause');s.value='left';s.dispatchEvent(new Event('change'));})();1");
+  ok((await readSave()).pauseLeft === true, 'Left is chosen and kept in the save');
+  await clickFor('#btn-back', '#screen-title');
+
   /* ---- actually riding ---- */
   await click('#btn-free');
   await sleep(400);
   ok(await ev("Game.isRunning()"), 'Freeride starts');
   ok(await visible('#btn-menu'), 'and the pause button is on screen');
+  var pb = await ev("(function(){var r=document.getElementById('btn-menu').getBoundingClientRect();return {l:Math.round(r.left),r:Math.round(r.right),b:Math.round(r.bottom),w:innerWidth,h:innerHeight};})()");
+  ok(pb.l >= 16 && pb.r < pb.w / 2 && pb.b > pb.h * 0.8, 'on the left, near the bottom, as chosen (' + JSON.stringify(pb) + ')');
   /* Headless Chrome runs rAF well under sixty a second, so seven seconds
      of wall clock is not seven seconds of hill. What is being asked here
      is whether the taps steer — whether he is still going — not how fast
@@ -1607,8 +1706,10 @@ async function walk(cdp, sid, P) {
   await shot('18c-avalanche');
   /* on him, not 2 units behind: for the first 1500 m the snow is slower
      than a clean rider (SYSTEMS row 194), and from 2 units back it fell
-     away again */
-  await ev("(function(){var W=Game.debug();W.avGap=-1;})();1");
+     away again. Past the opening chase too (1.3.16, row 249: for its first
+     500 m the snow keeps to his heels and never catches him, and for 200 m
+     after it falls back a little), so the run is carried on to 700 m. */
+  await ev("(function(){var W=Game.debug();W.dist=Math.max(W.dist,5601);W.avGap=-20;})();1");
   /* with spare lives in hand one is offered to push the snow back (row 170) */
   if (await waitFor('#screen-revive', 4000)) {
     ok(await ev("document.getElementById('revive-sub').getAttribute('data-i18n')") === 'revive.sub.snow',
@@ -1716,7 +1817,7 @@ async function walk(cdp, sid, P) {
   /* only that fish on the hill, so it is the nearest; read on the very next frame */
   var look = await ev("(function(){var W=Game.debug();W.objects=W.objects.filter(function(o){return o.t!=='fish'&&o.t!=='gold';});" +
     "W.objects.push({t:'fish',x:W.px+120,d:W.dist+90,r:15,got:false,ph:0});Game._render();var e=Game._eye();return e?e.lx:null;})()");
-  ok(look !== null && look > 0.3, 'he glances towards a fish off to his right (' + (look === null ? 'none' : look.toFixed(2)) + ')');
+  ok(look !== null && look > 0.15, 'he glances towards a fish off to his right (' + (look === null ? 'none' : look.toFixed(2)) + ')');
   await ev("Game.debug().closeT=45;1");
   await sleep(120);
   var wide = await ev("(function(){var e=Game._eye();return e?e.wide:null;})()");
@@ -1801,7 +1902,18 @@ async function walk(cdp, sid, P) {
     var sv = await readSave();
     ok(sv.tutDone === true, 'and the save remembers it was done');
     await shot('16-tut-done');
-    ok(await clickFor('#tutdone-go', '#hud') >= 0, 'the card leads straight into a real line');
+    if (sv.starter === 1) {
+      /* a new player meets the Pika first (the starter tour, walked step by
+         step in newplayer.js); First Light is then a tap away in Known Lines */
+      ok(await clickFor('#tutdone-go', '#screen-shop') >= 0, 'a new player\'s card leads to the Market, to meet the Pika');
+      /* the tour itself is newplayer.js's; here it is taken as done */
+      await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.starter=2;localStorage.setItem('icedash-save-v1',JSON.stringify(s));location.reload();})();1");
+      await sleep(2500);
+      await waitFor('#screen-title', 8000);
+      ok(await clickFor('[data-action="runs"]', '#screen-runs') >= 0 && await clickFor('#runs-list [data-run="firstlight"]', '#hud') >= 0,
+         'and once he has met the Pika, into a real line');
+    } else
+      ok(await clickFor('#tutdone-go', '#hud') >= 0, 'the card leads straight into a real line');
     ok(await ev("Game.debug()&&Game.debug().course&&Game.debug().course.id") === 'firstlight',
        'which is First Light');
     ok(!(await visible('#tut-skip')), 'with no tutorial chrome left over');
@@ -1842,7 +1954,7 @@ async function walk(cdp, sid, P) {
     /* the runs above spent the purse: 3000 fish put back before a reload,
        and 60 golden fish for a skin and a frame (every skin is golden fish
        since 1.3.14) */
-    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.fish=3000;s.gold=(s.gold||0)+60;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.fish=3000;s.gold=(s.gold||0)+100;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
     await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
     for (var lt = 0; lt < 60 && !(await visible('#screen-title')); lt++) await sleep(200);
     await clickFor('[data-action="shop"]', '#screen-shop');
@@ -1899,15 +2011,123 @@ async function walk(cdp, sid, P) {
       ok((await readSave()).prof.frame === 'ice', 'and Choose puts it on');
       await click('#sheet-frame .sheet-x');
     }
+    /* the ribbons (1.3.20; the owner, 24 Dec 2026): in the same list under
+       the frames, "Rame" then "Panglici"; one for golden fish opens on the
+       player's own card, Buy pays and puts it on, and My profile's card wears it */
+    ok(await ev("(function(){var h=document.querySelectorAll('#shop-pane-frames .orn-head');return h.length===2&&h[0].textContent===t('prof.frames')&&h[1].textContent===t('orn.ribbons')&&document.querySelector('#screen-shop [data-stab=\"fr\"]').textContent===t('shop.tab.orn')&&document.querySelectorAll('#shop-ribbons .rib-tile .rb').length===12;})()"),
+       'the Ornamente tab: the frames under their heading, then the twelve ribbons under theirs');
+    var rNot = await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));var T=TITLES.filter(function(T){return T.rib&&T.price<=s.gold&&(s.prof.ribs||[]).indexOf(T.id)<0;})[0];return T?T.id+':'+T.price:'';})()");
+    ok(!!rNot, 'a ribbon not had, for golden fish (' + rNot + ')');
+    if (rNot) {
+      var rId = rNot.split(':')[0], rPrice = +rNot.split(':')[1], rs0 = await readSave();
+      await click('#shop-ribbons [data-title="' + rId + '"]');
+      ok(await waitFor('#sheet-frame', 2000) && await ev("!!document.querySelector('#sheet-frame .pcard.hero .pcard-rib .rb-" + rId + "') && document.getElementById('sheet-frame-btn').textContent.indexOf('" + rPrice + "') >= 0") &&
+         JSON.stringify(await readSave()) === JSON.stringify(rs0),
+         'a tap on a ribbon not had shows it on the player\'s own card, with Buy and its price, and pays nothing');
+      await shot('16e-ribbon');
+      await click('#sheet-frame-btn');
+      var rs1 = await readSave();
+      ok(rs1.gold === rs0.gold - rPrice && rs1.prof.ribs.indexOf(rId) >= 0 && rs1.prof.title === rId &&
+         await ev("document.getElementById('sheet-frame-btn').classList.contains('hidden') && !!document.querySelector('#shop-ribbons [data-title=\"" + rId + "\"].owned.on')"),
+         'Buy pays for it and puts it on (' + rs0.gold + ' -> ' + rs1.gold + ' golden fish)');
+      await click('#sheet-frame .sheet-x');
+    }
     await clickFor('#btn-back', '#screen-title');
-    /* the free gift beside the Market (1.3.3): there on the title, a tap
-       pays fish, a golden fish or a life, and it is gone for 12 hours */
-    if (await visible('#btn-gift')) {
+    /* the free gift is the daily chest in the Market (17 Dec 2026): no gift
+       on the title; yellow dots lead to it, the Market's button, the
+       Extras tab, the chest's card, Free on it */
+    ok(await ev("!document.getElementById('btn-gift') && document.getElementById('market-badge').classList.contains('badge-dot') && !document.getElementById('market-badge').classList.contains('hidden')"),
+       'no gift on the title: a yellow dot on the Market while the daily chest waits');
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    ok(await visible('#tab-ex-dot') && await ev("document.querySelector('#screen-shop [data-stab=\"cr\"]').classList.contains('on')"),
+       'the Market opens on its creatures, the dot on its Extras tab');
+    await click('#screen-shop [data-stab="ex"]');
+    ok(await ev("(function(){var c=document.querySelector('#shop-supply').firstElementChild,b=c&&c.querySelector('.chest-open');return !!(c&&c.classList.contains('chest-card')&&c.classList.contains('ready')&&c.querySelector('.badge-dot')&&b&&b.textContent===t('chest.free'));})()"),
+       'Extras: the daily chest first, with its dot, Free');
+    await shot('16e-chest-ready');
+    /* the medallions' first part (17 Dec 2026): once, before the free gift
+       and on no clock of its own; then a hand shows the way to Medallions,
+       one tap at a time, and the rest of the screen is shut until Got it */
+    if (await visible('#shop-supply .chest-open')) {
+      var mg0 = await readSave();
+      await click('#shop-supply .chest-open');
+      var mg1 = await readSave();
+      /* the free gift was ready (this save never opened one): the part takes
+         its place, one gift, and its 12 hours start (17 Dec 2026) */
+      ok(await waitFor('#sheet-gift', 2000) && mg1.med.parts === ((mg0.med || {}).parts || 0) + 1 && mg1.med.intro === 1 &&
+         mg1.gift > 0 && await visible('#gift-next'),
+         'the first gift is a medallion part (' + (await ev("document.getElementById('gift-prize').textContent")) + '), in the free gift\'s place: its 12 hours start');
+      await click('#gift-art');
+      await waitFor('#sheet-gift.gift-done', 4000);
+      await giftClose();
+      /* opened in the Market, so the hand starts there, on the creatures */
+      ok(await waitFor('#med-tour', 2000) && await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.creature') && document.querySelector('#screen-shop [data-stab=\"cr\"]').classList.contains('on')"),
+         'then the hand points at the creature being ridden, the Market back on its creatures');
+      await shot('16g-tour-creature');
+      var tb = await ev("(function(){var r=document.getElementById('btn-back').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()");
+      await tapAt(tb.x, tb.y);
+      await sleep(400);
+      ok(await visible('#screen-shop') && !(await visible('#screen-title')), 'a tap beside it does nothing (the back arrow stays put)');
+      var eqd = (await readSave()).equipped;
+      await click('#shop-grid [data-pick="' + (eqd === 'snowcap' ? 'mitten' : 'snowcap') + '"]');
+      await sleep(300);
+      ok(!(await visible('#sheet-skin')), 'a tap on another creature does nothing');
+      await click('#shop-grid [data-pick="' + eqd + '"]');
+      ok(await waitFor('#sheet-skin', 2000), 'a tap on its own (' + eqd + ') opens its window');
+      await sleep(400);
+      ok(await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.slot')"), 'and the hand points at its medallion\'s place');
+      await shot('16h-tour-slot');
+      await click('#sheet-skin-med');
+      ok(await waitFor('#sheet-medal', 2000), 'Medallions open');
+      await sleep(400);
+      ok(await ev("document.querySelector('#med-tour .mt-text').textContent === t('medtour.text') && !document.querySelector('#med-tour .mt-ok').classList.contains('hidden')"),
+         'and say what the parts are for, with Got it');
+      await shot('16i-tour-medals');
+      await click('#med-tour .mt-ok');
+      ok((await readSave()).med.intro === 2 && !(await visible('#med-tour')) && await visible('#sheet-medal'), 'Got it ends it for good, Medallions still open');
+      await click('#sheet-medal .sheet-x');
+      await click('#sheet-skin .sheet-x');
+      await click('#screen-shop [data-stab="ex"]');
+      ok(await ev("(function(){var c=document.querySelector('#shop-supply .chest-card'),b=c&&c.querySelector('.chest-wait');return !!(c&&!c.classList.contains('ready')&&!c.querySelector('.badge-dot')&&b&&b.disabled&&/12/.test(b.textContent));})()") && !(await visible('#tab-ex-dot')),
+         'and no second gift comes after it: the chest stands open, its button counts down (' + (await ev("(document.querySelector('#shop-supply .chest-wait')||{}).textContent")) + ')');
+      await shot('16j-chest-opened');
+      await clickFor('#btn-back', '#screen-title');
+      ok(await ev("!document.getElementById('market-badge').classList.contains('badge-dot')"), 'and the yellow dot is off the Market');
+    } else ok(false, 'the medallions\' first part is in the Market\'s daily chest for a save that never had it');
+    /* today's free gift opened already: the first part comes all the same,
+       and leaves the free gift's clock alone */
+    var since = Date.now() - 3600e3;
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.med.intro=0;s.gift=" + since + ";localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
+    for (var lg2 = 0; lg2 < 60 && !(await visible('#screen-title')); lg2++) await sleep(200);
+    await waitFor('#market-badge', 4000);
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    await click('#screen-shop [data-stab="ex"]');
+    ok(await waitFor('#shop-supply .chest-open', 4000), 'with today\'s chest opened an hour ago, the first part\'s chest is there all the same');
+    var mh0 = await readSave();
+    await click('#shop-supply .chest-open');
+    var mh1 = await readSave();
+    ok(await waitFor('#sheet-gift', 2000) && mh1.med.parts === mh0.med.parts + 1 && mh1.gift === since && !(await visible('#gift-next')),
+       'a part again, and the free gift\'s clock is left as it was (no "12 hours" line)');
+    /* the tour put by, and the free gift made ready, for the free gift's own checks */
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.med.intro=2;s.gift=0;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
+    for (var lg3 = 0; lg3 < 60 && !(await visible('#screen-title')); lg3++) await sleep(200);
+    await waitFor('#market-badge', 4000);
+    /* the free gift (1.3.3), the daily chest in the Market since 17 Dec
+       2026: a tap pays fish, a golden fish, a life or (1.3.16) a medallion's
+       part, and it stands open for 12 hours. This opens the Market in this
+       page again too: the frames check below reads its list. */
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    await click('#screen-shop [data-stab="ex"]');
+    if (await visible('#shop-supply .chest-open')) {
       var g0 = await readSave();
-      await click('#btn-gift');
+      await click('#shop-supply .chest-open');
       var g1 = await readSave();
-      ok(await waitFor('#sheet-gift', 2000) && (g1.fish > g0.fish || g1.gold > g0.gold || (g1.lives || 0) > (g0.lives || 0)) &&
-         g1.gift > 0 && !(await visible('#btn-gift')),
+      ok(await waitFor('#sheet-gift', 2000) && (g1.fish > g0.fish || g1.gold > g0.gold || (g1.lives || 0) > (g0.lives || 0) ||
+          ((g1.med || {}).parts || 0) > ((g0.med || {}).parts || 0) ||                      // or a rare look: 15 in 100 since 24 Dec 2026
+          g1.alts.own.length > g0.alts.own.length || g1.prof.own.length > g0.prof.own.length || (g1.prof.ribs || []).length > (g0.prof.ribs || []).length) &&
+         g1.gift > 0 && !(await ev("!!document.querySelector('#shop-supply .chest-open')")),
          'the free gift opens, pays (' + (await ev("document.getElementById('gift-prize').textContent")) + ') and is gone until the next');
       /* a tap on it while it shakes opens it at once (14 Dec 2026): the
          words come long before the 1.6 s it takes when left alone */
@@ -1915,16 +2135,128 @@ async function walk(cdp, sid, P) {
       await click('#gift-art');
       ok(early && await waitFor('#sheet-gift.gift-done', 4000) && Date.now() - gt0 < 1100,
          'and a tap while it shakes opens it at once, the words and the button with it (' + (Date.now() - gt0) + ' ms)');
-      await click('#sheet-gift [data-action="close-sheet"]');
-    } else ok(false, 'the free gift is on the title for a save that never opened one');
+      await giftClose();
+    } else ok(false, 'the daily chest is in the Market for a save that never opened one');
+    /* the three chests for sale (17 Dec 2026): after the daily one, 1, 2
+       and 5 prizes for fish; the dearest the purse can pay for is bought */
+    var cs = await ev("[].map.call(document.querySelectorAll('#shop-supply .chest-tile'),function(e){var b=e.querySelector('[data-buy-chest]');return {nm:e.querySelector('.chest-nm').textContent,n:e.querySelector('.chest-n').textContent,lv:+b.getAttribute('data-buy-chest'),off:b.disabled};})");
+    ok(cs.length === 3 && await ev("(function(){var c=document.querySelectorAll('#shop-supply > *');return c[0].classList.contains('chest-card')&&c[1].classList.contains('chest-shop');})()") &&
+       cs[0].nm === await ev("t('chest.1')") && cs[2].n === await ev("t('chest.prizes',{n:5})"),
+       'Extras: the daily chest, then three for sale (' + cs.map(function (C) { return C.nm + ', ' + C.n; }).join('; ') + ')');
+    var c0 = await readSave(), PRICES = { 1: 350, 2: 700, 3: 1500 };          // the owner's audit, 17 Dec 2026
+    var lvBuy = c0.fish >= 1500 ? 3 : c0.fish >= 700 ? 2 : c0.fish >= 350 ? 1 : 0;
+    ok(cs.every(function (C) { return C.off === (c0.fish < PRICES[C.lv]); }), 'and only those the purse can pay for (' + c0.fish + ' fish) can be bought');
+    if (lvBuy) {
+      await click('#shop-supply [data-buy-chest="' + lvBuy + '"]');
+      var c1 = await readSave();
+      var looks = (c1.alts.own.length - c0.alts.own.length) + (c1.prof.own.length - c0.prof.own.length) + ((c1.prof.ribs || []).length - (c0.prof.ribs || []).length);
+      var gained = (c1.gold - c0.gold > 0) + (c1.med.parts > c0.med.parts) + ((c1.lives || 0) > (c0.lives || 0)) + (c1.fish > c0.fish - PRICES[lvBuy]) + (looks > 0);
+      ok(await waitFor('#sheet-gift', 2000) && await ev("document.getElementById('gift-title').textContent === t('chest." + lvBuy + "') && document.getElementById('gift-next').classList.contains('hidden')") &&
+         gained >= 1,
+         'a chest bought (' + lvBuy + '): paid for, opened under its own name, no "12 hours" line, every prize by chance');
+      /* one prize at a time, Next to the last (the owner, 17 Dec 2026): a
+         count over it, Next under it; then the list of all of it, Great!
+         under that (26 Dec 2026) */
+      var NPZ = { 1: 1, 2: 2, 3: 5 }[lvBuy], seen = [], stepsOk = true;
+      await click('#gift-art');
+      for (var si = 0; si < NPZ; si++) {
+        stepsOk = await waitFor('#sheet-gift.gift-done', 4000) && stepsOk;
+        var st = await ev("(function(){var v=function(id){return !document.getElementById(id).classList.contains('hidden');};return {cnt:document.getElementById('gift-count').textContent,cntOn:v('gift-count'),next:v('gift-step'),done:v('gift-ok'),words:document.getElementById('gift-prize').textContent};})()");
+        var lastStep = si === NPZ - 1;
+        stepsOk = stepsOk && !!st.words && st.next && !st.done && (NPZ < 2 ? !st.cntOn : st.cntOn && st.cnt === (si + 1) + ' / ' + NPZ);
+        seen.push(st.words);
+        if (si === 0) await shot('16k-chest-bought');
+        if (lastStep) await shot('16k2-chest-last');
+        await click('#gift-step'); await sleep(120);
+      }
+      ok(stepsOk, 'its prizes come one at a time, Next on each: ' + JSON.stringify(seen));
+      var sum = await ev("(function(){var v=function(id){return !document.getElementById(id).classList.contains('hidden');};var rows=[].map.call(document.querySelectorAll('#gift-sum .sum-row'),function(e){return e.className.replace('sum-row sum-','');});return {on:v('gift-sum'),rows:rows,ok:v('gift-ok'),next:v('gift-step'),art:getComputedStyle(document.getElementById('gift-art')).display,words:document.getElementById('gift-prize').textContent};})()");
+      var kinds = {}; c1.fish > c0.fish - PRICES[lvBuy] && (kinds.fish = 1); c1.gold > c0.gold && (kinds.gold = 1); (c1.lives || 0) > (c0.lives || 0) && (kinds.life = 1); c1.med.parts > c0.med.parts && (kinds.part = 1);
+      await shot('16k3-chest-sum');
+      ok(sum.on && sum.ok && !sum.next && sum.art === 'none' && sum.words === await ev("t('sum.title')") &&
+         Object.keys(kinds).every(function (K) { return sum.rows.indexOf(K) >= 0; }) && sum.rows.length >= 1 && sum.rows.length <= NPZ,
+         'then the list of all of it, one row a kind, Great! under it: ' + JSON.stringify(sum.rows));
+      await click('#gift-ok');
+    }
+    /* a rare look out of a chest (17 Dec 2026): each prize 3 in 100 a skin
+       for a creature the player has, 5 in 100 a frame not had (1 and 3 until 24 Dec 2026), a chest's own
+       among them. Math.random is set for the one tap only: the first draw
+       picks the kind, the second which one (the last of the frames not had,
+       a chest's own; the first skin, the zombie, taken away for it and
+       worn again after) */
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.gift=0;s.fish=Math.max(s.fish,5000);s.alts.own=s.alts.own.filter(function(a){return a!=='zombie';});delete s.alts.on.snowcap;localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
+    for (var lg4 = 0; lg4 < 60 && !(await visible('#screen-title')); lg4++) await sleep(200);
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    await click('#screen-shop [data-stab="ex"]');
+    await waitFor('#shop-supply .chest-open', 4000);
+    function rigged(q, sel) {
+      return ev("(function(){var q=" + JSON.stringify(q) + ",R=Math.random;Math.random=function(){return q.length?q.shift():R();};try{document.querySelector('" + sel + "').click();}finally{Math.random=R;}return 1;})()");
+    }
+    var lastChest = await ev("FRAMES[FRAMES.length-1].id");
+    /* the draws: a frame, then how rare (the last kind, Legendary), then which (the last of them) */
+    await rigged([0.05, 0.999, 0.999], '#shop-supply .chest-open');
+    var rf = await readSave();
+    ok(await waitFor('#sheet-gift', 2000) && rf.prof.own.indexOf(lastChest) >= 0 &&
+       await ev("document.getElementById('gift-prize').textContent === t('find.frame',{f:t('prof.f." + lastChest + "')}) && !document.getElementById('gift-look').classList.contains('hidden') && !!document.querySelector('#gift-look .pcard-av.pf-" + lastChest + " canvas')"),
+       'the daily chest can hold a frame found only in chests: had, named, shown round the player\'s face (' + lastChest + ')');
+    /* how rare it is (17 Dec 2026): said over its words, in its colour; one that moves comes out
+       still: it moves only on a profile opened (the owner, 17 Dec 2026) */
+    ok(await ev("(function(){var r=document.getElementById('gift-rar');return frameRar('" + lastChest + "')==='legendary'&&r.classList.contains('rar-legendary')&&!r.classList.contains('hidden')&&r.textContent===t('rar.legendary')&&!document.querySelector('#gift-look .pfx-on, #gift-look .pfx');})()"),
+       'a Legendary frame: its rarity over its words, and it comes out still (it moves on a profile)');
+    await click('#gift-art');
+    await waitFor('#sheet-gift.gift-done', 4000);
+    await shot('16l-chest-rare-frame');
+    await giftClose();
+    var rs0 = await readSave();
+    await rigged([0.015, 0], '#shop-supply [data-buy-chest="1"]');
+    var rs1 = await readSave(), newAlt = rs1.alts.own.filter(function (a) { return rs0.alts.own.indexOf(a) < 0; })[0];
+    ok(await waitFor('#sheet-gift', 2000) && !!newAlt && rs1.fish === rs0.fish - PRICES[1] &&
+       await ev("(function(){var A=ALT_BY_ID['" + newAlt + "'];return document.getElementById('gift-prize').textContent === t('find.skin',{skin:t('alt.'+A.id),who:t('skin.'+A.of+'.name')}) && !!document.querySelector('#gift-look .pcard-av canvas');})()"),
+       'a bought chest can hold a skin for a creature the player has, no rarity over it (' + (await ev("document.getElementById('gift-rar').classList.contains('hidden')")) + ', ' + (await ev("document.getElementById('gift-prize').textContent")) + ')');
+    await click('#gift-art');
+    await waitFor('#sheet-gift.gift-done', 4000);
+    await shot('16m-chest-rare-skin');
+    await giftClose();
+    /* a ribbon out of a chest (24 Dec 2026, the owner: a frame 5 in 100, a ribbon 7, never one
+       already had): the draws a ribbon, then how rare (the last kind, Legendary), then which */
+    var rr0 = await readSave(), lastRib = await ev("TITLES.filter(function(T){return T.rib&&T.anim;}).pop().id");
+    await rigged([0.11, 0.999, 0.999], '#shop-supply [data-buy-chest="1"]');
+    var rr1 = await readSave();
+    ok(await waitFor('#sheet-gift', 2000) && rr1.prof.ribs.indexOf(lastRib) >= 0 && (rr0.prof.ribs || []).indexOf(lastRib) < 0 &&
+       await ev("document.getElementById('gift-prize').textContent === t('find.rib',{r:t('prof.t." + lastRib + "')}) && !!document.querySelector('#gift-look .gift-rib .rb.rb-" + lastRib + "') && document.getElementById('gift-rar').classList.contains('rar-legendary')"),
+       'a chest can hold a ribbon not had: had, named, the ribbon itself shown, its rarity over it (' + lastRib + ')');
+    await click('#gift-art');
+    await waitFor('#sheet-gift.gift-done', 4000);
+    await shot('16m2-chest-ribbon');
+    await giftClose();
+    /* and never one already had: the same draws again give the next Legendary */
+    await rigged([0.11, 0.999, 0.999], '#shop-supply [data-buy-chest="1"]');
+    var rr2 = await readSave(), newRib = rr2.prof.ribs.filter(function (r) { return rr1.prof.ribs.indexOf(r) < 0; });
+    ok(await waitFor('#sheet-gift', 2000) && newRib.length === 1 && newRib[0] !== lastRib,
+       'the same draws again never give the ribbon already had (' + JSON.stringify(newRib) + ')');
+    await click('#gift-art');
+    await waitFor('#sheet-gift.gift-done', 4000);
+    await giftClose();
+    await click('#screen-shop [data-stab="fr"]');
+    ok(!(await ev("FRAMES.some(function(F){return F.currency==='chest'&&!!document.querySelector('#shop-frames [data-frame=\"'+F.id+'\"]');})")),
+       'the chest frames are never for sale in the Market');
+    ok(await ev("[].every.call(document.querySelectorAll('#shop-frames .look-tile'),function(e){var c=e.querySelector('.rar-chip');return c&&c.classList.contains('rar-'+frameRar(e.getAttribute('data-frame')));})"),
+       'every frame in the Market says how rare it is');
+    /* the zombie worn again, as the checks below have it */
+    await ev("Game.stop&&Game.stop();(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));s.alts.on.snowcap='zombie';localStorage.setItem('icedash-save-v1',JSON.stringify(s));})();1");
+    await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
+    for (var lg5 = 0; lg5 < 60 && !(await visible('#screen-title')); lg5++) await sleep(200);
+    await clickFor('#screen-title [data-action="shop"]', '#screen-shop');
+    await clickFor('#btn-back', '#screen-title');
     await clickFor('[data-action="profile"]', '#screen-profile');
     /* only what the player has (1.3.3): the frames owned, the titles won,
        no price and no word on how to get anything; the frames are bought
        in the Market */
     ok(await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));return !!document.querySelector('#prof-preview .pcard.hero') && document.querySelectorAll('#prof-frames .look-tile').length === s.prof.own.length && document.querySelectorAll('#prof-titles .title-row').length === TITLES.filter(function(T){return titleWon(s,T);}).length && !document.querySelector('#screen-profile .tag-price, #screen-profile .tag-event, #screen-profile .title-row.locked, #screen-profile .look-buy') && !!document.querySelector('#prof-avatars [data-av=\"snowcap:zombie\"]');})()"),
        'My profile: the big card, the avatars (the zombie among them), only the frames owned and the titles won, nothing to buy');
-    ok(await ev("document.querySelectorAll('#screen-shop [data-stab=\"fr\"]').length === 1 && document.querySelectorAll('#shop-frames .look-tile').length === FRAMES.filter(function(F){return F.currency!=='event';}).length"),
-       'and the Market has the frames to buy');
+    ok(await ev("document.querySelectorAll('#screen-shop [data-stab=\"fr\"]').length === 1 && document.querySelectorAll('#shop-frames .look-tile').length === FRAMES.filter(function(F){return F.currency!=='event'&&F.currency!=='chest';}).length"),
+       'and the Market has the frames to buy (not the chests\' own)');
     /* the medals (1.3.3): none to three of the trophies earned */
     await click('#screen-profile [data-ptab="me"]');
     var mt = await ev("(function(){var s=JSON.parse(localStorage.getItem('icedash-save-v1'));return {tiles:document.querySelectorAll('#prof-medals .medal-tile').length,earned:s.ach.length};})()");

@@ -40,10 +40,16 @@ eval(fs.readFileSync(DIR+'skins.js','utf8'));
 global.SKINS=SKINS; global.SKIN_BY_ID=SKIN_BY_ID;
 global.skinById=skinById; global.coinsFor=coinsFor; global.FIRST_CATCH=FIRST_CATCH; global.dailyStarPay=dailyStarPay;
 global.perkAt=perkAt; global.LEVELS=LEVELS; global.lvCost=lvCost; global.lvOf=lvOf; global.LV_MAX=LV_MAX; global.LV_BASE=LV_BASE;   // every creature grows (1.3.14)
+global.ALT_SKINS=ALT_SKINS;   // the skins' prices (test/levels.js, the shop's ladder)
 eval(fs.readFileSync(DIR+'courses.js','utf8'));
 global.COURSES=COURSES; global.parseCourse=parseCourse;
 global.courseById=courseById; global.courseStars=courseStars; global.TUTORIAL=TUTORIAL;
 global.dailyKey=dailyKey; global.dailyCourse=dailyCourse; global.dailyPrevKey=dailyPrevKey; global.dailyRng=dailyRng;
+eval(fs.readFileSync(DIR+'lowpoly.js','utf8')); global.LOWPOLY=LOWPOLY;   // the hill's things as low-poly 3D, the perspective
+eval(fs.readFileSync(DIR+'props.js','utf8'));       // the hill's things, drawn (SYSTEMS 263)
+eval(fs.readFileSync(DIR+'creatures.js','utf8'));   // the creatures' painters, game.js uses them (SYSTEMS 263)
+eval(fs.readFileSync(DIR+'effects.js','utf8'));     // haze, snow, the avalanche, light (SYSTEMS 263)
+eval(fs.readFileSync(DIR+'hud.js','utf8'));         // the HUD (SYSTEMS 263)
 eval(fs.readFileSync(DIR+'game.js','utf8'));   global.Game=Game;
 let T=0;
 module.exports={ setSeed:s=>{seed=s;}, byId, calls,

@@ -462,6 +462,77 @@
     };
   }
 
+  /* ---- the trophies on Play Games and Game Center (1.3.18+) ----
+     The owner's list (TODO 16, 21 Dec 2026): every trophy of
+     ACHIEVEMENTS (achievements.js) is an achievement of the same id, one to
+     one. A trophy with a goal of 2 to 10,000 is counted (Play shows its
+     bar, Game Center its percent); the rest are unlocked at once. A trophy
+     in save.ach is sent as done, whatever its count says (a goal that moved
+     after it was earned). What each store has taken is kept here
+     (localStorage 'icedash-ach': id -> steps sent), so only what grew goes,
+     one call at a time; the first start after the update sends everything
+     the save already has. An id the store does not know yet (not created in
+     Play Console / App Store Connect) answers missing and is left alone
+     until the next start. Not signed in, nothing is kept and it goes again
+     at the next save. */
+  /* What the first look after a start sends is what the player already had
+     (the update's first start, or trophies earned while signed out): it goes
+     without Game Center's banner, or a player with thirty trophies gets
+     thirty banners at once. Only a trophy earned while playing shows one. */
+  var ACH_KEY = 'icedash-ach', achSent = {}, achMissing = {}, achBusy = false, achSave = null, achTimer = 0, achQuiet = true;
+  try { achSent = JSON.parse(localStorage.getItem(ACH_KEY) || '{}') || {}; } catch (e) { achSent = {}; }
+  function achWants(save) {
+    var out = [];
+    if (typeof ACHIEVEMENTS === 'undefined' || typeof achProgress !== 'function' || !save || !save.ach) return out;
+    for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+      var a = ACHIEVEMENTS[i];
+      if (achMissing[a.id]) continue;
+      var counted = a.goal >= 2 && a.goal <= 10000;
+      var total = counted ? a.goal : 1, done = save.ach.indexOf(a.id) >= 0;
+      var steps = done ? total : counted ? Math.min(total - 1, achProgress(a, save).cur || 0) : 0;
+      if (steps > (achSent[a.id] || 0)) out.push({ id: a.id, steps: steps, total: total });
+    }
+    return out;
+  }
+  function achRun() {
+    if (achBusy || !board || !achSave) return;
+    var todo = achWants(achSave);
+    if (!todo.length) { achQuiet = false; return; }   // all there already: what comes next is new
+    achBusy = true;
+    (function next(k) {
+      if (k >= todo.length) { achBusy = false; achQuiet = false; return; }
+      var w = todo[k];
+      w.quiet = achQuiet;
+      PG.achSet(w).then(function (r) {
+        if (r && r.sent) {
+          achSent[w.id] = w.steps;
+          try { localStorage.setItem(ACH_KEY, JSON.stringify(achSent)); } catch (e) {}
+          next(k + 1);
+        } else if (r && r.missing) { achMissing[w.id] = 1; next(k + 1); }
+        else achBusy = false;                      // not signed in, no network: the next save tries again
+      }, function () { achBusy = false; });
+    })(0);
+  }
+  if (PG && PG.achSet) {
+    /* ui.js store(): many saves in a row are one look a moment later */
+    PLAT.achSync = function (save) {
+      achSave = save;
+      clearTimeout(achTimer);
+      achTimer = setTimeout(achRun, 1500);
+    };
+    if (PG.addListener && IOS) PG.addListener('signedIn', achRun);
+    window.addEventListener('icedash-board', achRun);
+  }
+  /* The store's own list of them, from the Trophies screen. */
+  if (PG && PG.achShow) {
+    PLAT.achShow = function () {
+      if (!board || away) return;
+      quiet(true);
+      function back() { quiet(false); achRun(); }
+      PG.achShow().then(back, back);
+    };
+  }
+
   /* ---- one board for both phones (1.3.5) ----
      Asked for by the owner, 22 Nov 2026: Play Games and Game Center cannot
      show each other's players, so the Freeride board, the cards and the
@@ -589,6 +660,8 @@
       var r = { rank: x.rank, name: x.name, score: x.score, plat: x.plat, me: !!(srv.k && x.k === srv.k) };
       if (x.card) r.tag = x.card;
       if (x.taps > 0) r.taps = x.taps;
+      if (typeof x.badge === 'string' && x.badge) r.badge = x.badge;      // the season badge the player shows (1.3.20)
+      if (x.best > 0) r.best = x.best;                                    // their best of all time, for the card (24 Dec 2026)
       return r;
     });
   }
@@ -614,29 +687,72 @@
        kept here are let go and every list it asks for (each span, the
        cards) is fetched past the server's cache too. */
     PLAT.boardFresh = function () { srvTops = {}; srvBust = Date.now(); };
+    /* the player's own places and season badges (/v1/me), kept a minute:
+       the board, the place on the title and the new season's window all
+       ask for it */
+    var srvMe = null, srvMeAt = 0;
+    function srvMine() {
+      if (srvMe && Date.now() - srvMeAt < 60000 && srvMeAt >= (srv.posted || 0)) return Promise.resolve(srvMe);
+      return srvSend().then(function () { return srvAuthed('GET', '/v1/me'); }).then(function (r) {
+        srvMe = r; srvMeAt = Date.now();
+        /* the badges kept on the device, for My profile with no network */
+        if (r && Object.prototype.toString.call(r.badges) === '[object Array]') { srv.badges = r.badges.slice(0, 120); srv.badge = r.badge || ''; srvKeep(); }
+        return r;
+      });
+    }
     function srvTop(span) {
       var c = srvTops[span];
       if (c && Date.now() - c.at < 30000 && c.at >= (srv.posted || 0)) return Promise.resolve(c.out);
-      var mine = srvSend().then(function () { return srvAuthed('GET', '/v1/me'); }).catch(function () { return null; });
+      var mine = srvMine().catch(function () { return null; });
       return Promise.all([srvReq('GET', '/v1/top?span=' + encodeURIComponent(span) + srvFresh()), mine]).then(function (a) {
         var out = { rows: srvRows(a[0].rows) }, me = a[1] && a[1][span];
         if (me) out.me = { rank: me.rank, score: me.score, name: srv.name || '', plat: IOS ? 'ios' : 'android' };
+        if (a[1] && a[1].badge) out.myBadge = a[1].badge;
+        if (span === 'season') out.s = a[0].s;
+        out.shared = true;                           // the shared board: a player with no row simply has no run in it
         srvTops[span] = { at: Date.now(), out: out };
         return out;
       });
     }
+    /* The season (1.3.20) is only the shared board's: Play Games and Game
+       Center have no month. With the server out of reach the season's tab
+       shows their board of all time, and says so (fallback). */
+    function nativeFor(span) {
+      if (!nativeTop) return Promise.reject(new Error('no board'));
+      if (span !== 'season') return nativeTop(span);
+      return nativeTop('all').then(function (r) { r = r || {}; r.fallback = 'all'; return r; });
+    }
     PLAT.boardTop = function (span) {
       return srvWait(6000).then(function () {
-        if (!srvUse()) return nativeTop ? nativeTop(span) : Promise.reject(new Error('no board'));
-        return srvTop(span).catch(function () { return nativeTop ? nativeTop(span) : Promise.reject(new Error('no board')); });
+        if (!srvUse()) return nativeFor(span);
+        return srvTop(span).catch(function () { return nativeFor(span); });
       });
     };
+    /* the place on the title: this season's (1.3.20), { rank, score, season: true },
+       or none yet this season; of all time from the platform's own board */
     PLAT.boardMine = function () {
       return srvWait(6000).then(function () {
         if (!srvUse()) return nativeMine ? nativeMine() : null;
-        return srvSend().then(function () { return srvAuthed('GET', '/v1/me'); })
-          .then(function (r) { return r && r.all && r.all.rank > 0 ? r.all : null; })
+        return srvMine().then(function (r) { return r && r.season && r.season.rank > 0 ? { rank: r.season.rank, score: r.season.score, season: true } : { none: true, season: true }; })
           .catch(function () { return nativeMine ? nativeMine() : null; });
+      });
+    };
+    /* the season badges (1.3.20): { s, badges:[{s,p,of,score}], badge } from
+       the server, or what was kept from it last time (no network) */
+    PLAT.seasonMe = function (fresh) {
+      if (!srvUse()) return Promise.resolve(null);
+      if (fresh) srvMeAt = 0;
+      return srvMine().then(function (r) { return r ? { s: r.s, badges: r.badges || [], badge: r.badge || '', season: r.season || null } : null; },
+        function () { return srv.badges ? { s: null, badges: srv.badges, badge: srv.badge || '', season: null, kept: true } : null; });
+    };
+    PLAT.seasonKept = function () { return srv.badges ? { badges: srv.badges, badge: srv.badge || '' } : null; };
+    /* the badge on the player's card, { s, p } or null for none */
+    PLAT.badgeSet = function (b) {
+      return srvAuthed('POST', '/v1/badge', b ? { s: b.s, p: b.p } : {}).then(function (r) {
+        srv.badge = r && r.badge || ''; srvKeep();
+        if (srvMe) srvMe.badge = srv.badge;
+        srvTops = {}; srvBust = Date.now();          // the rows carry it: fetched again past the cache
+        return srv.badge;
       });
     };
     PLAT.cardTop = function () {
@@ -672,7 +788,7 @@
     var srvStart = function () {
       var was = srvUse();
       srvLogin().then(function () {
-        return srvSend().then(function () { return srvTop('all').catch(function () {}); }).then(function () {
+        return srvSend().then(function () { return srvTop('season').catch(function () {}); }).then(function () {
           if (!was) { try { window.dispatchEvent(new Event('icedash-board-fresh')); } catch (e) {} }
         });
       }, function () {});
@@ -847,7 +963,13 @@
      clear of the camera hole through env(safe-area-inset-*). Only the status
      bar is hidden — the navigation bar or gesture line stays where the
      player expects it. */
+  /* And again each time the game comes back: a window of Google's over it
+     (Play Games' profile, sign-in, the board) shows the bar, and closed, it
+     left the clock and the battery over the game until the app was started
+     again (found playing on the OPPO, 26 Dec 2026). */
   if (P.SystemBars && P.SystemBars.hide) {
-    try { P.SystemBars.hide({ bar: 'StatusBar' }); } catch (e) {}
+    var hideBar = function () { try { P.SystemBars.hide({ bar: 'StatusBar' }); } catch (e) {} };
+    hideBar();
+    if (P.App && P.App.addListener) P.App.addListener('resume', hideBar);
   }
 })();

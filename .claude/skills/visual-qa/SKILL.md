@@ -34,14 +34,14 @@ once to be sure it really was reached.
 
 **Fixing:** prefer a shorter, natural translation over a smaller font;
 never shrink below 12px. Fix it in the language that fails, in
-`js/i18n.js`, and keep `{placeholders}` (`bash test/run.sh i18n`).
+`js/i18n.js` (English, Russian) or that language's `js/i18n-xx.js`, and keep `{placeholders}` (`bash test/run.sh i18n`).
 Canvas words near an edge go through `onScreenX` in `js/game.js`.
 
 ## 2. Words read well (by eye, a person decides)
 
 The checks above cannot judge meaning. For translation sense, tone and
 terminology (one word per thing per language: spare life, golden fish,
-creature, trophy, Freeride…), give a reviewer agent `js/i18n.js` and ask
+creature, trophy, Freeride…), give a reviewer agent `js/i18n.js` and the language's `js/i18n-xx.js` and ask
 for a short list per language. **Show the owner the list before changing
 anything** — they speak Romanian and Russian and decide names.
 

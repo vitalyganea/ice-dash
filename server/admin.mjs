@@ -5,8 +5,9 @@
 
      node admin.mjs top [n]          the board as it stands, with each player's id
      node admin.mjs find <name>      players whose name has this in it
-     node admin.mjs reset <id>       scores to nothing (best, day, week); the
-                                     save's old best is not taken again
+     node admin.mjs reset <id>       scores to nothing (best, day, week, season); the
+                                     save's old best is not taken again; a season
+                                     already closed keeps its places
      node admin.mjs ban <id>         off every board and the cards; their
                                      scores are taken without a word and kept out
      node admin.mjs unban <id>       back on, with whatever best they had
@@ -17,6 +18,8 @@
      node admin.mjs stats [days]     how the economy stands for real players (1.3.14),
                                      sent in the last [days] (all if none): spread
                                      of each number, never a name
+     node admin.mjs seasons          the seasons closed (1.3.20): how many players each
+     node admin.mjs season <no> [n]  a closed season's places, with each player's id
 
    <id> as `top` and `find` show it: a:<Play Games id> or i:<Game Center id>.
    Add --local to work on the wrangler dev database instead. */
@@ -66,12 +69,27 @@ switch (cmd) {
     if (!arg) { console.error('give part of a name'); process.exit(2); }
     show(sql("SELECT id, name, plat, best, banned FROM players WHERE name LIKE " + q('%' + arg + '%') + " ORDER BY best DESC LIMIT 50"));
     break;
+  /* the seasons (1.3.20): month 2027 * 12 + 0 is Season 1 */
+  case 'seasons':
+    for (const x of sql('SELECT season, players, closed FROM seasons ORDER BY season'))
+      console.log('Season ' + String(x.season - 2027 * 12 + 1).padStart(3) + '  ' + String(x.players).padStart(7) + ' players  closed ' +
+                  new Date(x.closed).toISOString().slice(0, 16));
+    break;
+  case 'season': {
+    const no = parseInt(arg, 10);
+    if (!(no >= 1)) { console.error('give a season number, 1 or more'); process.exit(2); }
+    const n = Math.max(1, Math.min(500, parseInt(args[2], 10) || 30));
+    for (const x of sql('SELECT r.place, r.score, r.id, p.name FROM season_results r LEFT JOIN players p ON p.id = r.id WHERE r.season = ' +
+                        (no - 1 + 2027 * 12) + ' ORDER BY r.place LIMIT ' + n))
+      console.log(String(x.place).padStart(6) + '  ' + String(x.score).padStart(9) + '  ' + String(x.name || '').padEnd(26) + x.id);
+    break;
+  }
   case 'banned':
     show(sql('SELECT id, name, plat, best, banned FROM players WHERE banned = 1 ORDER BY best DESC'));
     break;
   case 'reset': {
     const p = idArg();
-    sql('UPDATE players SET best = 0, best_t = 0, day_best = 0, week_best = 0, imported = 1 WHERE id = ' + q(p.id));
+    sql('UPDATE players SET best = 0, best_t = 0, day_best = 0, week_best = 0, season_best = 0, imported = 1 WHERE id = ' + q(p.id));
     console.log('reset: ' + p.name + ' (' + p.id + '), was ' + p.best);
     break;
   }
@@ -128,5 +146,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('node admin.mjs top [n] | find <name> | reset <id> | ban <id> | unban <id> | banned | bench [n] | bench-show <no> | stats [days]   [--local]');
+    console.log('node admin.mjs top [n] | find <name> | reset <id> | ban <id> | unban <id> | banned | bench [n] | bench-show <no> | stats [days] | seasons | season <no> [n]   [--local]');
 }

@@ -15,13 +15,23 @@ checks the repo already has.
 
 | Change | File | Also touch |
 |---|---|---|
-| physics, spawning, collisions, rendering | `js/game.js` (large; grep, don't read whole) | relevant `test/*.js` |
+| physics, spawning, collisions, the frame | `js/game.js` (grep, don't read whole) | relevant `test/*.js` |
+| how a creature or skin is drawn | `js/creatures.js` (`makeCreatures`) | the pixel look in Chrome |
+| how a tree, stone, find, ramp, fish… is drawn | `js/props.js` (`makeProps`) | |
+| haze, snow, ground, prints, avalanche, light | `js/effects.js` (`makeEffects`) | |
+| the HUD over the hill | `js/hud.js` (`makeHud`) | `test/textfit.js` |
+
+The four drawing files are parts of the engine: each is one function that
+game.js calls once, handing it what it needs (`makeCreatures({...})` etc.;
+what changes while the game runs goes as a getter). Something new a file
+needs from game.js is added to that object. They load before game.js.
 | a stretch of hill (palette, grip, fog) | `js/biomes.js` | `test/themes.js`, `test/lint-colors.js` |
 | creature / skin, price | `js/skins.js` | `test/skinsafe.js`, `test/economy.js`, run `ladder.js` |
 | a Known Line course | `js/courses.js` | `test/courses.js` |
 | trophy | `js/achievements.js` | `test/economy.js` |
 | menus, save, input | `js/ui.js`, `index.html`, `css/style.css` | `test/persist.js`, `test/playtest.js` |
-| any visible text | `js/i18n.js` (English, Russian, and Romanian in the `RO` block) | |
+| one screen or window of the menus | its `js/ui-*.js`: board, medals, profile (Market lists, frames, skins, My profile), chests (odds, prizes), tour, gift (the opening scene), levels, comic, transfer, events, trophies | `test/playtest.js` |
+| any visible text | `js/i18n.js` (English, Russian), `js/i18n-ro.js`, `-es`, `-pt`, `-de` (one file a language) | |
 | sound | `js/audio.js` (synthesised only) | |
 
 `SYSTEMS.md` records what has been built and what earlier changes broke;

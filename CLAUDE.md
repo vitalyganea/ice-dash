@@ -14,6 +14,14 @@ their code and build scripts left the repo (copies in `~/Desktop/icedasher-porta
 and in git history). The GitHub Pages site (`main`) still serves the privacy policy,
 `version.json`, the performance test `test.html` and a web copy of the game.
 
+**`main` is the release branch** (the owner, 24 Dec 2026; done 27 Dec 2026, after 1.3.20 went
+live on both stores): every Android bundle and every iOS build (Actions → iOS release, branch
+`main`) is made from `main`. `1.3.18` was the release branch from 1.3.18 to 1.3.21 and is kept
+as it is. Work that waits for the owner's look goes on a branch of its own (`texturi`: the
+creatures' coats). `version.json` on `main` is read by the apps, so it names only a version
+already live in each store; a push to `main` that touches js/css/ios also starts the `iOS`
+walk on GitHub's Macs (`.github/workflows/ios.yml`).
+
 ## Rules that are easy to break
 
 - No dependencies and no external requests (the font is embedded in `css/font.css`).
@@ -29,7 +37,8 @@ and in git history). The GitHub Pages site (`main`) still serves the privacy pol
 - The game itself does not watch page visibility: in the apps a run is paused and the
   sound stopped from Capacitor's App `pause` (`js/native.js`).
 - Every string goes through `js/i18n.js` in all six languages: English and Russian in
-  the main table, then the `RO`, `ES`, `PT` (Brazilian) and `DE` blocks. `test/i18n.js`
+  its main table, then Romanian, Spanish, Portuguese (Brazilian) and German, each in a
+  file of its own (`js/i18n-ro.js`, `-es`, `-pt`, `-de`; SYSTEMS row 263). `test/i18n.js`
   fails if any language is missing a key or changes its `{placeholders}` or tags.
 - Must fill the viewport at every aspect ratio from 9:32 to 32:9, and work with
   mouse and touch.
@@ -54,6 +63,62 @@ and in git history). The GitHub Pages site (`main`) still serves the privacy pol
   check. Only then add its id to `FOUNDING` in `test/perks.js`. It also needs
   an album feat in `js/album.js` (`ALBUM_FEAT`, tied to its perk) and its three
   stories in every language — `test/album.js` fails without them.
+- **A new creature: its price, its levels and the bot** (the owner, 16 Dec 2026:
+  every creature added follows the price audit and the levels; SYSTEMS rows 208,
+  238, 241, 248). The tools are in `tools/economy/`.
+  1. *Price, by what it gives* (the owner, 16 Dec 2026: "daca sunt puteri care te
+     fac usor sa joci si sa strangi pesti - mai scump, daca nu - mai ieftin"). Measure
+     it with the bot (3, below) against Snowcap: run seconds and score (an easier
+     game) and fish an hour. Price it in fish beside the creatures that give about as
+     much, dearer than those that give less and cheaper than those that give more
+     (now, casual: Reindeer 21,000, +13% run and +5% fish; Orca 27,000, +33% run;
+     Compass 10,000 and Walrus 15,000, +40-45% fish; the Arctic Fox 20,000, +11% run,
+     no fish). The shop lists by price, so it takes its place there; never two at one
+     price. An event or trophy creature costs nothing but gets `LV_BASE` 30,000 for
+     its levels. Its skin costs golden fish, dearer than the first skin of every
+     creature that costs less and cheaper than those that cost more. `test/levels.js`
+     (B2) fails otherwise.
+  2. *Ten levels.* An entry in `LEVELS` (`js/skins.js`): level 1 the creature as
+     bought, every level moving its own perk's keys the generous way (each new key
+     in `WAY` in `test/levels.js` and in `test/skinsafe.js`), a check of its own
+     thing at level 10 against level 1 in `test/levels.js`, and its Market rows in
+     six languages (`lv.*`, `LV_SAY` in ui.js). Level prices come from `lvCost`
+     (0.6x the price; do not hand-price them).
+  3. *Felt by the bot.* `node tools/economy/rates.js casual 30 <id>,snowcap 1,5,10`
+     (60 runs if levels 5 and 10 are close). Level 10 against level 1 must gain at
+     least 8% in fish an hour, run seconds or score, or half again in its own count
+     (finds, jumps, saves, smashes), and level 1 must show its perk against Snowcap.
+     A perk the bot cannot see is made stronger before it ships (row 248), only
+     ever the forgiving way.
+  4. *Never the best earner by far.* Casual fish an hour at level 1 at most 1.45x
+     Snowcap's (Compass, the most now) and at level 10 at most 2x; golden fish only
+     for Seal (a reach pulls fish and koi, never golden fish or finds: row 208;
+     `test/economy.js` fails past 1.6x Snowcap's golden fish a km). A perk that
+     pays only points says "points" in its text.
+  5. *The days.* Add the creature's level-1 casual line from rates.js to
+     `tools/economy/data/rates.jsonl` and run `python3 tools/economy/sim.py`.
+     The start must hold (first buy within 3 min, 15 or more in the first hour,
+     never more than an hour without a buy in the first 20 h). Before it ships,
+     tell the owner the new days at 1 h a day (every creature, everything, the
+     days of fish with nothing to buy) against the old: the owner decides the
+     length.
+
+- **Obstacles are low-poly recipes** (the owner, 23 Dec 2026: "si sa-l putem folosi si
+  pentru obstacolele de viitor"; branch `grafica-3d`, SYSTEMS row 269). Every tree, plant,
+  stone and other thing standing on the hill is drawn by `js/lowpoly.js`: a few dozen 3D
+  points, triangles between them, each filled in one flat colour by how much it faces the
+  sun (`face3`/`shade`), seen a little from the side at the thing's own tilt (0.50-0.85,
+  `shOf`; ramps 0.50). A new one is a recipe there, named in `KINDS` (trees and plants) or
+  `STONES`, never a new 2D drawing on the hill. Every point goes through `P()`, so the box
+  the game cuts its picture to holds it (a part moved with `ctx.translate` sets `OX`/`OY`,
+  as the scree does); keep it near 400 faces (a fir has ~490, `test/lowpoly.js` fails past
+  700) and fill faces with `face3`, never stroke them (a stroke per face cost the OPPO 3.5
+  fps). Its picture box in `props.js` grows by `LP.up()` so the tilt has room. A thing
+  drawn straight onto the hill every frame rather than into a picture (the nunatak, longer
+  than the screen) pays its faces every frame: keep it under 300 for a screen's height.
+  Off the hill (comics, icons) the old drawing stays. Before it ships, play Freeride on the OPPO with
+  the scratchpad `freeplay.js` way: a person's taps, held graphics, the old look and the
+  new switched every 8 s in one ride (`LOWPOLY.set`).
 
 ## TODO.md (standing rule — apply without being asked)
 

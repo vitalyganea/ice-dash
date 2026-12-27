@@ -165,6 +165,8 @@ skin('owl', 'always knows where the next opening is');
 W = clean('owl'); var so = G._seeing(); G.stop();
 W = clean('snowcap'); var ss = G._seeing(); G.stop();
 ok(so && !ss, 'the line to the next opening is drawn for him and not for Snowcap');
+ok(perkAt('owl', 5).sightFish === 1 && !perkAt('owl', 4).sightFish && perkAt('owl', 10).sightRows === 6,
+   'from level 5 his line rings the fish on the way, and at 10 it reaches six openings ahead');
 
 skin('walrus', 'the crystal rings open wider for him, and pay triple');
 function ringWidth(id) {
@@ -179,12 +181,30 @@ function ringPay(id) {
 }
 ok(ringPay('walrus') === 3 * ringPay('snowcap'), 'and one ring pays him ' + ringPay('walrus') + ' fish to Snowcap\'s ' + ringPay('snowcap'));
 
-skin('narwhal', 'the ramp over a crevasse runs much wider for him');
-function rampWidth(id) {
-  var w = 0; hill(id, 30000, function (o) { if (o.t === 'ramp' && !w) w = o.w; }); return w;
+skin('narwhal', 'a wide ramp waits for him on most crevasses');
+/* every crossing on a long hill: how many ramps and spans, how many rows
+   in all, and each one's width against its row's opening (a ramp is the
+   opening wide, a span 0.7 of it, at least 64) */
+function crossings(id, lv) {
+  if (lv) G.setLevels(lv);
+  var r = { ramps: 0, spans: 0, rows: 0, rampX: 0, spanX: 0 };
+  function rowAt(W, d) { for (var i = W.rows.length - 1; i >= 0; i--) if (Math.abs(W.rows[i].d - d) < 1) return W.rows[i]; return null; }
+  hill(id, 40000, function (o, W) {
+    var row;
+    if (o.t === 'ramp') { r.ramps++; row = rowAt(W, o.d + K.RAMP_LEAD); if (row && !r.rampX) r.rampX = o.w / row.gapW; }
+    if (o.t === 'crevasse' && o.bw) { r.spans++; row = rowAt(W, o.d); if (row && !r.spanX) r.spanX = o.bw / Math.max(64, row.gapW * 0.7); }
+  });
+  G.setLevels({});
+  return r;
 }
-var nw = rampWidth('narwhal'), ns = rampWidth('snowcap');
-ok(ns > 0 && Math.abs(nw / ns - 1.6) < 0.02, 'the same ramp: ' + nw.toFixed(1) + ' wide for him, ' + ns.toFixed(1) + ' for Snowcap');
+var cn = crossings('narwhal'), cs = crossings('snowcap');
+ok(cs.rampX > 0 && Math.abs(cs.rampX - 1) < 0.02 && Math.abs(cn.rampX - 1.6) < 0.02,
+   'his ramp is 1.6 times the opening it sits in (' + cn.rampX.toFixed(2) + '), Snowcap\'s once (' + cs.rampX.toFixed(2) + ')');
+var shN = cn.ramps / (cn.ramps + cn.spans), shS = cs.ramps / (cs.ramps + cs.spans);
+ok(shN > 0.6 && shS < 0.6 && shN > shS + 0.12, 'and his ramp is on ' + Math.round(shN * 100) + '% of the crevasses, Snowcap\'s on ' + Math.round(shS * 100) + '%');
+var cn10 = crossings('narwhal', { narwhal: 10 });
+ok(cn10.spans === 0 && cn10.ramps > 0, 'at level 10 every crevasse has his ramp (' + cn10.ramps + ' ramps, ' + cn10.spans + ' spans)');
+ok(cn.ramps + cn.spans > (cs.ramps + cs.spans) * 1.15, 'and his hill has more crevasses: ' + (cn.ramps + cn.spans) + ' against Snowcap\'s ' + (cs.ramps + cs.spans));
 
 skin('reindeer', 'sure-footed: tucks in tight, and the glacier cannot swing him wide');
 function glacierTurn(id) {
@@ -201,11 +221,31 @@ function squeeze(id) {
   hold(50); var alive = G.debug().state === 'run'; G.stop(); return alive;
 }
 ok(squeeze('reindeer') && !squeeze('snowcap'), 'and he slips past a boulder that catches Snowcap');
+/* a pine he comes at with its edge: his middle four fifths of the way out */
+function glance(id, lv, out) {
+  if (lv) G.setLevels(lv);
+  var W = clean(id); W.invuln = 0; W.grace = 0;
+  var hr = 34 * 0.82 + PR * 0.78 * (perkAt(id, (lv || {})[id] || 1).slim || 1);
+  W.objects.push({ t: 'tree', x: W.px + hr * out, d: W.dist + 40, r: 34, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+  hold(40); var w = G.debug(), r = { alive: w.state === 'run', grazes: w.grazes || 0 }; G.stop(); G.setLevels({}); return r;
+}
+var g5 = glance('reindeer', { reindeer: 5 }, 0.9), g4 = glance('reindeer', { reindeer: 4 }, 0.9), gs0 = glance('snowcap', null, 0.9);
+ok(g5.alive && g5.grazes === 1 && !g4.alive && !gs0.alive, 'from level 5 a pine caught at its edge he glances off (at 4 it stops him, and Snowcap)');
+var gsq = glance('reindeer', { reindeer: 10 }, 0.3);
+ok(!gsq.alive, 'but one caught square still stops him, even at level 10');
 
 skin('emperor', 'every run starts with the combo already at x2');
 W = clean('emperor'); var ce = W.combo; G.stop();
 W = clean('snowcap'); var cb = W.combo; G.stop();
 ok(ce === 10 && cb === 0, 'combo ' + ce + ' (x2) at the start, against ' + cb);
+function afterMiss(id, lv) {
+  if (lv) G.setLevels(lv);
+  var W = clean(id); W.combo = 24;
+  W.objects.push({ t: 'fish', x: W.px + 160, d: W.dist + 30, r: 15, got: false, ph: 0 });
+  hold(30); var c = G.debug().combo; G.stop(); G.setLevels({}); return c;
+}
+ok(afterMiss('emperor') === 10 && afterMiss('snowcap') === 0, 'a fish missed: his combo falls to 10 (x2), Snowcap\'s to ' + afterMiss('snowcap'));
+ok(afterMiss('emperor', { emperor: 10 }) === 20, 'and at level 10 it falls only to 20 (x3)');
 
 skin('orca', 'hits a ramp so hard she clears half the hill, and starts shielded');
 function air(id) {
@@ -217,6 +257,18 @@ var ao = air('orca'), as = air('snowcap');
 ok(as > 0 && Math.abs(ao / as - 1.8) < 0.02, 'off the same ramp: ' + ao.toFixed(0) + ' units of air against ' + as.toFixed(0));
 var os = shielded('orca');
 ok(os.start === 1 && os.alive, 'and she starts in a bubble that takes a boulder');
+function twoBoulders(id, lv) {
+  if (lv) G.setLevels(lv);
+  var W = clean(id), start = W.shield; W.invuln = 0; W.grace = 0;
+  W.objects.push({ t: 'rock', x: W.px, d: W.dist + 20, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+  hold(40);
+  W = G.debug(); W.invuln = 0; W.grace = 0;
+  W.objects.push({ t: 'rock', x: W.px, d: W.dist + 20, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+  hold(40);
+  var r = { start: start, alive: G.debug().state === 'run' }; G.stop(); G.setLevels({}); return r;
+}
+var o5 = twoBoulders('orca', { orca: 5 }), o4 = twoBoulders('orca', { orca: 4 });
+ok(o5.start === 2 && o5.alive && o4.start === 1 && !o4.alive, 'from level 5 she starts with two bubbles and two boulders cannot stop her (at 4 the second does)');
 
 skin('aurora', 'starts every run in a bubble and draws fish in from far away');
 var au = shielded('aurora');
@@ -273,6 +325,12 @@ function geyserCatch(id) {
   var n = G.debug().geyserThrows || 0; G.stop(); return n;
 }
 ok(geyserCatch('monkey') === 1 && geyserCatch('snowcap') === 0, 'one a little off her line catches her and not Snowcap');
+function geysers(id, lv) {
+  if (lv) G.setLevels(lv);
+  var n = count(id, 'geyser', 30000); G.setLevels({}); return n;
+}
+var gm = geysers('monkey'), gs = geysers('snowcap'), gm10 = geysers('monkey', { monkey: 10 });
+ok(gm > gs * 2 && gm10 > gm * 1.5, 'and on the same hill far more geysers rise for her: ' + gs + ' for Snowcap, ' + gm + ' for her, ' + gm10 + ' at level 10');
 
 skin('raven', 'never falls into a crevasse: he glides over it');
 function crevasse(id) {
@@ -283,13 +341,32 @@ function crevasse(id) {
 }
 var cr = crevasse('raven'), cs2 = crevasse('snowcap');
 ok(cr.alive && cr.glides === 1 && !cs2.alive, 'a crevasse with no ramp and no span: he glides over, Snowcap falls in');
-
-skin('bear', 'bridges of ice over a crevasse run much wider for him');
-function spanWidth(id) {
-  var w = 0; hill(id, 40000, function (o) { if (o.t === 'crevasse' && o.bw && !w) w = o.bw; }); return w;
+function spine(id, lv, twice) {
+  if (lv) G.setLevels(lv);
+  var W = clean(id);
+  /* a spine of rock right ahead of him, on his line */
+  function put() {
+    W = G.debug(); W.invuln = 0; W.grace = 0;
+    W.objects.push({ t: 'nunatak', rel: W.px - G._chuteAt(W.dist), x: W.px, d: W.dist + 40, span: 400, w: 120, ph: 0, el: [1, 1, 1, 1, 1, 1], er: [1, 1, 1, 1, 1, 1] });
+  }
+  put(); hold(160);
+  if (twice && G.debug().state === 'run') { put(); hold(160); }   // and, once down, another
+  var w = G.debug(), r = { alive: w.state === 'run', spineGlides: w.spineGlides || 0 }; G.stop(); G.setLevels({}); return r;
 }
-var sb = spanWidth('bear'), ss2 = spanWidth('snowcap');
-ok(ss2 > 0 && Math.abs(sb / ss2 - 1.7) < 0.02, 'the same span: ' + sb.toFixed(1) + ' wide for him, ' + ss2.toFixed(1) + ' for Snowcap');
+var rv5 = spine('raven', { raven: 5 }), rv4 = spine('raven', { raven: 4 }), rvs = spine('snowcap');
+ok(rv5.alive && rv5.spineGlides === 1 && !rv4.alive && !rvs.alive, 'from level 5 he glides over the spine of rock that stops him at 4 and stops Snowcap');
+var rvT = spine('raven', { raven: 10 }, true);
+ok(!rvT.alive && rvT.spineGlides === 1, 'and not twice in a row: a second spine a moment later still stops him');
+
+skin('bear', 'a wide bridge of ice waits for him on most crevasses');
+var cb2 = crossings('bear');
+ok(cs.spanX > 0 && Math.abs(cs.spanX - 1) < 0.02 && Math.abs(cb2.spanX - 1.7) < 0.02,
+   'his span is 1.7 times what Snowcap\'s would be on the same opening (' + cb2.spanX.toFixed(2) + ', Snowcap\'s ' + cs.spanX.toFixed(2) + ')');
+var shB = cb2.spans / (cb2.ramps + cb2.spans), shS2 = cs.spans / (cs.ramps + cs.spans);
+ok(shB > 0.6 && shB > shS2 + 0.12, 'and his span is on ' + Math.round(shB * 100) + '% of the crevasses, Snowcap\'s on ' + Math.round(shS2 * 100) + '%');
+var cb10 = crossings('bear', { bear: 10 });
+ok(cb10.ramps === 0 && cb10.spans > (cb2.ramps + cb2.spans) * 1.15, 'at level 10 his span on every crevasse, and more of them: ' + cb10.spans + ' spans, ' + cb10.ramps + ' ramps');
+ok(cb2.ramps + cb2.spans > (cs.ramps + cs.spans) * 1.15, 'and his hill has more crevasses: ' + (cb2.ramps + cb2.spans) + ' against Snowcap\'s ' + (cs.ramps + cs.spans));
 
 skin('mammoth', 'smashes through boulders, and finds fish in every one');
 function boulder(id, kind, seed) {
@@ -308,6 +385,76 @@ var many = 0, runs = 8;
 for (var mr = 0; mr < runs; mr++) if (boulder('mammoth', 'rock', 300 + mr).thrown > 0) many++;
 ok(many === runs, 'every boulder he breaks has fish in it (' + many + ' of ' + runs + ')');
 ok(!mt.alive, 'but a pine still stops him');
+function pine(id, lv, r) {
+  if (lv) G.setLevels(lv);
+  var W = clean(id); W.invuln = 0; W.grace = 0;
+  W.objects.push({ t: 'tree', x: W.px, d: W.dist + 20, r: r, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+  hold(12); var alive = G.debug().state === 'run'; G.stop(); G.setLevels({}); return alive;
+}
+ok(pine('mammoth', { mammoth: 5 }, 27) && !pine('mammoth', { mammoth: 4 }, 27) && !pine('snowcap', { mammoth: 10 }, 27),
+   'from level 5 a small pine breaks under him (at 4 it still stops him, and Snowcap)');
+ok(pine('mammoth', { mammoth: 10 }, 36) && !pine('mammoth', { mammoth: 10 }, 40), 'at level 10 most pines do, the biggest still stops him');
+
+/* ---- the arctic fox (1.3.16) ---- */
+skin('fox', 'just before a crash, time slows for a moment');
+/* A boulder a second ahead on the line he is drifting along, and a tap
+   away from it that comes late, on the same frame for him and for Snowcap
+   (a player who sees it late). Then, if he is still up, a second boulder
+   on his line right after: the moment does not come again so soon. */
+function lateTap(id, tapF, opts) {
+  opts = opts || {};
+  var W = clean(id); W.invuln = 0; W.grace = 0;
+  if (opts.shield) W.shield = 1;
+  function ahead(w) {
+    var x = w.px, v = w.vx, tr = G._turnRate(), sp = w.speed, aim = w.dir * K.DRIFT * sp;
+    for (var k = 0; k < 60; k++) { v += (aim - v) * tr; x += v; }
+    /* the run's sway carries him on the way there (1.3.18), so the boulder
+       goes where he will be, not where the drift alone would take him */
+    x += G._chuteAt(w.dist + sp * 60) - G._chuteAt(w.dist);
+    w.objects.push({ t: 'rock', x: x, d: w.dist + sp * 60, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+  }
+  ahead(W);
+  var sp0 = W.speed, low = 9, f, w;
+  for (f = 0; f < 200; f++) {
+    w = G.debug(); if (!w || w.state !== 'run') break;
+    if (f === tapF) G.tap();
+    low = Math.min(low, w.speed); H.frames(1);
+  }
+  w = G.debug();
+  var r = { alive: w.state === 'run', moments: w.reflexes, saves: w.reflexSaves, slow: low / sp0 };
+  if (opts.again && r.alive) {                     // straight at a boulder just ahead, at once
+    w.invuln = 0; w.grace = 0;
+    w.objects.push({ t: 'rock', x: w.px, d: w.dist + 30, r: 30, rot: 0, pts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+    hold(30);
+    r.moments2 = G.debug().reflexes; r.alive2 = G.debug().state === 'run';
+  }
+  G.stop(); return r;
+}
+var fx1 = lateTap('fox', 50, { again: true }), sn1 = lateTap('snowcap', 50);
+ok(fx1.moments === 1 && sn1.moments === 0 && fx1.slow < 0.45,
+   'a boulder on his line: time slows for him (the hill to ' + Math.round(fx1.slow * 100) + '% of its pace), never for Snowcap');
+ok(fx1.alive && fx1.saves === 1 && !sn1.alive, 'and a tap too late for Snowcap is in time for him');
+ok(fx1.moments2 === 1 && !fx1.alive2, 'not again so soon: a second boulder on his line a moment later stops him');
+var fx2 = lateTap('fox', 999);
+ok(fx2.moments === 1 && !fx2.alive && fx2.saves === 0, 'it only gives him time: if he never turns, the boulder still stops him, and no save is counted');
+ok(lateTap('fox', 50, { shield: 1 }).moments === 0, 'with a bubble to burst, the moment does not come');
+
+/* ---- the pika (1.3.19) ---- */
+skin('pika', 'the first fish of every run pay triple, not double');
+/* one fish caught as the run's n-th: what it pays */
+function nth(id, n, lv) {
+  var lv0 = {}; if (lv) lv0[id] = lv; G.setLevels(lv0);
+  var W = clean(id); W.fish = n - 1;
+  W.objects.push({ t: 'fish', x: W.px, d: W.dist + 12, r: 15, got: false, ph: 0 });
+  var c0 = W.coins; hold(20);
+  var D = G.debug(), r = { pay: D.coins - c0, triples: D.triples }; G.stop(); G.setLevels({}); return r;
+}
+var pk1 = nth('pika', 1), sc1 = nth('snowcap', 1);
+ok(pk1.pay === 3 && sc1.pay === 2 && pk1.triples === 1 && sc1.triples === 0,
+   'the first fish of a run: ' + pk1.pay + ' to him, ' + sc1.pay + ' to Snowcap, and counted');
+ok(nth('pika', 20).pay === 3 && nth('pika', 21).pay === 1 && nth('snowcap', 21).pay === 1,
+   'triple to the 20th, then one fish a fish, as for anyone');
+ok(nth('pika', 35, 10).pay === 3 && nth('pika', 36, 10).pay === 1, 'at level 10, triple to the 35th');
 
 /* ---- the rule for new creatures ----
    Every creature brings something of its own. A new one must carry at
@@ -318,6 +465,9 @@ ok(!mt.alive, 'but a pine still stops him');
    id here only once its new perk is in game.js, skinsafe.js and above. */
 var FOUNDING = ['snowcap', 'mitten', 'puffin', 'seal', 'lemming', 'muskox', 'bubbles', 'otter', 'hare',
                 'leopard', 'compass', 'owl', 'walrus', 'narwhal', 'reindeer', 'emperor', 'orca', 'aurora', 'dragon'];
+/* (the newer ones, each proved here first: the fox's reflex, 1.3.16, and
+   the pika's tripleFirst, 1.3.19, are keys no one else has, and are not
+   in this list) */
 console.log('\nthe rule for new creatures');
 var sets = {}, keyOwners = {};
 SKINS.forEach(function (sk) {

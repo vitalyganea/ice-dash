@@ -13,7 +13,8 @@ function ok(c, m) { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fail++
 global.window = {}; global.document = { documentElement: {}, querySelectorAll: function () { return []; } };
 eval(fs.readFileSync(DIR + 'skins.js', 'utf8'));
 eval(fs.readFileSync(DIR + 'album.js', 'utf8'));
-eval(fs.readFileSync(DIR + 'i18n.js', 'utf8'));     // STRINGS and LANGS, every language merged in
+eval(fs.readFileSync(DIR + 'i18n.js', 'utf8'));     // STRINGS and LANGS
+['ro', 'es', 'pt', 'de'].forEach(function (l) { eval(fs.readFileSync(DIR + 'i18n-' + l + '.js', 'utf8')); });   // every language merged in (SYSTEMS 263)
 
 console.log('A. chapters open in order, and pay once');
 var save = { fish: 0 };

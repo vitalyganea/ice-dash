@@ -36,9 +36,17 @@
     { w: 9,  kind: 'life', n: 1 },
     { w: 5,  kind: 'gold', n: 3 }
   ];
+  /* and a medallion's part (16 Dec 2026): about one find in eighteen, some
+     0.7 an hour for a casual rider; always, a medallion made or six parts
+     had, kept for the next medallion (the owner, 17 Dec 2026: "sa poti
+     stranga mai departe parti de medalion chiar daca deja ai unul strans
+     sau ai deja 6 parti ... la next medalion adaugat") */
+  var FIND_PART = { w: 6, kind: 'part', n: 1 };
 
+  function medFresh() { return typeof medalFresh === 'function' ? medalFresh() : { parts: 0, own: {} }; }
   function defaults() {
     return { best: 0, boardBest: 0, cardSent: 0, runs: 0, sfx: true, music: true,
+             seasonSeen: 0,  // the last season whose news was shown (1.3.20, ui-board.js seasonNews)
              fish: 0, gold: 0, owned: ['snowcap'], equipped: 'snowcap', up: {},
              lang: detectLang(),
              /* Trophy progress is kept as running totals rather than being
@@ -57,6 +65,9 @@
              courses: {},
              /* the first-run tutorial has been finished or skipped */
              tutDone: false,
+             /* the first friend's tour after it (1.3.19, ui-tour.js): 0 never
+                (a player from before), 1 to do, 2 done */
+             starter: 0,
              /* Time Rush keeps its own best, in metres, and the clocks taken */
              bestRush: 0, totClocks: 0,
              /* Avalanche: its own best in metres, and the rings that held it back */
@@ -68,6 +79,8 @@
              tasks: { key: '', done: [] },
              /* a short buzz on a phone for the big moments */
              vibrate: true,
+             /* the pause button on the left in a run (Settings, 17 Dec 2026) */
+             pauseLeft: false,
              /* Graphics, as chosen in Settings: effects and sharpness, each
                 'auto' (left to the device) or 0 high, 1 medium, 2 low;
                 until then the platform's default (gfxDefault) */
@@ -85,14 +98,17 @@
                 creatures are in theirs: { own: [ids], on: { creature: id } } */
              alts: { own: [], on: {} },
              /* the profile card: frames bought, and the frame and title on it */
-             prof: { own: ['ice'], frame: 'ice', title: 'rookie', medals: [] },
+             prof: { own: ['ice'], frame: 'ice', title: 'rookie', medals: [], ribs: [] },
              /* events (events.js): { id: { g: gifts gathered, got: [steps claimed] } } */
              ev: {},
              /* when the free gift beside the Market was last opened (ms; 0
                 never): it comes back GIFT_EVERY later (1.3.3) */
              gift: 0,
              /* the run's fish doubled for an ad, today: { key: dayKey, n } */
-             adDbl: { key: '', n: 0 } };
+             adDbl: { key: '', n: 0 },
+             /* medallions (medals.js, 16 Dec 2026): parts in hand, and each
+                one made with the creature it is on ('' on no one) */
+             med: medFresh() };
   }
   /* Switches a platform's adapter may set before the game loads (only
      crazygames.js does). Unset, everything behaves as it always has. */
@@ -116,6 +132,7 @@
       save.sfx   = o.sfx !== false;
       save.music = o.music !== false;
       save.vibrate = o.vibrate !== false;
+      save.pauseLeft = o.pauseLeft === true;
       save.gfx = o.gfx && typeof o.gfx === 'object' ? { fx: gfxLvl(o.gfx.fx, true), res: gfxLvl(o.gfx.res) } : gfxDefault();
       save.fish  = Math.max(0, parseInt(o.fish, 10) || 0);
       save.gold  = Math.max(0, parseInt(o.gold, 10) || 0);
@@ -150,6 +167,7 @@
         if (n > 1) save.lv[S.id] = Math.min(LV_MAX, n);
       });
       save.tutDone = o.tutDone === true;
+      save.starter = o.starter === 1 || o.starter === 2 ? o.starter : 0;
       save.dailyLast = typeof o.dailyLast === 'string' ? o.dailyLast : '';
       save.marketSeen = Object.prototype.toString.call(o.marketSeen) === '[object Array]'
                       ? o.marketSeen.filter(function (id) { return !!SKIN_BY_ID[id]; }) : [];
@@ -172,6 +190,8 @@
                  ? { key: o.daily.key, stars: Math.max(0, Math.min(3, parseInt(o.daily.stars, 10) || 0)) }
                  : { key: '', stars: 0 };
       save.finds = Math.max(0, Math.min(99, parseInt(o.finds, 10) || 0));
+      save.med = typeof medalAdopt === 'function'
+               ? medalAdopt(o.med, function (id) { return !!SKIN_BY_ID[id]; }) : medFresh();
       /* a time ahead of the clock (the clock put back) counts from now */
       save.gift = Math.min(Date.now(), Math.max(0, parseInt(o.gift, 10) || 0));
       /* when he first played (the owner, 11 Dec 2026: "sa salvam cand a intrat
@@ -202,12 +222,14 @@
             if (SKIN_BY_ID[ak2] && ALT_BY_ID[aid2] && ALT_BY_ID[aid2].of === ak2 && save.alts.own.indexOf(aid2) >= 0) save.alts.on[ak2] = aid2;
           }
       }
+      giveWithSkins(save);
       /* the events: a count and the steps claimed, for events this build knows */
       /* the dragon's egg (1.3.4) */
       var eg = o.egg && typeof o.egg === 'object' ? o.egg : {};
       save.egg = { day: typeof eg.day === 'string' ? eg.day : '', today: Math.max(0, Math.min(DRAGON.perDay, parseInt(eg.today, 10) || 0)),
                    fed: Math.max(0, Math.min(10, parseInt(eg.fed, 10) || 0)), hatched: eg.hatched === true };
       save.boardName = typeof o.boardName === 'string' ? o.boardName.slice(0, 24) : '';
+      save.seasonSeen = Math.max(0, Math.min(10000, parseInt(o.seasonSeen, 10) || 0));
       save.ev = {};
       if (o.ev && typeof o.ev === 'object' && typeof eventById === 'function')
         for (var evid in o.ev) {
@@ -227,10 +249,13 @@
             save.ev[evid].q = eq; save.ev[evid].days = edays.slice(-40);
           }
         }
-      save.prof = { own: ['ice'], frame: 'ice', title: 'rookie', medals: [] };
+      save.prof = { own: ['ice'], frame: 'ice', title: 'rookie', medals: [], ribs: [] };
       if (o.prof && typeof o.prof === 'object') {
         if (Object.prototype.toString.call(o.prof.own) === '[object Array]')
           o.prof.own.forEach(function (id) { if (idxOf(FRAMES, id) >= 0 && save.prof.own.indexOf(id) < 0) save.prof.own.push(id); });
+        /* the ribbons bought (1.3.20, skins.js TITLES rib) */
+        if (Object.prototype.toString.call(o.prof.ribs) === '[object Array]')
+          o.prof.ribs.forEach(function (id) { var T = TITLES[idxOf(TITLES, id)]; if (T && T.rib && save.prof.ribs.indexOf(id) < 0) save.prof.ribs.push(id); });
         if (save.prof.own.indexOf(o.prof.frame) >= 0) save.prof.frame = o.prof.frame;
         if (idxOf(TITLES, o.prof.title) >= 0) save.prof.title = o.prof.title;   // checked against the trophies once they are read
         /* the avatar: a known creature, and its own skin or none; whether
@@ -364,6 +389,7 @@
     var data = JSON.stringify(save);
     try { localStorage.setItem(SAVE_KEY, data); } catch (e) {}
     pushScore(); pushCloud(data);
+    if (PLAT.achSync) PLAT.achSync(save);   // the trophies to Play Games / Game Center (native.js)
   }
   function pushScore() {
     /* A best the board has never taken (made with no network, or before
@@ -428,6 +454,7 @@
        whenever a run started before loadData() came back, taking away the
        only way to pause for the rest of that run. */
     hud.classList.toggle('hidden', name !== 'game');
+    if (name === 'game') pauseSide();
     /* The hill behind the title is alive; behind any other menu it holds
        still. Those menus lie over the whole screen through a blur, and a
        hill moving under a blur is the blur worked out again on every frame:
@@ -436,12 +463,16 @@
     $('btn-back').classList.toggle('hidden', !BACKABLE[name]);
     tutChrome();
     if (name === 'tutdone')
-      $('tutdone-go').textContent = t('tut.done.go', { n: t('course.' + COURSES[0].id + '.name') });
+      $('tutdone-go').textContent = save.starter === 1 ? t('stour.go')
+                                  : t('tut.done.go', { n: t('course.' + COURSES[0].id + '.name') });
     if (name === 'help') buildHints();
     if (name === 'profile') buildProfile();
     if (name === 'event') buildEvent();
     if (name === 'dragon') buildEgg();
-    if (evTimer && name !== 'event') { clearInterval(evTimer); evTimer = null; }
+    if (EVT.evTimer && name !== 'event') { clearInterval(EVT.evTimer); EVT.evTimer = null; }
+    /* it opens on the creatures; while the daily chest waits, yellow dots
+       lead to it: the Market's button, the Extras tab, the chest's card
+       (the owner, 17 Dec 2026: "conducem utilizatorul pana la free chest") */
     if (name === 'shop') { shopTabTo('cr'); buildShop(); seeMarket(); }
     if (name === 'settings') buildSettings();
     if (name === 'ach') { buildTasks(); buildAch(); }
@@ -451,15 +482,17 @@
       if (save.modesSeen !== dailyKey()) { save.modesSeen = dailyKey(); store(); }
       refreshModes();
     }
+    if (name === 'title' || name === 'shop') tourSoon();
     if (name === 'title') {
       profileBtn();
-      giftBtn();
       /* the hill comes alive behind the menu (unless a run is only paused) */
       if (!Game.isRunning()) Game.attract(save.equipped);
       if (Game.isDemo() && Game.isPaused()) Game.resume();
       refreshModes();
-      $('market-badge').classList.toggle('hidden', !marketNews().length);
-      $('ach-badge').classList.toggle('hidden', !achUnclaimed(save).length);
+      marketBadge();
+      var achN = achUnclaimed(save).length;            // the trophies to claim, counted
+      $('ach-badge').classList.toggle('hidden', !achN);
+      $('ach-badge').textContent = achN > 99 ? '99+' : String(achN);
       /* today's tasks, as a line on the title that opens the list */
       var tchip = $('title-tasks'), nd = todaysDone().length;
       tchip.classList.toggle('hidden', !freeUnlocked());
@@ -564,13 +597,14 @@
     /* Each mode is measured against its own best: Time Rush in metres. */
     /* an event's gifts are on the Freeride hill only (events.js) */
     rideEvs = (!lastCourse && !lastMode && typeof liveEvents === 'function') ? liveEvents() : [];
-    rideKoi = !lastMode && !!lastCourse && !!(courseById(lastCourse) || {}).koi && typeof dragonOn === 'function' && dragonOn();
+    EVT.rideKoi = !lastMode && !!lastCourse && !!(courseById(lastCourse) || {}).koi && typeof dragonOn === 'function' && dragonOn();
     if (Game.setBoosts) Game.setBoosts(save.up);
     if (Game.setLevels) Game.setLevels(save.lv);
+    if (Game.setMedal) Game.setMedal(medWorn(save.equipped));
     if (Game.setLook) Game.setLook(altOf(save.equipped));
     Game.start(lastMode === 'rush' ? save.bestRush : lastMode === 'avalanche' ? save.bestAv : save.best,
                { hud: function () {}, over: onOver, lesson: onLesson, fx: onFx },
-               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEvs.some(function (E) { return !E.pick; }), suns: rideEvs.some(function (E) { return E.pick === 'sun'; }), lanterns: rideEvs.some(function (E) { return E.pick === 'lantern'; }), koi: rideKoi });
+               save.equipped, lastCourse, save.lives || 0, { mode: lastMode, gifts: rideEvs.some(function (E) { return !E.pick; }), suns: rideEvs.some(function (E) { return E.pick === 'sun'; }), lanterns: rideEvs.some(function (E) { return E.pick === 'lantern'; }), koi: EVT.rideKoi });
     tutChrome();
   }
 
@@ -621,6 +655,8 @@
   }
   /* Done is done, finished or skipped: it is never forced on anyone twice. */
   function endTutorial() {
+    /* a new player (no runs, no pika yet): the first friend's tour next */
+    if (!save.tutDone && !save.runs && save.owned.indexOf('pika') < 0) save.starter = 1;
     save.tutDone = true;
     waitingFor = null;
     hideLesson();
@@ -814,6 +850,7 @@
     if (fish) bits.push('+' + fish + '\u00a0' + t('cur.fish', { n: fish }));
     if (paid.starPay) bits.push(t('over.starpay', { n: paid.starPay }));
     if (gold)  bits.push('+' + gold + '\u00a0' + t('cur.gold', { n: gold }));
+    /* the medallion parts have their own row with their picture (showWon) */
     earned.textContent = bits.join('   ');
     earned.classList.toggle('hidden', !bits.length);
   }
@@ -840,314 +877,21 @@
     });
   }
 
-  /* ---- the Freeride board (the Android app only) ---- */
-  function boardReady() { return !!(PLAT.boardReady && PLAT.boardReady()); }
-  /* The best on the title, a plaque of gold. Where there is a board it is
-     the way to it as well (there is no other button for it on the title),
-     and once Google has said, it carries the player's own place, "#101".
-     The place is kept on the device (outside the save, like the graphics
-     tier), so the title shows it at once and asks Google again only now
-     and then. */
-  var RANK_KEY = 'icedash-rank', RANK_EVERY = 5 * 60000;
-  var myRank = 0, rankAt = 0, rankFor = -1, rankBusy = false;
-  if (PLAT.boardMine) {
-    try {
-      var rc = JSON.parse(localStorage.getItem(RANK_KEY) || 'null');
-      if (rc && rc.rank > 0) { myRank = rc.rank | 0; rankAt = +rc.at || 0; rankFor = +rc.best || -1; }
-    } catch (e) {}
-  }
-  function bestPlaque() {
-    var el = $('title-best'), go = boardReady();
-    $('bp-lab').textContent = t('title.best.lab');
-    $('bp-num').textContent = num(save.best);
-    $('bp-unit').textContent = t('title.best.unit', { n: save.best });
-    $('bp-rank-num').textContent = myRank ? t('title.rank.num', { n: num(myRank) }) : '';
-    $('bp-rank-num').classList.toggle('hidden', !myRank);
-    $('bp-rank-lab').textContent = t('btn.board');      // until Google has said
-    $('bp-rank-lab').classList.toggle('hidden', !!myRank);
-    $('bp-rank').classList.toggle('hidden', !go);
-    el.classList.toggle('to-board', go);
-    if (go) {
-      el.setAttribute('role', 'button');
-      el.setAttribute('tabindex', '0');
-      el.setAttribute('data-action', 'board');
-    } else {
-      el.setAttribute('role', 'status');
-      el.removeAttribute('tabindex');
-      el.removeAttribute('data-action');
-    }
-    el.setAttribute('aria-label', t('title.best', { n: save.best }) +
-      (go && myRank ? '. ' + t('title.rank.lab') + ' ' + num(myRank) : '') + (go ? '. ' + t('btn.board') : ''));
-    el.classList.toggle('hidden', save.best <= 0);
-    /* Two numbers on a narrow phone: when the place would go down under
-       the best (#10 000 on a phone 320 px across), the word "points" goes
-       instead, and only then. */
-    el.classList.remove('tight');
-    var me = el.parentNode && el.parentNode.classList.contains('title-me') ? el.parentNode : null;
-    if (me) me.classList.remove('stack');
-    var words = el.querySelector('.bp-text'), place = $('bp-rank');
-    function under() { return go && words.offsetHeight && place.offsetTop - words.offsetTop > 10; }
-    /* or when "points" would run past the plaque's own edge (Romanian "de
-       puncte" on a phone on its side, 640 x 360; 10 Dec 2026) */
-    var unit = $('bp-unit');
-    function spills() { if (!unit || !unit.offsetWidth) return false; var a = unit.getBoundingClientRect(), b = el.getBoundingClientRect(); return a.right > b.right - 6; }
-    if (under() || spills()) el.classList.add('tight');
-    /* still two lines beside My profile's avatar: the avatar goes above
-       the plaque, and the plaque has the whole row (1.3.3) */
-    if (me && under()) { me.classList.add('stack'); el.classList.remove('tight'); if (under() || spills()) el.classList.add('tight'); }
-  }
-  /* Asked of Google when the title comes up: once every five minutes, or
-     at once when the best has changed since. The answer comes in behind
-     the place already shown. */
-  function boardRank() {
-    if (!PLAT.boardMine || !boardReady() || rankBusy || save.best <= 0) return;
-    if (rankFor === save.best && Date.now() - rankAt < RANK_EVERY) return;
-    rankBusy = true;
-    var want = save.best;
-    PLAT.boardMine().then(function (r) {
-      rankBusy = false;
-      if (!r || !(r.rank > 0)) return;
-      myRank = r.rank; rankAt = Date.now(); rankFor = want;
-      try { localStorage.setItem(RANK_KEY, JSON.stringify({ rank: myRank, best: want, at: rankAt })); } catch (e) {}
-      if (currentScreen === 'title') bestPlaque();
-    }, function () { rankBusy = false; });
-  }
-  $('title-best').addEventListener('keydown', function (e) {
-    if (!boardReady() || (e.key !== 'Enter' && e.key !== ' ')) return;
-    e.preventDefault();
-    act('board');
-  });
-  /* native.js finds out whether there is a board after the page is up,
-     and says so with this event. */
-  function boardButtons() {
-    bestPlaque();
-    boardRank();
-    if (!boardReady()) $('over-board').classList.add('hidden');
-  }
-  window.addEventListener('icedash-board', boardButtons);
-  /* the shared board (1.3.5, native.js) has come through after the panel
-     or the place on the title was shown from the platform's own board:
-     both again, from it */
-  window.addEventListener('icedash-board-fresh', function () {
-    rankAt = 0;
-    if (currentScreen === 'board') buildBoard();
-    else if (currentScreen === 'title') boardRank();
-  });
-  boardButtons();
 
-  /* The board's own panel. Google keeps the scores and native.js fetches
-     them; laid out here like the rest of the game: places 1 to 100 in a
-     list that scrolls inside the panel, a cup for each of the first three,
-     the place on a disc after that, the Play Games name and the score. The
-     player's own row is edged in green; further down than 100, it comes
-     after the hundredth, with the player's real place on it. */
-  var boardSpan = 'all', boardAsk = 0;
-  var CUP = [['#ffd84a', '#b97f00'], ['#e8eef4', '#7f8f9e'], ['#eba56b', '#9a531e']];
-  function cupSvg(place) {
-    var c = CUP[place - 1];
-    return '<svg viewBox="0 0 40 40" role="img" aria-label="' + place + '">' +
-      '<path d="M10.5 10H5.5c0 5.5 2.5 8.5 7 9.2M29.5 10h5c0 5.5-2.5 8.5-7 9.2" fill="none" stroke="' + c[1] +
-        '" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<path d="M10 5.5h20v8c0 6.8-4.4 11.3-10 11.3S10 20.3 10 13.5z" fill="' + c[0] + '" stroke="' + c[1] +
-        '" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<path d="M13.6 8.5v5c0 2.6 1 4.8 2.6 6.3" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>' +
-      '<rect x="17.6" y="24.6" width="4.8" height="5" fill="' + c[1] + '"/>' +
-      '<rect x="11.5" y="29.4" width="17" height="5.6" rx="2" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="2.2"/>' +
-      '<text x="20" y="18.2" text-anchor="middle" font-size="10.5" font-weight="900" fill="' + c[1] + '">' + place + '</text>' +
-      '</svg>';
-  }
-  /* A row's card: the player's own as it is now; anyone else's as it went
-     up with a score (a Play Games tag, a Game Center context), or none.
-     Play Games and Game Center keep only the card of a board's best score,
-     so on the all-time board a card stays as it was when the best was set:
-     a player who chose an avatar afterwards was shown the old one, or none
-     if the best came from before 1.3.0 (reported by the owner, 19 Nov 2026).
-     The day's and the week's boards get every run since 1.3.0 (row 177), so
-     their cards are newer: a row takes the freshest card seen for that
-     player (by name, all a row has), today's, then this week's, then its
-     own. The fresher boards are fetched alongside (fetchFresh). */
-  var freshCards = { cards: {}, day: {}, week: {} };
-  /* A Play Games tag is base 36 (a string, profileFrom parses it so); a
-     Game Center context comes back as a decimal string and must be a number,
-     or profileFrom reads it as base 36 and every iPhone card is lost. */
-  function cardCode(x) {
-    if (!x) return 0;
-    if (x.tag) return x.tag;
-    var n = +x.ctx;
-    return n > 0 && isFinite(n) ? n : 0;
-  }
-  function noteCards(span, rows) {
-    if (!freshCards[span]) return;
-    (rows || []).forEach(function (x) { var c = cardCode(x); if (x && x.name && c) freshCards[span][x.name] = c; });
-  }
-  function rowCard(x) {
-    if (x.me) return myCard();
-    var c = freshCards.cards[x.name] || (boardSpan !== 'day' && freshCards.day[x.name]) || (boardSpan === 'all' && freshCards.week[x.name]) || cardCode(x);
-    return profileFrom(c || 0);
-  }
-  /* the fresher boards' cards, quietly, then the avatars painted again: the
-     cards board (1.3.1: each player's card as it is now, the hundred newest),
-     and today's and this week's */
-  function fetchFresh(list, ask) {
-    var spans = (PLAT.cardTop ? ['cards'] : []).concat(boardSpan === 'all' ? ['day', 'week'] : boardSpan === 'week' ? ['day'] : []);
-    spans.forEach(function (sp) {
-      (sp === 'cards' ? PLAT.cardTop() : PLAT.boardTop(sp)).then(function (r) {
-        noteCards(sp, r && r.rows);
-        if (ask !== boardAsk || currentScreen !== 'board') return;
-        Array.prototype.forEach.call(list.querySelectorAll('.board-row'), function (row) {
-          var card = rowCard(row.boardRow), av = row.querySelector('.board-av');
-          if (!av) return;
-          av.className = 'board-av pf-' + ((card && card.frame) || 'ice') + (card ? '' : ' none');
-          av.textContent = '';
-        });
-        paintAvatars(list);
-      }, function () {});
-    });
-  }
-  function boardRow(x) {
-    var row = document.createElement('button');
-    row.className = 'board-row' + (x.me ? ' me' : '');
-    row.boardRow = x;
-    var place = document.createElement('span');
-    place.className = 'board-place';
-    if (x.rank >= 1 && x.rank <= 3) place.innerHTML = cupSvg(x.rank);
-    else { place.classList.add('num'); place.textContent = x.rank > 0 ? x.rank : '–'; }
-    var name = document.createElement('span');
-    name.className = 'board-name';
-    var who = document.createElement('span');
-    who.className = 'board-who';
-    who.textContent = x.name || '—';
-    name.appendChild(who);
-    if (x.me) {
-      var you = document.createElement('small');
-      you.textContent = t('board.you');
-      name.appendChild(you);
-    }
-    var score = document.createElement('span');
-    score.className = 'board-score';
-    score.textContent = num(x.score || 0);
-    /* the card's picture, small, in its frame; painted a few rows a frame
-       after the list is up (paintAvatars), a hundred at once held it up */
-    var av = document.createElement('span');
-    var card = rowCard(x);
-    av.className = 'board-av pf-' + ((card && card.frame) || 'ice') + (card ? '' : ' none');
-    row.appendChild(place); row.appendChild(av); row.appendChild(name); row.appendChild(score);
-    return row;
-  }
-  /* The face on a row is the player's avatar as My profile shows it (the
-     portrait), not the creature as it rides the hill (the owner, 20 Nov
-     2026). Each creature and skin is painted once and copied to every row
-     that wears it. */
-  var avatarJob = 0, rowFaces = {};
-  function rowFace(skin, alt) {
-    var key = skin + ':' + alt, f = rowFaces[key];
-    if (!f) {
-      f = document.createElement('canvas');
-      if (typeof drawPortrait === 'function') drawPortrait(f, 34, skin, alt);
-      else Game.drawSkinPreview(f, skin, 34, alt);
-      rowFaces[key] = f;
-    }
-    var cv = document.createElement('canvas');
-    cv.width = f.width; cv.height = f.height;
-    cv.getContext('2d').drawImage(f, 0, 0);
-    return cv;
-  }
-  function paintAvatars(list) {
-    var job = ++avatarJob, rows = Array.prototype.slice.call(list.querySelectorAll('.board-row')), i = 0;
-    (function some() {
-      if (job !== avatarJob) return;
-      for (var n = 0; n < 8 && i < rows.length; n++, i++) {
-        var card = rowCard(rows[i].boardRow), av = rows[i].querySelector('.board-av');
-        if (!card || !av) continue;
-        av.appendChild(rowFace(card.skin, card.alt || ''));
-      }
-      if (i < rows.length) requestAnimationFrame(some);
-    })();
-  }
-  /* A tap on a row: that player's card */
-  $('board-list').addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('.board-row') : null;
-    if (!b || !b.boardRow) return;
-    var x = b.boardRow, card = rowCard(x);
-    Sfx.click();
-    var box = $('sheet-prof-card');
-    box.textContent = '';
-    /* the taps (the owner, 12 Dec 2026): the player's own from the save,
-       anyone else's from the shared board, none from Play Games or Game
-       Center or an older app */
-    box.appendChild(profileCard(card || { skin: 'snowcap', frame: 'ice', title: 'rookie', trophies: 0 },
-                                { name: x.me ? t('prof.you') : (x.name || '—'), best: x.score, rank: x.rank, size: 118, hero: true,
-                                  taps: x.me ? (save.totTaps || 0) : x.taps > 0 ? x.taps : null }));
-    $('sheet-prof-note').textContent = card ? '' : t('prof.nocard');
-    $('sheet-prof').classList.remove('hidden');
+  /* ui-board.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var BRD = makeBoard({
+    $: $,
+    PLAT: PLAT,
+    act: act,
+    num: num,
+    save: save,
+    store: store,
+    get currentScreen() { return currentScreen; },
+    get myCard() { return myCard; },
+    get profileCard() { return profileCard; }
   });
-  function syncBoardSpan() {
-    Array.prototype.forEach.call(document.querySelectorAll('.q-opt[data-span]'), function (b) {
-      var on = b.getAttribute('data-span') === boardSpan;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-checked', on ? 'true' : 'false');
-    });
-  }
-  var BOARD_WAIT = 12000;
-  function buildBoard() {
-    syncBoardSpan();
-    var list = $('board-list'), note = $('board-note'), ask = ++boardAsk;
-    function say(key) { note.textContent = key ? t(key) : ''; note.classList.toggle('hidden', !key); }
-    list.innerHTML = '';
-    say('');
-    if (!PLAT.boardTop) { say('board.off'); return; }
-    /* Google takes a moment: a wheel turns where the rows will be, the list
-       as tall as it will be, so the panel does not jump when they come. */
-    var wait = document.createElement('div');
-    wait.className = 'board-loading';
-    wait.setAttribute('role', 'status');
-    var wheel = document.createElement('span');
-    wheel.className = 'board-wheel';
-    wheel.setAttribute('aria-hidden', 'true');
-    wait.appendChild(wheel);
-    wait.appendChild(document.createTextNode(t('board.loading')));
-    list.appendChild(wait);
-    /* With no network Play Games may not answer at all: the wheel does not
-       turn for ever. A list that still comes later is shown all the same. */
-    setTimeout(function () {
-      if (ask === boardAsk && currentScreen === 'board' && wait.parentNode === list) { list.innerHTML = ''; say('board.off'); }
-    }, BOARD_WAIT);
-    PLAT.boardTop(boardSpan).then(function (r) {
-      /* a slow answer for a span since left, or a panel since closed */
-      if (ask !== boardAsk || currentScreen !== 'board') return;
-      list.innerHTML = '';
-      var rows = (r && r.rows) || [], me = r && r.me;
-      /* the player's own name on the board, kept for the dragon's comic */
-      if (me && me.name && String(me.name).slice(0, 24) !== save.boardName) { save.boardName = String(me.name).slice(0, 24); store(); }
-      noteCards(boardSpan, rows);
-      var mine = null;
-      rows.forEach(function (x) { var el = boardRow(x); if (x.me) mine = el; list.appendChild(el); });
-      if (me && me.rank > 0 && !mine) {
-        me.me = true;
-        list.appendChild(mine = boardRow(me));
-      }
-      /* A best in the save (sent to the board at every start, so on today's
-         and this week's too) and no row of the player's own: Play Games
-         lists only public profiles, and a new one is private. Without a word
-         the player takes the best for lost. */
-      say(!mine && save.best > 0 ? 'board.private' : rows.length ? '' : 'board.empty');
-      paintAvatars(list);
-      fetchFresh(list, ask);
-      /* the list opens at the top, or with the player's own row in view */
-      list.scrollTop = 0;
-      if (mine && mine.offsetTop + mine.offsetHeight > list.clientHeight)
-        list.scrollTop = mine.offsetTop - list.clientHeight / 2 + mine.offsetHeight / 2;
-    }, function () {
-      if (ask === boardAsk && currentScreen === 'board') { list.innerHTML = ''; say('board.off'); }
-    });
-  }
-  Array.prototype.forEach.call(document.querySelectorAll('.q-opt[data-span]'), function (b) {
-    b.addEventListener('click', function () {
-      Sfx.click();
-      boardSpan = b.getAttribute('data-span');
-      buildBoard();
-    });
-  });
+  var bestPlaque = BRD.bestPlaque, boardRank = BRD.boardRank, boardReady = BRD.boardReady, buildBoard = BRD.buildBoard;
+
 
   function commitRun(res, quiet) {
     var wasOpen = freeUnlocked();
@@ -1155,8 +899,8 @@
     /* Snowcap's level: a little more for every fish (1.3.14), in the run's
        own fish so every line and an ad's double count it */
     var lvRide = res.skin || save.equipped, lvFp = perkAt(lvRide, lvOf(save, lvRide)).fishPay || 1;
-    lvExtra = lvFp > 1 ? Math.round((res.coins || 0) * (lvFp - 1)) : 0;
-    res.coins = (res.coins || 0) + lvExtra;
+    LVL.lvExtra = lvFp > 1 ? Math.round((res.coins || 0) * (lvFp - 1)) : 0;
+    res.coins = (res.coins || 0) + LVL.lvExtra;
     /* A marked run has its own scoreboard: stars, not distance. The freeride
        best must not be moved by a course, or a short course would look like
        a bad run forever. */
@@ -1209,7 +953,7 @@
        any mode, while it runs; its stars only lie on the Freeride hill,
        and once its five frames are won they go to the pile to swap */
     if (typeof liveEvents === 'function') liveEvents().forEach(function (E) { if (E.feats) { eventFeats(save, E, res); if (rideEvs.indexOf(E) >= 0) eventAdd(save, E, res.lanterns); } });
-    var koiFed = (res.kois > 0 && rideKoi) ? dragonFeed(save, res.kois) : null;
+    var koiFed = (res.kois > 0 && EVT.rideKoi) ? dragonFeed(save, res.kois) : null;
     save.totFish  += res.fish  || 0;
     save.totGold  += res.gold  || 0;
     save.totGates += res.gates || 0;
@@ -1226,6 +970,10 @@
     save.totRushes  += res.rushes  || 0;
     save.totSmashed += res.smashed || 0;
     save.totForks   += res.forks   || 0;
+    /* a rolling boulder broken by the snowball: a medallion's part each,
+       three a run at most, kept for the next medallion if none is to make */
+    var runParts = res.rollBroken > 0 ? Math.min(3, res.rollBroken) : 0;
+    save.med.parts += runParts;
     if (res.course !== 'tutorial') {
       save.bestDry     = Math.max(save.bestDry || 0, res.dry || 0);
       save.bestClean   = Math.max(save.bestClean || 0, res.clean || 0);
@@ -1240,8 +988,8 @@
     var storyWon = albumCheck(save, rode);           // pays its chapters' fish
     var won = achCheck(save);
     store();
-    showWon(won, taskWon, storyWon);
-    paid = { coins: res.coins || 0, starPay: starPay, gold: res.gold || 0, doubled: false, findFish: 0, findGold: 0 };
+    showWon(won, taskWon, storyWon, runParts, save.med.parts);
+    paid = { coins: res.coins || 0, starPay: starPay, gold: res.gold || 0, doubled: false, findFish: 0, findGold: 0, parts: runParts };
     overBits = null;                   // this run's detail line is written below
     showEarned();
     $('over-double').classList.toggle('hidden', !(paid.coins > 0 && canDouble()));
@@ -1298,7 +1046,7 @@
     if (res.gates) bits.push(t('unit.gates') + ': ' + res.gates);
     if (res.saved) bits.push(t('unit.saves') + ': ' + res.saved);
     if (!cd && !mRun) rideEvs.forEach(function (E) { bits.push(t(E.pick ? 'unit.' + E.pick + 's' : 'unit.gifts') + ': ' + (evRunCount(E, res) || 0)); });
-    if (rideKoi && !mRun) bits.push(t('unit.koi') + ': ' + (res.kois || 0));
+    if (EVT.rideKoi && !mRun) bits.push(t('unit.koi') + ': ' + (res.kois || 0));
     if (koiFed && koiFed.dayDone) bits.push(t('egg.fed', { n: dragonState(save).fed, m: DRAGON.days }));
     if (rushRun) bits[0] = t('unit.clocks') + ': ' + (res.clocks || 0);
     if (avRun) bits[0] = t('unit.avrings') + ': ' + (res.gates || 0);
@@ -1331,7 +1079,16 @@
   var BURST_TONE = { fish: ['#bfe8ff', '#4fb0ea', '150,215,255'],
                      gold: ['#fff1a8', '#f0b020', '255,210,90'],
                      life: ['#ffd0dc', '#ff5a8a', '255,120,170'],
-                     best: ['#fff1a8', '#ff6b8a', '255,220,120'] };
+                     part: ['#e4f3fc', '#7fb4dc', '190,225,250'],
+                     best: ['#fff1a8', '#ff6b8a', '255,220,120'],
+                     skin: ['#f0dcff', '#a35ee8', '200,150,255'],
+                     frame: ['#f0dcff', '#a35ee8', '200,150,255'],
+                     rib: ['#f0dcff', '#a35ee8', '200,150,255'],
+                     /* a frame out of a chest, in the colour of how rare it is (17 Dec 2026) */
+                     'rar-common':    ['#eef4f8', '#9fb2c0', '205,220,232'],
+                     'rar-rare':      ['#d6ecff', '#2f8fe6', '120,190,255'],
+                     'rar-epic':      ['#f0dcff', '#a35ee8', '200,150,255'],
+                     'rar-legendary': ['#fff1b8', '#ff9f1a', '255,200,90'] };
   var burstRaf = null;
   function screenBurst(kind, x, y) {
     var cv = $('fx-burst'); if (!cv || !cv.getContext) return;
@@ -1543,14 +1300,17 @@
        trophy is for opening them. */
     save.totFinds = (save.totFinds || 0) + 1;
     var total = 0, i;
-    for (i = 0; i < FIND_PRIZES.length; i++) total += FIND_PRIZES[i].w;
-    var roll = Math.random() * total, pick = FIND_PRIZES[0];
-    for (i = 0; i < FIND_PRIZES.length; i++) {
-      roll -= FIND_PRIZES[i].w;
-      if (roll <= 0) { pick = FIND_PRIZES[i]; break; }
+    /* a medallion's part now and then, always (FIND_PART) */
+    var prizes = FIND_PRIZES.concat([FIND_PART]);
+    for (i = 0; i < prizes.length; i++) total += prizes[i].w;
+    var roll = Math.random() * total, pick = prizes[0];
+    for (i = 0; i < prizes.length; i++) {
+      roll -= prizes[i].w;
+      if (roll <= 0) { pick = prizes[i]; break; }
     }
     var msg;
-    if (pick.kind === 'fish') { save.fish += pick.n; paid.findFish += pick.n; msg = t('find.fish', { n: pick.n }); }
+    if (pick.kind === 'part') { save.med.parts++; msg = t('find.part', { n: medCount(save.med.parts) }); }
+    else if (pick.kind === 'fish') { save.fish += pick.n; paid.findFish += pick.n; msg = t('find.fish', { n: pick.n }); }
     else if (pick.kind === 'gold') { save.gold += pick.n; paid.findGold += pick.n; msg = t('find.gold', { n: pick.n }); }
     else {
       /* A life you cannot carry is offered for sale (1.3.4, the owner) */
@@ -1579,7 +1339,7 @@
       var fb = $('over-finds'); fb.classList.remove('find-shake'); void fb.offsetWidth; fb.classList.add('find-shake');
     }
     if (Game.playFindOpen) {
-      findAnim = Game.playFindOpen($('find-art'), 200, kind, function () { finish(); }, onBreak);
+      findAnim = Game.playFindOpen($('find-art'), 200, kind, function () { finish(); }, onBreak, { n: pick.n, part: save.med.parts });
     } else { onBreak(); finish(); }
 
     function finish() {
@@ -1657,7 +1417,7 @@
         if (!freeUnlocked()) { Sfx.click(); show('runs'); break; }
         Sfx.click(); ride(null, 'avalanche'); break;
       case 'tut-skip':   Sfx.click(); skipTutorial(); break;
-      case 'tut-first':  Sfx.click(); ride(COURSES[0].id); break;
+      case 'tut-first':  Sfx.click(); if (save.starter === 1) { shopBack = 'title'; show('shop'); } else ride(COURSES[0].id); break;
       case 'shop':
         /* 1.3.6 (the owner): no Market while a run waits behind the title.
            What was bought there could not reach the run anyway (1.3.5,
@@ -1670,7 +1430,7 @@
       case 'trophies':   Sfx.click(); shopBack = currentScreen; show('ach'); break;
       case 'runs':       Sfx.click(); shopBack = currentScreen; show('runs'); break;
       case 'modes':      Sfx.click(); show('modes'); break;
-      case 'event':      Sfx.click(); evOpen = el && el.getAttribute('data-ev') || null; show('event'); break;
+      case 'event':      Sfx.click(); EVT.evOpen = el && el.getAttribute('data-ev') || null; show('event'); break;
       case 'dragon':     Sfx.click(); show('dragon'); break;
       case 'hatch':      hatchEgg(); break;
       case 'egg-ride':   Sfx.click(); save.equipped = 'dragon'; applyLook(); store(); ride(null); break;
@@ -1679,6 +1439,12 @@
       case 'retry':      Sfx.click(); ride(lastCourse, lastMode); break;
       case 'next-line':  Sfx.click(); ride($('over-next').getAttribute('data-run')); break;
       case 'close-sheet': Sfx.click(); closeSheet(); break;
+      case 'gift-step':  giftNext(); break;
+      case 'medals':      Sfx.click(); if (sheetSkin) openMedals(sheetSkin); break;
+      case 'badges':      Sfx.click(); PRF.openBadges(); break;           // the season badges (1.3.20)
+      case 'med-make':    medDo('make', el); break;
+      case 'med-put':     medDo('put', el); break;
+      case 'med-off':     medDo('off', el); break;
       case 'xfer-out':   Sfx.click(); xferOut(); break;
       case 'xfer-in':    Sfx.click(); xferIn(); break;
       case 'gift':       openGift(); break;
@@ -1766,7 +1532,7 @@
   var Q_NAMES = ['q.high', 'q.mid', 'q.low', 'q.off'];
   function syncQuality() {
     var now = Game.qualityNow();
-    Array.prototype.forEach.call(document.querySelectorAll('.q-sel'), function (sel) {
+    Array.prototype.forEach.call(document.querySelectorAll('.q-sel[data-q]'), function (sel) {
       var q = sel.getAttribute('data-q'), want = save.gfx[q];
       sel.value = String(want);
       var auto = sel.querySelector('option[value="auto"]');
@@ -1775,12 +1541,21 @@
   }
   function applyGfx(tier) { Game.quality(save.gfx, tier); syncQuality(); }
   Game.onQualityStep(function (tier) { qKeep(tier); syncQuality(); });
-  Array.prototype.forEach.call(document.querySelectorAll('.q-sel'), function (sel) {
+  Array.prototype.forEach.call(document.querySelectorAll('.q-sel[data-q]'), function (sel) {
     sel.addEventListener('change', function () {
       var v = sel.value;
       save.gfx[sel.getAttribute('data-q')] = v === 'auto' ? 'auto' : +v;
       store(); Sfx.click(); applyGfx();
     });
+  });
+  /* The pause button on the right, or on the left for a left thumb (the
+     owner, 17 Dec 2026: "persoana joaca cu mana stanga sau dreapta"). Set
+     on the button each time a run's HUD comes up, so a save taken from the
+     cloud later is followed too. */
+  function pauseSide() { $('btn-menu').classList.toggle('pause-left', !!save.pauseLeft); }
+  $('set-pause').addEventListener('change', function () {
+    save.pauseLeft = this.value === 'left';
+    store(); Sfx.click(); pauseSide();
   });
 
   function syncToggles() {
@@ -1971,6 +1746,20 @@
   function purseSnow() { var el = document.querySelector('#screen-shop .wallet'); if (el) snowOn(el); }
 
   function owns(id) { return save.owned.indexOf(id) >= 0; }
+
+
+  /* ui-medals.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var MDL = makeMedalsUi({
+    $: $,
+    buzz: buzz,
+    owns: owns,
+    save: save,
+    store: store,
+    get stillMotion() { return stillMotion; }
+  });
+  var closeMedals = MDL.closeMedals, medBtn = MDL.medBtn, medCount = MDL.medCount, medDo = MDL.medDo,
+      medWorn = MDL.medWorn, openMedals = MDL.openMedals;
+
   function balance(cur) { return cur === 'gold' ? save.gold : save.fish; }
 
   /* Supplies sit above the animals: they are consumable, everything below
@@ -1981,6 +1770,9 @@
     if (!box) return;
     box.textContent = '';
     var n = save.lives || 0, full = n >= LIFE_CAP, broke = save.fish < LIFE_PRICE;
+    if (canSave) { box.appendChild(chestCard()); box.appendChild(chestShop()); }   // the daily chest, then the three for sale
+    var dot = $('tab-ex-dot');
+    if (dot) { dot.classList.toggle('hidden', !chestReady()); dot.textContent = String(CHT.chestsWaiting()); }
 
     var card = document.createElement('div');
     card.className = 'supply-card';
@@ -2018,588 +1810,90 @@
     box.appendChild(card);
   }
 
-  /* ================= looks and the profile (1.3.0) =================
-     The Market has three tabs (asked for by the owner, 17 Nov 2026):
-     the creatures as before, Looks (colours and things to wear, bought
-     once and put on any creature, each creature keeping its own) and the
-     Profile (a frame bought, a title won with a trophy). The catalogue and
-     the card's code are in skins.js. */
-  function altOf(id) { return save.alts.on[id] || ''; }
-  /* a run keeps the look it set out in: one put on while it is paused is
-     worn from the next */
-  function applyLook() { if (Game.setLook && !Game.isRunning()) Game.setLook(altOf(save.equipped)); }
-  function ownsAlt(id) { return save.alts.own.indexOf(id) >= 0; }
-  /* The face on the card: the avatar picked in My profile while its creature
-     (and its skin) are still owned, otherwise the creature being ridden */
-  function avatarOf() {
-    var a = save.prof.av;
-    if (a && SKIN_BY_ID[a.skin] && save.owned.indexOf(a.skin) >= 0)
-      return { skin: a.skin, alt: a.alt && ALT_BY_ID[a.alt] && ALT_BY_ID[a.alt].of === a.skin && ownsAlt(a.alt) ? a.alt : '' };
-    return { skin: save.equipped, alt: altOf(save.equipped) };
-  }
-  function myCard() {
-    var av = avatarOf();
-    return { skin: av.skin, alt: av.alt, frame: save.prof.frame,
-             title: save.prof.title, trophies: achDone(),
-             medals: (save.prof.medals || []).filter(function (id) { return save.ach.indexOf(id) >= 0; }) };
-  }
-  /* what native.js sends up with a best (a tag on Play Games, the context
-     on Game Center) */
-  PLAT.boardCard = function () { return profileCode(myCard()); };
-  PLAT.boardTaps = function () { return save.totTaps || 0; };
-  /* how the player's economy stands, a few whole numbers sent with the
-     scores to the shared board, never shown to anyone (the owner, 14 Dec
-     2026: to know how the economy goes for real players). Nothing about the
-     player but their game: runs, fish and golden fish earned all their life
-     and in the purse now, what they own, the days since their first run. */
-  PLAT.boardStats = function () {
-    var ups = 0;
-    Object.keys(save.up || {}).forEach(function (k) { ups += save.up[k] || 0; });
-    return { runs: save.runs || 0, tfish: save.totFish || 0, tgold: save.totGold || 0,
-             fish: save.fish || 0, gold: save.gold || 0, owned: save.owned.length,
-             alts: (save.alts && save.alts.own || []).length, frames: save.prof.own.length, ups: ups,
-             ach: save.ach.length, days: save.since ? Math.floor((Date.now() - save.since) / 864e5) : 0 };
-  };
-  PLAT.boardSent = function (n) { if (n > (save.boardBest || 0)) { save.boardBest = n; store(); } };
 
-  /* The Market is the creatures; the profile has a screen of its own, My
-     profile, off the title (the owner, 18 Nov 2026) */
-  var sheetLook = null;
-  function buildShop() {
-    wallet();
-    buildCreatures();
-    buildShopFrames();
-    buildUps();
-  }
-  /* The upgrades (1.3.4): every pickup that lasts a while lasts 10% longer
-     a level, up to ten, for golden fish. */
-  function upSecs(n) {
-    var s = (Math.round(n * 10) / 10).toFixed(1);
-    return LANG === 'en' ? s : s.replace('.', ',');
-  }
-  function buildUps() {
-    var box = $('shop-ups');
-    if (!box) return;
-    box.textContent = '';
-    UPGRADES.forEach(function (U) {
-      var lv = save.up[U.id] || 0, row = document.createElement('div');
-      row.className = 'up-row' + (lv >= UP_MAX ? ' maxed' : '');
-      var cv = document.createElement('canvas'); cv.className = 'up-ico'; cv.setAttribute('aria-hidden', 'true');
-      if (Game.drawHint) Game.drawHint(cv, U.id, 46);
-      row.appendChild(cv);
-      var mid = document.createElement('div'); mid.className = 'up-mid';
-      var nm = document.createElement('div'); nm.className = 'up-name'; nm.textContent = t('up.' + U.id);
-      var sc = document.createElement('div'); sc.className = 'up-secs';
-      sc.textContent = lv >= UP_MAX ? upSecs(U.base * 2) + '\u00a0' + t('up.s')
-        : t('up.from', { a: upSecs(U.base * (1 + lv / 10)), b: upSecs(U.base * (1 + (lv + 1) / 10)) });
-      var pips = document.createElement('div'); pips.className = 'up-pips';
-      pips.setAttribute('aria-label', t('up.level', { n: lv, m: UP_MAX }));
-      for (var i = 0; i < UP_MAX; i++) { var d = document.createElement('i'); if (i < lv) d.className = 'on'; pips.appendChild(d); }
-      mid.appendChild(nm); mid.appendChild(sc); mid.appendChild(pips);
-      row.appendChild(mid);
-      if (lv >= UP_MAX) {
-        var mx = document.createElement('span'); mx.className = 'up-max'; mx.textContent = t('up.max'); row.appendChild(mx);
-      } else {
-        var b = document.createElement('button'); b.setAttribute('data-up', U.id);
-        buyButton(b, { currency: 'gold', price: UP_COST[lv] });
-        b.removeChild(b.firstChild);                 // just the coin and the price: the row says what it buys
-        b.classList.add('up-buy');
-        b.setAttribute('aria-label', t('shop.buy') + ' ' + t('up.' + U.id) + ', ' + UP_COST[lv]);
-        row.appendChild(b);
-      }
-      box.appendChild(row);
-    });
-  }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('#shop-ups [data-up]') : null;
-    if (!b || b.disabled) return;
-    var id = b.getAttribute('data-up'), lv = save.up[id] || 0;
-    if (lv >= UP_MAX || !pay({ currency: 'gold', price: UP_COST[lv] })) return;
-    save.up[id] = lv + 1;
-    if (Game.setBoosts && !Game.isRunning()) Game.setBoosts(save.up);   // a paused run keeps the levels it set out with
-    Sfx.gold(); store(); wallet(); buildUps();
-    var r0 = b.getBoundingClientRect();
-    screenBurst('gold', r0.left + r0.width / 2, r0.top + r0.height / 2);
+  /* ui-profile.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var PRF = makeProfile({
+    $: $,
+    PLAT: PLAT,
+    UPGRADES: UPGRADES,
+    UP_COST: UP_COST,
+    UP_MAX: UP_MAX,
+    balance: balance,
+    buildCreatures: buildCreatures,
+    buzz: buzz,
+    coin: coin,
+    num: num,
+    owns: owns,
+    save: save,
+    screenBurst: screenBurst,
+    shortNum: shortNum,
+    store: store,
+    wallet: wallet,
+    get achDone() { return achDone; },
+    get sheetSkin() { return sheetSkin; }
   });
-  /* The frames for the card, in the Market (1.3.3): bought here, worn from
-     My profile, which shows only what the player has. The event's frame is
-     won, not bought, and is not here. A tap on one opens the player's own
-     card in it, with Buy, or Choose if it is had (the owner, 14 Dec 2026:
-     openLookSheet). */
-  function buildShopFrames() {
-    var fr = $('shop-frames');
-    if (!fr) return;
-    fr.textContent = '';
-    FRAMES.forEach(function (F) {
-      if (F.currency === 'event') return;
-      var own = save.prof.own.indexOf(F.id) >= 0;
-      var el = document.createElement('button');
-      el.className = 'look-tile frame-tile' + (own ? ' owned' : '') + (save.prof.frame === F.id ? ' on' : '');
-      el.setAttribute('data-frame', F.id);
-      var sw = document.createElement('span'); sw.className = 'pf-swatch pf-' + F.id; el.appendChild(sw);
-      var nm = document.createElement('span'); nm.className = 'look-name'; nm.textContent = t('prof.f.' + F.id); el.appendChild(nm);
-      if (own) { var w = document.createElement('span'); w.className = 'skin-tag tag-worn'; w.textContent = '✓'; el.appendChild(w); }
-      else el.appendChild(priceTag(F, 'skin-tag tag-price'));
-      fr.appendChild(el);
-    });
-  }
-  /* The window a frame or an avatar opens (14 Dec 2026, the owner: in the
-     Market a tap should show the frame on the player's own card, and in My
-     profile a tap chose at once; first show it, then let it be chosen).
-     look: { frame: id } or { av: { skin, alt } }. */
-  function openLookSheet(look) {
-    var card = myCard(), name, own = true, on, F = null;
-    if (look.frame) {
-      F = FRAMES[idxOf(FRAMES, look.frame)];
-      if (!F) return;
-      card.frame = look.frame; name = t('prof.f.' + look.frame);
-      own = save.prof.own.indexOf(look.frame) >= 0; on = save.prof.frame === look.frame;
-    } else {
-      var S = SKIN_BY_ID[look.av.skin], cur = avatarOf();
-      if (!S) return;
-      card.skin = look.av.skin; card.alt = look.av.alt || '';
-      name = card.alt ? t('alt.' + card.alt, null, card.alt) : t('skin.' + S.id + '.name', null, S.name);
-      on = cur.skin === card.skin && cur.alt === card.alt;
-    }
-    sheetLook = look;
-    $('sheet-frame-name').textContent = name;
-    var box = $('sheet-frame-card');
-    box.textContent = '';
-    box.appendChild(profileCard(card, { best: save.best, size: 118, hero: true, mine: true }));
-    var b = $('sheet-frame-btn'), tag = $('sheet-frame-tag');
-    tag.textContent = t('shop.wearing');
-    tag.classList.toggle('hidden', !on);
-    if (!own) buyButton(b, F);
-    else { b.textContent = t('shop.wear'); b.disabled = false; b.className = 'btn btn-green'; }
-    /* after the class is set: buyButton and the line above write the whole
-       className, which took 'hidden' off, and Choose stood beside Worn */
-    b.classList.toggle('hidden', on);
-    $('sheet-frame').classList.remove('hidden');
-  }
+  var altOf = PRF.altOf, applyLook = PRF.applyLook, avatarOf = PRF.avatarOf, buildAlts = PRF.buildAlts,
+      buildProfile = PRF.buildProfile, buildShop = PRF.buildShop, buyButton = PRF.buyButton, myCard = PRF.myCard,
+      openLookSheet = PRF.openLookSheet, ownsAlt = PRF.ownsAlt, pay = PRF.pay, profileBtn = PRF.profileBtn,
+      profileCard = PRF.profileCard;
 
-  /* a price: the currency's fish and the sum */
-  function priceTag(item, cls) {
-    var p = document.createElement('span');
-    p.className = cls + (item.currency === 'gold' ? ' gold' : '') + (balance(item.currency) >= item.price ? ' can' : '');
-    p.appendChild(coin(item.currency, 15));
-    p.appendChild(document.createTextNode(num(item.price)));
-    return p;
-  }
-  function buyButton(btn, item) {
-    var afford = balance(item.currency) >= item.price;
-    btn.textContent = '';
-    btn.disabled = !afford;
-    btn.className = 'btn ' + (afford ? 'btn-green' : 'btn-ghost');
-    btn.appendChild(document.createTextNode(t('shop.buy') + '  '));
-    btn.appendChild(coin(item.currency, 18));
-    btn.appendChild(document.createTextNode(num(item.price)));
-  }
-  function pay(item) {
-    if (balance(item.currency) < item.price) return false;
-    if (item.currency === 'gold') save.gold -= item.price; else save.fish -= item.price;
-    return true;
-  }
 
-  /* ---- a creature's skins, in its window: its own coat and its skin ----
-     Shown for every creature; bought only once the creature is owned. A
-     tap on the skin not bought tries it on in the big picture and offers
-     it; on one owned, the creature is put in it. */
-  var altPick = '';
-  function buildAlts(id) {
-    var A = ALT_OF[id], box = $('sheet-alts'), bar = $('sheet-alt-buy');
-    if (!box) return;
-    box.textContent = '';
-    $('sheet-alts-wrap').classList.toggle('hidden', !A);
-    if (!A) return;
-    var own = owns(id), on = altOf(id);
-    ['', A.id].forEach(function (aid) {
-      var el = document.createElement('button');
-      el.className = 'look-tile' + (on === aid ? ' on' : '') + (altPick === aid && aid ? ' picked' : '');
-      el.setAttribute('data-alt', aid);
-      /* a creature not yet bought: its skin cannot be tried or bought (the
-         owner, 20 Nov 2026), the note under the tiles says why */
-      if (aid && !own) { el.disabled = true; el.classList.add('locked'); }
-      var cv = document.createElement('canvas');
-      cv.className = 'look-pic';
-      Game.drawSkinPreview(cv, id, 64, aid);
-      cv.style.width = cv.style.height = '';
-      el.appendChild(cv);
-      var nm = document.createElement('span');
-      nm.className = 'look-name'; nm.textContent = t(aid ? 'alt.' + aid : 'alt.classic');
-      el.appendChild(nm);
-      if (own && on === aid) { var w = document.createElement('span'); w.className = 'skin-tag tag-worn'; w.textContent = '✓'; el.appendChild(w); }
-      else if (aid && !ownsAlt(aid)) el.appendChild(priceTag(A, 'skin-tag tag-price'));
-      box.appendChild(el);
-    });
-    $('sheet-alt-note').classList.toggle('hidden', own);
-    bar.classList.toggle('hidden', !(own && altPick && !ownsAlt(altPick)));
-    if (own && altPick && !ownsAlt(altPick)) buyButton($('sheet-alt-btn'), A);
-  }
-  function altPicture() {
-    if (!sheetSkin) return;
-    Game.drawSkinPreview($('sheet-skin-pic'), sheetSkin, 140, altPick || altOf(sheetSkin));
-  }
-  $('sheet-alts').addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('[data-alt]') : null;
-    if (!b || !sheetSkin || b.disabled) return;
-    var aid = b.getAttribute('data-alt');
-    Sfx.click();
-    if (owns(sheetSkin) && (!aid || ownsAlt(aid))) {
-      altPick = '';
-      if (aid) save.alts.on[sheetSkin] = aid; else delete save.alts.on[sheetSkin];
-      if (sheetSkin === save.equipped) applyLook();
-      store();
-      buildCreatures();
-    } else altPick = altPick === aid ? '' : aid;     // tried on, with its price
-    altPicture();
-    buildAlts(sheetSkin);
+  /* ui-chests.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var CHT = makeChests({
+    $: $,
+    LIFE_CAP: LIFE_CAP,
+    LIFE_PRICE: LIFE_PRICE,
+    avatarOf: avatarOf,
+    buildShop: buildShop,
+    buildSupply: buildSupply,
+    buzz: buzz,
+    coin: coin,
+    marketNews: marketNews,
+    medCount: medCount,
+    num: num,
+    owns: owns,
+    ownsAlt: ownsAlt,
+    ribbonEl: PRF.ribbonEl,
+    save: save,
+    sellButton: sellButton,
+    store: store,
+    get PRIZE_RANK() { return PRIZE_RANK; },
+    get canSave() { return canSave; },
+    get currentScreen() { return currentScreen; },
+    get giftStage() { return giftStage; },
+    get lifeSale() { return lifeSale; }, set lifeSale(v) { lifeSale = v; },
+    get medGiftDue() { return medGiftDue; }
   });
-  $('sheet-alt-btn').addEventListener('click', function () {
-    var A = ALT_BY_ID[altPick];
-    if (!A || !owns(A.of) || ownsAlt(A.id) || !pay(A)) return;
-    save.alts.own.push(A.id);
-    save.alts.on[A.of] = A.id;
-    altPick = '';
-    if (A.of === save.equipped) applyLook();
-    Sfx.gold(); buzz(28);
-    var r = this.getBoundingClientRect();
-    screenBurst('gold', r.left + r.width / 2, r.top + r.height / 2);
-    store();
-    wallet(); buildCreatures();
-    altPicture(); buildAlts(A.of);
-  });
+  var buyChest = CHT.buyChest, chestCard = CHT.chestCard, chestReady = CHT.chestReady, chestShop = CHT.chestShop,
+      giftNext = CHT.giftNext, isLook = CHT.isLook, marketBadge = CHT.marketBadge, openGift = CHT.openGift;
 
-  /* ---- Profile: the card the board shows ---- */
-  function profileCard(p, o) {
-    o = o || {};
-    var el = document.createElement('div');
-    /* hero: My profile's own card, big, in its frame's colours (1.3.3) */
-    el.className = 'pcard' + (o.hero ? ' hero hero-' + (p.frame || 'ice') : '');
-    var av = document.createElement('div');
-    av.className = 'pcard-av pf-' + (p.frame || 'ice');
-    /* its face: the creature's portrait (portraits.js), head and shoulders
-       from the front, its skin's if it wears one */
-    var cv = document.createElement('canvas');
-    if (typeof drawPortrait === 'function') drawPortrait(cv, o.size || 92, p.skin, p.alt || '');
-    else Game.drawSkinPreview(cv, p.skin, o.size || 92, p.alt || '');
-    av.appendChild(cv);
-    /* an ANIME frame moves on the big card, every time it is opened (the
-       owner, 10 Dec 2026): three layers drawn in style.css (.pfx-a the
-       entrance, .pfx-c what follows it, .pfx-b what keeps going) */
-    var FR = FRAMES[idxOf(FRAMES, p.frame || 'ice')];
-    if (o.hero && FR && FR.anim)
-      ['a', 'c', 'b'].forEach(function (k) { var fx = document.createElement('i'); fx.className = 'pfx pfx-' + k; fx.setAttribute('aria-hidden', 'true'); av.appendChild(fx); });
-    el.appendChild(av);
-    var mid = document.createElement('div');
-    mid.className = 'pcard-mid';
-    var nm = document.createElement('div');
-    nm.className = 'pcard-name'; nm.textContent = o.name || t('prof.you');
-    mid.appendChild(nm);
-    var ti = document.createElement('div');
-    ti.className = 'pcard-title';
-    /* its icon before the words (1.3.3) */
-    var tic = document.createElement('canvas'); tic.className = 'pcard-tico';
-    if (typeof drawTitleIcon === 'function') drawTitleIcon(tic, o.hero ? 16 : 18, p.title || 'rookie', o.hero ? '#fff' : false);
-    ti.appendChild(tic);
-    ti.appendChild(document.createTextNode(t('prof.t.' + (p.title || 'rookie'))));
-    mid.appendChild(ti);
-    /* the medals the player picked to show, none to three (1.3.3) */
-    if (p.medals && p.medals.length && typeof drawMedal === 'function') {
-      var md = document.createElement('div'); md.className = 'pcard-medals';
-      p.medals.forEach(function (id) {
-        var mc = document.createElement('canvas');
-        mc.setAttribute('role', 'img'); mc.setAttribute('aria-label', t('ach.' + id + '.name'));
-        mc.title = t('ach.' + id + '.name');
-        drawMedal(mc, o.hero ? 40 : 34, id);
-        md.appendChild(mc);
-      });
-      mid.appendChild(md);
-    }
-    var st = document.createElement('div');
-    st.className = 'pcard-stats';
-    function stat(label, val) {
-      var sp = document.createElement('span');
-      if (o.hero) { var b = document.createElement('b'); b.textContent = val; var sm = document.createElement('small'); sm.textContent = label; sp.appendChild(b); sp.appendChild(sm); }
-      else sp.textContent = label + ' ' + val;
-      st.appendChild(sp);
-    }
-    /* the hero card on the board (the owner, 20 Nov 2026: as in My
-       profile): the place is a pill of its own, in place of the creatures,
-       which the board does not know for anyone else */
-    if (o.rank && !o.hero) { var rk = document.createElement('span'); rk.textContent = t('title.rank.num', { n: o.rank }); st.appendChild(rk); }
-    if (o.rank && o.hero) stat(t('prof.place'), t('title.rank.num', { n: o.rank }));
-    stat(t('prof.best'), num(o.best || 0));
-    stat(t('prof.trophies'), o.hero && typeof ACHIEVEMENTS !== 'undefined' ? (p.trophies || 0) + '/' + ACHIEVEMENTS.length : String(p.trophies || 0));
-    if (o.hero && o.mine) stat(t('prof.creatures'), save.owned.length + '/' + SKINS.length);
-    var taps = o.mine ? (save.totTaps || 0) : o.taps;
-    if (o.hero && taps != null) stat(t('prof.taps'), shortNum(taps));
-    st.classList.toggle('four', st.children.length === 4);
-    mid.appendChild(st);
-    el.appendChild(mid);
-    return el;
-  }
-  function buildProfile() {
-    var box = $('prof-preview');
-    box.textContent = '';
-    var shown = myCard();
-    box.appendChild(profileCard(shown, { best: save.best, size: 118, hero: true, mine: true }));
-    /* the avatars: every creature owned, and its skin if that is owned too */
-    var ag = $('prof-avatars'), cur = avatarOf();
-    ag.textContent = '';
-    SKINS.forEach(function (S) {
-      if (save.owned.indexOf(S.id) < 0) return;
-      var alts = [''];
-      if (ALT_OF[S.id] && ownsAlt(ALT_OF[S.id].id)) alts.push(ALT_OF[S.id].id);
-      alts.forEach(function (alt) {
-        var el = document.createElement('button');
-        el.className = 'av-tile' + (cur.skin === S.id && cur.alt === alt ? ' on' : '');
-        el.setAttribute('data-av', S.id + ':' + alt);
-        el.setAttribute('aria-label', alt ? t('alt.' + alt, null, alt) : t('skin.' + S.id + '.name', null, S.name));
-        var pc = document.createElement('canvas');
-        if (typeof drawPortrait === 'function') drawPortrait(pc, 60, S.id, alt);
-        el.appendChild(pc);
-        ag.appendChild(el);
-      });
-    });
-    var fr = $('prof-frames');
-    fr.textContent = '';
-    FRAMES.forEach(function (F) {
-      var on = save.prof.frame === F.id, own = save.prof.own.indexOf(F.id) >= 0;
-      if (!own) return;                    // only what the player has (the owner, 20 Nov 2026)
-      var el = document.createElement('button');
-      el.className = 'look-tile frame-tile' + (on ? ' on' : '');
-      el.setAttribute('data-frame', F.id);
-      var sw = document.createElement('span'); sw.className = 'pf-swatch pf-' + F.id; el.appendChild(sw);
-      var nm = document.createElement('span'); nm.className = 'look-name'; nm.textContent = t('prof.f.' + F.id); el.appendChild(nm);
-      if (on) { var w = document.createElement('span'); w.className = 'skin-tag tag-worn'; w.textContent = '✓'; el.appendChild(w); }
-      fr.appendChild(el);
-    });
-    var tl = $('prof-titles');
-    tl.textContent = '';
-    TITLES.forEach(function (T) {
-      var won = titleWon(save, T), on = save.prof.title === T.id;
-      if (!won) return;                    // only what the player has
-      var el = document.createElement('button');
-      el.className = 'title-row' + (on ? ' on' : '');
-      el.setAttribute('data-title', T.id);
-      var ic = document.createElement('canvas'); ic.className = 'title-ico';
-      if (typeof drawTitleIcon === 'function') drawTitleIcon(ic, 34, T.id);
-      el.appendChild(ic);
-      var nm = document.createElement('span'); nm.className = 'title-name'; nm.textContent = t('prof.t.' + T.id); el.appendChild(nm);
-      var ds = document.createElement('span'); ds.className = 'title-need';
-      if (on) ds.textContent = '✓';
-      el.appendChild(ds);
-      tl.appendChild(el);
-    });
-    /* the medals: every trophy earned, a tap puts it on the card or takes
-       it off; none to three (the owner, 20 Nov 2026) */
-    var mg = $('prof-medals'), mine = save.prof.medals;
-    mg.textContent = '';
-    $('prof-medal-note').textContent = t('prof.medalNote', { a: mine.length, b: MEDAL_MAX });
-    ACHIEVEMENTS.forEach(function (A) {
-      if (save.ach.indexOf(A.id) < 0) return;
-      var on = mine.indexOf(A.id) >= 0;
-      var el = document.createElement('button');
-      el.className = 'medal-tile' + (on ? ' on' : '') + (!on && mine.length >= MEDAL_MAX ? ' full' : '');
-      el.setAttribute('data-medal', A.id);
-      el.setAttribute('aria-pressed', on ? 'true' : 'false');
-      var mc = document.createElement('canvas');
-      if (typeof drawMedal === 'function') drawMedal(mc, 52, A.id);
-      el.appendChild(mc);
-      var nm = document.createElement('span'); nm.className = 'look-name'; nm.textContent = t('ach.' + A.id + '.name'); el.appendChild(nm);
-      if (on) { var w = document.createElement('span'); w.className = 'medal-num'; w.textContent = String(mine.indexOf(A.id) + 1); el.appendChild(w); }
-      mg.appendChild(el);
-    });
-    if (!mg.children.length) {
-      var em = document.createElement('p'); em.className = 'shop-note'; em.textContent = t('prof.medalNone'); mg.appendChild(em);
-    }
-  }
-  /* The title's My profile button: the player's avatar in the frame they
-     wear, round, no words (the owner, 20 Nov 2026: minimal, no snow) */
-  function profileBtn() {
-    var b = $('btn-profile');
-    if (!b) return;
-    var c = myCard();
-    b.className = 'prof-orb pf-' + (c.frame || 'ice');
-    b.setAttribute('aria-label', t('btn.profile'));
-    b.textContent = '';
-    var cv = document.createElement('canvas');
-    if (typeof drawPortrait === 'function') drawPortrait(cv, 36, c.skin, c.alt || '');
-    b.appendChild(cv);
-  }
-  /* The free gift beside the Market (the owner, 20 Nov 2026): every
-     twelve hours a little gift, the same ones as on the hill; a tap opens
-     it (fish, a golden fish or a life), and it is gone until the next. */
-  var GIFT_EVERY = 12 * 3600 * 1000;
-  function giftReady() { return Date.now() - (save.gift || 0) >= GIFT_EVERY; }
-  var giftLook = -1;
-  function giftBtn() {
-    var b = $('btn-gift');
-    if (!b) return;
-    var on = canSave && giftReady();
-    b.classList.toggle('hidden', !on);
-    if (on && giftLook < 0) {
-      giftLook = Math.floor(Math.random() * 6);     // a colour, and which way it faces; always the box
-      if (Game.drawGift) Game.drawGift(b.querySelector('canvas'), 52, giftLook % 3, giftLook >= 3, 0);
-    }
-  }
-  /* it comes back while the title is up, too */
-  setInterval(function () { if (currentScreen === 'title') giftBtn(); }, 30000);
-  function giftRoll() {
-    var r = Math.random();
-    if (r < 0.15) return { kind: 'gold', n: 1 };
-    if (r < 0.40) return { kind: 'life', n: 1 };     // with all five, offered for sale
-    return { kind: 'fish', n: 50 + 10 * Math.floor(Math.random() * 8) };   // 50 to 120
-  }
-  function openGift() {
-    if (!giftReady()) { giftBtn(); return; }
-    var p = giftRoll(), msg;
-    if (p.kind === 'gold') { save.gold += p.n; msg = t('find.gold', { n: p.n }); }
-    else if (p.kind === 'life' && (save.lives || 0) < LIFE_CAP) { save.lives = (save.lives || 0) + 1; msg = t('find.life'); }
-    else if (p.kind === 'life') { lifeSale = 'gift'; msg = t('life.full', { m: LIFE_CAP }); }
-    else { save.fish += p.n; msg = t('find.fish', { n: p.n }); }
-    save.gift = Date.now();
-    store();
-    var b = $('btn-gift');
-    Sfx.click(); buzz(15);
-    $('gift-prize').textContent = msg;
-    $('gift-prize').className = 'gift-prize gp-' + p.kind;
-    sellButton('gift-sell');
-    b.classList.add('hidden');
-    var sh = $('sheet-gift');
-    sh.classList.remove('gift-done');
-    sh.classList.remove('hidden');
-    giftStage(p.kind, Math.max(0, giftLook));
-    giftLook = -1;
-  }
-  /* The gift opened as a little scene (the owner, 20 Nov 2026: more to
-     it): the box shakes harder and harder and sparkles, a flash, the lid
-     flies off, and the prize jumps out over turning rays in its colour,
-     with confetti; then the words and the button. Without motion, the end
-     at once. */
-  var GIFT_RAYS = { fish: ['#bfe8ff', '#4fb0ea'], gold: ['#fff1a8', '#f0b020'], life: ['#ffd0dc', '#ff5a8a'] };
-  var giftRaf = null, giftSkip = null;
-  /* a tap on the card while the box shakes opens it at once (the owner,
-     14 Dec 2026), and the words come with it */
-  document.querySelector('#sheet-gift .gift-card').addEventListener('pointerdown', function () { if (giftSkip) giftSkip(); });
-  function giftStage(kind, look) {
-    var cv = $('gift-art'), S = 220;
-    if (!cv.getContext) return;
-    var k = Math.min(window.devicePixelRatio || 1, 2.5);
-    cv.width = Math.round(S * k); cv.height = Math.round(S * k);
-    cv.style.width = S + 'px'; cv.style.height = S + 'px';
-    var c = cv.getContext('2d');
-    /* the gift and the prize, painted once */
-    var G = document.createElement('canvas'), GS = 150;
-    var gi = Game.drawGift ? Game.drawGift(G, GS, look % 3, look >= 3, 0) : null;
-    var P = document.createElement('canvas');
-    if (Game.drawHint) Game.drawHint(P, kind === 'life' ? 'heart' : kind, 96);
-    /* the golden fish's own glow runs to the icon's edges: faded out in a
-       circle, so no square shows round it */
-    if (P.width) {
-      var pc = P.getContext('2d'), pw = P.width;
-      pc.setTransform(1, 0, 0, 1, 0, 0); pc.globalCompositeOperation = 'destination-in';
-      var pm = pc.createRadialGradient(pw / 2, pw / 2, pw * 0.3, pw / 2, pw / 2, pw * 0.5);
-      pm.addColorStop(0, '#000'); pm.addColorStop(1, 'rgba(0,0,0,0)');
-      pc.fillStyle = pm; pc.fillRect(0, 0, pw, pw); pc.globalCompositeOperation = 'source-over';
-    }
-    /* where the lid ends, as the icon draws it: all above is the lid */
-    var cut = GS * ((gi && gi.lidBottom) || 0.52);
-    function lidPath(g) { g.beginPath(); g.rect(-5, -5, GS + 10, cut + 5); }
-    var col = GIFT_RAYS[kind] || GIFT_RAYS.fish;
-    var sparks = [], t0 = performance.now(), popped = false, still = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var OPEN = 1150, skipped = false;
-    giftSkip = function () { if (popped || still) return; skipped = true; t0 = performance.now() - OPEN - 20; };
-    function spark(x, y, sp, life, big) {
-      var a = Math.random() * 6.283;
-      sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - sp * 0.3, life: life, t: life, r: big ? 3 + Math.random() * 3 : 1.5 + Math.random() * 2,
-                    col: Math.random() < 0.5 ? '#ffffff' : col[0] });
-    }
-    function star(x, y, r, a) {
-      c.beginPath();
-      for (var q = 0; q < 8; q++) { var rr = q % 2 ? r * 0.35 : r, an = a + q * Math.PI / 4; c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
-      c.closePath(); c.fill();
-    }
-    function ease(x) { return 1 - Math.pow(1 - x, 3); }
-    function elastic(x) { return x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * 9.5); }
-    if (giftRaf) cancelAnimationFrame(giftRaf);
-    function frame(now) {
-      var sh = $('sheet-gift');
-      if (sh.classList.contains('hidden')) { giftRaf = null; return; }
-      var tt = still ? OPEN + 2000 : now - t0, cx = S / 2, cy = S / 2;
-      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, S, S);
-      /* behind: the rays, once open, turning */
-      if (tt > OPEN) {
-        var ra = Math.min(1, (tt - OPEN) / 350);
-        c.save(); c.translate(cx, cy); c.rotate(tt * 0.0004);
-        /* rays in the prize's own deeper colour, fading out to the edge */
-        var gr = c.createRadialGradient(0, 0, 14, 0, 0, S * 0.47);
-        gr.addColorStop(0, col[1]); gr.addColorStop(.55, col[0]); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        c.globalAlpha = 0.55 * ra; c.fillStyle = gr;
-        for (var q = 0; q < 12; q++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, S * 0.47, q * Math.PI / 6, q * Math.PI / 6 + Math.PI / 12); c.closePath(); c.fill(); }
-        /* and a second, finer set turning the other way */
-        c.rotate(-tt * 0.0009); c.globalAlpha = 0.3 * ra;
-        for (var q2 = 0; q2 < 18; q2++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, S * 0.44, q2 * Math.PI / 9, q2 * Math.PI / 9 + Math.PI / 40); c.closePath(); c.fill(); }
-        c.globalAlpha = ra;
-        var gl = c.createRadialGradient(0, 0, 0, 0, 0, S * 0.3);
-        gl.addColorStop(0, 'rgba(255,255,255,.95)'); gl.addColorStop(.5, col[0]); gl.addColorStop(1, 'rgba(255,255,255,0)');
-        c.fillStyle = gl; c.beginPath(); c.arc(0, 0, S * 0.3, 0, 7); c.fill();
-        c.restore(); c.globalAlpha = 1;
-      }
-      if (tt < OPEN) {
-        /* the shake: harder as it goes, with a hop near the end */
-        var f = tt / OPEN, amp = 0.03 + 0.2 * f * f, ang = Math.sin(tt * (0.025 + f * 0.03)) * amp;
-        var hop = f > 0.7 ? -Math.abs(Math.sin((f - 0.7) * 30)) * 8 * f : 0, sc = 1 + 0.06 * f + 0.03 * Math.sin(tt * 0.04);
-        c.save(); c.translate(cx, cy + 30 + hop); c.rotate(ang); c.scale(sc, sc);
-        c.drawImage(G, -GS / 2, -GS * 0.75, GS, GS);
-        c.restore();
-        if (Math.random() < 0.15 + f * 0.6) spark(cx + (Math.random() - 0.5) * 90, cy + 10 + (Math.random() - 0.5) * 60, 0.6 + f * 1.4, 500, false);
-      } else {
-        var o = tt - OPEN;
-        if (!popped) {
-          popped = true;
-          for (var n = 0; n < 40; n++) spark(cx, cy + 10, 2 + Math.random() * 4, 900 + Math.random() * 500, true);
-          var r = cv.getBoundingClientRect();
-          if (!still) screenBurst(kind, r.left + r.width / 2, r.top + r.height / 2);
-          if (Sfx.boom) Sfx.boom();
-          Sfx.gold(); buzz(kind === 'fish' ? [40, 30, 60] : [60, 30, 100]);
-          setTimeout(function () { sh.classList.add('gift-done'); }, still || skipped ? 0 : 450);
-        }
-        /* the box: drops a little and fades; the lid: flies up, turning */
-        if (o < 650) {
-          var fa = 1 - o / 650;
-          c.save(); c.globalAlpha = fa;
-          c.translate(cx, cy + 30 + ease(o / 650) * 22);
-          c.save(); c.translate(-GS / 2, -GS * 0.75); c.beginPath(); c.rect(-5, -5, GS + 10, GS + 10); lidPath(c); c.clip('evenodd'); c.drawImage(G, 0, 0, GS, GS); c.restore();
-          c.restore();
-          c.save(); c.globalAlpha = fa;
-          c.translate(cx - ease(o / 650) * 50, cy + 30 - ease(o / 650) * 110); c.rotate(-ease(o / 650) * 1.1);
-          c.translate(-GS / 2, -GS * 0.75); lidPath(c); c.clip(); c.drawImage(G, 0, 0, GS, GS);
-          c.restore();
-        }
-        /* the prize, out of the box and up into the middle, with a bounce */
-        var pe = elastic(Math.min(1, o / 700)), py = cy + 26 - 26 * ease(Math.min(1, o / 500)), bob = Math.sin(o * 0.004) * 3;
-        c.save(); c.translate(cx, py + bob); c.scale(pe * 1.75, pe * 1.75); c.rotate(Math.sin(o * 0.003) * 0.06);
-        c.drawImage(P, -48, -48, 96, 96); c.restore();
-        /* the flash */
-        if (o < 380) { c.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - o / 380)) + ')'; c.beginPath(); c.arc(cx, cy, S * 0.5, 0, 7); c.fill(); }
-        /* now and then a twinkle round the prize */
-        if (Math.random() < 0.12) spark(cx + (Math.random() - 0.5) * 120, cy + (Math.random() - 0.5) * 110, 0.3, 700, false);
-      }
-      /* the sparks */
-      var dt = 16;
-      for (var i = sparks.length - 1; i >= 0; i--) {
-        var p = sparks[i]; p.t -= dt;
-        if (p.t <= 0) { sparks.splice(i, 1); continue; }
-        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.vx *= 0.98;
-        c.globalAlpha = Math.min(1, p.t / p.life * 1.6); c.fillStyle = p.col;
-        star(p.x, p.y, p.r * 1.6, tt * 0.004 + i);
-      }
-      c.globalAlpha = 1;
-      giftRaf = still ? null : requestAnimationFrame(frame);
-    }
-    giftRaf = requestAnimationFrame(frame);
-  }
+
+  /* ui-tour.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var TUR = makeTour({
+    $: $,
+    save: save,
+    shopTabTo: shopTabTo,
+    store: store,
+    get canSave() { return canSave; },
+    get currentScreen() { return currentScreen; },
+    get sheetSkin() { return sheetSkin; },
+    get closeSheet() { return closeSheet; },
+    get show() { return show; },
+    rideFirst: function () { ride(COURSES[0].id); }
+  });
+  var isShown = TUR.isShown, medGiftDue = TUR.medGiftDue, tourSoon = TUR.tourSoon;
+
+
+  /* ui-gift.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var GST = makeGiftStage({
+    $: $,
+    BURST_TONE: BURST_TONE,
+    buzz: buzz,
+    isLook: isLook,
+    screenBurst: screenBurst
+  });
+  var PRIZE_RANK = GST.PRIZE_RANK, giftStage = GST.giftStage;
+
   /* The Market's two tabs: the creatures, and the frames for the card */
   function shopTabTo(id) {
     Array.prototype.forEach.call(document.querySelectorAll('#screen-shop [data-stab]'), function (b) {
@@ -2656,8 +1950,15 @@
     Sfx.click();
     openLookSheet({ frame: b.getAttribute('data-frame') });
   });
+  /* a ribbon in the Market (1.3.20): on the player's own card first, Buy there */
+  $('shop-ribbons').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-title]') : null;
+    if (!b) return;
+    Sfx.click();
+    openLookSheet({ title: b.getAttribute('data-title') });
+  });
   $('sheet-frame-btn').addEventListener('click', function () {
-    var L = sheetLook;
+    var L = PRF.sheetLook;
     if (!L) return;
     if (L.frame) {
       var F = FRAMES[idxOf(FRAMES, L.frame)];
@@ -2670,6 +1971,18 @@
         screenBurst('gold', r.left + r.width / 2, r.top + r.height / 2);
       } else Sfx.click();
       save.prof.frame = F.id;
+    } else if (L.title) {
+      /* a ribbon (1.3.20): bought here for golden fish, or put on */
+      var T = TITLES[idxOf(TITLES, L.title)];
+      if (!T || !T.rib) return;
+      if (save.prof.ribs.indexOf(T.id) < 0) {
+        if (T.currency === 'chest' || !pay(T)) return;   // a chest's own: never bought (24 Dec 2026)
+        save.prof.ribs.push(T.id);
+        Sfx.gold(); buzz(28);
+        var r2 = this.getBoundingClientRect();
+        screenBurst('gold', r2.left + r2.width / 2, r2.top + r2.height / 2);
+      } else Sfx.click();
+      save.prof.title = T.id;
     } else {
       if (save.owned.indexOf(L.av.skin) < 0 || (L.av.alt && !ownsAlt(L.av.alt))) return;
       Sfx.click();
@@ -2748,6 +2061,11 @@
       tp.textContent = '★ ' + (open ? t('shop.trophyfree') : achDone() + '/' + ACHIEVEMENTS.length);
       el.appendChild(tp);
       el.classList.add('trophy-card');
+    } else if (!owns(sk.id) && !sk.price && sk.currency === 'fish') {
+      /* the pika, free for every new player (1.3.19) */
+      var fr = document.createElement('span');
+      fr.className = 'skin-tag tag-price can'; fr.textContent = t('shop.free');
+      el.appendChild(fr);
     } else if (!owns(sk.id)) {
       var p = document.createElement('span');
       var afford = balance(sk.currency) >= sk.price;
@@ -2781,177 +2099,30 @@
     return (getLang() === 'en' ? s : s.replace('.', ',')) + big[1];
   }
 
-  /* ---- every creature grows (1.3.14) ----
-     In its window, once it is had: its level, what grows from this level to
-     the next (every number that changes, "now -> next"), the ten pips and
-     the next level for fish. At the top, the numbers it has. */
-  var lvExtra = 0;
-  /* how a growing number is said: kind, then what it is out of */
-  var LV_SAY = {
-    fishPay: 'pct', reach: 'x', comboKeep: 'n', comboEvery: 'n', goldRate: 'x', goldReach: 'x',
-    dailyStar: 'n', bogScore: 'n', grace: 'grace', shieldBack: 'times', shieldAfter: 'm',
-    clockGain: 'clock', slowRamp: 'less', closeBonus: 'x', closeWide: 'x', shoal: 'x',
-    sightRows: 'n', sightAlpha: 'share', gateBonus: 'x', gateWide: 'x', rampWide: 'x',
-    grip: 'x', slim: 'less', comboStart: 'tox3', rampBoost: 'x', soarLen: 'secs',
-    avSlow: 'less', findRate: 'x', geyserLong: 'x', geyserWide: 'x', glideLen: 'pct',
-    spanWide: 'x', smashMore: 'add'
-  };
-  function lvDec(v) {
-    var s = String(Math.round(v * 100) / 100);
-    return getLang() === 'en' ? s : s.replace('.', ',');
-  }
-  function lvSay(k, v) {
-    switch (LV_SAY[k]) {
-      case 'x':     return lvDec(v) + '\u00d7';
-      case 'pct':   return '+' + Math.round((v - 1) * 100) + '%';
-      case 'add':   return '+' + Math.round(v * 100) + '%';
-      case 'less':  return '\u2212' + Math.round((1 - v) * 100) + '%';
-      case 'share': return Math.round(v * 100) + '%';
-      case 'grace': return lvDec(Math.round(80 * v / 6) / 10) + '\u00a0' + t('up.s');
-      case 'clock': return lvDec(Math.round(3 * v * 10) / 10) + '\u00a0' + t('up.s');
-      case 'secs':  return lvDec(Math.round(v / 6) / 10) + '\u00a0' + t('up.s');
-      case 'm':     return Math.round(v / 8) + '\u00a0' + t('unit.m');
-      case 'tox3':  return String(Math.max(0, 20 - v));
-      case 'times': return t('lv.times', { n: v });
-      default:      return String(v);
-    }
-  }
-  function lvBox(id) {
-    var box = $('sheet-skin-lv');
-    if (!box) return;
-    box.textContent = '';
-    var L = typeof LEVELS !== 'undefined' ? LEVELS[id] : null;
-    box.classList.toggle('hidden', !L || !owns(id));
-    if (!L || !owns(id)) return;
-    var lv = lvOf(save, id), top = lv >= LV_MAX, now = perkAt(id, lv), next = top ? now : perkAt(id, lv + 1);
-    var row = document.createElement('div');
-    row.className = 'up-row lv-row' + (top ? ' maxed' : '');
-    var mid = document.createElement('div'); mid.className = 'up-mid';
-    var nm = document.createElement('div'); nm.className = 'up-name'; nm.id = 'sheet-lv-name';
-    nm.textContent = t('up.level', { n: lv, m: LV_MAX });
-    mid.appendChild(nm);
-    var pips = document.createElement('div'); pips.className = 'up-pips';
-    pips.setAttribute('aria-label', t('up.level', { n: lv, m: LV_MAX }));
-    for (var i = 0; i < LV_MAX; i++) { var d = document.createElement('i'); if (i < lv) d.className = 'on'; pips.appendChild(d); }
-    mid.appendChild(pips);
-    row.appendChild(mid);
-    if (top) {
-      var mx = document.createElement('span'); mx.className = 'up-max'; mx.textContent = t('up.max'); row.appendChild(mx);
-    } else {
-      var b = document.createElement('button'); b.setAttribute('data-lv', id);
-      buyButton(b, { currency: 'fish', price: lvCost(id, lv + 1) });
-      b.removeChild(b.firstChild);                 // the coin and the price: the row says what it buys
-      b.classList.add('up-buy');
-      b.setAttribute('aria-label', t('lv.up', { n: lv + 1 }) + ', ' + lvCost(id, lv + 1));
-      row.appendChild(b);
-    }
-    box.appendChild(row);
-    /* What the next level changes, so it can be read (the owner, 14 Dec
-       2026: "un indicator ... ca persoana sa poata citi ce anume se
-       schimba la upgrade"): "At level 4:", then each thing that grows with
-       how much in a chip (+3%, +1, NEW) and the plain numbers under it.
-       At the top, what it has at the last level. */
-    var what = document.createElement('div'); what.className = 'lv-what';
-    var head = document.createElement('div'); head.className = 'lv-head';
-    head.textContent = t('lv.next', { n: top ? lv : lv + 1 });   // at the top the row already says Max
-    what.appendChild(head);
-    Object.keys(L).forEach(function (k) {
-      /* the bubble's way back says nothing until there is one */
-      if (k === 'shieldAfter' && !(next.shieldBack > 0)) return;
-      var a = now[k], b = next[k];
-      if (!top && a === b) return;                   // only what this level changes
-      var st = document.createElement('div'); st.className = 'lv-stat';
-      var nmk = document.createElement('span'); nmk.className = 'lv-st-name'; nmk.textContent = t('lv.' + k);
-      st.appendChild(nmk);
-      /* something new (the bubble's way back, the bog's points) and where the
-         bubble grows back the first time: only the new value, no "0 →" */
-      var first = (k === 'shieldAfter' && !a) || lvFresh(k, a, b, id);
-      if (!top && !(k === 'shieldAfter' && !a)) {
-        var chip = document.createElement('span'), fresh = lvFresh(k, a, b, id);
-        chip.className = 'lv-chip' + (fresh ? ' new' : '');
-        chip.textContent = fresh ? t('lv.new') : lvStep(k, a, b);
-        st.appendChild(chip);
-      }
-      var nums = document.createElement('span'); nums.className = 'lv-st-num';
-      nums.textContent = top ? lvSay(k, a) : first ? lvSay(k, b) : lvSay(k, a) + ' \u2192 ' + lvSay(k, b);
-      st.appendChild(nums);
-      what.appendChild(st);
-    });
-    box.appendChild(what);
-  }
-  /* something it did not do at all before this level */
-  function lvFresh(k, a, b, id) {
-    return ((k === 'shieldBack' || k === 'bogScore') && !a && b > 0) ||
-           (k === 'goldReach' && id === 'mitten' && a === 1 && b > 1);   // Mitten's golden fish, from level 5
-  }
-  /* how much one level adds, said the way it reads best */
-  function lvStep(k, a, b) {
-    var kind = LV_SAY[k], d;
-    if (kind === 'x') { d = (b / a - 1) * 100; return '+' + (d < 1 ? lvDec(Math.round(d * 10) / 10) : Math.round(d)) + '%'; }
-    if (kind === 'pct' || kind === 'add' || kind === 'share') return '+' + Math.round((b - a) * 100) + '%';
-    if (kind === 'less') return '\u2212' + Math.round((a - b) * 100) + '%';
-    if (kind === 'grace') return '+' + lvDec(Math.round(80 * (b - a) / 6) / 10) + '\u00a0' + t('up.s');
-    if (kind === 'clock') return '+' + lvDec(Math.round(3 * (b - a) * 10) / 10) + '\u00a0' + t('up.s');
-    if (kind === 'secs') return '+' + lvDec(Math.round((b - a) / 6) / 10) + '\u00a0' + t('up.s');
-    if (kind === 'm') return '\u2212' + Math.round((a - b) / 8) + '\u00a0' + t('unit.m');
-    if (kind === 'tox3') return '\u2212' + (b - a);
-    if (kind === 'times') return '+' + (b - a);
-    d = b - a; return (d > 0 ? '+' : '\u2212') + Math.abs(d);
-  }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('#sheet-skin-lv [data-lv]') : null;
-    if (!b || b.disabled) return;
-    var id = b.getAttribute('data-lv'), lv = lvOf(save, id);
-    if (lv >= LV_MAX || !owns(id) || !pay({ currency: 'fish', price: lvCost(id, lv + 1) })) return;
-    save.lv[id] = lv + 1;
-    if (Game.setLevels && !Game.isRunning()) Game.setLevels(save.lv);   // a paused run keeps the levels it set out with
-    Sfx.gold(); store(); wallet(); lvBox(id);
-    var r0 = b.getBoundingClientRect();
-    screenBurst('fish', r0.left + r0.width / 2, r0.top + r0.height / 2);
-    /* the new level said, with a pop */
-    var nm = $('sheet-lv-name');
-    if (nm) { nm.textContent = t('lv.reached', { n: lv + 1 }); nm.classList.add('lv-pop'); }
+
+  /* ui-levels.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var LVL = makeLevelsUi({
+    $: $,
+    buyButton: buyButton,
+    owns: owns,
+    pay: pay,
+    save: save,
+    screenBurst: screenBurst,
+    store: store,
+    wallet: wallet
   });
-  /* The results: what the creature's own thing gave this run, with its
-     level, so a level bought is a level seen (the owner, 14 Dec 2026:
-     "upgrade-urile intradevar sa fie simtite"). Nothing to say, no line. */
-  function lvGot(res, starPay) {
-    var id = res.skin || save.equipped;
-    switch (id) {
-      case 'snowcap':   return lvExtra;
-      case 'mitten': case 'aurora': case 'puffin': case 'muskox': case 'leopard': case 'walrus': return res.lvGain || 0;
-      case 'otter':     return Math.round((res.lvGain || 0) / 60);
-      case 'seal':      return res.gold || 0;
-      case 'lemming':   return starPay || 0;
-      case 'bubbles':   return res.saved || 0;
-      case 'dragon':    return res.soars || 0;
-      case 'wolverine': return res.finds || 0;
-      case 'raven':     return res.glides || 0;
-      case 'mammoth':   return res.boulders || 0;
-      case 'monkey':    return res.geysers || 0;
-      case 'bear':      return res.spans || 0;
-      case 'orca': case 'narwhal': return res.jumps || 0;
-      default:          return 0;
-    }
-  }
-  function lvLine(res, starPay) {
-    var el = $('over-lv');
-    if (!el) return;
-    var id = res.skin || save.equipped, n = lvGot(res, starPay);
-    el.classList.toggle('hidden', !n || res.course === 'tutorial');
-    if (!n) return;
-    el.textContent = t('lv.ride', { c: t('skin.' + id + '.name', null, SKIN_BY_ID[id] ? SKIN_BY_ID[id].name : id), l: lvOf(save, id) })
-                   + '  ·  ' + t('lvg.' + id, { n: n });
-  }
+  var lvBox = LVL.lvBox, lvLine = LVL.lvLine;
+
 
   var sheetSkin = null;
   function openSheet(id) {
     var sk = SKIN_BY_ID[id];
     if (!sk) return;
-    sheetSkin = id; altPick = '';
+    sheetSkin = id; PRF.altPick = '';
     var sh = $('sheet-skin');
     sh.classList.remove('hidden');
     Game.drawSkinPreview($('sheet-skin-pic'), sk.id, 140, altOf(sk.id));
+    medBtn(sk.id);
     buildAlts(sk.id);
     $('sheet-skin-name').textContent = t('skin.' + sk.id + '.name', null, sk.name);
     $('sheet-skin-perk').textContent = t('skin.' + sk.id + '.perk', null, sk.perkText);
@@ -2989,6 +2160,8 @@
         b.textContent = t('shop.trophyneed', { a: achDone(), b: ACHIEVEMENTS.length }) + '  ›';
         b.className += ' btn-blue'; b.setAttribute('data-go', 'trophies');
       }
+    } else if (!sk.price && sk.currency === 'fish') {
+      b.textContent = t('shop.take'); b.className += ' btn-green';   // the pika: free (1.3.19)
     } else {
       var canAfford = balance(sk.currency) >= sk.price;
       b.appendChild(document.createTextNode(t('shop.buy') + '  '));
@@ -3004,561 +2177,53 @@
     if (!b.classList.contains('hidden')) b.focus({ preventScroll: true });
   }
   /* Closes whichever window is open; says whether one was. */
-  /* ------------------------ the comic ------------------------- */
-  /* A comic is read a panel at a time: each tap shows the next panel of the
-     page, and once all three are up the next page. The panels move a little
-     as they come in, so they are drawn on an animation frame of their own
-     while the comic is open. */
-  var comic = null;
-  /* The dragon's comic names the player who saved him: their name on the
-     board (Play Games, Game Center), kept once known so it is there offline
-     too; fetched once, quietly, if it is not known yet and the board can be
-     asked. Without one, the captions speak to "you". */
-  function heroName() { return save.boardName || ''; }
-  function withHeroName(cb) {
-    if (save.boardName || !PLAT.boardTop || (typeof navigator !== 'undefined' && navigator.onLine === false)) { cb(); return; }
-    var fin = false, go = function () { if (!fin) { fin = true; cb(); } };
-    setTimeout(go, 1500);
-    try {
-      PLAT.boardTop('all').then(function (r) { if (r && r.me && r.me.name) { save.boardName = String(r.me.name).slice(0, 24); store(); } go(); },
-                               function () { go(); });
-    } catch (e) { go(); }
-  }
-  function capText(p) {
-    if (!p.who) return t(p.cap);
-    var nm = heroName();
-    return nm ? t(p.cap, { name: nm }) : t(p.cap + '.you');
-  }
-  function openComic(id, done) {
-    if (id === 'dragon' && !openComic.named) { openComic.named = true; withHeroName(function () { openComic(id, done); openComic.named = false; }); return; }
-    var pages = comicFor(id);
-    if (!pages) { if (done) done(); return; }
-    comic = { id: id, pages: pages, page: 0, shown: 0, done: done, raf: null, starts: [],
-              deep: !!pages.deep, cam: [], mouse: null, turning: false, f: 0 };
-    $('screen-comic').querySelector('.comic-page').classList.toggle('deep', comic.deep);
-    show('comic');
-    buildComicPage();
-    /* and again once the display face is in, should it come late */
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (comic) fitComic(); });
-    (function tick() {
-      if (!comic) return;
-      drawComic();
-      comic.raf = requestAnimationFrame(tick);
-    })();
-  }
-  function buildComicPage() {
-    var box = $('comic-panels');
-    box.textContent = '';
-    $('screen-comic').scrollTop = 0;      // a page begins at its top, wherever the last one was left
-    comic.shown = 0; comic.starts = []; comic.cam = [];
-    comic.pages[comic.page].forEach(function (p) {
-      var cell = document.createElement('div');
-      cell.className = 'comic-panel';
-      var cv = document.createElement('canvas');
-      cv.className = 'comic-art';
-      cell.appendChild(cv);
-      var cap = document.createElement('div');
-      cap.className = 'comic-cap'; cap.textContent = capText(p);
-      cell.appendChild(cap);
-      box.appendChild(cell);
-    });
-    revealPanel();
-    $('comic-pageno').textContent = (comic.page + 1) + ' / ' + comic.pages.length;
-    fitComic();
-  }
-  /* Size the page to this screen. The panels take whatever height is left
-     after the captions, the buttons and the margins, and their width
-     follows from the picture's shape — so a tall phone, a short phone and
-     a desktop each get a page that fits exactly, without scrolling. The
-     captions wrap to the new width and change height, so it settles over
-     a couple of passes. */
-  function fitComic() {
-    if (!comic) return;
-    var scr = $('screen-comic'), page = scr.querySelector('.comic-page'), box = $('comic-panels');
-    var cells = box.children, n = cells.length;
-    if (!n) return;
-    /* not up yet (the screen comes in a moment after it is asked for): try
-       again next frame. Measured with no height it was never sized, and on
-       a 320-wide phone Next ran off the first page. */
-    if (!scr.clientHeight) {
-      if (!comic.fitWait) { comic.fitWait = true; requestAnimationFrame(function () { if (comic) { comic.fitWait = false; fitComic(); } }); }
-      return;
-    }
-    var px = function (el, k) { return parseFloat(getComputedStyle(el)[k]) || 0; };
-    var row = getComputedStyle(box).display === 'grid';
-    var gap = px(box, 'rowGap') || 10;
-    var availH = scr.clientHeight - px(scr, 'paddingTop') - px(scr, 'paddingBottom');
-    var availW = scr.clientWidth - px(scr, 'paddingLeft') - px(scr, 'paddingRight');
-    var padX = px(page, 'paddingLeft') + px(page, 'paddingRight') + px(page, 'borderLeftWidth') + px(page, 'borderRightWidth');
-    var padY = px(page, 'paddingTop') + px(page, 'paddingBottom') + px(page, 'borderTopWidth') + px(page, 'borderBottomWidth');
-    var foot = page.querySelector('.comic-foot');
-    var pageMax = Math.min(row ? 1400 : 560, availW);
-    var cellMax = (pageMax - padX - (row ? gap * 2 : 0)) / (row ? 3 : 1);
-    function size() {
-      var footH = foot.offsetHeight + px(foot, 'marginTop') + 12;      // and the panel's own drop shadow
-      var w = cellMax;
-      for (var pass = 0; pass < 4; pass++) {
-        /* the caption's type follows the panel down on a small screen, or a
-           narrow panel wraps it onto line after line and squeezes itself */
-        var fs = Math.max(11, Math.min(15.5, w * 0.05));
-        for (var i = 0; i < n; i++) { cells[i].style.width = w + 'px'; cells[i].querySelector('.comic-cap').style.fontSize = fs + 'px'; }
-        var caps = 0, edge = 0;
-        for (i = 0; i < n; i++) {
-          var ch = cells[i].querySelector('.comic-cap').offsetHeight;
-          edge = cells[i].offsetHeight - cells[i].clientHeight + 4;   // border and shadow
-          caps = row ? Math.max(caps, ch) : caps + ch;
-        }
-        var room = availH - padY - footH - caps - (row ? edge : edge * n + gap * (n - 1));
-        var artH = row ? room : room / n;
-        var fit = Math.max(120, Math.min(cellMax, artH * COMIC_W / COMIC_H + 6));
-        if (Math.abs(fit - w) < 1) break;
-        w = fit;
-      }
-      /* never narrower than its buttons need: on a short phone the panels
-         shrink, and the page stays wide enough for Skip, 1 / 3 and Next */
-      var pw = Math.min(availW, Math.max(300, (row ? w * 3 + gap * 2 : w) + padX));
-      page.style.width = pw + 'px';
-      return pw;
-    }
-    /* Skip, the count and Next share a row while they fit in it. The words
-       are the language's, so whether they fit is measured, not assumed: if
-       not, the count moves above the buttons and the page is sized again
-       around the taller row. */
-    foot.classList.remove('tight', 'stack');
-    var pw = size(), cg = px(foot, 'columnGap');
-    /* measured to the fraction of a pixel, with a little to spare: rounded
-       widths that summed to exactly the row's said "fits", and the
-       fractions then wrapped Next under Skip, flush left, into its snow */
-    /* (taken back out of the screen's own scale: measured while it pops in,
-       the buttons came out a fifth narrower than they are, the row seemed
-       to fit, and Next ran off a 320-wide phone) */
-    var popK = page.offsetWidth / (page.getBoundingClientRect().width || page.offsetWidth) || 1;
-    var wOf = function (id) { return $(id).getBoundingClientRect().width * popK; }, SPARE_PX = 4;
-    var skipW = wOf('comic-skip'), nextW = wOf('comic-next'), countW = wOf('comic-pageno');
-    if (skipW + countW + nextW + cg * 2 + SPARE_PX > pw - padX) {
-      foot.classList.add(skipW + nextW + cg + SPARE_PX > pw - padX ? 'stack' : 'tight');
-      if (foot.classList.contains('stack')) foot.classList.add('tight');
-      pw = size();
-      /* the taller row leaves the panels less room, the page comes out
-         narrower, and the two buttons may no longer sit side by side after
-         all */
-      if (!foot.classList.contains('stack') && wOf('comic-skip') + wOf('comic-next') + cg + SPARE_PX > pw - padX) {
-        foot.classList.add('stack');
-        size();
-      }
-    }
-    foot.classList.toggle('over', scr.scrollHeight > scr.clientHeight + 1);
-  }
-  window.addEventListener('resize', function () { if (comic) fitComic(); });
-  function revealPanel() {
-    var cells = $('comic-panels').children;
-    if (comic.shown < cells.length) {
-      cells[comic.shown].classList.add('shown');
-      if (comic.deep) (function (cell) { setTimeout(function () { cell.classList.add('settled'); }, 650); })(cells[comic.shown]);
-      comic.starts[comic.shown] = 0;
-      comic.shown++;
-    }
-    var last = comic.page === comic.pages.length - 1 && comic.shown === cells.length;
-    $('comic-next').textContent = last ? t('comic.go') : t('comic.next') + '  \u203a';
-    if (last) fitComic();
-    /* on a phone too short for the whole page a panel opens under the
-       buttons; the page scrolls it up above them */
-    var cell = cells[comic.shown - 1], foot = $('screen-comic').querySelector('.comic-foot');
-    if (cell && foot.classList.contains('over')) {
-      var d = cell.getBoundingClientRect().bottom - foot.getBoundingClientRect().top + 6;
-      if (d > 0) $('screen-comic').scrollBy({ top: d, behavior: 'smooth' });
-    }
-  }
-  function nextComic() {
-    if (!comic || comic.turning) return;
-    Sfx.click();
-    if (comic.shown < comic.pages[comic.page].length) { revealPanel(); return; }
-    if (comic.page < comic.pages.length - 1) {
-      /* a deep comic turns its page: the panels swing away on their left
-         edges, one after another, and the next page's swing in */
-      if (comic.deep && !stillMotion()) {
-        var was = comic;
-        comic.turning = true;
-        $('comic-panels').classList.add('turn');
-        setTimeout(function () {
-          if (comic !== was) return;                 // skipped while it turned
-          $('comic-panels').classList.remove('turn');
-          comic.turning = false;
-          comic.page++; buildComicPage();
-        }, 430);
-        return;
-      }
-      comic.page++; buildComicPage(); return;
-    }
-    finishComic();
-  }
-  function stillMotion() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-  /* where the mouse is over a deep comic, for its panels to lean toward;
-     a finger is not followed (it only taps), the panels sway by themselves */
-  $('screen-comic').addEventListener('pointermove', function (e) {
-    if (comic && comic.deep && e.pointerType === 'mouse') comic.mouse = { x: e.clientX, y: e.clientY, at: comic.f };
+
+  /* ui-comic.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var CMC = makeComicUi({
+    $: $,
+    PLAT: PLAT,
+    num: num,
+    save: save,
+    show: show,
+    store: store,
+    get closeSheet() { return closeSheet; },
+    get sheetSkin() { return sheetSkin; }
   });
-  $('screen-comic').addEventListener('pointerleave', function () { if (comic) comic.mouse = null; });
-  function finishComic() {
-    if (!comic) return;
-    if (comic.raf != null) cancelAnimationFrame(comic.raf);
-    save.comicSeen[comic.id] = true;
-    store();
-    var done = comic.done;
-    comic = null;
-    if (Game.comicForget) Game.comicForget();           // the pictures of its animals
-    $('comic-panels').classList.remove('turn');
-    if (done) done(); else show('title');
-  }
-  function drawComic() {
-    var cells = $('comic-panels').children;
-    var k = Math.min(window.devicePixelRatio || 1, 2.5);
-    comic.f++;
-    var still = comic.deep && stillMotion();
-    /* low effects keep the planes and the sway but not the blur and the
-       shadow, the two that cost */
-    var soft = comic.deep && !(Game.qualityNow && Game.qualityNow().fx >= 2);
-    for (var i = 0; i < comic.shown; i++) {
-      var cv = cells[i].querySelector('canvas');
-      var w = cv.clientWidth || 300, h = Math.round(w * COMIC_H / COMIC_W);
-      if (cv.width !== Math.round(w * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
-      var c = cv.getContext('2d');
-      c.setTransform(k * w / COMIC_W, 0, 0, k * w / COMIC_W, 0, 0);
-      c.clearRect(0, 0, COMIC_W, COMIC_H);
-      c.lineJoin = 'round'; c.lineCap = 'round';
-      c.save();
-      c.beginPath(); c.rect(0, 0, COMIC_W, COMIC_H); c.clip();
-      var p = comic.pages[comic.page][i];
-      if (comic.deep) {
-        var cam = comicCam(i, cells[i], still);
-        cmPaint(c, p, comic.starts[i]++, { px: k * w / COMIC_W, k: k, cam: cam, still: still, soft: soft });
-      } else p.draw(c, comic.starts[i]++);
-      c.restore();
-    }
-  }
-  /* A deep panel's camera: toward the mouse while it moves over the page,
-     otherwise a slow sway of its own (each panel out of step with the
-     next), eased either way. The card leans with it, a few degrees. */
-  function comicCam(i, cell, still) {
-    var cam = comic.cam[i] || (comic.cam[i] = { x: 0, y: 0 });
-    var tx = 0, ty = 0;
-    if (!still) {
-      var m = comic.mouse;
-      if (m && comic.f - m.at < 240) {
-        var r = cell.getBoundingClientRect();
-        tx = Math.max(-1, Math.min(1, (m.x - (r.left + r.width / 2)) / (r.width * 0.75)));
-        ty = Math.max(-1, Math.min(1, (m.y - (r.top + r.height / 2)) / (r.height * 0.75)));
-      } else {
-        var s = comic.f / 60;
-        tx = Math.sin(s * 0.55 + i * 1.9) * 0.55;
-        ty = Math.cos(s * 0.41 + i * 1.3) * 0.4;
-      }
-    }
-    cam.x += (tx - cam.x) * 0.06; cam.y += (ty - cam.y) * 0.06;
-    cell.style.setProperty('--ry', (cam.x * 5).toFixed(2) + 'deg');
-    cell.style.setProperty('--rx', (-cam.y * 4).toFixed(2) + 'deg');
-    return cam;
-  }
-  $('comic-next').addEventListener('click', nextComic);
-  $('comic-panels').addEventListener('click', nextComic);
-  $('comic-skip').addEventListener('click', function () { Sfx.click(); finishComic(); });
-  $('sheet-skin-comic').addEventListener('click', function () {
-    var id = sheetSkin;
-    closeSheet();
-    openComic(id, function () { show('shop'); });
+  var buildAlbum = CMC.buildAlbum, finishComic = CMC.finishComic, openComic = CMC.openComic, stillMotion = CMC.stillMotion;
+
+
+  /* ui-transfer.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var XFR = makeTransfer({
+    $: $,
+    LIFE_CAP: LIFE_CAP,
+    LIFE_PRICE: LIFE_PRICE,
+    PLAT: PLAT,
+    act: act,
+    adopt: adopt,
+    applyLook: applyLook,
+    balance: balance,
+    buildShop: buildShop,
+    buyChest: buyChest,
+    closeMedals: closeMedals,
+    isShown: isShown,
+    num: num,
+    openComic: openComic,
+    openSheet: openSheet,
+    owns: owns,
+    save: save,
+    screenBurst: screenBurst,
+    settle: settle,
+    settleLifeSale: settleLifeSale,
+    show: show,
+    store: store,
+    tourSoon: tourSoon,
+    get EVT() { return EVT; },
+    get cloudForce() { return cloudForce; }, set cloudForce(v) { cloudForce = v; },
+    get currentScreen() { return currentScreen; },
+    get sheetSkin() { return sheetSkin; }, set sheetSkin(v) { sheetSkin = v; }
   });
+  var closeSheet = XFR.closeSheet, xferIn = XFR.xferIn, xferOut = XFR.xferOut;
 
-  /* The creature's three stories, under its perk in its window: an open
-     chapter reads as its story; a closed one says what opens it and how
-     far along it is. */
-  function buildAlbum(id) {
-    var box = $('sheet-skin-album');
-    box.textContent = '';
-    var h = document.createElement('div');
-    h.className = 'album-head'; h.textContent = t('album.title');
-    box.appendChild(h);
-    for (var i = 0; i < 3; i++) {
-      var p = albumProgress(save, id, i);
-      var row = document.createElement('div');
-      row.className = 'album-row' + (p.open ? ' open' : '');
-      var lab = document.createElement('div');
-      lab.className = 'album-ch';
-      lab.textContent = t('album.chapter', { n: i + 1 }) + (p.open ? '' : '  ·  +' + ALBUM_PAY[i]);
-      row.appendChild(lab);
-      var txt = document.createElement('div');
-      txt.className = 'album-txt';
-      txt.textContent = p.open ? t('story.' + id + '.' + (i + 1)) : t('album.g.' + p.stat, { n: num(p.n) });
-      row.appendChild(txt);
-      if (!p.open) {
-        var bar = document.createElement('div');
-        bar.className = 'ach-bar';
-        var fill = document.createElement('i');
-        fill.style.width = Math.round(p.cur / p.n * 100) + '%';
-        bar.appendChild(fill);
-        row.appendChild(bar);
-      }
-      box.appendChild(row);
-    }
-  }
-  /* ---- the transfer code (1.3.15): Android to iPhone and back ----
-     The owner (11 Nov 2026): a code, no account. Out: this phone's save goes
-     to the server (native.js) and its code is shown big. In: the code is
-     typed, what it holds is shown, and only Replace takes it in, keeping
-     this phone's graphics and the earlier first day; the board then takes
-     its best and card afresh, as a new platform's player, and the cloud of
-     this phone's own account is given it even where it holds more. */
-  var xferCode = '', xferRaw = '', xferBusy = false;
-  function xferPart(part, title) {
-    ['xfer-outbox', 'xfer-inbox', 'xfer-sure'].forEach(function (id) { $(id).classList.toggle('hidden', id !== part); });
-    $('xfer-title').textContent = t(title);
-    xferSay('');
-    $('sheet-xfer').classList.remove('hidden');
-  }
-  function xferSay(key, bad) {
-    var m = $('xfer-msg');
-    m.textContent = key ? t(key) : '';
-    m.classList.toggle('bad', !!bad);
-  }
-  function xferFail(e) { xferSay(e === 'code' ? 'xfer.badcode' : e === 'busy' ? 'xfer.busy' : 'xfer.net', true); }
-  function xferOut() {
-    if (xferBusy || !PLAT.transferOut) return;
-    xferPart('xfer-outbox', 'xfer.out');
-    $('xfer-code').textContent = '';
-    xferSay('xfer.making');
-    xferBusy = true;
-    store();
-    PLAT.transferOut(JSON.stringify(save)).then(function (r) {
-      xferBusy = false;
-      $('xfer-code').textContent = r.code;
-      xferSay('');
-    }, function (e) { xferBusy = false; xferFail(e); });
-  }
-  function xferIn() {
-    if (!PLAT.transferIn) return;
-    xferCode = ''; xferRaw = '';
-    xferPart('xfer-inbox', 'xfer.in');
-    var inp = $('xfer-input');
-    inp.value = '';
-    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
-  }
-  function xferCheck() {
-    var code = $('xfer-input').value.toUpperCase().replace(/[^0-9A-Z]/g, '');
-    if (xferBusy) return;
-    if (code.length !== 7) { xferSay('xfer.badcode', true); return; }
-    xferSay('xfer.looking');
-    xferBusy = true;
-    PLAT.transferIn(code).then(function (raw) {
-      xferBusy = false;
-      var o = null;
-      try { o = JSON.parse(raw); } catch (e) {}
-      if (!o || typeof o !== 'object') { xferSay('xfer.badcode', true); return; }
-      xferCode = code; xferRaw = raw;
-      var n = 0;
-      if (Object.prototype.toString.call(o.owned) === '[object Array]')
-        o.owned.forEach(function (id) { if (SKIN_BY_ID[id]) n++; });
-      xferPart('xfer-sure', 'xfer.found');
-      $('xfer-holds').textContent = t('xfer.holds', { best: num(Math.max(0, parseInt(o.best, 10) || 0)),
-        fish: num(Math.max(0, parseInt(o.fish, 10) || 0)), gold: num(Math.max(0, parseInt(o.gold, 10) || 0)),
-        n: Math.max(1, n), runs: num(Math.max(0, parseInt(o.runs, 10) || 0)) });
-    }, function (e) { xferBusy = false; xferFail(e); });
-  }
-  function xferTake() {
-    if (!xferRaw || Game.isRunning()) return;
-    var gfx = save.gfx, since0 = save.since, code = xferCode;
-    adopt(xferRaw);
-    save.gfx = gfx;
-    if (since0 && (!save.since || since0 < save.since)) save.since = since0;
-    save.xfer = Date.now();
-    /* a new platform's board and cards: the best and the card go up afresh */
-    save.boardBest = 0; save.cardSent = 0;
-    xferRaw = ''; xferCode = '';
-    cloudForce = true;
-    settle();
-    store();
-    if (PLAT.transferDone) PLAT.transferDone(code);
-    Sfx.click();
-    xferPart('', 'xfer.done');
-    xferSay('xfer.doneline');
-  }
-  $('xfer-check').addEventListener('click', function () { Sfx.click(); xferCheck(); });
-  $('xfer-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); xferCheck(); } });
-  $('xfer-take').addEventListener('click', xferTake);
-
-  function closeSheet() {
-    settleLifeSale();
-    /* the update's window put away (Later, the cross, Back, a tap beside
-       it): only now does it count as seen; leaving the game with it up
-       shows it again next time (the owner, 15 Dec 2026) */
-    var upd = $('sheet-update');
-    if (updShown && !upd.classList.contains('hidden') && !upd.classList.contains('upd-must')) {
-      try { localStorage.setItem(UPD_SEEN, updShown + '|' + Date.now()); } catch (e) {}
-      updShown = '';
-    }
-    var open = false;
-    Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (sh) {
-      if (sh.classList.contains('upd-must') && !sh.classList.contains('hidden')) { open = true; return; }   // too old to play on: it stays
-      if (!sh.classList.contains('hidden')) { open = true; sh.classList.add('hidden'); }
-    });
-    sheetSkin = null;
-    return open;
-  }
-
-  /* A newer version in the store (the apps only, native.js; asked for by
-     the owner, 20 Nov 2026). Shown on the title only, never over a run or
-     another sheet; it waits there for the title as long as it takes.
-     Asked a moment after the app starts, and again each time it comes back
-     to the front if the last ask is ten minutes old (11 Dec 2026, the
-     owner: on the iPhone the update's button never came up; an iPhone
-     wakes a game from the background for days without starting it again,
-     and the ask was only made at a start, then gave up after two minutes
-     away from the title). Once put away (Later, the cross, Back: closeSheet),
-     the same version waits a day before it is shown again (it was never
-     again); merely shown, it comes back (the owner, 15 Dec 2026: seen and
-     the game left, it never came again). A version older than the store's
-     "min" gets it every time, with no way to put it away. No version
-     number on it (the owner, the same day: players do not care to read
-     it); the sheet keeps it in data-ver for the checks. Each note may be
-     "Title: one plain sentence", the title shown above in bold. */
-  var UPD_SEEN = 'icedash-update-seen', UPD_AGAIN = 24 * 3600000, UPD_GAP = 10 * 60000;
-  var updInfo = null, updTimer = 0, updAskedAt = 0, updShown = '';
-  function updSeen(v) {               // shown less than a day ago, this version?
-    var s = '';
-    try { s = localStorage.getItem(UPD_SEEN) || ''; } catch (e) {}
-    var bar = s.indexOf('|'), ver = bar < 0 ? s : s.slice(0, bar), at = bar < 0 ? 0 : +s.slice(bar + 1) || 0;
-    return ver === v && Date.now() - at < UPD_AGAIN;
-  }
-  function updShow() {
-    updTimer = 0;
-    if (!updInfo) return;
-    if (currentScreen !== 'title' || document.querySelector('.sheet:not(.hidden)') || Game.isRunning()) {
-      updTimer = setTimeout(updShow, 2000);   // until the title is in front, however long the run
-      return;
-    }
-    var I = updInfo, sh = $('sheet-update');
-    updInfo = null;
-    sh.classList.toggle('upd-must', I.force);
-    $('sheet-update-must').classList.toggle('hidden', !I.force);
-    sh.setAttribute('data-ver', I.version);
-    var lines = I.notes[getLang()] || I.notes.en || [], ul = $('sheet-update-notes');
-    ul.textContent = '';
-    (Array.isArray(lines) ? lines : [String(lines)]).slice(0, 8).forEach(function (l) {
-      var s = String(l).replace(/^[•\-\s]+/, ''), cut = s.indexOf(': ');
-      var li = document.createElement('li');
-      if (cut > 0 && cut <= 40) {
-        var b = document.createElement('b'); b.className = 'upd-what'; b.textContent = s.slice(0, cut);
-        var p = document.createElement('span'); p.textContent = s.slice(cut + 2);
-        li.appendChild(b); li.appendChild(p);
-      } else li.textContent = s;
-      ul.appendChild(li);
-    });
-    ul.parentNode.querySelector('.upd-head').classList.toggle('hidden', !ul.children.length);
-    sh.classList.remove('hidden');
-    updShown = I.force ? '' : I.version;
-  }
-  function updAsk() {
-    updAskedAt = Date.now();
-    PLAT.updateCheck().then(function (I) {
-      if (!I || (!I.force && updSeen(I.version))) return;
-      if (!$('sheet-update').classList.contains('hidden')) return;   // already up
-      updInfo = I;
-      if (!updTimer) updShow();
-    }, function () {});
-  }
-  /* A link from a store's event card (native.js, icedasher://event/<id>):
-     that event's page, once the title is in front (not over a run or a
-     sheet; a new player gets there after the comic and the tutorial); an
-     event that is not shown any more (over, nothing left to claim) is
-     ignored. */
-  var linkEv = null, linkTimer = 0;
-  function linkShow() {
-    linkTimer = 0;
-    if (!linkEv) return;
-    if (currentScreen !== 'title' || document.querySelector('.sheet:not(.hidden)') || Game.isRunning()) {
-      linkTimer = setTimeout(linkShow, 1000);
-      return;
-    }
-    var id = linkEv; linkEv = null;
-    var shown = typeof eventsShown === 'function' ? eventsShown(save) : [];
-    if (!shown.some(function (E) { return E.id === id; })) return;
-    evOpen = id; show('event');
-  }
-  PLAT.openEvent = function (id) { linkEv = id; if (!linkTimer) linkShow(); };
-  if (PLAT.linkEvent) { PLAT.openEvent(PLAT.linkEvent); PLAT.linkEvent = null; }
-
-  if (PLAT.updateCheck) {
-    setTimeout(updAsk, 2500);
-    if (PLAT.onForeground) PLAT.onForeground(function () {
-      if (Date.now() - updAskedAt >= UPD_GAP) setTimeout(updAsk, 1500);
-    });
-    $('sheet-update-go').addEventListener('click', function () {
-      Sfx.click();
-      if (PLAT.updateGo) PLAT.updateGo();
-    });
-  }
-
-  $('shop-grid').addEventListener('click', function (e) {
-    var c = e.target.closest ? e.target.closest('[data-pick]') : null;
-    if (!c) return;
-    Sfx.click();
-    openSheet(c.getAttribute('data-pick'));
-  });
-
-  $('sheet-skin-btn').addEventListener('click', function () {
-    var sk = SKIN_BY_ID[sheetSkin];
-    if (!sk || this.disabled) return;
-    if (this.getAttribute('data-go') === 'dragon') { closeSheet(); show('dragon'); return; }   // the dragon: from the egg
-    if (this.getAttribute('data-go') === 'event') { evOpen = this.getAttribute('data-ev'); closeSheet(); show('event'); return; }   // the mammoth: from the Thaw
-    if (this.getAttribute('data-go') === 'trophies') {   // Aurora, still out of reach
-      closeSheet(); act('trophies'); return;
-    }
-    var bought = !owns(sk.id);
-    if (!owns(sk.id) && sk.currency === 'trophy') {
-      if (!trophySkinOpen(save)) return;
-      save.owned.push(sk.id);
-      Sfx.gold();
-      var r0 = this.getBoundingClientRect();
-      screenBurst('best', r0.left + r0.width / 2, r0.top + r0.height / 2);
-    } else if (!owns(sk.id)) {
-      if (balance(sk.currency) < sk.price) return;
-      if (sk.currency === 'gold') save.gold -= sk.price; else save.fish -= sk.price;
-      save.owned.push(sk.id);
-      Sfx.gold();
-    } else {
-      Sfx.click();
-    }
-    save.equipped = sk.id;          // buying it puts it on straight away
-    applyLook();
-    achCheck(save);                 // owning things is a goal in its own right
-    store();
-    /* Chosen, the window has done its job: it closes, and the creature's
-       tile takes the tick with a little pop so the change is seen. */
-    closeSheet();
-    buildShop();
-    var tile = document.querySelector('#shop-grid [data-pick="' + sk.id + '"]');
-    if (tile) tile.classList.add('just-chosen');
-    /* bought, and it has a comic: its story opens straight away */
-    if (bought && comicFor(sk.id) && !save.comicSeen[sk.id])
-      openComic(sk.id, function () { show('shop'); });
-  });
-  /* A tap on the dimmed ground around a window closes it. */
-  Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (sh) {
-    sh.addEventListener('click', function (e) {
-      if (e.target === this) { Sfx.click(); closeSheet(); }
-    });
-  });
-
-  $('shop-supply').addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('[data-buy-life]') : null;
-    if (!b || b.disabled) return;
-    if (save.fish < LIFE_PRICE || (save.lives || 0) >= LIFE_CAP) { Sfx.click(); return; }
-    save.fish -= LIFE_PRICE;
-    save.lives = (save.lives || 0) + 1;
-    Sfx.gold();
-    store();
-    buildShop();
-  });
 
   /* ------------------------ marked runs ---------------------- */
   function runUnlocked(i) {
@@ -3637,7 +2302,7 @@
                                             : t('ev.have' + evPick(evS), { n: num(St.g) }) + ' / ' + num(evS.goal)) +
                                             ' · ' + evLeftText(evS);
       $('event' + k + '-badge').classList.toggle('hidden', !owed);
-      $('event' + k + '-new').classList.toggle('hidden', !!St.seen || !eventOn(evS));
+      $('event' + k + '-new').classList.toggle('hidden', !!St.seen || !eventOn(evS) || owed);   // one bubble in the corner: a prize owed says ! over NOU
     });
     /* the dragon's egg, while it can be fed (or hatched) */
     /* shown to the event's end, hatched or not (hatched, it thanks the player) */
@@ -3666,548 +2331,30 @@
     if (mb) mb.classList.toggle('hidden', !(((inside || evNew) && save.modesSeen !== today) || evOwed));
   }
 
-  /* ---- the event (events.js) ----
-     Its page: the picture, what to gather and by when, how many so far,
-     and every step with its prize, claimed with its button once reached
-     (the owner, 19 Nov 2026). The time left ticks while the page is open. */
-  var evTimer = null, evArt = null, evOpen = null;
-  /* the event its page is for: the one whose button was tapped, while it
-     is still shown; else the first shown */
-  function evPage() {
-    var all = eventsShown(save), want = evOpen && eventById(evOpen);
-    return (want && all.indexOf(want) >= 0) ? want : (all[0] || EVENTS[0]);
-  }
-  /* ---- the dragon's egg (1.3.4) ---- */
-  var rideKoi = false, eggRaf = null;
-  function eggPaint(k, wob) {
-    var cv = $('egg-art'); if (!cv || !cv.getContext) return;
-    var S = 200, d = Math.min(window.devicePixelRatio || 1, 2.5);
-    if (cv.width !== Math.round(S * d)) { cv.width = Math.round(S * d); cv.height = Math.round(S * d); cv.style.width = S + 'px'; cv.style.height = S + 'px'; }
-    var c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S, S);
-    if (typeof cmDragonEgg !== 'function') return;
-    cmEggNest(c, 100, 98, 78, false);
-    cmDragonEgg(c, 100 + (wob || 0), 98, 78, k, 0);
-    cmEggNest(c, 100, 98, 78, true);
-  }
-  function buildEgg() {
-    var E = dragonState(save), ready = dragonReady(save), today = dragonToday(save);
-    $('egg-left').textContent = evLeftText(DRAGON);
-    if (E.hatched) {
-      if (Game.drawSkinPreview) Game.drawSkinPreview($('egg-art'), 'dragon', 200);
-      $('egg-day').textContent = t('egg.hatched');
-    } else {
-      eggPaint(Math.min(0.85, E.fed / DRAGON.days * 0.85), 0);
-      $('egg-day').textContent = ready ? t('egg.ready') : t('egg.day', { n: E.fed, m: DRAGON.days });
-    }
-    var pips = $('egg-pips'); pips.textContent = '';
-    for (var i = 0; i < DRAGON.days; i++) { var p = document.createElement('i'); if (i < E.fed) p.className = 'on'; pips.appendChild(p); }
-    $('egg-today').textContent = E.hatched ? t('egg.thanks') : ready ? '' : today >= DRAGON.perDay ? t('egg.doneToday') : t('egg.today', { n: today, m: DRAGON.perDay });
-    $('egg-how').classList.toggle('hidden', E.hatched || ready);
-    $('egg-hatch').classList.toggle('hidden', !ready);
-    $('egg-ride').classList.toggle('hidden', !E.hatched);
-    $('egg-story').classList.toggle('hidden', !E.hatched);
-    $('egg-play').classList.toggle('hidden', E.hatched || ready || !dragonOn());
-  }
-  /* ten days fed: the egg rocks, cracks wider and bursts, and the dragon is
-     the player's, worn at once */
-  function hatchEgg() {
-    if (!dragonReady(save)) return;
-    var E = dragonState(save);
-    E.hatched = true;
-    if (!owns('dragon')) save.owned.push('dragon');
-    achCheck(save); store();
-    $('egg-hatch').classList.add('hidden');
-    var t0 = performance.now(), still = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (Sfx.charge) Sfx.charge(); else Sfx.bubble();
-    if (eggRaf) cancelAnimationFrame(eggRaf);
-    function frame(now) {
-      var f = still ? 1 : Math.min(1, (now - t0) / 1600);
-      if (f < 1) {
-        eggPaint(0.85 + 0.15 * f, Math.sin(now * 0.05) * 6 * f);
-        eggRaf = requestAnimationFrame(frame); return;
-      }
-      eggRaf = null;
-      if (Sfx.boom) Sfx.boom();
-      Sfx.gold(); buzz([60, 40, 120]);
-      var r = $('egg-art').getBoundingClientRect();
-      screenBurst('best', r.left + r.width / 2, r.top + r.height / 2);
-      buildEgg();
-    }
-    eggRaf = requestAnimationFrame(frame);
-  }
-  /* what the event's words count: gifts, or (with `pick`) its own */
-  function evPick(ev) { return ev && ev.pick ? '.' + ev.pick : ''; }
-  /* what a Freeride run brought it: gifts, suns or lanterns */
-  function evRunCount(ev, res) { return ev.pick === 'sun' ? res.suns : ev.pick === 'lantern' ? res.lanterns : res.gifts; }
-  function evLeftText(ev) {
-    if (!eventOn(ev)) return t('ev.over');
-    var L = eventLeft(ev);
-    /* "111 z 5 h" kept together: a line broken before the last "h" left it alone (10 Dec 2026) */
-    return t('ev.left', { d: L.d, h: L.h }).replace(/(\d+)\s+(\S+)\s+(\d+)\s+(\S+)\s*$/, '$1\u00a0$2\u00a0$3\u00a0$4');
-  }
-  function prizeOf(st) {
-    var box = document.createElement('span');
-    box.className = 'ev-prize';
-    [['fish', st.fish], ['gold', st.gold]].forEach(function (c) {
-      if (!c[1]) return;
-      var it = document.createElement('span'); it.className = 'ev-prize-it';
-      it.appendChild(coin(c[0], 16)); it.appendChild(document.createTextNode(num(c[1])));
-      box.appendChild(it);
-    });
-    if (st.skin) {                                     // a creature: his face and his name
-      var sp = document.createElement('span'); sp.className = 'ev-prize-it ev-prize-skin';
-      var pc = document.createElement('canvas'); pc.className = 'ev-prize-pic'; sp.appendChild(pc);
-      if (typeof drawPortrait === 'function') drawPortrait(pc, 22, st.skin);
-      sp.appendChild(document.createTextNode(t('skin.' + st.skin + '.name')));
-      box.appendChild(sp);
-    }
-    if (st.frame) {
-      var fr = document.createElement('span'); fr.className = 'ev-prize-it';
-      var sw = document.createElement('span'); sw.className = 'pf-swatch pf-mini pf-' + st.frame; fr.appendChild(sw);
-      fr.appendChild(document.createTextNode(t('prof.f.' + st.frame)));
-      box.appendChild(fr);
-    }
-    return box;
-  }
-  /* The painting covers the screen as it is really shown: its size and place
-     worked out from the event screen's own box, at the painting's shape,
-     held to the foot when upright (the board is low) and to the middle on
-     its side (the board is central). From the box and not from vh: on an
-     iPhone, Safari's bars come and go and vh is not what is seen (the
-     owner, 19 Nov 2026, an iPhone 15). Again on every resize. */
-  /* the iPhone's home bar, in px (env() is read by CSS only, so through a
-     hidden element of the event screen's own) */
-  var evSafeEl = null;
-  function evSafeBottom() {
-    if (!evSafeEl) {
-      evSafeEl = document.createElement('div');
-      evSafeEl.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;height:0;padding-bottom:env(safe-area-inset-bottom,0px)';
-      document.body.appendChild(evSafeEl);
-    }
-    return parseFloat(getComputedStyle(evSafeEl).paddingBottom) || 0;
-  }
-  function fitEvent() {
-    var sc = $('screen-event'), el = sc && sc.querySelector('.ev-scene');
-    if (!el || currentScreen !== 'event') return;
-    var W = sc.clientWidth, H = sc.clientHeight; if (!W || !H) return;
-    var up = H > W, ar = up ? 768 / 1376 : 1677 / 938, bw = up ? 0.74 : 0.31;
-    var w = Math.max(W, H * ar), h = Math.max(H, W / ar);
-    /* the board whole across, with a little room: on a very tall, narrow
-       screen (9:32) the painting is drawn smaller than the screen is tall,
-       the night sky carrying on above it */
-    var maxW = (W - 16) / bw;
-    if (w > maxW) { w = maxW; h = w / ar; }
-    /* On a small screen the painting is brought closer round its board, so
-       the table is not a slot to scroll through: the board at least 60% of
-       the screen's height or 220 px, while it stays whole on the screen and
-       the button still fits under it (the edges, and who stands there, go). */
-    var bh = up ? 0.22 : 0.32, want = Math.min(H * 0.6, 220);
-    if (h * bh < want) {
-      var h2 = want / bh;
-      h2 = Math.min(h2, maxW / ar);                                   // whole across
-      h2 = up ? Math.min(h2, (H - 4) / 0.375)                          // its top on the screen (held to the foot)
-              : Math.min(h2, (H / 2 - 4) / 0.19, (H / 2 - 62) / 0.13); // its top, and the button under it
-      if (h2 > h) { h = h2; w = h * ar; }
-    }
-    var top = up ? H - h : (H - h) / 2;
-    el.classList.toggle('ev-up', up);
-    el.style.width = w + 'px'; el.style.height = h + 'px';
-    el.style.left = ((W - w) / 2) + 'px';
-    el.style.top = top + 'px';
-    el.style.setProperty('--vis', (H - top) + 'px');   // where the screen ends, in the scene (the button stays above it)
-    /* The table in its frame of snow, from the screen and not from the
-       painting's board (the owner, 20 Nov 2026: bigger, higher): across
-       the screen with a margin, its top a third of the way down (the
-       painting's faces above it), down to the button, which goes right
-       under it, clear of an iPhone's home bar. On its side, centred and
-       half the screen across. At least 300 px tall where there is room. */
-    var fr = $('ev-frame'), foot = el.querySelector('.ev-foot');
-    if (fr && foot) {
-      var pbh = $('ev-play') ? $('ev-play').offsetHeight : 0;          // big letters make the button taller
-      var sb = evSafeBottom(), footH = Math.max(64, pbh + 12), gap = 22, snow = 16;
-      var bottom = H - sb - footH - gap - 6, fw, fy;
-      if (up) {
-        fw = Math.min(W - 20, 520);
-        /* ANIME has no painting to show above the table, only its manga
-           page: the table goes high and is tall (the owner, 10 Dec 2026,
-           a phone screenshot: "fa blocul cu ce trebuie de facut oleaca
-           mai inalt") */
-        fy = Math.max(snow, Math.round(H * (sc.classList.contains('ev-feats') ? 0.07 : 0.3)));
-        if (bottom - fy < 300) fy = Math.max(snow, bottom - 300);
-      } else {
-        fw = Math.max(Math.min(W * 0.5, 640), Math.min(360, W - 20));
-        fy = Math.max(snow, Math.round(H * 0.07));
-      }
-      var fx = (W - fw) / 2, ox = (W - w) / 2;
-      fr.style.left = (fx - ox) + 'px'; fr.style.top = (fy - top) + 'px';
-      fr.style.width = fw + 'px'; fr.style.height = Math.max(100, bottom - fy) + 'px';
-      foot.style.left = (fx - ox) + 'px'; foot.style.width = fw + 'px';
-      foot.style.top = (Math.max(fy + 100, bottom) + gap - top) + 'px';
-    }
-    if (evArt) paintThaw(evArt);
-    /* the way to Freeride never under Back (a small phone, upright) */
-    var pb = $('ev-play'), bk = $('btn-back');
-    if (foot && pb && bk) {
-      foot.style.transform = ''; pb.classList.remove('ev-play-small');
-      var hits = function () {
-        var p = pb.getBoundingClientRect(), q = bk.getBoundingClientRect();
-        return q.width && p.left < q.right + 8 && p.right > q.left && p.top < q.bottom && p.bottom > q.top ? [p, q] : null;
-      };
-      var hh = hits();
-      if (hh) foot.style.transform = 'translateX(' + Math.max(0, Math.min(hh[1].right + 8 - hh[0].left, W - 4 - hh[0].right)) + 'px)';
-      if (hits()) { pb.classList.add('ev-play-small'); hh = hits();      // big letters on a small phone
-                    if (hh) foot.style.transform = 'translateX(' + Math.max(0, Math.min(hh[1].right + 8 - hh[0].left, W - 4 - hh[0].right)) + 'px)'; }
-      if ((hh = hits())) foot.style.transform += ' translateY(' + (hh[1].top - 8 - hh[0].bottom) + 'px)';   // else above Back
-    }
-  }
-  window.addEventListener('resize', fitEvent);
-  window.addEventListener('orientationchange', function () { setTimeout(fitEvent, 250); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', fitEvent);
-  /* ---- the Thaw's scene (the owner, 2 Dec 2026) ----
-     No picture file: the scene is painted for the screen as it is, round
-     the table. Sunrise over the frozen steppe, and on the snow, where the
-     table leaves room (above it upright, beside it on its side), the block
-     of ice the mammoth sleeps in. Every sun gathered melts it a little: it
-     sinks and rounds, it drips and its puddle spreads, and the sun climbs;
-     every step reached cracks it further. The last step claimed, the ice
-     lies in pieces round him, and he is awake and glad. */
-  function thawRnd(seed) { var x = (seed * 2654435761) >>> 0 || 1; return function () { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
-  function paintThaw(ev) {
-    var sc = $('screen-event'), cv = $('ev-art'), fr = $('ev-frame');
-    if (!sc || !cv || !cv.getContext || !fr) return;
-    var W = sc.clientWidth, H = sc.clientHeight; if (!W || !H) return;
-    var dp = Math.min(window.devicePixelRatio || 1, 2.5);
-    if (cv.width !== Math.round(W * dp) || cv.height !== Math.round(H * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
-    var c = cv.getContext('2d'); if (!c) return;
-    c.setTransform(dp, 0, 0, dp, 0, 0); c.clearRect(0, 0, W, H);
-    var so = sc.getBoundingClientRect(), fo = fr.getBoundingClientRect();
-    var B = { l: fo.left - so.left, t: fo.top - so.top, r: fo.right - so.left, b: fo.bottom - so.top };
-    var S = eventState(save, ev), last = ev.stages.length - 1, reached = 0;
-    ev.stages.forEach(function (st) { if (S.g >= st.n) reached++; });
-    var p = Math.min(1, S.g / ev.goal), freed = S.got.indexOf(last) >= 0, up = H > W;
-    /* where the block stands, and where the sun comes up */
-    var cx, base, bh0, hz, sunX;
-    if (up) {
-      base = B.t - 12; hz = Math.round(base * 0.62);
-      bh0 = Math.max(40, Math.min(base - 22, W * 0.5));
-      cx = W * 0.42; sunX = W * 0.86;
-    } else {
-      hz = Math.round(H * 0.5); base = Math.min(H * 0.88, H - 76);   // clear of Back, low on the left
-      bh0 = Math.max(40, Math.min(H * 0.6, base - 24, (B.l - 16) / 1.3));
-      cx = B.l / 2; sunX = B.r + (W - B.r) / 2;
-    }
-    /* the sky at sunrise, a few stars still out high up */
-    var sky = c.createLinearGradient(0, 0, 0, hz);
-    sky.addColorStop(0, '#152c66'); sky.addColorStop(0.45, '#4c6cbc'); sky.addColorStop(0.8, '#e49c8e'); sky.addColorStop(1, '#ffd59e');
-    c.fillStyle = sky; c.fillRect(0, 0, W, hz + 1);
-    var R = thawRnd(7), i, k;
-    c.fillStyle = '#ffffff';
-    for (i = 0; i < 46; i++) {
-      var stx = R() * W, sty = R() * hz * 0.42, sts = 0.5 + R() * 1;
-      c.globalAlpha = (0.2 + R() * 0.6) * (1 - sty / (hz * 0.42)) * (1 - p * 0.6);
-      c.beginPath(); c.arc(stx, sty, sts, 0, 6.2832); c.fill();
-    }
-    c.globalAlpha = 1;
-    /* the sun, our own little one grown big, climbing as the ice melts */
-    var amp = Math.min(hz * 0.5, Math.max(W, H) * 0.12);
-    var sr = Math.max(20, Math.min(W, H) * 0.075), sunY = hz - amp * 0.35 - p * (amp * 0.6 + sr);
-    var gl = c.createRadialGradient(sunX, sunY, sr * 0.4, sunX, sunY, sr * 6);
-    gl.addColorStop(0, 'rgba(255,238,180,.8)'); gl.addColorStop(0.28, 'rgba(255,196,128,.32)'); gl.addColorStop(1, 'rgba(255,170,120,0)');
-    c.fillStyle = gl; c.fillRect(0, 0, W, hz + 1);
-    var SP = Game.sunPic ? Game.sunPic() : null;
-    if (SP) c.drawImage(SP, sunX - sr * 1.6, sunY - sr * 1.6, sr * 3.2, sr * 3.2);
-    /* the mountains, far and near, lit pink on the side of the sun */
-    function ridge(amp, seed, col, lit) {
-      var r = thawRnd(seed), n = Math.max(4, Math.ceil(W / 70)), xs = [], ys = [];
-      for (var j = 0; j <= n * 2; j++) { xs.push(W * j / (n * 2) + (r() - 0.5) * W / n * 0.4); ys.push(hz - (j % 2 ? amp * (0.45 + r() * 0.55) : amp * (0.1 + r() * 0.25))); }
-      c.fillStyle = col; c.beginPath(); c.moveTo(-4, hz + 2);
-      for (j = 0; j < xs.length; j++) c.lineTo(xs[j], ys[j]);
-      c.lineTo(W + 4, hz + 2); c.closePath(); c.fill();
-      c.fillStyle = lit; c.beginPath();                   // the snow on the peaks, on the sun's side
-      for (j = 1; j < xs.length - 1; j += 2) {
-        var hx = xs[j], hy = ys[j], dx = (xs[j + 1] - hx) * 0.34, dy = (ys[j + 1] - hy) * 0.34, ex = (xs[j - 1] - hx) * 0.3, ey = (ys[j - 1] - hy) * 0.3;
-        c.moveTo(hx, hy); c.lineTo(hx + dx, hy + dy); c.lineTo(hx + dx * 0.4, hy + dy * 0.7 + 2); c.lineTo(hx + ex * 0.5, hy + ey * 0.8 + 1); c.lineTo(hx + ex, hy + ey); c.closePath();
-      }
-      c.fill();
-    }
-    ridge(amp, 11, '#8c9bd0', 'rgba(255,214,206,.85)');
-    ridge(amp * 0.55, 23, '#b6c3ea', 'rgba(255,236,226,.9)');
-    /* the snow, the sunrise warm across it */
-    var gr = c.createLinearGradient(0, hz, 0, H);
-    gr.addColorStop(0, '#e6edfb'); gr.addColorStop(0.35, '#f5f8ff'); gr.addColorStop(1, '#d4e4f5');
-    c.fillStyle = gr; c.fillRect(0, hz, W, H - hz);
-    var sh = c.createRadialGradient(sunX, hz, 0, sunX, hz, Math.max(W, H) * 0.7);
-    sh.addColorStop(0, 'rgba(255,212,168,.5)'); sh.addColorStop(1, 'rgba(255,212,168,0)');
-    c.fillStyle = sh; c.fillRect(0, hz, W, H - hz);
-    c.strokeStyle = 'rgba(140,170,215,.35)'; c.lineWidth = 1.2; c.lineCap = 'round';   // the wind's ridges in the snow
-    R = thawRnd(31);
-    for (i = 0; i < 14; i++) {
-      var dxr = R() * W, dyr = hz + 8 + Math.pow(R(), 0.7) * (H - hz), dlr = 20 + R() * 60;
-      c.beginPath(); c.moveTo(dxr, dyr); c.quadraticCurveTo(dxr + dlr * 0.5, dyr - 3, dxr + dlr, dyr); c.stroke();
-    }
-    /* the block, sinking and rounding as it melts */
-    /* wider than tall: he stands in it whole, seen from the side (the
-       owner, 3 Dec 2026: his bust in the ice looked strange) */
-    var bh = bh0 * (1 - 0.12 * p), bw = bh0 * 1.3 * (1 - 0.05 * p), bx = cx - bw / 2, by = base - bh;
-    var rad = Math.min(bw, bh) * (0.07 + 0.2 * p);
-    var pr = bw * (0.46 + 0.5 * p);
-    c.fillStyle = 'rgba(60,96,150,.18)'; c.beginPath(); c.ellipse(cx + bw * 0.08, base + 2, bw * 0.62, bw * 0.08, 0, 0, 6.2832); c.fill();   // its shade on the snow
-    var pd = c.createLinearGradient(0, base - pr * 0.16, 0, base + pr * 0.16);           // the puddle
-    pd.addColorStop(0, 'rgba(120,180,232,.75)'); pd.addColorStop(1, 'rgba(176,214,244,.7)');
-    c.fillStyle = pd; c.beginPath(); c.ellipse(cx + bw * 0.04, base, pr, pr * 0.15, 0, 0, 6.2832); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(cx + bw * 0.04, base, pr * 0.8, pr * 0.1, 0, Math.PI * 1.05, Math.PI * 1.6); c.stroke();
-    var MS = SKIN_BY_ID.mammoth, mk = Math.min(bw * 0.86 / 120, bh * 0.86 / 90);
-    /* him, whole, his feet on the floor of the ice (or the snow) */
-    function mammoth(awake) {
-      if (!MS || typeof paintMammothSide !== 'function') return;
-      c.save(); c.translate(cx - 60 * mk, base - 3 - 86 * mk); c.scale(mk, mk);
-      paintMammothSide(c, MS, { awake: awake });
-      c.restore();
-    }
-    function block() {
-      var wob = p * bw * 0.03;                        // the top melting into soft lumps
-      c.beginPath(); c.moveTo(bx + rad, by + wob);
-      c.quadraticCurveTo(bx + bw * 0.3, by - wob, bx + bw * 0.5, by + wob * 0.6);
-      c.quadraticCurveTo(bx + bw * 0.72, by + wob * 1.6, bx + bw - rad, by);
-      c.quadraticCurveTo(bx + bw, by, bx + bw, by + rad);
-      c.lineTo(bx + bw * 1.01, base - rad * 0.4); c.quadraticCurveTo(bx + bw, base, bx + bw - rad * 0.4, base);
-      c.lineTo(bx + rad * 0.4, base); c.quadraticCurveTo(bx, base, bx - bw * 0.01, base - rad * 0.4);
-      c.lineTo(bx, by + rad); c.quadraticCurveTo(bx, by + wob, bx + rad, by + wob);
-      c.closePath();
-    }
-    if (!freed) {
-      c.save(); block(); c.clip();
-      var ice = c.createLinearGradient(bx, by, bx + bw * 0.4, base);
-      ice.addColorStop(0, '#d4f0fd'); ice.addColorStop(0.5, '#9fd4f2'); ice.addColorStop(1, '#5d9fd4');
-      c.fillStyle = ice; c.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-      /* he sleeps in it, seen through the ice */
-      mammoth(false);
-      c.fillStyle = 'rgba(170,222,250,' + (0.5 - 0.22 * p) + ')'; c.fillRect(bx - 2, by - 2, bw + 4, bh + 4);   // the ice over him, clearer as it thins
-      c.fillStyle = 'rgba(255,255,255,.32)';             // two bands of light across it
-      c.beginPath(); c.moveTo(bx, by + bh * 0.62); c.lineTo(bx + bw * 0.62, by); c.lineTo(bx + bw * 0.78, by); c.lineTo(bx, by + bh * 0.8); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(bx + bw * 0.2, base); c.lineTo(bx + bw, by + bh * 0.3); c.lineTo(bx + bw, by + bh * 0.36); c.lineTo(bx + bw * 0.28, base); c.closePath(); c.fill();
-      R = thawRnd(5);                                    // bubbles caught in it
-      c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1;
-      for (i = 0; i < 16; i++) { c.beginPath(); c.arc(bx + R() * bw, by + R() * bh, 1 + R() * bw * 0.012, 0, 6.2832); c.stroke(); }
-      /* the cracks: more with every step reached */
-      var sets = Math.min(reached, ev.stages.length);
-      for (var cs = 0; cs < sets; cs++) {
-        R = thawRnd(101 + cs * 17);
-        for (var cr = 0; cr < 2 + cs; cr++) {
-          var side = Math.floor(R() * 4), t0 = 0.15 + R() * 0.7;
-          var x = side === 0 ? bx + bw * t0 : side === 1 ? bx + bw : side === 2 ? bx + bw * t0 : bx;
-          var y = side === 0 ? by : side === 1 ? by + bh * t0 : side === 2 ? base : by + bh * t0;
-          var tx = cx + (R() - 0.5) * bw * 0.3, ty = by + bh * (0.35 + R() * 0.3), steps = 4 + Math.floor(R() * 3), P = [[x, y]];
-          for (k = 1; k <= steps; k++) { var f = k / steps * (0.55 + cs * 0.12); P.push([x + (tx - x) * f + (R() - 0.5) * bw * 0.09, y + (ty - y) * f + (R() - 0.5) * bh * 0.07]); }
-          for (var pass = 0; pass < 2; pass++) {
-            c.strokeStyle = pass ? 'rgba(255,255,255,.95)' : 'rgba(30,80,140,.5)'; c.lineWidth = pass ? 1.4 : 2.4; c.lineJoin = 'miter';
-            c.beginPath(); c.moveTo(P[0][0] + (pass ? 0 : 0.8), P[0][1] + (pass ? 0 : 0.8));
-            for (k = 1; k < P.length; k++) c.lineTo(P[k][0] + (pass ? 0 : 0.8), P[k][1] + (pass ? 0 : 0.8));
-            c.stroke();
-            var mid = P[Math.floor(P.length / 2)];      // and a branch off it
-            c.beginPath(); c.moveTo(mid[0], mid[1]); c.lineTo(mid[0] + (R() - 0.5) * bw * 0.22, mid[1] + (R() - 0.3) * bh * 0.16); c.stroke();
-          }
-        }
-      }
-      c.restore();
-      c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 3; c.lineJoin = 'round'; block(); c.stroke();
-      c.strokeStyle = 'rgba(60,120,180,.55)'; c.lineWidth = 1.2; block(); c.stroke();
-      /* the drips, more as it thaws */
-      R = thawRnd(61);
-      var drops = 2 + Math.round(p * 9);
-      for (i = 0; i < drops; i++) {
-        var onSide = i % 3 === 0, dx = onSide ? (i % 2 ? bx + bw : bx) : bx + rad + R() * (bw - rad * 2), dy = onSide ? by + bh * (0.3 + R() * 0.5) : by + (R() < 0.5 ? 2 : 0);
-        var dl = 4 + R() * bw * 0.05;
-        if (!onSide) { dy = base - 2; dl *= 0.5; }
-        c.fillStyle = 'rgba(160,214,246,.95)'; c.beginPath();
-        c.moveTo(dx - 2.2, dy); c.quadraticCurveTo(dx - 2.6, dy + dl, dx, dy + dl + 2.6); c.quadraticCurveTo(dx + 2.6, dy + dl, dx + 2.2, dy); c.closePath(); c.fill();
-        c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(dx - 0.6, dy + dl * 0.7, 0.9, 0, 6.2832); c.fill();
-      }
-    } else {
-      /* free: the ice in pieces round him, and he out of it, awake and glad */
-      c.fillStyle = 'rgba(60,96,150,.22)'; c.beginPath(); c.ellipse(cx, base - 1, bw * 0.44, bw * 0.05, 0, 0, 6.2832); c.fill();   // his shade on the snow
-      mammoth(true);
-      R = thawRnd(83);
-      for (i = 0; i < 9; i++) {                          // the pieces of the block
-        var sd = i % 2 ? 1 : -1, px = cx + sd * bw * (0.36 + R() * 0.16), py = base - R() * bw * 0.04, ps = bw * (0.04 + R() * 0.05), pa = R() * 6.28;
-        c.save(); c.translate(px, py); c.rotate(pa);
-        c.beginPath(); c.moveTo(-ps, ps * 0.3); c.lineTo(-ps * 0.2, -ps * 0.8); c.lineTo(ps * 0.9, -ps * 0.2); c.lineTo(ps * 0.4, ps * 0.6); c.closePath();
-        var sg = c.createLinearGradient(-ps, -ps, ps, ps); sg.addColorStop(0, '#e2f6ff'); sg.addColorStop(1, '#78b6e2');
-        c.fillStyle = sg; c.fill(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.4; c.stroke();
-        c.restore();
-      }
-      c.strokeStyle = 'rgba(255,240,180,.95)'; c.lineWidth = 1.6; c.lineCap = 'round';   // sparkles round him
-      for (i = 0; i < 7; i++) {
-        var ka = i / 7 * 6.2832, kx = cx + Math.cos(ka) * bw * 0.5, ky = by + bh * 0.4 + Math.sin(ka) * bh * 0.46, ks = 3 + (i % 3) * 2;
-        c.beginPath(); c.moveTo(kx - ks, ky); c.lineTo(kx + ks, ky); c.moveTo(kx, ky - ks); c.lineTo(kx, ky + ks); c.stroke();
-      }
-    }
-    /* little suns about it: one more for every step reached */
-    if (SP) {
-      var spots = [[-0.5, 0.06], [0.52, 0.2], [-0.56, 0.5], [0.56, 0.62], [0.02, -0.14]];
-      for (i = 0; i < Math.min(spots.length, 1 + reached); i++) {
-        var ss = Math.max(14, bw * (0.12 - i * 0.009));
-        c.drawImage(SP, cx + spots[i][0] * bw - ss / 2, by + spots[i][1] * bh - ss / 2, ss, ss);
-      }
-    }
-  }
-  function buildEvent() {
-    var ev = evPage(), S = eventState(save, ev), pk = evPick(ev);
-    if (!S.seen) { S.seen = true; store(); }   // NEW goes once the page has been seen
-    /* dressed as its own: the New Year's painting, or the Thaw's scene */
-    var sc = $('screen-event');
-    EVENTS.forEach(function (E) { sc.classList.toggle('ev-' + E.name, E === ev); });
-    sc.classList.toggle('ev-feats', !!ev.feats);
-    evArt = ev.name === 'thaw' ? ev : null;
-    fitEvent(); setTimeout(fitEvent, 60);
-    $('ev-title').textContent = t('ev.' + ev.name + '.name');
-    if (ev.feats) { buildFeats(ev, S); return; }
-    var freedAll = ev.stages[ev.stages.length - 1].skin && S.got.indexOf(ev.stages.length - 1) >= 0;
-    $('ev-text').textContent = t('ev.' + ev.name + (freedAll ? '.done' : '.text'));
-    $('ev-goal').textContent = t('ev.goal' + pk, { n: ev.goal }).replace(String(ev.goal), num(ev.goal));
-    $('ev-left').textContent = evLeftText(ev);
-    $('ev-count').textContent = t('ev.have' + pk, { n: num(Math.min(S.g, 99999)) }) + ' / ' + num(ev.goal);
-    $('ev-fill').style.width = Math.min(100, S.g / ev.goal * 100) + '%';
-    var ticks = $('ev-ticks'); ticks.textContent = '';
-    ev.stages.forEach(function (st) {
-      var k = document.createElement('i'); k.style.left = Math.min(100, st.n / ev.goal * 100) + '%';
-      k.className = S.g >= st.n ? 'on' : ''; ticks.appendChild(k);
-    });
-    var list = $('ev-stages'); list.textContent = '';
-    ev.stages.forEach(function (st, i) {
-      var got = S.got.indexOf(i) >= 0, ready = !got && S.g >= st.n;
-      var row = document.createElement('div');
-      row.className = 'ev-stage st-' + (i % 4) + (got ? ' got' : ready ? ' ready' : '');
-      var main = document.createElement('div'); main.className = 'ev-st-main';
-      var n = document.createElement('span'); n.className = 'ev-st-n';
-      n.textContent = t('ev.stage' + pk, { n: st.n }).replace(String(st.n), num(st.n));
-      main.appendChild(n);
-      main.appendChild(prizeOf(st));
-      row.appendChild(main);
-      if (ready) {
-        var b = document.createElement('button');
-        b.className = 'btn btn-sm btn-gold ev-claim'; b.setAttribute('data-claim', String(i));
-        b.textContent = t('ev.claim'); row.appendChild(b);
-      } else {
-        var tg = document.createElement('span'); tg.className = 'ev-st-tag';
-        tg.textContent = got ? '\u2713 ' + t('ev.claimed') : num(Math.min(S.g, st.n)) + ' / ' + num(st.n);
-        row.appendChild(tg);
-      }
-      list.appendChild(row);
-    });
-    $('ev-play').classList.toggle('hidden', !eventOn(ev));
-    evSwapRow(ev);
-    /* A new player: Freeride is shut until the first Known Line is
-       finished. The page says so, and its button rides that line; it used
-       to drop him in the Known Lines list with no word why (the owner,
-       19 Nov 2026). */
-    var open = freeUnlocked(), first = t('course.' + COURSES[0].id + '.name'), play = $('ev-play');
-    play.setAttribute('data-action', open ? 'play' : 'tut-first');
-    play.textContent = open ? t('ev.play') : t('tut.done.go', { n: first });
-    $('ev-lock').textContent = open ? '' : t('mode.free.locked', { n: first });
-    if (evTimer) clearInterval(evTimer);
-    evTimer = setInterval(function () { if (currentScreen === 'event') $('ev-left').textContent = evLeftText(ev); }, 30000);
-  }
-  /* the page's own pile, once every prize is taken: what it is and a swap */
-  function evSwapRow(ev) {
-    var row = $('ev-swap'); if (!row) return;
-    var n = eventSpare(save, ev);
-    row.classList.toggle('hidden', !n);
-    if (!n) return;
-    $('ev-swap-text').textContent = t('swap.page', { what: swapWhat([{ ev: ev, n: n }]) });
-    var b = $('ev-swap-btn'), f = n * SWAP_RATE;
-    b.textContent = t('swap.page.btn', { n: f }).replace(String(f), num(f));
-  }
-  /* ANIME's page (events.js `feats`): five rows, each a feat with its
-     picture, how far it is, and the frame it wins (moving, as on the big
-     card), claimed with its button once done */
-  function buildFeats(ev, S) {
-    var all = S.got.length === ev.stages.length;
-    $('ev-text').textContent = t('ev.' + ev.name + (all ? '.done' : '.text'));
-    $('ev-goal').textContent = t('ev.feats.got', { n: S.got.length, m: ev.stages.length });
-    $('ev-left').textContent = evLeftText(ev);
-    $('ev-count').textContent = '';
-    $('ev-fill').style.width = (S.got.length / ev.stages.length * 100) + '%';
-    $('ev-ticks').textContent = '';
-    var list = $('ev-stages'); list.textContent = '';
-    ev.stages.forEach(function (st, i) {
-      var have = stageHave(S, st), got = S.got.indexOf(i) >= 0, ready = !got && have >= st.n;
-      var row = document.createElement('div');
-      row.className = 'ev-stage ev-feat st-' + i + (got ? ' got' : ready ? ' ready' : '');
-      /* the thing it counts, big, in a round badge of its own colour (the
-         owner, 10 Dec 2026: on the white panel the snowball, the lantern and
-         the fish arc could not be made out) */
-      var bd = document.createElement('span'); bd.className = 'ev-feat-badge ev-feat-badge-' + st.q; bd.setAttribute('aria-hidden', 'true');
-      var ic = document.createElement('canvas'); ic.className = 'ev-feat-ic';
-      if (Game.drawHint && st.q !== 'perfect' && st.q !== 'day' && st.q !== 'gate') Game.drawHint(ic, st.q === 'lantern' ? 'lanternbig' : st.q, 40);
-      else ic.className += ' ev-feat-' + st.q;
-      bd.appendChild(ic); row.appendChild(bd);
-      var main = document.createElement('div'); main.className = 'ev-st-main';
-      var n = document.createElement('span'); n.className = 'ev-st-n';
-      n.textContent = t('ev.feat.' + st.q, { n: st.n }).replace(String(st.n), num(st.n));
-      main.appendChild(n);
-      var bar = document.createElement('span'); bar.className = 'ev-feat-bar';
-      var fill = document.createElement('i'); fill.style.width = Math.min(100, have / st.n * 100) + '%'; bar.appendChild(fill);
-      main.appendChild(bar);
-      main.appendChild(prizeOf(st));
-      row.appendChild(main);
-      if (ready) {
-        var b = document.createElement('button');
-        b.className = 'btn btn-sm btn-gold ev-claim'; b.setAttribute('data-claim', String(i));
-        b.textContent = t('ev.claim'); row.appendChild(b);
-      } else {
-        var tg = document.createElement('span'); tg.className = 'ev-st-tag';
-        tg.textContent = got ? '\u2713 ' + t('ev.claimed') : num(Math.min(have, st.n)) + ' / ' + num(st.n);
-        row.appendChild(tg);
-      }
-      list.appendChild(row);
-    });
-    $('ev-play').classList.toggle('hidden', !eventOn(ev));
-    evSwapRow(ev);
-    var open = freeUnlocked(), first = t('course.' + COURSES[0].id + '.name'), play = $('ev-play');
-    play.setAttribute('data-action', open ? 'play' : 'tut-first');
-    play.textContent = open ? t('ev.play') : t('tut.done.go', { n: first });
-    $('ev-lock').textContent = open ? '' : t('mode.free.locked', { n: first });
-    if (evTimer) clearInterval(evTimer);
-    evTimer = setInterval(function () { if (currentScreen === 'event') $('ev-left').textContent = evLeftText(ev); }, 30000);
-  }
-  $('ev-stages').addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('[data-claim]') : null;
-    if (!b) return;
-    var ev = evPage(), i = parseInt(b.getAttribute('data-claim'), 10), st = ev.stages[i], S = eventState(save, ev);
-    if (!st || stageHave(S, st) < st.n || S.got.indexOf(i) >= 0) return;
-    S.got.push(i);
-    if (st.fish) save.fish += st.fish;
-    if (st.gold) save.gold += st.gold;
-    /* the frame is put on at once: it is what the whole event was for */
-    if (st.frame && save.prof.own.indexOf(st.frame) < 0) { save.prof.own.push(st.frame); save.prof.frame = st.frame; }
-    /* and the creature too, out of the ice: worn at once, and his story
-       told straight after (it begins with him frozen) */
-    var freed = st.skin && SKIN_BY_ID[st.skin] ? st.skin : null;
-    if (freed) {
-      if (!owns(freed)) save.owned.push(freed);
-      save.equipped = freed; applyLook(); achCheck(save);
-      if (Sfx.boom) Sfx.boom();
-    }
-    Sfx.gold(); buzz(freed ? [60, 40, 120] : 28);
-    var r = b.getBoundingClientRect();
-    screenBurst(st.gold && !st.fish ? 'gold' : 'best', r.left + r.width / 2, r.top + r.height / 2);
-    store();
-    buildEvent();
-    refreshModes();
-    /* a frame that moves (ANIME): the player's own card comes up with it on,
-       so its entrance is seen at once */
-    var FA = st.frame ? FRAMES[idxOf(FRAMES, st.frame)] : null;
-    if (FA && FA.anim) setTimeout(function () {
-      if (currentScreen !== 'event') return;
-      var box = $('sheet-prof-card'); box.textContent = '';
-      box.appendChild(profileCard(myCard(), { best: save.best, size: 118, hero: true, mine: true }));
-      $('sheet-prof-note').textContent = '';
-      $('sheet-prof').classList.remove('hidden');
-    }, 650);
-    if (freed && comicFor(freed) && !save.comicSeen[freed])
-      setTimeout(function () { if (currentScreen === 'event') openComic(freed, function () { show('event'); }); }, 1400);
+
+  /* ui-events.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var EVT = makeEvents({
+    $: $,
+    applyLook: applyLook,
+    buzz: buzz,
+    coin: coin,
+    freeUnlocked: freeUnlocked,
+    myCard: myCard,
+    num: num,
+    openComic: openComic,
+    owns: owns,
+    profileCard: profileCard,
+    refreshModes: refreshModes,
+    save: save,
+    screenBurst: screenBurst,
+    show: show,
+    store: store,
+    swapWhat: swapWhat,
+    get currentScreen() { return currentScreen; }
   });
+  var buildEgg = EVT.buildEgg, buildEvent = EVT.buildEvent, evLeftText = EVT.evLeftText, evPick = EVT.evPick,
+      evRunCount = EVT.evRunCount, hatchEgg = EVT.hatchEgg;
+
 
   /* The creature the purse is saving towards: the cheapest one not owned
      yet, in the money it is priced in. */
@@ -4320,268 +2467,28 @@
     ride(b.getAttribute('data-run'));
   });
 
-  /* -------------------------- trophies ----------------------- */
-  function showWon(won, tasks, stories) {
-    var box = $('over-won');
-    tasks = tasks || []; stories = stories || [];
-    box.textContent = '';
-    box.classList.toggle('hidden', !won.length && !tasks.length && !stories.length);
-    stories.forEach(function (st) {
-      var row = document.createElement('div');
-      row.className = 'won-row won-story';
-      var sk = SKIN_BY_ID[st.id];
-      row.textContent = t('album.won', { s: t('skin.' + st.id + '.name', null, sk ? sk.name : st.id), n: st.pay });
-      box.appendChild(row);
-    });
-    tasks.forEach(function (tk) {
-      var row = document.createElement('div');
-      row.className = 'won-row won-task';
-      row.textContent = t('tasks.done', { s: taskText(tk) }) + '   +' + TASK_PAY + '\u00a0' + t('cur.fish', { n: TASK_PAY });
-      box.appendChild(row);
-    });
-    if (tasks.length && save.tasks.done.length === 3) {
-      var all = document.createElement('div');
-      all.className = 'won-row won-task';
-      all.textContent = t('tasks.all') + '   +' + TASK_BONUS + '\u00a0' + t('cur.fish', { n: TASK_BONUS });
-      box.appendChild(all);
-    }
-    won.forEach(function (a) {
-      var row = document.createElement('div');
-      row.className = 'won-row';
-      row.textContent = t('ach.' + a.id + '.name') + ' — ' + t('ach.toclaim', { n: a.reward });
-      box.appendChild(row);
-    });
-  }
-  function taskText(tk) { return t('task.' + tk.id, { n: tk.n }); }
-  function todaysDone() {
-    return (save.tasks && save.tasks.key === dailyKey()) ? save.tasks.done : [];
-  }
-  function buildTasks() {
-    var list = $('tasks-list'), done = todaysDone();
-    list.textContent = '';
-    tasksFor(dailyKey()).forEach(function (tk) {
-      var got = done.indexOf(tk.id) >= 0;
-      var row = document.createElement(got ? 'div' : 'button');
-      row.className = 'task-row' + (got ? ' got' : ' go');
-      if (!got) row.setAttribute('data-go', tk.go || 'free');
-      var tick = document.createElement('span'); tick.className = 'task-tick'; tick.textContent = got ? '✓' : '';
-      var tx = document.createElement('span'); tx.className = 'task-txt'; tx.textContent = taskText(tk);
-      var pay = document.createElement('span'); pay.className = 'task-pay'; pay.textContent = '+' + TASK_PAY;
-      row.appendChild(tick); row.appendChild(tx); row.appendChild(pay);
-      if (!got) row.appendChild(goMark());
-      list.appendChild(row);
-    });
-    $('tasks-note').textContent = t('tasks.note', { n: TASK_BONUS });
-  }
 
-  function buildAch() {
-    /* Sweep before drawing. A goal can be satisfied by a route that never
-       passes through the end-of-run check — an older save, a rule that
-       changed, a target that moved — and without this it would sit there
-       reading 30 / 30 and locked. */
-    if (achCheck(save).length) store();
-    var done = achDone();
-    $('ach-count').textContent = t('ach.count', { a: done, b: ACHIEVEMENTS.length });
-    buildPrize(done);
-
-    /* More than one waiting: one tap takes the lot. */
-    var owedAll = achUnclaimed(save), ca = $('ach-claim-all');
-    ca.classList.toggle('hidden', owedAll.length < 2);
-    if (owedAll.length >= 2) {
-      var sum = 0; owedAll.forEach(function (a) { sum += a.reward; });
-      ca.textContent = t('ach.claimall', { n: sum });
-    }
-
-    var list = $('ach-list');
-    list.textContent = '';
-    /* the ones waiting to be paid come first, where they are seen; then the
-       ones still to earn; the ones earned and paid go last (the owner,
-       18 Nov 2026: what is left to do above what is done) */
-    var order = owedAll.concat(
-      ACHIEVEMENTS.filter(function (a) { return owedAll.indexOf(a) < 0 && save.ach.indexOf(a.id) < 0; }),
-      ACHIEVEMENTS.filter(function (a) { return owedAll.indexOf(a) < 0 && save.ach.indexOf(a.id) >= 0; }));
-    order.forEach(function (a) {
-      var p = achProgress(a, save);
-      var got = save.ach.indexOf(a.id) >= 0;
-
-      /* one not yet earned is a button to where it is earned (a.go) */
-      var row = document.createElement(got ? 'div' : 'button');
-      row.className = 'ach-row' + (got ? ' got' : ' go');
-      if (!got) row.setAttribute('data-go', a.go || 'free');
-
-      var ico = document.createElement('div');
-      ico.className = 'ach-ico' + (got ? ' got' : '');
-      row.appendChild(ico);
-
-      var mid = document.createElement('div');
-      mid.className = 'ach-mid';
-      var nm = document.createElement('div');
-      nm.className = 'ach-name'; nm.textContent = t('ach.' + a.id + '.name');
-      mid.appendChild(nm);
-      var ds = document.createElement('div');
-      ds.className = 'ach-desc'; ds.textContent = t('ach.' + a.id + '.desc');
-      mid.appendChild(ds);
-
-      var bar = document.createElement('div');
-      bar.className = 'ach-bar';
-      var fill = document.createElement('i');
-      fill.style.width = Math.round(p.cur / Math.max(1, p.goal) * 100) + '%';
-      bar.appendChild(fill);
-      mid.appendChild(bar);
-      row.appendChild(mid);
-
-      var right = document.createElement('div');
-      right.className = 'ach-right';
-      var owed = got && save.claimed.indexOf(a.id) < 0;
-      if (owed) {
-        /* earned, and the fish are waiting for a tap */
-        row.classList.add('owed');
-        var cb = document.createElement('button');
-        cb.className = 'btn btn-sm btn-gold ach-claim';
-        cb.setAttribute('data-claim', a.id);
-        cb.appendChild(document.createTextNode(t('ach.claim') + ' +' + a.reward));
-        right.appendChild(cb);
-      } else {
-        right.textContent = got ? ('✓ ' + t('ach.earned'))
-                                : (p.cur + ' / ' + p.goal);
-        var rew = document.createElement('small');
-        rew.textContent = '+' + a.reward + '\u00a0' + t('cur.fish', { n: a.reward });
-        right.appendChild(rew);
-      }
-      row.appendChild(right);
-      if (!got) row.appendChild(goMark());
-
-      list.appendChild(row);
-    });
-  }
-
-  function achDone() {
-    var n = 0;
-    for (var i = 0; i < ACHIEVEMENTS.length; i++) if (save.ach.indexOf(ACHIEVEMENTS[i].id) >= 0) n++;
-    return n;
-  }
-  function trophySkin() {
-    for (var i = 0; i < SKINS.length; i++) if (SKINS[i].currency === 'trophy') return SKINS[i];
-    return null;
-  }
-  /* every trophy earned, and she has not been taken yet */
-  function trophyWaiting() { var sk = trophySkin(); return !!sk && !owns(sk.id) && trophySkinOpen(save); }
-  /* The prize at the top of Trophies: the creature every trophy opens,
-     with how far there is to go — the reason to finish the board. */
-  function buildPrize(done) {
-    var sk = trophySkin(), box = $('ach-prize');
-    if (!sk || !box) return;
-    box.textContent = '';
-    var cv = document.createElement('canvas');
-    cv.className = 'skin-pic prize-pic';
-    box.appendChild(cv);
-    Game.drawSkinPreview(cv, sk.id, 72);
-    var mid = document.createElement('div');
-    mid.className = 'prize-mid';
-    var h = document.createElement('div');
-    h.className = 'prize-name'; h.textContent = t('skin.' + sk.id + '.name', null, sk.name);
-    mid.appendChild(h);
-    var d = document.createElement('div');
-    d.className = 'prize-desc';
-    d.textContent = owns(sk.id) ? t('ach.prize.yours') : t('ach.prize.desc');
-    mid.appendChild(d);
-    if (!owns(sk.id)) {
-      var bar = document.createElement('div');
-      bar.className = 'ach-bar';
-      var fill = document.createElement('i');
-      fill.style.width = Math.round(done / ACHIEVEMENTS.length * 100) + '%';
-      bar.appendChild(fill);
-      mid.appendChild(bar);
-    }
-    box.appendChild(mid);
-    if (trophyWaiting()) {
-      var b = document.createElement('button');
-      b.className = 'btn btn-sm btn-gold prize-take';
-      b.id = 'prize-take';
-      b.textContent = t('shop.trophytake');
-      box.appendChild(b);
-    } else if (!owns(sk.id)) {
-      var c = document.createElement('div');
-      c.className = 'prize-count'; c.textContent = done + ' / ' + ACHIEVEMENTS.length;
-      box.appendChild(c);
-    }
-    box.classList.toggle('won', owns(sk.id));
-  }
-
-  /* Claiming: the fish go into the purse with a burst from the button. */
-  function claimFx(el, paid) {
-    if (!paid) return;
-    Sfx.gold(); buzz(28);
-    var r = el.getBoundingClientRect();
-    screenBurst('gold', r.left + r.width / 2, r.top + r.height / 2);
-    store();
-    buildAch();
-  }
-  $('ach-list').addEventListener('click', function (e) {
-    var g = e.target.closest ? e.target.closest('[data-go]') : null;
-    if (g) { goEarn(g.getAttribute('data-go')); return; }
-    var b = e.target.closest ? e.target.closest('[data-claim]') : null;
-    if (!b) return;
-    claimFx(b, achClaim(save, b.getAttribute('data-claim')));
+  /* ui-trophies.js (moved out of here, SYSTEMS 263): what it needs from here, and what comes back */
+  var TRO = makeTrophies({
+    $: $,
+    PLAT: PLAT,
+    applyLook: applyLook,
+    buzz: buzz,
+    freeUnlocked: freeUnlocked,
+    marketWait: marketWait,
+    owns: owns,
+    ride: ride,
+    runUnlocked: runUnlocked,
+    save: save,
+    screenBurst: screenBurst,
+    show: show,
+    store: store,
+    get currentScreen() { return currentScreen; },
+    get shopBack() { return shopBack; }, set shopBack(v) { shopBack = v; }
   });
-  $('tasks-list').addEventListener('click', function (e) {
-    var g = e.target.closest ? e.target.closest('[data-go]') : null;
-    if (g) goEarn(g.getAttribute('data-go'));
-  });
+  var achDone = TRO.achDone, buildAch = TRO.buildAch, buildTasks = TRO.buildTasks, goEarn = TRO.goEarn,
+      showWon = TRO.showWon, todaysDone = TRO.todaysDone, trophySkin = TRO.trophySkin, trophyWaiting = TRO.trophyWaiting;
 
-  /* A trophy or a task not yet earned, tapped: straight to where it is
-     earned (asked for by the owner, 17 Nov 2026). Its `go` (see
-     achievements.js) names the place. Freeride and the modes open only
-     after First Light, so until then everything leads to the lines. */
-  function goMark() {
-    var m = document.createElement('span');
-    m.className = 'go-mark';
-    m.setAttribute('aria-hidden', 'true');
-    m.textContent = '\u203a';
-    return m;
-  }
-  function lineToRide(wantThree) {
-    for (var i = 0; i < COURSES.length; i++) {
-      if (!runUnlocked(i)) break;
-      var st = save.courses[COURSES[i].id] || 0;
-      if (wantThree ? st < 3 : st === 0) return COURSES[i].id;
-    }
-    return null;
-  }
-  function goEarn(where) {
-    Sfx.click();
-    if (where === 'shop') {
-      if (Game.isRunning() && Game.isPaused()) { shopBack = null; show('title'); marketWait(); return; }   // 1.3.6: not while a run waits
-      shopBack = currentScreen; show('shop'); return;
-    }
-    if (where === 'lines' || where === 'stars' || !freeUnlocked()) {
-      var id = lineToRide(where === 'stars');
-      if (id) ride(id); else { shopBack = currentScreen; show('runs'); }
-      return;
-    }
-    if (where === 'rush' || where === 'avalanche') { ride(null, where); return; }
-    if (where === 'daily') { ride('daily'); return; }
-    ride(null);
-  }
-  $('ach-prize').addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('.prize-take') : null;
-    var sk = trophySkin();
-    if (!b || !sk || !trophyWaiting()) return;
-    save.owned.push(sk.id);
-    save.equipped = sk.id;          // taken, and put on straight away
-    applyLook();
-    achCheck(save);
-    Sfx.gold(); buzz([30, 40, 60]);
-    var r = b.getBoundingClientRect();
-    screenBurst('best', r.left + r.width / 2, r.top + r.height / 2);
-    store();
-    buildAch();
-  });
-  $('ach-claim-all').addEventListener('click', function () {
-    var paid = 0;
-    achUnclaimed(save).forEach(function (a) { paid += achClaim(save, a.id); });
-    claimFx(this, paid);
-  });
 
   /* -------------------------- settings ----------------------- */
   /* Flags drawn as inline SVG: no image files, and emoji flags do not
@@ -4634,6 +2541,7 @@
     open.setAttribute('aria-label', t('set.language') + ': ' + langLabel(getLang()));
     syncToggles();
     syncQuality();
+    $('set-pause').value = save.pauseLeft ? 'left' : 'right';
   }
   function buildLangs() {
     var row = $('lang-row');
@@ -4741,8 +2649,40 @@
   syncToggles();
   applyGfx(qRecord());
   show('title');
+  /* the loader in index.html (26 Dec 2026): every script has run */
+  function bootStep(k) { if (window.BOOT) window.BOOT.step(k); }
+  bootStep('ui');
   /* the title was measured in the fallback font; measure it again in its own */
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitScreen);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitScreen(); bootStep('fonts'); }, function () { bootStep('fonts'); });
+  else bootStep('fonts');
+
+  /* The title's line under the logo changes every 8 to 10 s (the owner,
+     21 Dec 2026): the first is always the old tagline, then the other 29
+     in a shuffled round, none twice before all have been. It fades out
+     and the next fades in; it only changes while the title is in sight
+     and the app is in front, and its key goes on it, so a change of
+     language puts the same line in the new language. */
+  (function () {
+    var el = document.querySelector('#screen-title .subtitle'), N = 29, bag = [];
+    if (!el) return;
+    function next() {
+      if (!bag.length) { for (var i = 1; i <= N; i++) bag.push(i); for (var j = bag.length - 1; j > 0; j--) { var r = Math.floor(Math.random() * (j + 1)), x = bag[j]; bag[j] = bag[r]; bag[r] = x; } }
+      return 'title.tag.' + bag.pop();
+    }
+    function later() { setTimeout(tick, 8000 + Math.random() * 2000); }
+    function tick() {
+      if (currentScreen !== 'title' || document.hidden) return later();
+      el.classList.add('tag-out');
+      setTimeout(function () {
+        var k = next();
+        el.setAttribute('data-i18n', k);
+        el.textContent = t(k);
+        el.classList.remove('tag-out');
+        later();
+      }, 450);
+    }
+    later();
+  })();
 
   requestAnimationFrame(function () {
     loadSave().then(function () {
@@ -4762,6 +2702,7 @@
         else ride('tutorial');
       }
       else show(currentScreen === 'title' ? 'title' : currentScreen);
+      bootStep('save');                // the loader goes once this is drawn
     });
   });
 })();
