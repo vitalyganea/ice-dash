@@ -1300,7 +1300,7 @@ Der ganze Berg neu gezeichnet: echte Tiere und Pinguine, neue Geysire, Rampen un
 
 **Promotional text** (153/170):
 
-`Slide down an endless mountain on your belly: one tap to turn, catch fish, unlock 18 snow creatures and chase the Game Center leaderboard. Plays offline.`
+`Slide down an endless mountain on your belly: one tap to turn, catch fish, unlock 27 snow creatures and chase the Game Center leaderboard. Plays offline.`
 
 **Keywords** (97/100): `snow,runner,arcade,offline,casual,ski,winter,sled,downhill,reflex,arctic,fish,animals,dodge,games`
 
@@ -1320,7 +1320,7 @@ FIVE WAYS TO PLAY
 • Avalanche — the snow is right behind you. Arcs of leaping fish hold it back.
 
 CATCH, COLLECT, UNLOCK
-Fish are your money. Spend them at the Fish Market on 18 snow creatures — penguins, a seal, a lemming, a musk ox, an otter, an arctic hare, a snow leopard, a snowy owl, a walrus, a narwhal, a reindeer, a puffin, an orca and more. Each one changes how you play, and each has a comic of its own, drawn in depth.
+Fish are your money. Spend them at the Fish Market on 27 snow creatures — penguins, a seal, a lemming, a musk ox, an otter, an arctic hare, a snow leopard, a snowy owl, a walrus, a narwhal, a reindeer, a puffin, an orca and more. Each one changes how you play, and each has a comic of its own, drawn in depth.
 
 FOURTEEN STRETCHES OF MOUNTAIN
 Pine forest, glacier, night run, an ash field over a volcano, a frozen jungle, cosmic ice, crystal caves, neon… each with its own weather and its own music.
@@ -1346,7 +1346,7 @@ A casual arcade game for short breaks: the next run is always one tap away.
 
 **Promotional text** (166/170):
 
-`Alunecă pe burtă pe un munte fără sfârșit: o atingere ca să schimbi direcția, prinde pești, deblochează 18 creaturi și urcă în clasamentul Game Center. Merge offline.`
+`Alunecă pe burtă pe un munte fără sfârșit: o atingere ca să schimbi direcția, prinde pești, deblochează 27 creaturi și urcă în clasamentul Game Center. Merge offline.`
 
 **Keywords** (95/100): `jocuri,fara internet,offline,zapada,arcade,casual,iarna,sanie,schi,pesti,animale,reflexe,runner`
 
@@ -1360,13 +1360,13 @@ Mereu aluneci într-o parte. Atinge oriunde ca să schimbi direcția. Prinde mom
 
 CINCI MODURI DE JOC
 • Linii știute — zece trasee făcute de mână, fiecare cu linie de final și trei stele. Învață o linie și rămâne învățată.
-• Liber — muntele fără sfârșit. Cât de departe ajungi? Recordul tău intră în clasamentul Game Center.
+• Freeride — muntele fără sfârșit. Cât de departe ajungi? Recordul tău intră în clasamentul Game Center.
 • Contra timp — douăzeci de secunde pe ceas. Prinde bule de timp ca să continui.
 • Linia zilei — un traseu nou în fiecare zi, același pentru toți. Păstrează-ți seria!
 • Avalanșa — zăpada vine chiar din spatele tău. Arcurile de pești care sar o țin în loc.
 
 PRINDE, STRÂNGE, DEBLOCHEAZĂ
-Peștii sunt banii tăi. Cheltuiește-i în Piața de pește pe 18 creaturi ale zăpezii — pinguini, o focă, un leming, un bou moscat, o vidră, un iepure polar, un leopard al zăpezilor, o bufniță albă, o morsă, un narval, un ren, un pufin, o orcă și altele. Fiecare schimbă felul în care joci și fiecare are comicul ei.
+Peștii sunt banii tăi. Cheltuiește-i în Piața de pește pe 27 creaturi ale zăpezii — pinguini, o focă, un leming, un bou moscat, o vidră, un iepure polar, un leopard al zăpezilor, o bufniță albă, o morsă, un narval, un ren, un pufin, o orcă și altele. Fiecare schimbă felul în care joci și fiecare are comicul ei.
 
 PAISPREZECE ZONE DE MUNTE
 Pădure de brazi, ghețar, coborâre de noapte, cenușă peste un vulcan, junglă înghețată, gheață cosmică, peșteri de cristal, neon… fiecare cu vremea și muzica ei.
@@ -1392,7 +1392,7 @@ Un joc arcade lejer pentru pauze scurte: următoarea tură e mereu la o atingere
 
 **Promotional text** (159/170):
 
-`Скользи на животе по бесконечной горе: одно касание — поворот. Лови рыбу, открывай 18 северных существ и поднимайся в таблице Game Center. Играй без интернета.`
+`Скользи на животе по бесконечной горе: одно касание — поворот. Лови рыбу, открывай 27 северных существ и поднимайся в таблице Game Center. Играй без интернета.`
 
 **Keywords** (93/100): `игры,без интернета,офлайн,снег,аркада,раннер,зима,санки,лыжи,рыба,животные,реакция,казуальные`
 
@@ -1412,7 +1412,7 @@ Ice Dash — игра про пингвина и бесконечный ранн
 • Лавина — снег идёт прямо за тобой. Арки прыгающих рыб его сдерживают.
 
 ЛОВИ, СОБИРАЙ, ОТКРЫВАЙ
-Рыба — твои деньги. Трать её на Рыбном рынке на 18 северных существ — пингвинов, тюленя, лемминга, овцебыка, выдру, полярного зайца, снежного барса, полярную сову, моржа, нарвала, северного оленя, тупика, косатку и других. Каждое меняет игру, и у каждого свой комикс.
+Рыба — твои деньги. Трать её на Рыбном рынке на 27 северных существ — пингвинов, тюленя, лемминга, овцебыка, выдру, полярного зайца, снежного барса, полярную сову, моржа, нарвала, северного оленя, тупика, косатку и других. Каждое меняет игру, и у каждого свой комикс.
 
 ЧЕТЫРНАДЦАТЬ УЧАСТКОВ ГОРЫ
 Еловый лес, ледник, ночной спуск, пепел над вулканом, замёрзшие джунгли, космический лёд, кристальные пещеры, неон… у каждого своя погода и своя музыка.
@@ -1438,7 +1438,7 @@ Ice Dash — игра про пингвина и бесконечный ранн
 
 **Promotional text** (167/170):
 
-`Deslízate sobre la barriga por una montaña sin fin: un toque para girar, atrapa peces, desbloquea 18 criaturas y sube en la clasificación de Game Center. Sin internet.`
+`Deslízate sobre la barriga por una montaña sin fin: un toque para girar, atrapa peces, desbloquea 27 criaturas y sube en la clasificación de Game Center. Sin internet.`
 
 **Keywords** (93/100): `juegos,sin internet,offline,nieve,arcade,runner,invierno,trineo,esquí,peces,animales,reflejos`
 
@@ -1452,13 +1452,13 @@ Siempre te desvías hacia un lado. Toca en cualquier parte para cambiar. Calcula
 
 CINCO MODOS DE JUEGO
 • Líneas conocidas: diez rutas hechas a mano, cada una con meta y tres estrellas. Aprende una línea y ya no la olvidarás.
-• Libre: la montaña sin fin. ¿Hasta dónde llegarás? Tu récord entra en la clasificación de Game Center.
+• Freeride: la montaña sin fin. ¿Hasta dónde llegarás? Tu récord entra en la clasificación de Game Center.
 • Contrarreloj: veinte segundos en el reloj. Atrapa burbujas de tiempo para seguir.
 • Línea del día: una ruta nueva cada día, la misma para todos. ¡Mantén tu racha!
 • Avalancha: la nieve te pisa los talones. Los arcos de peces saltarines la frenan.
 
 ATRAPA, COLECCIONA, DESBLOQUEA
-Los peces son tu dinero. Gástalos en el Mercado de peces en 18 criaturas de la nieve: pingüinos, una foca, un lemming, un buey almizclero, una nutria, una liebre ártica, un leopardo de las nieves, un búho nival, una morsa, un narval, un reno, un frailecillo, una orca y más. Cada una cambia tu forma de jugar y cada una tiene su propio cómic.
+Los peces son tu dinero. Gástalos en el Mercado de peces en 27 criaturas de la nieve: pingüinos, una foca, un lemming, un buey almizclero, una nutria, una liebre ártica, un leopardo de las nieves, un búho nival, una morsa, un narval, un reno, un frailecillo, una orca y más. Cada una cambia tu forma de jugar y cada una tiene su propio cómic.
 
 CATORCE TRAMOS DE MONTAÑA
 Bosque de pinos, glaciar, bajada nocturna, ceniza sobre un volcán, selva helada, hielo cósmico, cuevas de cristal, neón… cada uno con su clima y su música.
@@ -1484,7 +1484,7 @@ Un juego arcade casual para pausas cortas: la siguiente partida está a un toque
 
 **Promotional text** (158/170):
 
-`Deslize de barriga por uma montanha sem fim: um toque para virar, pegue peixes, desbloqueie 18 criaturas e suba no ranking do Game Center. Jogue sem internet.`
+`Deslize de barriga por uma montanha sem fim: um toque para virar, pegue peixes, desbloqueie 27 criaturas e suba no ranking do Game Center. Jogue sem internet.`
 
 **Keywords** (96/100): `jogos,sem internet,offline,neve,arcade,runner,inverno,trenó,esqui,peixes,animais,reflexos,casual`
 
@@ -1498,13 +1498,13 @@ Você está sempre deslizando para um lado. Toque em qualquer lugar para trocar.
 
 CINCO MODOS DE JOGO
 • Linhas conhecidas: dez pistas feitas à mão, cada uma com chegada e três estrelas. Aprendeu uma linha, ela é sua.
-• Livre: a montanha sem fim. Até onde você chega? Seu recorde entra no ranking do Game Center.
+• Freeride: a montanha sem fim. Até onde você chega? Seu recorde entra no ranking do Game Center.
 • Contra o Tempo: vinte segundos no relógio. Pegue bolhas de tempo para continuar.
 • Linha do dia: uma pista nova todo dia, a mesma para todos. Não perca sua sequência!
 • Avalanche: a neve vem logo atrás de você. Os arcos de peixes saltando a seguram.
 
 PEGUE, COLECIONE, DESBLOQUEIE
-Peixes são o seu dinheiro. Gaste-os no Mercado de peixes com 18 criaturas da neve: pinguins, uma foca, um lêmingue, um boi-almiscarado, uma lontra, uma lebre-ártica, um leopardo-das-neves, uma coruja-das-neves, uma morsa, um narval, uma rena, um papagaio-do-mar, uma orca e mais. Cada uma muda o seu jeito de jogar e cada uma tem sua própria história em quadrinhos.
+Peixes são o seu dinheiro. Gaste-os no Mercado de peixes com 27 criaturas da neve: pinguins, uma foca, um lêmingue, um boi-almiscarado, uma lontra, uma lebre-ártica, um leopardo-das-neves, uma coruja-das-neves, uma morsa, um narval, uma rena, um papagaio-do-mar, uma orca e mais. Cada uma muda o seu jeito de jogar e cada uma tem sua própria história em quadrinhos.
 
 CATORZE TRECHOS DE MONTANHA
 Floresta de pinheiros, geleira, descida noturna, cinzas sobre um vulcão, selva congelada, gelo cósmico, cavernas de cristal, neon… cada um com seu clima e sua música.
@@ -1530,7 +1530,7 @@ Um jogo arcade casual para pausas rápidas: a próxima partida está a um toque.
 
 **Promotional text** (160/170):
 
-`Rutsch auf dem Bauch einen endlosen Berg hinunter: ein Tipp zum Wenden, Fische fangen, 18 Schneetiere freischalten, im Game Center aufsteigen. Offline spielbar.`
+`Rutsch auf dem Bauch einen endlosen Berg hinunter: ein Tipp zum Wenden, Fische fangen, 27 Schneetiere freischalten, im Game Center aufsteigen. Offline spielbar.`
 
 **Keywords** (92/100): `Spiele,offline,ohne Internet,Schnee,Arcade,Runner,Winter,Schlitten,Ski,Fische,Tiere,Reaktion`
 
@@ -1544,13 +1544,13 @@ Du driftest immer zu einer Seite. Tippe irgendwo, um die Richtung zu wechseln. T
 
 FÜNF SPIELMODI
 • Bekannte Linien – zehn handgemachte Strecken mit Ziel und je drei Sternen. Einmal gelernt, bleibt eine Linie gelernt.
-• Freie Fahrt – der endlose Berg. Wie weit kommst du? Dein Rekord landet in der Bestenliste von Game Center.
+• Freeride – der endlose Berg. Wie weit kommst du? Dein Rekord landet in der Bestenliste von Game Center.
 • Zeitrennen – zwanzig Sekunden auf der Uhr. Schnapp dir Zeitblasen, um weiterzufahren.
 • Tageslinie – jeden Tag eine neue Strecke, für alle dieselbe. Halte deine Serie am Leben!
 • Lawine – der Schnee ist dir dicht auf den Fersen. Bögen springender Fische halten ihn auf.
 
 FANGEN, SAMMELN, FREISCHALTEN
-Fische sind dein Geld. Gib sie auf dem Fischmarkt für 18 Schneetiere aus – Pinguine, eine Robbe, einen Lemming, einen Moschusochsen, einen Otter, einen Polarhasen, einen Schneeleoparden, eine Schneeeule, ein Walross, einen Narwal, ein Rentier, einen Papageitaucher, einen Orca und mehr. Jedes verändert, wie du spielst, und jedes hat seinen eigenen Comic.
+Fische sind dein Geld. Gib sie auf dem Fischmarkt für 27 Schneetiere aus – Pinguine, eine Robbe, einen Lemming, einen Moschusochsen, einen Otter, einen Polarhasen, einen Schneeleoparden, eine Schneeeule, ein Walross, einen Narwal, ein Rentier, einen Papageitaucher, einen Orca und mehr. Jedes verändert, wie du spielst, und jedes hat seinen eigenen Comic.
 
 VIERZEHN BERGABSCHNITTE
 Kiefernwald, Gletscher, Nachtabfahrt, Asche über einem Vulkan, gefrorener Dschungel, kosmisches Eis, Kristallhöhlen, Neon … jeder mit eigenem Wetter und eigener Musik.
