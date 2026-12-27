@@ -23,10 +23,12 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
    npm install and android:sync; the debug APK builds with it), the iOS workflows on the `xcode-27` runner (the
    iOS 27 SDK; the walk passed on GitHub 27 Dec 2026, so warning 90725 goes with the next iOS build) and on Node 24
    actions (checkout@v7, setup-node@v7, upload-artifact@v7). Left:
-   - Play, every upload (1.3.21 too): "This App Bundle contains native code, and you've not uploaded debug symbols". The
-     only native code is androidx datastore's libdatastore_shared_counter.so. Fix: install the Android NDK (sdkmanager, a
-     download: ask first) and add `ndk { debugSymbolLevel 'SYMBOL_TABLE' }` to the release build type in
-     android/app/build.gradle, so the symbols go inside the bundle; check the next upload shows no warning.
+   - Play's "native code without debug symbols" warning: **not fixable from here** (27 Dec 2026). The
+     only native code is androidx datastore's libdatastore_shared_counter.so, which Google ships already
+     stripped (llvm-readelf: a .dynsym, no .symtab). With the NDK (27.0.12077973, installed 27 Dec 2026) and
+     `ndk { debugSymbolLevel 'SYMBOL_TABLE' }` the bundle still gets no symbols: there are none to take.
+     Harmless (it would only name frames inside that 7 KB library in a crash; Crashlytics has none there).
+     It goes away if a datastore release ships symbols; nothing to do until then.
 3. A better performance test, on many devices (below).
 4. The transfer code (below): built and live since 1.3.15. Left: Play Data safety / App Privacy
    checked against it, then a real Android to iPhone move.
