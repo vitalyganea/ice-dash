@@ -55,8 +55,10 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
    drafts in ~/Desktop/capturi-noi/. Left: new frames for the seasons, the chests and the medallions; the owner's
    look; the trailer, whose pipeline (store/trailer/) needs ffmpeg, not on this PC (a download: ask first).
 8. The rest of the brand book (the written book, store art style; below).
-9. The nine creatures the bot barely feels (shipped in 1.3.16, SYSTEMS row 248): left, a look on a
-   phone at the owl's fish rings, the orca's two bubbles and the reindeer's glance.
+9. The nine creatures the bot barely feels (shipped in 1.3.16, SYSTEMS row 248): seen on the OPPO
+   27 Dec 2026, ridden in Freeride: the owl's fish rings and her line to them, the orca's bubble round
+   him, the reindeer's antlers and hoofprints, nothing broken (~/Desktop/verificare-oppo/). Left: the
+   owner's eye on the reindeer's glance, too small to judge from above; then remove this item.
 10. The CSS cleanup, after the audit of 23 Dec 2026 (the owner: "auditul pentru css il adaugam mai tarziu").
    No syntax errors, no broken selectors, no page errors. **27 Dec 2026, on `main`:** the menus' blur on
    iOS 15-17 (-webkit-backdrop-filter), the declarations beaten inside their own rule, the "Bubble Reef"
