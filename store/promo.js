@@ -17,7 +17,7 @@
    store/promo/ipad/<lang>/ at 2064x2752 (13-inch), the same frames laid
    out on those shapes round the iPhone app's own page, taken at an
    iPhone's or an iPad's shape.
-   Needs Chrome and python3 + PIL, like tools/media-lib.js.
+   Needs Chrome (the PNG work is tools/png.js since 27 Dec 2026).
    =========================================================== */
 var fs = require('fs'), path = require('path');
 var M = require('../tools/media-lib.js');
@@ -65,39 +65,39 @@ var APP_IOS = APP.replace("isNativePlatform:function(){return true;},", "isNativ
    some a line under them. Short enough to read on a thumbnail. */
 var TEXT = {
   en: { tapw: 'TAP!', tap: ['ONE TAP.', 'ENDLESS ICE.'], fish: ['DODGE TREES,', 'CATCH FISH!'],
-        worlds: ['14 MOUNTAIN', 'WORLDS', 'Each with its own weather and music'],
-        market: ['25 CREATURES,', '18 SKINS'], rush: ['BEAT', 'THE CLOCK!', '20 seconds. Grab time bubbles.'],
-        lines: ['14 HAND-MADE', 'LINES', 'Three stars on each'], modes: ['DAILY LINE,', 'TIME RUSH & MORE'], profile: ['MY PROFILE:', '28 AVATAR FRAMES', 'Five of them come alive'],
+        worlds: ['16 MOUNTAIN', 'WORLDS', 'Each with its own weather and music'],
+        market: ['27 CREATURES,', '25 SKINS'], rush: ['BEAT', 'THE CLOCK!', '20 seconds. Grab time bubbles.'],
+        lines: ['16 HAND-MADE', 'LINES', 'Three stars on each'], modes: ['DAILY LINE,', 'TIME RUSH & MORE'], profile: ['MY PROFILE:', '78 AVATAR FRAMES', 'Many of them come alive'],
         events: ['SEASONAL EVENTS,', 'NEW PRIZES', 'Win frames that move and rare creatures'],
         title: ['SIMPLE TO LEARN,', 'HARD TO MASTER'], signs: ['PLAYS OFFLINE', 'NO ACCOUNT NEEDED'] },
   ro: { tapw: 'ATINGE!', tap: ['O ATINGERE.', 'GHEAȚĂ FĂRĂ SFÂRȘIT.'], fish: ['OCOLEȘTE BRAZII,', 'PRINDE PEȘTI!'],
-        worlds: ['14 LUMI', 'DE MUNTE', 'Fiecare cu vremea și muzica ei'],
-        market: ['25 DE CREATURI,', '18 SKIN-URI'], rush: ['ÎNVINGE', 'CRONOMETRUL!', '20 de secunde. Prinde bule de timp.'],
-        lines: ['14 TRASEE', 'FĂCUTE DE MÂNĂ', 'Trei stele pe fiecare'], modes: ['LINIA ZILEI,', 'CONTRA TIMP ȘI ALTELE'], profile: ['PROFILUL MEU:', '28 DE RAME', 'Cinci dintre ele prind viață'],
+        worlds: ['16 LUMI', 'DE MUNTE', 'Fiecare cu vremea și muzica ei'],
+        market: ['27 DE CREATURI,', '25 SKIN-URI'], rush: ['ÎNVINGE', 'CRONOMETRUL!', '20 de secunde. Prinde bule de timp.'],
+        lines: ['16 TRASEE', 'FĂCUTE DE MÂNĂ', 'Trei stele pe fiecare'], modes: ['LINIA ZILEI,', 'CONTRA TIMP ȘI ALTELE'], profile: ['PROFILUL MEU:', '78 DE RAME', 'Multe dintre ele prind viață'],
         events: ['EVENIMENTE,', 'PREMII NOI', 'Câștigă rame animate și creaturi rare'],
         title: ['UȘOR DE ÎNVĂȚAT,', 'GREU DE STĂPÂNIT'], signs: ['MERGE OFFLINE', 'FĂRĂ CONT'] },
   ru: { tapw: 'КОСНИСЬ!', tap: ['ОДНО КАСАНИЕ.', 'БЕСКОНЕЧНЫЙ ЛЁД.'], fish: ['ОБЪЕЗЖАЙ ЕЛИ,', 'ЛОВИ РЫБУ!'],
-        worlds: ['14 ГОРНЫХ', 'МИРОВ', 'У каждого своя погода и музыка'],
-        market: ['25 СУЩЕСТВ,', '18 СКИНОВ'], rush: ['ОБГОНИ', 'ВРЕМЯ!', '20 секунд. Лови пузыри времени.'],
-        lines: ['14 ТРАСС', 'РУЧНОЙ РАБОТЫ', 'Три звезды на каждой'], modes: ['ЛИНИЯ ДНЯ,', 'НА ВРЕМЯ И НЕ ТОЛЬКО'], profile: ['МОЙ ПРОФИЛЬ:', '28 РАМОК', 'Пять из них оживают'],
+        worlds: ['16 ГОРНЫХ', 'МИРОВ', 'У каждого своя погода и музыка'],
+        market: ['27 СУЩЕСТВ,', '25 СКИНОВ'], rush: ['ОБГОНИ', 'ВРЕМЯ!', '20 секунд. Лови пузыри времени.'],
+        lines: ['16 ТРАСС', 'РУЧНОЙ РАБОТЫ', 'Три звезды на каждой'], modes: ['ЛИНИЯ ДНЯ,', 'НА ВРЕМЯ И НЕ ТОЛЬКО'], profile: ['МОЙ ПРОФИЛЬ:', '78 РАМОК', 'Многие из них оживают'],
         events: ['СОБЫТИЯ', 'И НОВЫЕ ПРИЗЫ', 'Живые рамки и редкие существа'],
         title: ['ЛЕГКО НАЧАТЬ,', 'ТРУДНО СТАТЬ МАСТЕРОМ'], signs: ['БЕЗ ИНТЕРНЕТА', 'БЕЗ РЕГИСТРАЦИИ'] },
   es: { tapw: '¡TOCA!', tap: ['UN TOQUE.', 'HIELO SIN FIN.'], fish: ['ESQUIVA PINOS,', '¡ATRAPA PECES!'],
-        worlds: ['14 MUNDOS', 'DE MONTAÑA', 'Cada uno con su clima y su música'],
-        market: ['25 CRIATURAS,', '18 ASPECTOS'], rush: ['¡GÁNALE AL', 'RELOJ!', '20 segundos. Atrapa burbujas de tiempo.'],
-        lines: ['14 RUTAS', 'HECHAS A MANO', 'Tres estrellas en cada una'], modes: ['LÍNEA DEL DÍA,', 'CONTRARRELOJ Y MÁS'], profile: ['MI PERFIL:', '28 MARCOS', 'Cinco cobran vida'],
+        worlds: ['16 MUNDOS', 'DE MONTAÑA', 'Cada uno con su clima y su música'],
+        market: ['27 CRIATURAS,', '25 ASPECTOS'], rush: ['¡GÁNALE AL', 'RELOJ!', '20 segundos. Atrapa burbujas de tiempo.'],
+        lines: ['16 RUTAS', 'HECHAS A MANO', 'Tres estrellas en cada una'], modes: ['LÍNEA DEL DÍA,', 'CONTRARRELOJ Y MÁS'], profile: ['MI PERFIL:', '78 MARCOS', 'Muchos cobran vida'],
         events: ['EVENTOS,', 'NUEVOS PREMIOS', 'Gana marcos animados y criaturas raras'],
         title: ['FÁCIL DE APRENDER,', 'DIFÍCIL DE DOMINAR'], signs: ['SIN INTERNET', 'SIN CUENTA'] },
   pt: { tapw: 'TOQUE!', tap: ['UM TOQUE.', 'GELO SEM FIM.'], fish: ['DESVIE DOS PINHEIROS,', 'PEGUE PEIXES!'],
-        worlds: ['14 MUNDOS', 'DE MONTANHA', 'Cada um com seu clima e sua música'],
-        market: ['25 CRIATURAS,', '18 VISUAIS'], rush: ['VENÇA O', 'RELÓGIO!', '20 segundos. Pegue bolhas de tempo.'],
-        lines: ['14 PISTAS', 'FEITAS À MÃO', 'Três estrelas em cada uma'], modes: ['LINHA DO DIA,', 'CONTRA O TEMPO E MAIS'], profile: ['MEU PERFIL:', '28 MOLDURAS', 'Cinco ganham vida'],
+        worlds: ['16 MUNDOS', 'DE MONTANHA', 'Cada um com seu clima e sua música'],
+        market: ['27 CRIATURAS,', '25 VISUAIS'], rush: ['VENÇA O', 'RELÓGIO!', '20 segundos. Pegue bolhas de tempo.'],
+        lines: ['16 PISTAS', 'FEITAS À MÃO', 'Três estrelas em cada uma'], modes: ['LINHA DO DIA,', 'CONTRA O TEMPO E MAIS'], profile: ['MEU PERFIL:', '78 MOLDURAS', 'Muitas ganham vida'],
         events: ['EVENTOS,', 'NOVOS PRÊMIOS', 'Ganhe molduras animadas e criaturas raras'],
         title: ['FÁCIL DE APRENDER,', 'DIFÍCIL DE DOMINAR'], signs: ['JOGUE OFFLINE', 'SEM CONTA'] },
   de: { tapw: 'TIPP!', tap: ['EIN TIPP.', 'ENDLOSES EIS.'], fish: ['WEICH DEN BÄUMEN AUS,', 'FANG FISCHE!'],
-        worlds: ['14 BERG-', 'WELTEN', 'Jede mit eigenem Wetter und eigener Musik'],
-        market: ['25 TIERE,', '18 SKINS'], rush: ['SCHLAG', 'DIE UHR!', '20 Sekunden. Schnapp dir Zeitblasen.'],
-        lines: ['14 HANDGEMACHTE', 'STRECKEN', 'Drei Sterne pro Strecke'], modes: ['TAGESLINIE,', 'ZEITRENNEN UND MEHR'], profile: ['MEIN PROFIL:', '28 RAHMEN', 'Fünf davon werden lebendig'],
+        worlds: ['16 BERG-', 'WELTEN', 'Jede mit eigenem Wetter und eigener Musik'],
+        market: ['27 TIERE,', '25 SKINS'], rush: ['SCHLAG', 'DIE UHR!', '20 Sekunden. Schnapp dir Zeitblasen.'],
+        lines: ['16 HANDGEMACHTE', 'STRECKEN', 'Drei Sterne pro Strecke'], modes: ['TAGESLINIE,', 'ZEITRENNEN UND MEHR'], profile: ['MEIN PROFIL:', '78 RAHMEN', 'Viele davon werden lebendig'],
         events: ['EVENTS,', 'NEUE PREISE', 'Gewinne lebendige Rahmen und seltene Tiere'],
         title: ['LEICHT ZU LERNEN,', 'SCHWER ZU MEISTERN'], signs: ['OFFLINE SPIELBAR', 'KEIN KONTO NÖTIG'] }
 };
@@ -361,11 +361,14 @@ function shards() {
    out). In the capture's css pixels. */
 function findRider(file) {
   /* near-black and colourless: the penguin's coat, not the dark green trees */
-  var py = "import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert('RGB')\nW,H=im.size\npx=im.load()\n" +
-    "xs=ys=n=0\nfor y in range(int(H*.2),int(H*.9),2):\n for x in range(0,W,2):\n  r,g,b=px[x,y]\n  if max(r,g,b)<70 and max(r,g,b)-min(r,g,b)<30: xs+=x; ys+=y; n+=1\n" +
-    "print(xs//max(n,1)//2, ys//max(n,1)//2, n)";
-  var out = require('child_process').execFileSync('python3', ['-c', py, file]).toString().trim().split(' ').map(Number);
-  return out[2] > 20 ? [out[0], out[1]] : null;
+  var im = require('../tools/png.js').read(file), xs = 0, ys = 0, n = 0;
+  for (var y = Math.floor(im.h * 0.2); y < Math.floor(im.h * 0.9); y += 2)
+    for (var x = 0; x < im.w; x += 2) {
+      var o = (y * im.w + x) * 4, r = im.px[o], g = im.px[o + 1], b = im.px[o + 2];
+      var hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+      if (hi < 70 && hi - lo < 30) { xs += x; ys += y; n++; }
+    }
+  return n > 20 ? [Math.floor(xs / n / 2), Math.floor(ys / n / 2)] : null;
 }
 /* The tap, drawn so it explains itself: from the rider a dotted line goes
    one way, and where the hand taps it turns and goes the other way. */
@@ -681,9 +684,10 @@ async function main() {
       M.flatten(files);
       /* exactly the store's size (a fractional scale can come out a pixel off) */
       var want = [Math.round(FW * FMT.dsf), Math.round(FH * FMT.dsf)];
-      require('child_process').execFileSync('python3', ['-c', "import sys\nfrom PIL import Image\nw,h=int(sys.argv[1]),int(sys.argv[2])\n" +
-        "for f in sys.argv[3:]:\n im=Image.open(f)\n if im.size!=(w,h): im.resize((w,h),Image.LANCZOS).save(f,optimize=True)",
-        String(want[0]), String(want[1])].concat(files));
+      files.forEach(function (f) {
+        var P = require('../tools/png.js'), im = P.read(f);
+        if (im.w !== want[0] || im.h !== want[1]) P.writeRGB(f, P.resize(im, want[0], want[1]));
+      });
       console.log('  ' + lang + ': ' + files.length + ' pictures, ' + want.join('x'));
     }
   } finally {
