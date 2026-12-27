@@ -53,7 +53,8 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
    **27 Dec 2026:** `store/promo.js` runs on Windows now (tools/png.js in place of python3 + PIL); the eight
    pictures remade from 1.3.21 with the counts brought up to date, for Play and the iPhone in six languages,
    drafts in ~/Desktop/capturi-noi/. Left: new frames for the seasons, the chests and the medallions; the owner's
-   look; the trailer, whose pipeline (store/trailer/) needs ffmpeg, not on this PC (a download: ask first).
+   look. The trailer remade too (ffmpeg installed 27 Dec 2026 with the owner's OK): 31 s, wide and tall,
+   drafts in ~/Desktop/trailer-nou/, with the music of `imbunatatiri`; then upload with the owner's OK.
 8. The rest of the brand book (the written book, store art style; below).
 9. The nine creatures the bot barely feels (shipped in 1.3.16, SYSTEMS row 248): seen on the OPPO
    27 Dec 2026, ridden in Freeride: the owl's fish rings and her line to them, the orca's bubble round
