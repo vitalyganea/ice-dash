@@ -18,8 +18,9 @@ var LOWPOLY = (function () {
      efect de tremurare"); compared on the phone, lifted and bobbing (1.3.20), lifted and still, and
      on the ice, the last was the steadiest ("E merge parca mai stabil ca D"), so they sit on the ice
      again, as before 1.3.20 (and the rolling boulder with them); LOWPOLY.set('lift', 1) brings it back */
-  /* the snow bridge in faces waits for the owner's look (27 Dec 2026): LOWPOLY.set('bridge', 1) */
-  var ON = true, OFF = { lift: true, bridge: true }, INKADD = null;
+  /* the snow bridge in faces waits for the owner's look (27 Dec 2026): on in branch test-27dec only, for that look;
+     LOWPOLY.set('bridge', 0) turns it off */
+  var ON = true, OFF = { lift: true }, INKADD = null;
   /* Path2D everywhere the game runs; the tests' stub DOM has none */
   function NoPath() {}
   NoPath.prototype.moveTo = NoPath.prototype.lineTo = NoPath.prototype.arc = NoPath.prototype.closePath =
