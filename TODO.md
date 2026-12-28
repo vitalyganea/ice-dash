@@ -16,18 +16,24 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
      More modes' red badge for a new event waits until First Light is done;
    - the music with a room: reverb, an echo on the lead, warm wide pads, a bell an octave over the lead,
      the mountain's wind under it, at the old loudness. Old and new side by side in ~/Desktop/sunet-nou/.
-   Checked: test/newplayer.js (ro, 126 checks), test/music.js. Left: hear it and play it on the OPPO
-   (the convolver's cost on a slow phone too), then merge into `main` for the next release.
+   Checked: test/newplayer.js (ro, 126 checks), test/music.js, test/devices.js; on the OPPO, the new start
+   ~6 s from a cold launch to the tutorial and no frames lost to the music. The music's cost on the sound
+   thread was 7x the old tune; cut to ~5x by shared filter lanes, and the hall turns off by itself on a
+   phone that gave up its decoration (~/Desktop/sunet-nou/new-base-telefon-slab.wav). Left: hear it and
+   play it, then merge into `main` for the next release.
 2. Clean the warnings (the owner, 24 Dec 2026: "putem pe viitor sa reparam Avertismentele ca pe viitor sa fie totul curat?").
    **Done 27 Dec 2026 on `main`, for the next release:** the SystemBars crash (tools/patch-capacitor.js, run by
    npm install and android:sync; the debug APK builds with it), the iOS workflows on the `xcode-27` runner (the
    iOS 27 SDK; the walk passed on GitHub 27 Dec 2026, so warning 90725 goes with the next iOS build) and on Node 24
    actions (checkout@v7, setup-node@v7, upload-artifact@v7). Left:
-   - Play, every upload (1.3.21 too): "This App Bundle contains native code, and you've not uploaded debug symbols". The
-     only native code is androidx datastore's libdatastore_shared_counter.so. Fix: install the Android NDK (sdkmanager, a
-     download: ask first) and add `ndk { debugSymbolLevel 'SYMBOL_TABLE' }` to the release build type in
-     android/app/build.gradle, so the symbols go inside the bundle; check the next upload shows no warning.
-3. A better performance test, on many devices (below).
+   - Play's "native code without debug symbols" warning: **not fixable from here** (27 Dec 2026). The
+     only native code is androidx datastore's libdatastore_shared_counter.so, which Google ships already
+     stripped (llvm-readelf: a .dynsym, no .symtab). With the NDK (27.0.12077973, installed 27 Dec 2026) and
+     `ndk { debugSymbolLevel 'SYMBOL_TABLE' }` the bundle still gets no symbols: there are none to take.
+     Harmless (it would only name frames inside that 7 KB library in a crash; Crashlytics has none there).
+     It goes away if a datastore release ships symbols; nothing to do until then.
+3. A better performance test, on many devices (below). Step 1 is `test.html` (js/bench.js, since 24 Nov 2026);
+   step 2, `test/devices.js`, is on `imbunatatiri` (27 Dec 2026). Left: steps 3-5.
 4. The transfer code (below): built and live since 1.3.15. Left: Play Data safety / App Privacy
    checked against it, then a real Android to iPhone move.
 5. After the AdMob suspension: turn the test-ads switch on in the owner's phones (seven taps on
@@ -51,10 +57,13 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
    **27 Dec 2026:** `store/promo.js` runs on Windows now (tools/png.js in place of python3 + PIL); the eight
    pictures remade from 1.3.21 with the counts brought up to date, for Play and the iPhone in six languages,
    drafts in ~/Desktop/capturi-noi/. Left: new frames for the seasons, the chests and the medallions; the owner's
-   look; the trailer, whose pipeline (store/trailer/) needs ffmpeg, not on this PC (a download: ask first).
+   look. The trailer remade too (ffmpeg installed 27 Dec 2026 with the owner's OK): 31 s, wide and tall,
+   drafts in ~/Desktop/trailer-nou/, with the music of `imbunatatiri`; then upload with the owner's OK.
 8. The rest of the brand book (the written book, store art style; below).
-9. The nine creatures the bot barely feels (shipped in 1.3.16, SYSTEMS row 248): left, a look on a
-   phone at the owl's fish rings, the orca's two bubbles and the reindeer's glance.
+9. The nine creatures the bot barely feels (shipped in 1.3.16, SYSTEMS row 248): seen on the OPPO
+   27 Dec 2026, ridden in Freeride: the owl's fish rings and her line to them, the orca's bubble round
+   him, the reindeer's antlers and hoofprints, nothing broken (~/Desktop/verificare-oppo/). Left: the
+   owner's eye on the reindeer's glance, too small to judge from above; then remove this item.
 10. The CSS cleanup, after the audit of 23 Dec 2026 (the owner: "auditul pentru css il adaugam mai tarziu").
    No syntax errors, no broken selectors, no page errors. **27 Dec 2026, on `main`:** the menus' blur on
    iOS 15-17 (-webkit-backdrop-filter), the declarations beaten inside their own rule, the "Bubble Reef"
@@ -78,7 +87,9 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
 11. The rest of the hill in low-poly 3D, one by one (the owner, 23 Dec 2026: "fale toate rand pe rand"; the 3D
    itself, the crevasse and the gates' holes went out in 1.3.20, SYSTEMS 269). Left, in this order: the snow
    bridge, the rolling boulder, the ice-cube find, the gifts and lanterns, the run's banks (the dearest for
-   speed). Fish stay as they are. Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO.
+   speed). Fish stay as they are. **The snow bridge, 27 Dec 2026:** a draft on branch `pod-3d` (off by default,
+   LOWPOLY.set('bridge', 1)): its back and its overhang in faces, all four kinds; old and new side by side in
+   ~/Desktop/pod-3d/. Waiting: the owner's look, then the OPPO. Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO.
    Before measuring on the OPPO, look at its battery saver (`settings get global low_power`): on, it sits at
    the edge of 60 fps and the same thing measures a few fps apart from one minute to the next; compare by
    switching between variants often in one run.
@@ -224,7 +235,10 @@ GPUs, heat, memory or 120 Hz screens.
      quality tier and any tier changes, the JS heap and the start-up time.
    - Writes a JSON result (console + a file on the phone + logcat), plus the
      device model, OS and web view version.
-2. **Several simulated devices on the PC** (fast, every change):
+2. **Several simulated devices on the PC** (fast, every change). **Done 27 Dec 2026 on `imbunatatiri`:**
+   `test/devices.js`, the three profiles below, Freeride with the music off and on, the Sakura scene with the
+   dragon, the tier reached, the sound thread's headroom, a baseline it fails 10% under. Not yet: the 120 Hz
+   clock and a run with the real GPU.
    - CDP profiles: low-end (CPU 6×, DPR 2, 360×800), mid (CPU 4×, DPR 2.6,
      412×915), high (CPU 1×, DPR 3, 430×932), plus a 120 Hz clock as in
      `test/hz.js`.
