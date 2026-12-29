@@ -89,7 +89,14 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
    bridge, the rolling boulder, the ice-cube find, the gifts and lanterns, the run's banks (the dearest for
    speed). Fish stay as they are. **The snow bridge, 27 Dec 2026:** a draft on branch `pod-3d` (off by default,
    LOWPOLY.set('bridge', 1)): its back and its overhang in faces, all four kinds; old and new side by side in
-   ~/Desktop/pod-3d/. Waiting: the owner's look, then the OPPO. Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO.
+   ~/Desktop/pod-3d/. **On the OPPO 28 Dec 2026** (branch test-27dec, where it is on): held on the screen,
+   all four kinds as fast as the old look (57.8-59.0 fps either way); its picture takes 10-14 ms to make
+   once before it comes in (30-70 ms the first time, against ~10). Freeride played like a person with the
+   new music, ABBA 4 x 3 min: 49.0 fps old, 49.1 faces; with a bridge on the screen 49.0 against 49.2; no
+   errors. More stops over 100 ms in the faces rides (23 against 7), but the game's own work in those
+   frames was 7-32 ms, almost none made a picture, and three came in the first 240 m where no bridge can
+   be: the phone's, not the bridge's. The stone arch loses its snow patches and pebbles under the faces.
+   Phone pictures in ~/Desktop/pod-3d-oppo/. Waiting: the owner's look. Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO.
    Before measuring on the OPPO, look at its battery saver (`settings get global low_power`): on, it sits at
    the edge of 60 fps and the same thing measures a few fps apart from one minute to the next; compare by
    switching between variants often in one run.
