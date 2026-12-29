@@ -87,9 +87,11 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
 11. The rest of the hill in low-poly 3D, one by one (the owner, 23 Dec 2026: "fale toate rand pe rand"; the 3D
    itself, the crevasse and the gates' holes went out in 1.3.20, SYSTEMS 269). Left, in this order: the snow
    bridge, the rolling boulder, the ice-cube find, the gifts and lanterns, the run's banks (the dearest for
-   speed). Fish stay as they are. **The snow bridge, 27 Dec 2026:** a draft on branch `pod-3d` (off by default,
-   LOWPOLY.set('bridge', 1)): its back and its overhang in faces, all four kinds; old and new side by side in
-   ~/Desktop/pod-3d/. Waiting: the owner's look, then the OPPO. Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO.
+   speed). Fish stay as they are. **The snow bridge:** its back and its overhang in faces, all four kinds (27 Dec 2026),
+   **done 28 Dec 2026 on `pod-3d`, on by default, for 1.3.22** (SYSTEMS 278): on the OPPO as fast as the old
+   look, held on the screen and in Freeride played like a person; the owner: "da, imi place". The stone arch
+   loses its snow patches and pebbles under the faces (asked, not answered: kept as is). Goes to `main` with
+   the next release, with the owner's OK. Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO.
    Before measuring on the OPPO, look at its battery saver (`settings get global low_power`): on, it sits at
    the edge of 60 fps and the same thing measures a few fps apart from one minute to the next; compare by
    switching between variants often in one run.

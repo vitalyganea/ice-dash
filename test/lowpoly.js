@@ -280,5 +280,22 @@ ok(cv.style.transform === '' && LP.perspW() === 1, 'persp 0: no perspective, the
 LP.set('persp', 0.07); LP.persp(pctx);
 ok(cv.style.transform === t0, 'and back');
 
+/* the snow bridge in faces (SYSTEMS 278), last: LOWPOLY.set clears the perspective's key: on by default, its back and its overhang draw for each
+   kind with real colours, and its points stay over the run between its mouths */
+(function () {
+  ok(LP.bridge(null, 'on') === true, 'the snow bridge is drawn in faces by default');
+  LP.set('bridge', 0); ok(LP.bridge(null, 'on') === false, 'and LOWPOLY.set(\'bridge\', 0) draws it the old way'); LP.set('bridge', 1);
+  ['snow', 'ice', 'rock', 'double'].forEach(function (kind, k) {
+    var near = [], far = [], pts = [], i, err = null, roof = false, face = false;
+    for (i = 0; i <= 12; i++) { var x = -200 + i * 400 / 12; near.push([x, 300 + Math.sin(i) * 8]); far.push([x, 100 + Math.cos(i) * 8]); pts.push([x, 300, 0.4 + 0.6 * Math.abs(i - 6) / 6]); }
+    var o = { t: 'tunnel', d: 3000 + k * 111, x: 0, span: 300, ph: 0.5 }, R = recorder(), F = recorder();
+    try { roof = LP.bridge(R.ctx, 'roof', { o: o, kind: kind, B: BIOMES[k % BIOMES.length], near: near, far: far, X0: -200, X1: 200 }); } catch (e) { err = e; }
+    try { if (!err) face = LP.bridge(F.ctx, 'face', { o: o, kind: kind, B: BIOMES[k % BIOMES.length], pts: pts, FACE: 58 }); } catch (e) { err = e; }
+    var out = R.pts.filter(function (p) { return p[0] < -201 || p[0] > 201 || p[1] < 0 || p[1] > 320; }).length;
+    ok(!err && roof && face && R.n.fill > 20 && F.n.fill > 5, 'a ' + kind + ' bridge draws its back (' + R.n.fill + ' faces) and its overhang (' + F.n.fill + ')' + (err ? ': ' + err.message : ''));
+    ok(!R.bad.length && !F.bad.length, 'a ' + kind + ' bridge: every colour is a colour');
+    ok(out === 0, 'a ' + kind + ' bridge: its back between its mouths' + (out ? ' (' + out + ' points outside)' : ''));
+  });
+})();
 console.log(fail ? fail + ' failed' : 'all passed');
 process.exit(fail ? 1 : 0);
