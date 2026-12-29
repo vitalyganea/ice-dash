@@ -1839,27 +1839,10 @@ async function walk(cdp, sid, P) {
 
   await ev("sessionStorage.setItem('fresh','1');localStorage.removeItem('icedash-save-v1');Game.stop&&Game.stop();1");
   await cdp.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' }, sid);
-  /* first, Snowcap's comic: three pages, a panel a tap, then the tutorial */
-  ok(await waitFor('#screen-comic', 8000), 'a brand-new player first reads Snowcap\'s comic');
-  var comicPages = 0;
-  for (var cp = 0; cp < 3; cp++) {
-    for (var pn = 0; pn < 3; pn++) {
-      if (pn > 0) await click('#comic-next');
-      await sleep(260);
-    }
-    var cinfo = await ev("({panels:document.querySelectorAll('#comic-panels .comic-panel.shown').length," +
-      "drawn:Array.from(document.querySelectorAll('#comic-panels canvas')).filter(function(c){return c.width>0;}).length," +
-      "caps:Array.from(document.querySelectorAll('#comic-panels .comic-cap')).map(function(e){return e.textContent;}).join(' | ')})");
-    if (cinfo.panels === 3 && cinfo.drawn === 3 && cinfo.caps.indexOf('comic.') < 0) comicPages++;
-    await shot('13b-comic-' + (cp + 1));
-    if (cp < 2) await click('#comic-next');
-    await sleep(200);
-  }
-  ok(comicPages === 3, 'three pages of three drawn panels, every caption in words (' + comicPages + ' pages)');
-  ok(/go|vamos|hai|bora|los/i.test(await ev("document.getElementById('comic-next').textContent")), 'the last button says let\'s go');
-  await click('#comic-next');
+  /* the hill first (27 Dec 2026; Snowcap's comic came before it until then):
+     the tutorial, with no comic before it; the comic comes once it is over */
   ok(await waitFor('#tut-card', 8000), 'a brand-new player is dropped straight into the tutorial');
-  ok((await readSave()).comicSeen && (await readSave()).comicSeen.snowcap === true, 'and the save remembers the comic was read');
+  ok(!(await visible('#screen-comic')), 'with no comic before it');
   ok(!(await visible('#screen-title')) && await visible('#tut-skip'),
      'with no menu in the way, and a Skip button on screen');
   var first = await ev("document.getElementById('tut-text').textContent");
@@ -1893,13 +1876,34 @@ async function walk(cdp, sid, P) {
        what is being checked, since nothing in here may end the run. */
     var done = false, taps = 0;
     for (var tw = 0; tw < 2400 && !done; tw++) {
-      if (await visible('#screen-tutdone')) { done = true; break; }
+      if (await visible('#screen-comic') || await visible('#screen-tutdone')) { done = true; break; }
       if (await ev("!document.getElementById('tut-tap').classList.contains('hidden')")) {
         await tapHill(); taps++; await sleep(250);
       } else await sleep(100);
     }
-    ok(done, 'riding it through ends on the "you are ready" card (' + taps + ' asked-for taps)');
+    ok(done, 'riding it through ends the tutorial (' + taps + ' asked-for taps)');
+    /* then Snowcap's comic: three pages, a panel a tap, then the "you are ready" card */
+    ok(await waitFor('#screen-comic', 6000), 'and Snowcap\'s comic comes right after it');
+    var comicPages = 0;
+    for (var cp = 0; cp < 3; cp++) {
+      for (var pn = 0; pn < 3; pn++) {
+        if (pn > 0) await click('#comic-next');
+        await sleep(260);
+      }
+      var cinfo = await ev("({panels:document.querySelectorAll('#comic-panels .comic-panel.shown').length," +
+        "drawn:Array.from(document.querySelectorAll('#comic-panels canvas')).filter(function(c){return c.width>0;}).length," +
+        "caps:Array.from(document.querySelectorAll('#comic-panels .comic-cap')).map(function(e){return e.textContent;}).join(' | ')})");
+      if (cinfo.panels === 3 && cinfo.drawn === 3 && cinfo.caps.indexOf('comic.') < 0) comicPages++;
+      await shot('13b-comic-' + (cp + 1));
+      if (cp < 2) await click('#comic-next');
+      await sleep(200);
+    }
+    ok(comicPages === 3, 'three pages of three drawn panels, every caption in words (' + comicPages + ' pages)');
+    ok(/go|vamos|hai|bora|los/i.test(await ev("document.getElementById('comic-next').textContent")), 'the last button says let\'s go');
+    await click('#comic-next');
+    ok(await waitFor('#screen-tutdone', 8000), 'and it leads to the "you are ready" card');
     var sv = await readSave();
+    ok(sv.comicSeen && sv.comicSeen.snowcap === true, 'and the save remembers the comic was read');
     ok(sv.tutDone === true, 'and the save remembers it was done');
     await shot('16-tut-done');
     if (sv.starter === 1) {
