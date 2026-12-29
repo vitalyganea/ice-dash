@@ -418,55 +418,76 @@ function makeHud(HX) {
      tail and fins, fine scales, a gloss along its back and an eye with a
      light in it, outlined in the buttons' deep blue. `bump` (0..1) is the
      little jump it gives when you catch one. */
+  /* The catch's fish, painted once into a picture of its own at the HUD's resolution and copied from
+     then on (the score's digits are, hudPic): drawn fresh it was some nine fills and strokes, a gradient
+     and a clip on every frame (27 Dec 2026). The box holds the tail's tip to the snout, fin to belly. */
+  var FISHPIC = { key: '', cv: null }, FISH_X0 = -1.62, FISH_Y0 = -1.24, FISH_W = 2.9, FISH_H = 2.2;
   function hudFish(x, y, r, bump) {
+    var key = r + '|' + HX.hudK;
+    if (FISHPIC.key !== key && typeof document !== 'undefined') {
+      var cv = FISHPIC.cv || document.createElement('canvas'), k = HX.hudK;
+      cv.width = Math.max(1, Math.ceil(FISH_W * r * k)); cv.height = Math.max(1, Math.ceil(FISH_H * r * k));
+      var c = cv.getContext && cv.getContext('2d');
+      if (c) {
+        c.setTransform(k, 0, 0, k, -FISH_X0 * r * k, -FISH_Y0 * r * k);
+        paintHudFish(r, c);
+        FISHPIC.cv = cv; FISHPIC.key = key;
+      }
+    }
     HX.ctx.save();
     HX.ctx.translate(x, y);
     if (bump) { var bs = 1 + 0.35 * Math.sin(bump * Math.PI); HX.ctx.scale(bs, bs); HX.ctx.rotate(-0.25 * Math.sin(bump * Math.PI)); }
+    if (FISHPIC.key === key) HX.ctx.drawImage(FISHPIC.cv, FISH_X0 * r, FISH_Y0 * r, FISHPIC.cv.width / HX.hudK, FISHPIC.cv.height / HX.hudK);
+    else paintHudFish(r, HX.ctx);
+    HX.ctx.restore();
+  }
+  function paintHudFish(r, c) {
+    c.save();
     var ow = Math.max(1, r * 0.12);
-    HX.ctx.lineJoin = 'round'; HX.ctx.lineCap = 'round';
-    HX.ctx.strokeStyle = '#062a78'; HX.ctx.lineWidth = ow;
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    c.strokeStyle = '#062a78'; c.lineWidth = ow;
     /* forked tail */
-    HX.ctx.beginPath();
-    HX.ctx.moveTo(-r * 0.72, 0);
-    HX.ctx.quadraticCurveTo(-r * 1.1, -r * 0.2, -r * 1.42, -r * 0.72);
-    HX.ctx.quadraticCurveTo(-r * 1.2, -r * 0.05, -r * 1.3, 0);
-    HX.ctx.quadraticCurveTo(-r * 1.2, r * 0.05, -r * 1.42, r * 0.72);
-    HX.ctx.quadraticCurveTo(-r * 1.1, r * 0.2, -r * 0.72, 0);
-    HX.ctx.closePath();
-    HX.ctx.fillStyle = '#2a86cc'; HX.ctx.fill(); HX.ctx.stroke();
+    c.beginPath();
+    c.moveTo(-r * 0.72, 0);
+    c.quadraticCurveTo(-r * 1.1, -r * 0.2, -r * 1.42, -r * 0.72);
+    c.quadraticCurveTo(-r * 1.2, -r * 0.05, -r * 1.3, 0);
+    c.quadraticCurveTo(-r * 1.2, r * 0.05, -r * 1.42, r * 0.72);
+    c.quadraticCurveTo(-r * 1.1, r * 0.2, -r * 0.72, 0);
+    c.closePath();
+    c.fillStyle = '#2a86cc'; c.fill(); c.stroke();
     /* dorsal fin */
-    HX.ctx.beginPath();
-    HX.ctx.moveTo(-r * 0.35, -r * 0.55); HX.ctx.quadraticCurveTo(-r * 0.05, -r * 1.05, r * 0.3, -r * 0.6); HX.ctx.closePath();
-    HX.ctx.fillStyle = '#2a86cc'; HX.ctx.fill(); HX.ctx.stroke();
+    c.beginPath();
+    c.moveTo(-r * 0.35, -r * 0.55); c.quadraticCurveTo(-r * 0.05, -r * 1.05, r * 0.3, -r * 0.6); c.closePath();
+    c.fillStyle = '#2a86cc'; c.fill(); c.stroke();
     /* body */
-    HX.ctx.beginPath(); HX.ctx.ellipse(0, 0, r * 1.02, r * 0.7, 0, 0, 6.2832);
-    var g = HX.ctx.createLinearGradient(0, -r * 0.7, 0, r * 0.7);
+    c.beginPath(); c.ellipse(0, 0, r * 1.02, r * 0.7, 0, 0, 6.2832);
+    var g = c.createLinearGradient(0, -r * 0.7, 0, r * 0.7);
     g.addColorStop(0, '#4fb2f0'); g.addColorStop(0.55, '#7fcdf8'); g.addColorStop(1, '#d9f3ff');
-    HX.ctx.fillStyle = g; HX.ctx.fill(); HX.ctx.stroke();
-    HX.ctx.save(); HX.ctx.clip();
-    HX.ctx.strokeStyle = 'rgba(20,90,160,.3)'; HX.ctx.lineWidth = Math.max(0.7, r * 0.08);   // scales
+    c.fillStyle = g; c.fill(); c.stroke();
+    c.save(); c.clip();
+    c.strokeStyle = 'rgba(20,90,160,.3)'; c.lineWidth = Math.max(0.7, r * 0.08);   // scales
     for (var sc = 0; sc < 3; sc++) {
-      HX.ctx.beginPath(); HX.ctx.arc(-r * 0.45 + sc * r * 0.32, -r * 0.08, r * 0.22, -1.2, 1.2); HX.ctx.stroke();
+      c.beginPath(); c.arc(-r * 0.45 + sc * r * 0.32, -r * 0.08, r * 0.22, -1.2, 1.2); c.stroke();
     }
-    HX.ctx.fillStyle = 'rgba(255,255,255,.55)';                                             // gloss
-    HX.ctx.beginPath(); HX.ctx.ellipse(-r * 0.1, -r * 0.38, r * 0.55, r * 0.14, -0.08, 0, 6.2832); HX.ctx.fill();
-    HX.ctx.restore();
+    c.fillStyle = 'rgba(255,255,255,.55)';                                             // gloss
+    c.beginPath(); c.ellipse(-r * 0.1, -r * 0.38, r * 0.55, r * 0.14, -0.08, 0, 6.2832); c.fill();
+    c.restore();
     /* pectoral fin */
-    HX.ctx.beginPath();
-    HX.ctx.moveTo(r * 0.05, r * 0.12); HX.ctx.quadraticCurveTo(-r * 0.1, r * 0.5, -r * 0.4, r * 0.38); HX.ctx.closePath();
-    HX.ctx.fillStyle = '#3c9ee0'; HX.ctx.fill();
-    HX.ctx.lineWidth = ow * 0.7; HX.ctx.stroke();
+    c.beginPath();
+    c.moveTo(r * 0.05, r * 0.12); c.quadraticCurveTo(-r * 0.1, r * 0.5, -r * 0.4, r * 0.38); c.closePath();
+    c.fillStyle = '#3c9ee0'; c.fill();
+    c.lineWidth = ow * 0.7; c.stroke();
     /* the eye, with a light in it, and a smile */
-    HX.ctx.fillStyle = '#ffffff';
-    HX.ctx.beginPath(); HX.ctx.arc(r * 0.5, -r * 0.12, r * 0.24, 0, 6.2832); HX.ctx.fill();
-    HX.ctx.lineWidth = ow * 0.6; HX.ctx.stroke();
-    HX.ctx.fillStyle = '#062a78';
-    HX.ctx.beginPath(); HX.ctx.arc(r * 0.56, -r * 0.1, r * 0.12, 0, 6.2832); HX.ctx.fill();
-    HX.ctx.fillStyle = '#ffffff';
-    HX.ctx.beginPath(); HX.ctx.arc(r * 0.6, -r * 0.15, r * 0.045, 0, 6.2832); HX.ctx.fill();
-    HX.ctx.strokeStyle = '#062a78'; HX.ctx.lineWidth = ow * 0.55;
-    HX.ctx.beginPath(); HX.ctx.arc(r * 0.72, r * 0.18, r * 0.14, 0.4, 1.9); HX.ctx.stroke();
-    HX.ctx.restore();
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(r * 0.5, -r * 0.12, r * 0.24, 0, 6.2832); c.fill();
+    c.lineWidth = ow * 0.6; c.stroke();
+    c.fillStyle = '#062a78';
+    c.beginPath(); c.arc(r * 0.56, -r * 0.1, r * 0.12, 0, 6.2832); c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(r * 0.6, -r * 0.15, r * 0.045, 0, 6.2832); c.fill();
+    c.strokeStyle = '#062a78'; c.lineWidth = ow * 0.55;
+    c.beginPath(); c.arc(r * 0.72, r * 0.18, r * 0.14, 0.4, 1.9); c.stroke();
+    c.restore();
   }
   var hudCoinsSeen = -1, hudBump = 0;
 

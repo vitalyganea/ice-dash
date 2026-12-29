@@ -3426,6 +3426,7 @@ var Game = (function () {
          shadow under it on the ice (lowpoly.js lift; off since 24 Dec 2026: it looked to tremble on
          the iPhone); where it is caught is not moved */
       if (LP && o.t !== 'roll') y -= LP.lift(ctx, o, x, y, W.t);
+      if (SKIP['o:' + o.t]) { if (o.a) ctx.restore(); continue; }   // the tests: one kind of thing left out (test/perf tools)
       if (o.t === 'tunnel')      continue;               // drawn in its own pass
       else if (o.t === 'finish')  drawFinish(y, o, B);
       else if (o.t === 'crevasse') drawCrevasse(y, o, B);

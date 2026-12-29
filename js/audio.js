@@ -3,6 +3,8 @@
    =========================================================== */
 var Sfx = (function () {
   var ctx = null, master = null, sfxBus = null, musBus = null;
+  var echoIn = null, wind = null;  // the lead's echo, the mountain's wind (27 Dec 2026)
+  var hallIn = null, roomOn = true; // the reverb's way in, and whether the phone keeps it
   var sfxOn = true, musOn = true;
   var platformOn = true;          // YouTube's own audio setting — overrides everything
   var held = false;               // the Android app is out of sight (api.hold)
@@ -15,6 +17,9 @@ var Sfx = (function () {
   var STEP_CALM = 0.16, STEP_HOT = 0.126;
   var hot = false;
   var LOOKAHEAD = 0.25;          // how far ahead notes get scheduled
+  /* the music's level: 0.5 until 27 Dec 2026, when the room, the wider pads and
+     the wind made the same tune about 4 dB fuller; set back to sound as loud */
+  var MUS_LEVEL = 0.36;
 
   function init() {
     if (ctx) return;
@@ -23,7 +28,83 @@ var Sfx = (function () {
     ctx = new AC();
     master = ctx.createGain();  master.gain.value = platformOn ? 0.85 : 0; master.connect(ctx.destination);
     sfxBus = ctx.createGain();  sfxBus.gain.value = 0.55; sfxBus.connect(master);
-    musBus = ctx.createGain();  musBus.gain.value = 0.0;  musBus.connect(master);
+    musBus = ctx.createGain();  musBus.gain.value = 0.0;
+    roomFor(musBus);
+  }
+
+  /* The music's room (27 Dec 2026, the owner asked for a better sound): the
+     notes used to go straight out, every oscillator bare, a toy's sound in
+     an empty box. Now they go through a little hall (a reverb whose echo is
+     made here from decaying noise, no file), the lead has an echo a third of
+     a second behind it, and a soft compressor keeps the whole of it even.
+     Every piece only where the phone has it: an old web view without a
+     convolver or a delay sounds as before, dry. */
+  function roomFor(bus) {
+    var out = master;
+    if (ctx.createDynamicsCompressor) {
+      var comp = ctx.createDynamicsCompressor();
+      try { comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25; } catch (e) {}
+      comp.connect(master); out = comp;
+    }
+    bus.connect(out);
+    if (ctx.createConvolver) {
+      var rev = ctx.createConvolver(), wet = ctx.createGain();
+      rev.buffer = hall(2.4);
+      wet.gain.value = 0.3;
+      var feed = ctx.createGain(); hallIn = feed;
+      feed.gain.value = roomOn ? 1 : 0;
+      bus.connect(feed); feed.connect(rev); rev.connect(wet); wet.connect(out);
+      if (ctx.createDelay) {
+        var dl = ctx.createDelay(1), fb = ctx.createGain(), dark = ctx.createBiquadFilter(), send = ctx.createGain();
+        dl.delayTime.value = 0.33; fb.gain.value = 0.3; dark.type = 'lowpass'; dark.frequency.value = 2600; send.gain.value = 0.16;
+        send.connect(dl); dl.connect(dark); dark.connect(fb); fb.connect(dl);
+        dark.connect(feed); dark.connect(out);
+        echoIn = send;
+      }
+    }
+  }
+  /* a hall's echo: two channels of noise dying away, the high end first */
+  function hall(secs) {
+    var n = Math.floor(ctx.sampleRate * secs), b = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (var c = 0; c < 2; c++) {
+      var d = b.getChannelData(c), lp = 0;
+      for (var i = 0; i < d.length; i++) {
+        var k = i / d.length;
+        lp += ((Math.random() * 2 - 1) - lp) * (0.9 - 0.75 * k);   // darker as it dies
+        d[i] = lp * Math.pow(1 - k, 2.6);
+      }
+    }
+    return b;
+  }
+
+  /* The wind on the mountain under the tune: brown noise through a soft
+     band that drifts over half a minute, barely there. On while the music
+     is, off with it. */
+  function windOn(on) {
+    if (!ctx || (on && !musOn)) return;
+    var t = ctx.currentTime;
+    if (on && !wind && ctx.createBufferSource) {
+      var len = Math.floor(ctx.sampleRate * 4), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0), br = 0;
+      for (var i = 0; i < d.length; i++) { br = (br + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = br * 3.5; }
+      var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      var band = ctx.createBiquadFilter(); band.type = 'bandpass'; band.frequency.value = 420; if (band.Q) band.Q.value = 0.6;
+      var g = ctx.createGain(); g.gain.value = 0;
+      src.connect(band); band.connect(g); g.connect(master);
+      var lfo = null;
+      if (ctx.createOscillator) {
+        lfo = ctx.createOscillator(); var depth = ctx.createGain();
+        lfo.type = 'sine'; lfo.frequency.value = 0.035; depth.gain.value = 160;
+        lfo.connect(depth); depth.connect(band.frequency);
+        if (lfo.start) lfo.start(t);
+      }
+      if (src.start) src.start(t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 3);
+      wind = { src: src, g: g, lfo: lfo };
+    } else if (!on && wind) {
+      var w = wind; wind = null;
+      w.g.gain.cancelScheduledValues(t); w.g.gain.setValueAtTime(w.g.gain.value, t); w.g.gain.linearRampToValueAtTime(0, t + 0.5);
+      setTimeout(function () { try { w.src.stop(); if (w.lfo) w.lfo.stop(); } catch (e) {} }, 700);
+    }
   }
 
   function resume() {
@@ -383,14 +464,53 @@ var Sfx = (function () {
     PAD = m.pad || 'sine'; BASSW = m.bassWave || 'triangle'; TEMPO = m.tempo || 1;
   }
 
-  function playNote(freq, time, dur, type, vol) {
-    var osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, time);
+  /* One note of the tune. Its role shapes it (27 Dec 2026): a pad is two
+     voices a few cents apart through a soft lowpass, swelling in and spread
+     left or right, so a chord is wide and warm instead of three bare tones;
+     the bass and the stabs are rounded off the same way; the lead keeps its
+     wave and gains a glassy bell an octave over it, and the echo. */
+  var PANS = [-0.45, 0.45, 0];
+  /* The lanes the notes go out by: one lowpass for each role and one for each
+     place left or right, made once and shared by every note (27 Dec 2026:
+     a filter and a panner made for each note cost the sound thread seven
+     times the old tune's work; shared, the same sound for a fraction). */
+  var lanes = {};
+  function lane(role, i) {
+    var cut = role === 'bass' ? 900 : role === 'stab' ? 2400 : role === 'pad' ? 1500 : 0;
+    if (!cut) return musBus;
+    var pan = role === 'bass' ? 0 : PANS[(i || 0) % 3], key = role + pan;
+    if (lanes[key]) return lanes[key];
+    var lp = ctx.createBiquadFilter(), out = musBus;
+    lp.type = 'lowpass'; lp.frequency.value = cut;
+    if (pan && ctx.createStereoPanner) { var pn = ctx.createStereoPanner(); pn.pan.value = pan; pn.connect(musBus); out = pn; }
+    lp.connect(out);
+    return (lanes[key] = lp);
+  }
+  function playNote(freq, time, dur, type, vol, role, i) {
+    var g = ctx.createGain(), dest = lane(role, i);
+    var voices = role === 'pad' ? [-7, 7] : [0];
+    voices.forEach(function (cents) {
+      var osc = ctx.createOscillator();
+      osc.type = type; osc.frequency.setValueAtTime(freq, time);
+      if (cents && osc.detune) osc.detune.value = cents;
+      osc.connect(g); osc.start(time); osc.stop(time + dur + 0.08);
+    });
+    var v = role === 'pad' ? vol * 0.75 : vol, rise = role === 'pad' ? Math.min(0.18, dur * 0.3) : 0.02;
     g.gain.setValueAtTime(0.0001, time);
-    g.gain.exponentialRampToValueAtTime(vol, time + 0.02);
+    g.gain.exponentialRampToValueAtTime(v, time + rise);
     g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-    osc.connect(g); g.connect(musBus);
-    osc.start(time); osc.stop(time + dur + 0.05);
+    g.connect(dest);
+    if (role === 'lead') {
+      if (echoIn) g.connect(echoIn);
+      /* the bell: a sine an octave up, struck and gone quickly */
+      var bl = Math.min(0.5, dur * 2), b = ctx.createOscillator(), bg = ctx.createGain();
+      b.type = 'sine'; b.frequency.setValueAtTime(freq * 2, time);
+      bg.gain.setValueAtTime(0.0001, time);
+      bg.gain.exponentialRampToValueAtTime(vol * 0.35, time + 0.008);
+      bg.gain.exponentialRampToValueAtTime(0.0001, time + bl);
+      b.connect(bg); bg.connect(musBus); if (echoIn) bg.connect(echoIn);
+      b.start(time); b.stop(time + bl + 0.05);
+    }
   }
 
   function schedule() {
@@ -402,20 +522,20 @@ var Sfx = (function () {
       if (hot) {
         /* a quieter pad, with stabs on and off the beat over it */
         if (beat === 0)
-          CHORDS[bar].forEach(function (f) { playNote(f, nextTime, 1.0, PAD, 0.030); });
+          CHORDS[bar].forEach(function (f, i) { playNote(f, nextTime, 1.0, PAD, 0.030, 'pad', i); });
         if (beat === 0 || beat === 3 || beat === 6)
-          CHORDS[bar].forEach(function (f) { playNote(f, nextTime, 0.14, 'triangle', 0.045); });
-        playNote(BASS[bar][BASS_FIG[beat]], nextTime, 0.17, BASSW, BASSW === 'sawtooth' ? 0.05 : 0.095);
+          CHORDS[bar].forEach(function (f, i) { playNote(f, nextTime, 0.14, 'triangle', 0.045, 'stab', i); });
+        playNote(BASS[bar][BASS_FIG[beat]], nextTime, 0.17, BASSW, BASSW === 'sawtooth' ? 0.05 : 0.095, 'bass');
         var mh = MEL_HOT[step % 32];
-        if (mh) playNote(mh, nextTime, Math.min(0.19, LEAD_DUR), LEAD, LEAD_VOL * 0.96);
-        if (TICK[beat]) playNote(2093.00, nextTime, 0.035, 'square', 0.012);
+        if (mh) playNote(mh, nextTime, Math.min(0.19, LEAD_DUR), LEAD, LEAD_VOL * 0.96, 'lead');
+        if (TICK[beat]) playNote(2093.00, nextTime, 0.035, 'square', 0.012, 'tick');
       } else {
         if (beat === 0)                                   // sustained chord
-          CHORDS[bar].forEach(function (f) { playNote(f, nextTime, 1.15 * TEMPO, PAD, PAD === 'sine' ? 0.055 : 0.04); });
+          CHORDS[bar].forEach(function (f, i) { playNote(f, nextTime, 1.15 * TEMPO, PAD, PAD === 'sine' ? 0.055 : 0.04, 'pad', i); });
         if (beat % 2 === 0)                               // bass, half time
-          playNote(BASS[bar][0], nextTime, 0.26, BASSW, BASSW === 'sawtooth' ? 0.055 : 0.10);
+          playNote(BASS[bar][0], nextTime, 0.26, BASSW, BASSW === 'sawtooth' ? 0.055 : 0.10, 'bass');
         var m = MEL[step % 32];
-        if (m) playNote(m, nextTime, LEAD_DUR, LEAD, LEAD_VOL);
+        if (m) playNote(m, nextTime, LEAD_DUR, LEAD, LEAD_VOL, 'lead');
       }
 
       nextTime += (hot ? STEP_HOT : STEP_CALM) * TEMPO;
@@ -428,13 +548,15 @@ var Sfx = (function () {
     if (!ctx || musicTimer) return;
     step = 0; nextTime = ctx.currentTime + 0.1;
     musicTimer = setInterval(schedule, 60);
+    windOn(true);
     musBus.gain.cancelScheduledValues(ctx.currentTime);
     musBus.gain.setValueAtTime(musBus.gain.value, ctx.currentTime);
-    musBus.gain.linearRampToValueAtTime(musOn ? 0.5 : 0, ctx.currentTime + 1.2);
+    musBus.gain.linearRampToValueAtTime(musOn ? MUS_LEVEL : 0, ctx.currentTime + 1.2);
   }
 
   function stopMusic() {
     if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    windOn(false);
     if (ctx) {
       musBus.gain.cancelScheduledValues(ctx.currentTime);
       musBus.gain.setValueAtTime(musBus.gain.value, ctx.currentTime);
@@ -442,6 +564,16 @@ var Sfx = (function () {
     }
   }
 
+  /* The reverb off on a phone that has had to give up the hill's decoration
+     (ui.js, from the graphics tier): of the music's work on the sound thread
+     the hall is about half (test/devices.js), and a slow phone's sound
+     crackles before its picture stutters. With nothing coming in, the
+     convolver goes quiet and stops working; the echo and the rest stay. */
+  api.room = function (on) {
+    roomOn = !!on;
+    if (hallIn) hallIn.gain.setTargetAtTime(roomOn ? 1 : 0, ctx.currentTime, 0.3);
+  };
+  api._roomOn = function () { return roomOn; };   // for test/devices.js
   api.music = function (on) {
     musOn = on;
     if (on) startMusic(); else stopMusic();

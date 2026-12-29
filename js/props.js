@@ -263,7 +263,7 @@ function makeProps(PX) {
   function roofDY(R) { return (PX.PLAYER_Y - R.py) + (PX.W.dist - R.dist); }
   function roofPicture(o, B, ink, budget, fading) {
     if (typeof document === 'undefined' || !PX.HILL) return null;
-    var key = [B.snowA, B.rock, B.rockDark, B.cap, B.lip, ink.toFixed(3), PX.drawK, PX.SPARE].join('|');
+    var key = [B.snowA, B.rock, B.rockDark, B.cap, B.lip, ink.toFixed(3), PX.drawK, PX.SPARE, !!(LP && LP.bridge(null, 'on'))].join('|');
     var Rs = o._roofs || (o._roofs = []), R = null, i;
     for (i = 0; i < Rs.length; i++) if (Rs[i].key === key) { R = Rs[i]; break; }
     if (R) {
@@ -375,6 +375,10 @@ function makeProps(PX) {
     PX.ctx.fill();
     PX.ctx.restore();
     PX.ctx.clip();
+    /* in faces (lowpoly.js, a draft for the owner): the hump of them stands for the shading,
+       the ridge and the kind's own marks below */
+    var lowR = !!(LP && PX.HILL && LP.bridge(PX.ctx, 'roof', { o: o, kind: kind, B: B, near: near, far: far, X0: X0, X1: X1 }));
+    if (!lowR) {
 
     /* Shaded into each mouth, where the drift curls over: the roof is
        rounded, not a card. */
@@ -389,6 +393,7 @@ function makeProps(PX) {
     var rg = PX.ctx.createLinearGradient(0, midY - 60, 0, midY + 60);
     rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.5, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
     PX.ctx.fillStyle = rg; PX.ctx.fillRect(X0 - 20, midY - 60, X1 - X0 + 40, 120);
+    }
 
     /* The run showing through: its two edges, faint, the whole way
        across. This is what says the way on is under here. */
@@ -407,7 +412,7 @@ function makeProps(PX) {
     var st = 52, base = Math.floor((PX.W.dist + (PX.PLAYER_Y - bot)) / st) * st;
     PX.ctx.lineCap = 'round';
     var cxR = scrX(chuteAt(o.d + o.span / 2)), sdB = Math.floor(o.ph * 97), j2;
-    if (kind === 'ice') {
+    if (lowR) { /* the faces are its marks */ } else if (kind === 'ice') {
       /* Glacier ice is banded where each summer's melt froze into it
          (ogives), bowed the way the ice flowed; split by crevasses along
          its length; dusted with snow in patches. */
@@ -453,7 +458,7 @@ function makeProps(PX) {
         snowPatch(sx4, sy4, sr4 * 1.4, sdB * 5 + j2, B.cap || '#ffffff');
       }
     }
-    for (var g2 = 0; g2 < (PX.SPARE || kind !== 'snow' ? 0 : 40); g2++) {      // looks only: not at low effects
+    for (var g2 = 0; g2 < (PX.SPARE || kind !== 'snow' || lowR ? 0 : 40); g2++) {      // looks only: not at low effects
       var gd = base + g2 * st, gy = scrY(gd);
       if (gy < top - 40 || gy > bot + 40) continue;
       var gk = Math.floor(gd / st);
@@ -560,7 +565,8 @@ function makeProps(PX) {
     }
     PX.ctx.fillStyle = fgr; PX.ctx.fill();
     PX.ctx.save(); PX.ctx.clip();
-    for (var lay = 1; lay <= 5; lay++) {                                            // the layers: firn, then ice, a winter each
+    if (LP && PX.HILL && LP.bridge(PX.ctx, 'face', { o: o, kind: kind, B: B, pts: facePts, FACE: FACE })) facePts.lowF = true;
+    for (var lay = 1; lay <= (facePts.lowF ? 0 : 5); lay++) {                                            // the layers: firn, then ice, a winter each
       PX.ctx.strokeStyle = lay % 2 ? 'rgba(255,255,255,.4)' : 'rgba(30,80,130,.28)';
       PX.ctx.lineWidth = lay % 2 ? 1.6 : 2.4;
       PX.ctx.beginPath();
@@ -570,7 +576,7 @@ function makeProps(PX) {
     }
     for (fq = 1; fq < facePts.length - 1; fq += 2) {                                // stone showing through the ice
       var hs2 = hh(fq, Math.floor(o.ph * 10)), fy0 = facePts[fq][1] + FACE * facePts[fq][2] * (0.35 + 0.4 * hs2);
-      if (kind !== 'snow' || facePts[fq][2] < 0.3 || hs2 < 0.78) continue;
+      if (kind !== 'snow' || facePts.lowF || facePts[fq][2] < 0.3 || hs2 < 0.78) continue;
       var rw = 8 + hs2 * 14, rh = 6 + hs2 * 9;
       PX.ctx.fillStyle = 'rgba(40,58,80,.3)';
       PX.ctx.beginPath(); PX.ctx.ellipse(facePts[fq][0], fy0, rw * 0.7, rh * 0.7, hs2 - 0.5, 0, 6.2832); PX.ctx.fill();
@@ -5438,14 +5444,16 @@ function makeProps(PX) {
         PX.ctx.globalAlpha = gone ? 0.7 : 1;
       });
       /* the fishes' shadows, running across the ice under the arc */
-      if (!gone) {
+      if (!gone) {                                    // one path for them all (a fill each was five draws a gate)
         PX.ctx.fillStyle = 'rgba(30,70,110,.12)';
+        PX.ctx.beginPath();
         for (var j = 0; j < N; j++) {
           var su = (PX.W.t * spd + j / N) % 1;
           if (su < 0.06 || su > 0.94) continue;
-          var sh2 = Math.sin(Math.PI * su);
-          PX.ctx.beginPath(); PX.ctx.ellipse(lerp(-hw, hw, su) + 6 + sh2 * 8, 5, 7 * (1 - 0.3 * sh2), 2.6, 0, 0, 6.2832); PX.ctx.fill();
+          var sh2 = Math.sin(Math.PI * su), sx2 = lerp(-hw, hw, su) + 6 + sh2 * 8, srx = 7 * (1 - 0.3 * sh2);
+          PX.ctx.moveTo(sx2 + srx, 5); PX.ctx.ellipse(sx2, 5, srx, 2.6, 0, 0, 6.2832);
         }
+        PX.ctx.fill();
       }
     }
 
@@ -5456,18 +5464,25 @@ function makeProps(PX) {
       PX.ctx.strokeStyle = lit ? 'rgba(255,236,170,.4)' : 'rgba(235,250,255,.35)'; PX.ctx.lineWidth = 3;
       PX.ctx.beginPath(); PX.ctx.ellipse(0, 2, hw, H, 0, Math.PI * 1.04, Math.PI * 1.96); PX.ctx.stroke();
       /* the fish, each leaping out of the one hole and into the other, a
-         few drops flung off behind it */
+         few drops flung off behind it (every fish's drops one path, laid first: they trail behind
+         their own fish and never under another) */
+      PX.ctx.fillStyle = lit ? 'rgba(255,240,180,.8)' : 'rgba(240,250,255,.8)';
+      PX.ctx.beginPath();
+      for (j = 0; j < N; j++) {
+        var u0 = (PX.W.t * spd + j / N) % 1;
+        if (Math.min(1, u0 / 0.07, (1 - u0) / 0.07) <= 0) continue;
+        for (var dq = 1; dq <= 2; dq++) {
+          var ua = Math.PI + Math.max(0, u0 - dq * 0.035) * Math.PI, dr = 1.6 / dq + 0.6, dx = Math.cos(ua) * hw, dy = 2 + Math.sin(ua) * H;
+          PX.ctx.moveTo(dx + dr, dy); PX.ctx.arc(dx, dy, dr, 0, 6.2832);
+        }
+      }
+      PX.ctx.fill();
       for (j = 0; j < N; j++) {
         var u = (PX.W.t * spd + j / N) % 1, a = Math.PI + u * Math.PI;
         var fx = Math.cos(a) * hw, fy = 2 + Math.sin(a) * H;
         var th = Math.atan2(Math.cos(a) * H, -Math.sin(a) * hw);         // along the arc, the way it is going
         var vis = Math.min(1, u / 0.07, (1 - u) / 0.07);                  // out of the water and back in
         if (vis <= 0) continue;
-        PX.ctx.fillStyle = lit ? 'rgba(255,240,180,.8)' : 'rgba(240,250,255,.8)';
-        for (var dq = 1; dq <= 2; dq++) {
-          var ua = Math.PI + Math.max(0, u - dq * 0.035) * Math.PI;
-          PX.ctx.beginPath(); PX.ctx.arc(Math.cos(ua) * hw, 2 + Math.sin(ua) * H, 1.6 / dq + 0.6, 0, 6.2832); PX.ctx.fill();
-        }
         PX.ctx.save();
         PX.ctx.globalAlpha *= vis;
         PX.ctx.translate(fx, fy); PX.ctx.rotate(th + Math.PI / 2);
@@ -5479,10 +5494,13 @@ function makeProps(PX) {
         var sp = ((PX.W.t * spd * N) + (k > 0 ? 0.93 : 0.07) * N) % 1;
         if (sp > 0.35) return;
         PX.ctx.fillStyle = 'rgba(240,250,255,' + (0.9 * (1 - sp / 0.35)).toFixed(3) + ')';
+        PX.ctx.beginPath();
         for (var q = 0; q < 5; q++) {
           var qa = Math.PI * (1.1 + 0.8 * q / 4), qd = hr * (0.4 + sp * 2.2);
-          PX.ctx.beginPath(); PX.ctx.arc(k * hw + Math.cos(qa) * qd, 2 + Math.sin(qa) * qd * 0.9 - sp * 6, 1.4, 0, 6.2832); PX.ctx.fill();
+          var qx = k * hw + Math.cos(qa) * qd, qy = 2 + Math.sin(qa) * qd * 0.9 - sp * 6;
+          PX.ctx.moveTo(qx + 1.4, qy); PX.ctx.arc(qx, qy, 1.4, 0, 6.2832);
         }
+        PX.ctx.fill();
       });
       /* taken: sparks falling off the arc onto him */
       if (lit && o.passT !== undefined && PX.W.t - o.passT < 30) {

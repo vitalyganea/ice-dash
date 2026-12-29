@@ -1026,6 +1026,8 @@ var DE = {
   'runs.locked': 'Schaff {n}, um sie zu öffnen',
   'runs.shut': 'Gesperrt',
   'mode.free.locked': 'Schaff {n}, um das freizuschalten',
+  'mode.first': '{n} spielen',
+  'mode.first.sub': 'Deine erste Linie. Fang hier an!',
   'runs.count': '{a} von {b} Sternen',
   'runs.len': '{n} m',
   'over.finish': 'Geschafft!',

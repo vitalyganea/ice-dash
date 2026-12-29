@@ -1026,6 +1026,8 @@ var PT = {
   'runs.locked': 'Termine {n} para abrir',
   'runs.shut': 'Trancada',
   'mode.free.locked': 'Termine {n} para liberar',
+  'mode.first': 'Jogar {n}',
+  'mode.first.sub': 'Sua primeira linha. Comece aqui!',
   'runs.count': '{a} de {b} estrelas',
   'runs.len': '{n} m',
   'over.finish': 'Conseguiu!',

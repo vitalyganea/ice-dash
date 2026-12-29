@@ -6,8 +6,9 @@
    trece linistit". Real Chrome, the app's own page (native.js in, the
    phone's plugins stood in for), NO save at all and the phone's language
    as the only hint, like a fresh install. For every case:
-     - Snowcap's comic comes first, in the phone's language, and taps
-       carry it through to the tutorial;
+     - the tutorial comes first (27 Dec 2026; Snowcap's comic before it until then),
+       in the phone's language, and Snowcap's comic right after it; taps
+       carry it through to the "you are ready" card;
      - nothing else comes up over the comic or the tutorial (no sheet, no
        update notice, no event, no gift, no ad);
      - the tutorial holds the hill until the first tap, its words are in
@@ -178,21 +179,10 @@ async function play(cdp, C) {
   var anySheet = "Array.prototype.map.call(document.querySelectorAll('.sheet:not(.hidden)'),function(s){return s.id;}).join(',')";
   var rawKey = /\b(tut|comic|ev|upd|btn|mode)\.[a-z]/;
 
-  /* 1. the comic, in the phone's language */
-  ok(await waitFor('#screen-comic', 10000), tag + ': a new player first sees Snowcap\'s comic');
-  ok(await ev("getLang()") === C.lang, '  in the phone\'s language (' + await ev("getLang()") + ')');
-  await shot('1-comic');
-  var pages = 0, overComic = '';
-  for (var k = 0; k < 14 && !(await visible('#tut-card')); k++) {
-    var words = await ev("Array.prototype.map.call(document.querySelectorAll('#comic-panels .comic-cap'),function(e){return e.textContent;}).join(' | ')+' '+document.getElementById('comic-next').textContent");
-    if (rawKey.test(words)) ok(false, '  a caption is a raw key: ' + words.slice(0, 120));
-    overComic = overComic || await ev(anySheet);
-    await sleep(350 + Math.random() * 400);                  // reading
-    if (!(await tapEl('#comic-next'))) break;
-    pages++;
-  }
-  ok(await waitFor('#tut-card', 8000), '  the comic\'s last button goes into the tutorial (' + pages + ' taps)');
-  ok(!overComic, '  nothing came up over the comic (' + (overComic || 'none') + ')');
+  /* 1. the hill first (27 Dec 2026): the tutorial, in the phone's language, no comic before it */
+  ok(await waitFor('#tut-card', 10000), tag + ': a new player is on the hill first, in the tutorial');
+  ok(!(await visible('#screen-comic')), '  with no comic before it');
+  ok(await ev("getLang()") === C.lang, '  in the phone\x27s language (' + await ev("getLang()") + ')');
 
   /* 2. the tutorial holds still until the first tap, in the language, inside its card */
   var txt = await ev("document.getElementById('tut-text').textContent");
@@ -210,7 +200,7 @@ async function play(cdp, C) {
   /* 3. ride it as a person: tap when asked, after a person's reaction */
   var asked = 0, extra = 0, overTut = '', crashed = false, done = false, t0 = Date.now();
   while (Date.now() - t0 < 240000) {
-    if (await visible('#screen-tutdone')) { done = true; break; }
+    if (await visible('#screen-comic') || await visible('#screen-tutdone')) { done = true; break; }
     if (await visible('#screen-over')) { crashed = true; break; }
     overTut = overTut || await ev(anySheet);
     var want = await ev("!document.getElementById('tut-tap').classList.contains('hidden')");
@@ -227,6 +217,20 @@ async function play(cdp, C) {
   var secs = Math.round((Date.now() - t0) / 1000);
   ok(done && !crashed, '  the tutorial is finished, no crash screen (' + asked + ' asked taps, ' + extra + ' stray, ' + secs + ' s)');
   ok(!overTut, '  nothing came up over the tutorial (' + (overTut || 'none') + ')');
+  /* 3b. Snowcap's comic once the tutorial is over, then the "you are ready" card */
+  ok(await waitFor('#screen-comic', 6000), '  then Snowcap\x27s comic');
+  await shot('1-comic');
+  var pages = 0, overComic = '';
+  for (var k = 0; k < 14 && !(await visible('#screen-tutdone')); k++) {
+    var words = await ev("Array.prototype.map.call(document.querySelectorAll('#comic-panels .comic-cap'),function(e){return e.textContent;}).join(' | ')+' '+document.getElementById('comic-next').textContent");
+    if (rawKey.test(words)) ok(false, '  a caption is a raw key: ' + words.slice(0, 120));
+    overComic = overComic || await ev(anySheet);
+    await sleep(350 + Math.random() * 400);                  // reading
+    if (!(await tapEl('#comic-next'))) break;
+    pages++;
+  }
+  ok(await waitFor('#screen-tutdone', 8000), '  the comic\x27s last button goes to the "you are ready" card (' + pages + ' taps)');
+  ok(!overComic, '  nothing came up over the comic (' + (overComic || 'none') + ')');
   var sv = await ev("JSON.parse(localStorage.getItem('icedash-save-v1')||'{}')");
   ok(sv.tutDone === true, '  the save knows it is done');
   var pageNow = await ev("Date.now()");
