@@ -5,24 +5,16 @@
 Most critical first. Every new item gets its place here when it is added (rule in CLAUDE.md);
 work always starts at the top. Rewritten 27 Dec 2026: everything that went out up to 1.3.20
 (live on both stores 26 Dec 2026) left the list with its section; 1.3.21 (the loader, every chest
-prize on one page, the status bar after Play Games, Santa's coat; SYSTEMS 277) was sent for review
-on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAUDE.md).
+prize on one page, the status bar after Play Games, Santa's coat; SYSTEMS 277) went live on both
+28 Dec 2026. 1.3.22 (the first minute, the new music, the snow bridge in faces, fewer draws a frame,
+the warnings; SYSTEMS 279) was sent for review on both stores 29 Dec 2026. `main` is the release
+branch since 27 Dec 2026 (CLAUDE.md).
 
-1. The owner's look at the branch `imbunatatiri` (27 Dec 2026, made while the owner was away, after the
-   review that gave the game 6.5/10: the first seconds, the sound, a busy title). Nothing of it is on `main`:
-   - the hill first: a new player is in the tutorial a moment after the loader; Snowcap's comic comes right
-     after it (before: three pages, nine panels, nine taps before touching the ice);
-   - while Freeride is shut, its big button says "Play First Light" and rides it (it did nothing before);
-     More modes' red badge for a new event waits until First Light is done;
-   - the music with a room: reverb, an echo on the lead, warm wide pads, a bell an octave over the lead,
-     the mountain's wind under it, at the old loudness. Old and new side by side in ~/Desktop/sunet-nou/.
-   Checked: test/newplayer.js (ro, 126 checks), test/music.js, test/devices.js; on the OPPO, the new start
-   ~6 s from a cold launch to the tutorial and no frames lost to the music. The music's cost on the sound
-   thread was 7x the old tune; cut to ~5x by shared filter lanes, and the hall turns off by itself on a
-   phone that gave up its decoration (~/Desktop/sunet-nou/new-base-telefon-slab.wav). Left: hear it and
-   play it, then merge into `main` for the next release.
+1. The first minute and the new music (branch `imbunatatiri`, 27 Dec 2026): **in 1.3.22** (the owner, 29 Dec
+   2026: "da, include totul in next push"), with the snow bridge in faces and fewer draws a frame (`pod-3d`).
+   Left: the owner's ear on the music on a real phone after the release; remove this item once heard.
 2. Clean the warnings (the owner, 24 Dec 2026: "putem pe viitor sa reparam Avertismentele ca pe viitor sa fie totul curat?").
-   **Done 27 Dec 2026 on `main`, for the next release:** the SystemBars crash (tools/patch-capacitor.js, run by
+   **Done 27 Dec 2026 on `main`, in 1.3.22:** the SystemBars crash (tools/patch-capacitor.js, run by
    npm install and android:sync; the debug APK builds with it), the iOS workflows on the `xcode-27` runner (the
    iOS 27 SDK; the walk passed on GitHub 27 Dec 2026, so warning 90725 goes with the next iOS build) and on Node 24
    actions (checkout@v7, setup-node@v7, upload-artifact@v7). Left:
@@ -33,7 +25,7 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
      Harmless (it would only name frames inside that 7 KB library in a crash; Crashlytics has none there).
      It goes away if a datastore release ships symbols; nothing to do until then.
 3. A better performance test, on many devices (below). Step 1 is `test.html` (js/bench.js, since 24 Nov 2026);
-   step 2, `test/devices.js`, is on `imbunatatiri` (27 Dec 2026). Left: steps 3-5.
+   step 2, `test/devices.js` (27 Dec 2026, on `main` since 1.3.22). Left: steps 3-5.
 4. The transfer code (below): built and live since 1.3.15. Left: Play Data safety / App Privacy
    checked against it, then a real Android to iPhone move.
 5. After the AdMob suspension: turn the test-ads switch on in the owner's phones (seven taps on
@@ -88,10 +80,9 @@ on both stores 27 Dec 2026. `main` is the release branch since 27 Dec 2026 (CLAU
    itself, the crevasse and the gates' holes went out in 1.3.20, SYSTEMS 269). Left, in this order: the snow
    bridge, the rolling boulder, the ice-cube find, the gifts and lanterns, the run's banks (the dearest for
    speed). Fish stay as they are. **The snow bridge:** its back and its overhang in faces, all four kinds (27 Dec 2026),
-   **done 28 Dec 2026 on `pod-3d`, on by default, for 1.3.22** (SYSTEMS 278): on the OPPO as fast as the old
+   **done 28 Dec 2026, on by default, in 1.3.22** (SYSTEMS 278): on the OPPO as fast as the old
    look, held on the screen and in Freeride played like a person; the owner: "da, imi place". The stone arch
-   loses its snow patches and pebbles under the faces (asked, not answered: kept as is). Goes to `main` with
-   the next release, with the owner's OK. Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO.
+   loses its snow patches and pebbles under the faces (asked, not answered: kept as is). Each: pictures to the owner first, then `test/lowpoly.js`, then the OPPO.
    Before measuring on the OPPO, look at its battery saver (`settings get global low_power`): on, it sits at
    the edge of 60 fps and the same thing measures a few fps apart from one minute to the next; compare by
    switching between variants often in one run.
